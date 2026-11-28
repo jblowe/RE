@@ -1778,6 +1778,15 @@ def api_load_run():
                 candidate = sets_path[:-len('.sets.xml')] + '.fuzzy_cov.xml'
                 if os.path.isfile(candidate):
                     fuzzy_cov = candidate
+        # Same for the annotated MEL (mel_lexicon.xml): without it the MEL
+        # pane falls back to the plain mel2html.xsl list.
+        mel_lexicon = f.get('mel_lexicon') or None
+        if not mel_lexicon:
+            sets_path = f.get('sets') or ''
+            if sets_path.endswith('.sets.xml'):
+                candidate = sets_path[:-len('.sets.xml')] + '.mel_lexicon.xml'
+                if os.path.isfile(candidate):
+                    mel_lexicon = candidate
         r = {
             'id':         run_id,
             'project':    record['project'],
@@ -1796,6 +1805,7 @@ def api_load_run():
                 'fuzzy':     f.get('fuzzy')    or None,
                 'fuzzy_cov': fuzzy_cov,
                 'coverage':  f.get('coverage') or None,
+                'mel_lexicon': mel_lexicon,
             },
         }
         with _runs_lock:

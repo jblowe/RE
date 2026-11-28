@@ -139,6 +139,40 @@ class TestApiLoadRun:
         assert 'error' in data or data.get('done') is False
 
 
+class TestLoadRunRestoresMelLexicon:
+    """A run loaded from history must keep its annotated MEL (mel_lexicon.xml),
+    or the MEL pane falls back to the plain list stylesheet."""
+
+    def _load(self, client, monkeypatch, tmp_path, files):
+        import routes
+        monkeypatch.setattr(routes, '_runs', {})
+        monkeypatch.setattr(routes.runlog, 'get_run', lambda run_id: {
+            'run_id': run_id, 'project': 'PROJ', 'run_name': 'r1', 'params': {},
+            'files': files})
+        r = client.post('/api/load_run', data=json.dumps({'run_id': 'hist'}),
+                        content_type='application/json')
+        assert r.status_code == 200
+        return routes._runs['hist']['files']
+
+    def test_derived_from_sets_name_when_record_lacks_it(self, client, monkeypatch, tmp_path):
+        (tmp_path / 'PROJ.r1.sets.xml').write_text('<sets/>')
+        (tmp_path / 'PROJ.r1.mel_lexicon.xml').write_text('<mel_analysis/>')
+        files = self._load(client, monkeypatch, tmp_path,
+                           {'sets': str(tmp_path / 'PROJ.r1.sets.xml')})
+        assert files['mel_lexicon'] == str(tmp_path / 'PROJ.r1.mel_lexicon.xml')
+
+    def test_stored_path_is_kept(self, client, monkeypatch, tmp_path):
+        files = self._load(client, monkeypatch, tmp_path,
+                           {'sets': str(tmp_path / 'x.sets.xml'),
+                            'mel_lexicon': str(tmp_path / 'stored.xml')})
+        assert files['mel_lexicon'] == str(tmp_path / 'stored.xml')
+
+    def test_none_when_there_is_no_file(self, client, monkeypatch, tmp_path):
+        files = self._load(client, monkeypatch, tmp_path,
+                           {'sets': str(tmp_path / 'PROJ.r2.sets.xml')})
+        assert files['mel_lexicon'] is None
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Slow integration tests — run real DIS reconstructions
 # ─────────────────────────────────────────────────────────────────────────────
