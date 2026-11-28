@@ -1030,6 +1030,63 @@ def api_lexicon_langs(run_id):
     return jsonify(languages=languages)
 
 
+# ── Lexicon records, for the hover on forms ───────────────────────────────────
+#
+# Pills and reflexes carry only the id of the lexicon entry behind them
+# (data-lex); the record itself is fetched when the pointer rests on one, so
+# the pages stay small. Each lexicon file is parsed once and indexed by entry
+# id until the file changes.
+
+_lexicon_index_cache = {}    # path -> (mtime, {entry id: <entry> element})
+MAX_LEXICON_IDS = 12         # per request: a pill stands for a handful at most
+
+
+def _lexicon_index(path):
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return {}
+    cached = _lexicon_index_cache.get(path)
+    if cached and cached[0] == mtime:
+        return cached[1]
+    index = {}
+    try:
+        for entry in ET.parse(path).getroot().iter('entry'):
+            if entry.get('id'):
+                index[entry.get('id')] = entry
+    except (OSError, ET.XMLSyntaxError):
+        return {}
+    _lexicon_index_cache[path] = (mtime, index)
+    return index
+
+
+@bp.route('/api/lexicon_entry/<run_id>')
+def api_lexicon_entry(run_id):
+    """The lexicon record(s) with the given entry ids (?ids=tuk.1061 tuk.1066),
+    as an HTML card. Looks in the lexicons the run was made from."""
+    with _runs_lock:
+        r = _runs.get(run_id)
+    if r is None:
+        return '<p class="text-danger">Run not found.</p>', 404
+    ids = request.args.get('ids', '').split()[:MAX_LEXICON_IDS]
+    data = r['files'].get('data') or {}
+    root = ET.Element('lexicon')
+    for entry_id in ids:
+        # ids are <language>.<number>: look in that language's lexicon first
+        prefix = entry_id.split('.')[0]
+        order = sorted(data, key=lambda lg: lg != prefix)
+        for lg in order:
+            entry = _lexicon_index(data[lg]).get(entry_id)
+            if entry is not None:
+                copy_ = copy.deepcopy(entry)
+                copy_.set('lg', lg)
+                root.append(copy_)
+                break
+        else:
+            ET.SubElement(root, 'missing', attrib={'id': entry_id})
+    return xslt.xml_to_html_from_tree(ET.ElementTree(root), 'lexentry2html.xsl')
+
+
 def _stats_tree_with_overlap(stats_path, sets_path):
     """Parse a run's statistics XML. Runs made before overlap statistics were
     recorded have no <overlap> element; make it from the run's sets.xml so the

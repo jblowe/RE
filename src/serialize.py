@@ -633,10 +633,12 @@ def serialize_stats(stats, settings, args, filename):
                 if mel_forms is not None and languages:
                     for language in languages:
                         lg_element = ET.SubElement(entry, 'lg', attrib={'name': language})
-                        for (glyphs, status, gl) in mel_forms.get((mel_id, language), []):
+                        for (glyphs, status, gl, ids) in mel_forms.get((mel_id, language), []):
                             form_element = ET.SubElement(lg_element, 'form', attrib={'status': status})
                             if gl:
                                 form_element.set('gl', gl)
+                            if ids:
+                                form_element.set('lex', ' '.join(ids))
                             form_element.text = glyphs
             if mel_forms is not None and languages:
                 pseudo_forms = getattr(stats, 'pseudo_forms', {}) or {}
@@ -645,14 +647,16 @@ def serialize_stats(stats, settings, args, filename):
                     gl_element = ET.SubElement(entry, 'gl', attrib={'pseudo': 'true'})
                     gl_element.text = gloss_text
                     lang_forms = collections.defaultdict(list)
-                    for (lang, glyphs, status, gl) in pseudo_forms[gloss_text]:
-                        lang_forms[lang].append((glyphs, status, gl))
+                    for (lang, glyphs, status, gl, ids) in pseudo_forms[gloss_text]:
+                        lang_forms[lang].append((glyphs, status, gl, ids))
                     for language in languages:
                         lg_element = ET.SubElement(entry, 'lg', attrib={'name': language})
-                        for (glyphs, status, gl) in lang_forms.get(language, []):
+                        for (glyphs, status, gl, ids) in lang_forms.get(language, []):
                             form_element = ET.SubElement(lg_element, 'form', attrib={'status': status})
                             if gl:
                                 form_element.set('gl', gl)
+                            if ids:
+                                form_element.set('lex', ' '.join(ids))
                             form_element.text = glyphs
     except:
         pass
@@ -799,9 +803,11 @@ def serialize_mel_lexicon_annotated(mels, attested_lexicons, association, all_la
 
     XML_LANG = '{http://www.w3.org/XML/1998/namespace}lang'
 
-    # mel_id -> {language: [(glyphs, gl_text)]}
+    # mel_id -> {language: [(glyphs, gl_text, ids)]}; ids are the lexicon entry
+    # ids behind the pill (entries with the same form share one pill), for the
+    # hover that shows the lexical record.
     mel_lex_forms = collections.defaultdict(lambda: collections.defaultdict(list))
-    seen_keys = set()
+    seen_keys = {}
     # (mel_id, mel_gloss) -> count of lexicon forms matched via that synonym
     synonym_usage: dict[tuple, int] = {}
 
@@ -814,8 +820,10 @@ def serialize_mel_lexicon_annotated(mels, attested_lexicons, association, all_la
             for mel_obj in (association.get(gl) or {}):
                 key = (mel_obj.id, language, form.glyphs)
                 if key not in seen_keys:
-                    seen_keys.add(key)
-                    mel_lex_forms[mel_obj.id][language].append((form.glyphs, gl))
+                    seen_keys[key] = []
+                    mel_lex_forms[mel_obj.id][language].append((form.glyphs, gl, seen_keys[key]))
+                if form.id and form.id not in seen_keys[key]:
+                    seen_keys[key].append(form.id)
                 for syn in mel_mod.matched_synonyms(association, gl, mel_obj):
                     k = (mel_obj.id, syn)
                     synonym_usage[k] = synonym_usage.get(k, 0) + 1
@@ -846,10 +854,12 @@ def serialize_mel_lexicon_annotated(mels, attested_lexicons, association, all_la
                 ET.SubElement(norm_el, 'k').text = key
         for language in all_languages:
             lg_el = ET.SubElement(entry, 'lg', attrib={'name': language})
-            for (glyphs, gl_text) in lang_forms.get(language, []):
+            for (glyphs, gl_text, ids) in lang_forms.get(language, []):
                 form_el = ET.SubElement(lg_el, 'form')
                 if gl_text:
                     form_el.set('gl', gl_text)
+                if ids:
+                    form_el.set('lex', ' '.join(ids))
                 form_el.text = glyphs
 
     with open(filename, 'w', encoding='utf-8') as f:

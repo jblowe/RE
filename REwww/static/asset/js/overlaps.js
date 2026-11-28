@@ -322,7 +322,7 @@ const OverlapsPane = (function () {
         items.push(h('button', { type: 'button', role: 'option',
                                  class: 'ov-item' + (i === st.reflex ? ' active' : ''),
                                  'aria-selected': i === st.reflex ? 'true' : 'false',
-                                 title: `${r.lg} ${r.lx} “${r.gl}” ${r.id}`,
+                                 'data-lex': r.id,
                                  onclick: () => selectReflex(i) },
           h('span', { class: 'ov-lg', text: r.lg }),
           h('span', { class: 'ov-item-form', text: reflexLabel(r) }),
@@ -504,7 +504,7 @@ const OverlapsPane = (function () {
       }
       const shown = sets.filter(i => members.get(i).has(ri));
       body.push(h('tr', { class: (shown.length > 1 ? 'ov-shared' : '') + (ri === st.reflex ? ' ov-selected' : '') },
-        h('th', { class: 'ov-rowlabel', title: `${r.lg} ${reflexLabel(r)} “${r.gl}” ${r.id}` },
+        h('th', { class: 'ov-rowlabel', 'data-lex': r.id },
           h('button', { type: 'button', class: 'ov-rowbtn', onclick: () => selectReflex(ri) },
             h('span', { class: 'ov-form', text: reflexLabel(r) }), ' ',
             h('small', { class: 'ov-gl', text: r.gl }))),
@@ -624,7 +624,7 @@ const OverlapsPane = (function () {
                         || a[0].lx.localeCompare(b[0].lx));
     return h('table', { class: 'ov-members' }, h('tbody', {}, rows.map(([r, ri]) => {
       const others = r.sets.filter(x => x !== model.sets.indexOf(set));
-      return h('tr', {},
+      return h('tr', { 'data-lex': r.id },
         h('td', {}, h('span', { class: 'ov-lg', text: r.lg })),
         h('td', { class: 'ov-form', text: reflexLabel(r) }),
         h('td', { class: 'ov-gl', text: r.gl }),
@@ -654,7 +654,7 @@ const OverlapsPane = (function () {
     const inA = new Set(A.reflexes), inB = new Set(B.reflexes);
     const col = (title, ids) => h('div', { class: 'ov-diffcol' }, h('h6', { text: `${title} (${ids.length})` }),
       ids.map(ri => { const r = model.reflexes[ri];
-        return h('div', { class: 'ov-diffitem' }, h('span', { class: 'ov-lg', text: r.lg }), ' ',
+        return h('div', { class: 'ov-diffitem', 'data-lex': r.id }, h('span', { class: 'ov-lg', text: r.lg }), ' ',
                  h('span', { class: 'ov-form', text: reflexLabel(r) }), ' ', h('small', { class: 'ov-gl', text: r.gl })); }));
     const pair = pairBetween(a, b);
     const same = (x, y) => (x === y ? x : `${x || '—'} vs ${y || '—'}`);

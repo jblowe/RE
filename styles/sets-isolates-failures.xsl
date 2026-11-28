@@ -190,6 +190,7 @@
               <xsl:call-template name="dattrs"><xsl:with-param name="f" select="'lx'"/><xsl:with-param name="base" select="'col-pfm'"/></xsl:call-template>
               <xsl:call-template name="dold"><xsl:with-param name="f" select="'lx'"/></xsl:call-template>
               <span class="lx-interactive-link"
+                    data-lex="{@id}"
                     data-lang="{lg}"
                     data-reflex="{lx}"
                     data-gloss="{gl}"
@@ -249,6 +250,7 @@
             </td>
             <td class="col-plg">
               <span class="rfx-interactive-link"
+                    data-lex="{@id}"
                     data-lang="{lg}"
                     data-reflex="{lx}"
                     data-gloss="{gl}"
@@ -312,6 +314,7 @@
               <xsl:call-template name="dattrs"><xsl:with-param name="f" select="'lx'"/><xsl:with-param name="base" select="'col-pfm'"/></xsl:call-template>
               <xsl:call-template name="dold"><xsl:with-param name="f" select="'lx'"/></xsl:call-template>
               <span class="lx-interactive-link"
+                    data-lex="{@id}"
                     data-lang="{lg}"
                     data-reflex="{lx}"
                     data-gloss="{gl}"
@@ -332,6 +335,7 @@
             <td class="col-gloss"><xsl:call-template name="dattrs"><xsl:with-param name="f" select="'gl'"/><xsl:with-param name="base" select="'col-gloss'"/></xsl:call-template><xsl:call-template name="dold"><xsl:with-param name="f" select="'gl'"/></xsl:call-template><xsl:value-of select="gl"/></td>
             <td class="col-plg">
               <span class="rfx-interactive-link"
+                    data-lex="{@id}"
                     data-lang="{lg}"
                     data-reflex="{lx}"
                     data-gloss="{gl}"

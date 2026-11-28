@@ -159,6 +159,7 @@
     <tr class="{membership}">
       <td class="lg"><xsl:apply-templates select="lg"/></td>
       <td class="lx">
+        <xsl:if test="id != ''"><xsl:attribute name="data-lex"><xsl:value-of select="id"/></xsl:attribute></xsl:if>
         <xsl:choose>
           <xsl:when test="lxf">
             <xsl:value-of select="lx"/>

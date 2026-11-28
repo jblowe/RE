@@ -328,6 +328,11 @@
                       <xsl:otherwise>cov-badge-lex</xsl:otherwise>
                     </xsl:choose>
                   </xsl:attribute>
+                  <!-- the lexicon entry (or entries) behind this pill: the hover
+                       card (lexhover.js) fetches the record by id -->
+                  <xsl:if test="@lex != ''">
+                    <xsl:attribute name="data-lex"><xsl:value-of select="@lex"/></xsl:attribute>
+                  </xsl:if>
                   <xsl:value-of select="."/>
                 </span>
                 <xsl:if test="@gl != ''">

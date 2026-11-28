@@ -662,3 +662,19 @@ tr.ov-flash > td, tr.ov-flash { background: var(--ov-selected) !important; }
 .ov-actions { display: flex; gap: .5rem; margin-top: .5rem; }
 .ov-part { margin-bottom: .4rem; }
 .ov-sup { color: var(--ov-muted); }
+
+/* ── Lexicon record card shown while hovering a form (static/asset/js/lexhover.js) ── */
+#lex-hover { position: fixed; z-index: 2000; max-width: 28rem; max-height: 60vh; overflow: auto;
+             padding: .4rem .6rem; border: 1px solid var(--ov-line); border-radius: .3rem;
+             background: var(--ov-bg); color: inherit; box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .25);
+             font-size: .85rem; line-height: 1.3; pointer-events: none; }
+#lex-hover[hidden] { display: none; }
+.lex-rec + .lex-rec { margin-top: .45rem; padding-top: .35rem; border-top: 1px solid var(--ov-line); }
+.lex-head { white-space: nowrap; }
+.lex-hw { font-size: 1.05em; }
+.lex-lg, .lex-id { color: var(--ov-muted); font-size: .8em; }
+.lex-fields { display: grid; grid-template-columns: max-content 1fr; gap: 0 .6rem; margin: .2rem 0 0; }
+.lex-fields dt { color: var(--ov-muted); font-weight: 400; }
+.lex-fields dd { margin: 0; overflow-wrap: anywhere; }
+.lex-missing, .lex-hint { color: var(--ov-muted); font-size: .8em; }
+.lex-hint { margin-top: .3rem; font-style: italic; }

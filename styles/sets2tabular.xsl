@@ -176,7 +176,7 @@
                      multiple tone/semantic variants in one cell stay legible.
                      class rfx-gloss is toggled by the "Show/Hide glosses"
                      button via #sets-content.glosses-hidden .rfx-gloss. -->
-                <div title="{id}">
+                <div data-lex="{id}">
                   <xsl:call-template name="dattrs"/>
                   <xsl:call-template name="dold"/>
                   <xsl:choose>

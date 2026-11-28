@@ -122,11 +122,21 @@ def _reflex_display(form):
     return glyphs, (getattr(form, 'gloss', '') or '')
 
 
+def _reflex_id(form):
+    """The lexicon entry id of a leaf form (of the original entry when the form
+    was fuzzied or otherwise altered); '' when it has none."""
+    actual = getattr(form, 'actual', None)
+    return (getattr(actual, 'id', None) if actual is not None
+            else getattr(form, 'id', None)) or ''
+
+
 def build_annotated_coverage(mels, associated_mels_table, languages, root_lexicon):
-    mel_forms = defaultdict(list)      # (mel_id, lang) -> [(glyphs, status, gl)]
-    seen_mel_forms = set()             # (mel_id, lang, glyphs) dedup
-    pseudo_forms = defaultdict(list)   # gloss -> [(lang, glyphs, status, gl)]
-    seen_pseudo = set()                # (gloss, lang, glyphs, status) dedup
+    # ids: the lexicon entry ids behind a pill (one pill can stand for several
+    # entries that share a form), for the hover that shows the lexical record.
+    mel_forms = defaultdict(list)      # (mel_id, lang) -> [(glyphs, status, gl, ids)]
+    seen_mel_forms = {}                # (mel_id, lang, glyphs) -> ids list (dedup)
+    pseudo_forms = defaultdict(list)   # gloss -> [(lang, glyphs, status, gl, ids)]
+    seen_pseudo = {}                   # (gloss, lang, glyphs, status) -> ids list (dedup)
     # The root-level reconstruction(s) (the Protoform itself, e.g. "*toŋ")
     # associated with each MEL -- one entry per distinct set/isolate that
     # landed under that MEL. Colored the same way as mesolanguage badges.
@@ -146,11 +156,16 @@ def build_annotated_coverage(mels, associated_mels_table, languages, root_lexico
     def real_mel(m):
         return m if (m and getattr(m, 'glosses', None)) else None
 
-    def add_form(mel_id, lang, glyphs, status, gl):
+    def add_ids(ids, lex_id):
+        if lex_id and lex_id not in ids:
+            ids.append(lex_id)
+
+    def add_form(mel_id, lang, glyphs, status, gl, lex_id=''):
         key = (mel_id, lang, glyphs)
         if key not in seen_mel_forms:
-            seen_mel_forms.add(key)
-            mel_forms[(mel_id, lang)].append((glyphs, status, gl))
+            ids = seen_mel_forms[key] = []
+            mel_forms[(mel_id, lang)].append((glyphs, status, gl, ids))
+        add_ids(seen_mel_forms[key], lex_id)
 
     def add_reconstruction(mel_id, glyphs, status):
         key = (mel_id, glyphs, status)
@@ -158,20 +173,21 @@ def build_annotated_coverage(mels, associated_mels_table, languages, root_lexico
             seen_reconstructions.add(key)
             mel_reconstructions[mel_id].append((glyphs, status))
 
-    def add_pseudo(gl, lang, glyphs, status):
+    def add_pseudo(gl, lang, glyphs, status, lex_id=''):
         key = (gl, lang, glyphs, status)
         if key not in seen_pseudo:
-            seen_pseudo.add(key)
-            pseudo_forms[gl or '?'].append((lang, glyphs, status, gl))
+            ids = seen_pseudo[key] = []
+            pseudo_forms[gl or '?'].append((lang, glyphs, status, gl, ids))
+        add_ids(seen_pseudo[key], lex_id)
 
-    def resolve_by_gloss(gl, lang, glyphs, status):
+    def resolve_by_gloss(gl, lang, glyphs, status, lex_id=''):
         matched = (mel.associated_mels(associated_mels_table, gl, True)
                   if (associated_mels_table is not None and gl) else [])
         if matched:
             for m in matched:
-                add_form(m.id, lang, glyphs, status, gl)
+                add_form(m.id, lang, glyphs, status, gl, lex_id)
         elif gl and gl != 'missing':
-            add_pseudo(gl, lang, glyphs, status)
+            add_pseudo(gl, lang, glyphs, status, lex_id)
 
     def count_set_reflex(the_set, lang, glyphs, gl, mels_for_reflex):
         reflexes_in_sets[lang].add((glyphs, gl))
@@ -203,12 +219,12 @@ def build_annotated_coverage(mels, associated_mels_table, languages, root_lexico
             else:
                 glyphs, gl = _reflex_display(sf)
                 if set_mel is not None:
-                    add_form(set_mel.id, sf.language, glyphs, status, gl)
+                    add_form(set_mel.id, sf.language, glyphs, status, gl, _reflex_id(sf))
                     count_set_reflex(the_set, sf.language, glyphs, gl, [set_mel])
                 else:
                     # This set has no single unifying real MEL (only_with_mel
                     # was off): fall back to resolving each reflex's own gloss.
-                    resolve_by_gloss(gl, sf.language, glyphs, status)
+                    resolve_by_gloss(gl, sf.language, glyphs, status, _reflex_id(sf))
                     count_set_reflex(
                         the_set, sf.language, glyphs, gl,
                         mel.associated_mels(associated_mels_table, gl, True)
@@ -230,13 +246,13 @@ def build_annotated_coverage(mels, associated_mels_table, languages, root_lexico
                 add_reconstruction(m.id, pf.glyphs, 'isolate')
         if real_mels:
             for m in real_mels:
-                add_form(m.id, form.language, glyphs, 'isolate', gl)
+                add_form(m.id, form.language, glyphs, 'isolate', gl, _reflex_id(form))
         else:
-            resolve_by_gloss(gl, form.language, glyphs, 'isolate')
+            resolve_by_gloss(gl, form.language, glyphs, 'isolate', _reflex_id(form))
 
     for form in getattr(root_lexicon, 'failures', []):
         glyphs, gl = _reflex_display(form)
-        resolve_by_gloss(gl, form.language, glyphs, 'failure')
+        resolve_by_gloss(gl, form.language, glyphs, 'failure', _reflex_id(form))
 
     stats = Statistics()
     stats.languages = list(languages)
