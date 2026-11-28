@@ -115,6 +115,7 @@
                         title="Show all reconstructions">+<xsl:value-of select="count(multi) - 1"/></button>
               </xsl:if>
               <xsl:value-of select="multi[1]/pfm"/>
+              <xsl:call-template name="sup-note"><xsl:with-param name="sup" select="multi[1]/sup"/></xsl:call-template>
               <xsl:if test="count(multi) &gt; 1">
                 <div class="collapse iso-more-pfms" id="{concat('set-multi-', generate-id(.))}">
                   <xsl:for-each select="multi[position() &gt; 1]">
@@ -124,6 +125,7 @@
                       <small class="text-muted">[<xsl:call-template name="linkify-rcn">
                         <xsl:with-param name="text" select="rcn"/>
                       </xsl:call-template>]</small>
+                      <xsl:call-template name="sup-note"><xsl:with-param name="sup" select="sup"/></xsl:call-template>
                     </div>
                   </xsl:for-each>
                 </div>
@@ -158,6 +160,10 @@
         <td class="col-mel" title="{mel}">
           <xsl:value-of select="melid"/>:
           <xsl:value-of select="substring-before(concat(mel, ',' ) , ',')"/>
+          <xsl:if test="merged">
+            <xsl:text> </xsl:text>
+            <span class="set-merged" title="Made by merging overlapping sets (merge {merged/@id}); the MELs of the sets merged: {merged/from/@melid}">merged</span>
+          </xsl:if>
         </td>
         <xsl:variable name="reflexes" select="sf"/>
         <xsl:for-each select="$lgs/*">
@@ -331,6 +337,21 @@
         </xsl:choose>
       </div>
     </li>
+  </xsl:template>
+
+  <!-- In a merged set: the reflexes a reconstruction derives (the others
+       belong to the set's other reconstructions). -->
+  <xsl:template name="sup-note">
+    <xsl:param name="sup"/>
+    <xsl:if test="$sup/ref">
+      <small class="text-muted set-sup" title="The reflexes this reconstruction derives">
+        <xsl:text> → </xsl:text>
+        <xsl:for-each select="$sup/ref">
+          <xsl:if test="position() &gt; 1"><xsl:text>, </xsl:text></xsl:if>
+          <xsl:value-of select="@lg"/><xsl:text> </xsl:text><xsl:value-of select="@lx"/>
+        </xsl:for-each>
+      </small>
+    </xsl:if>
   </xsl:template>
 
   <xsl:template match="gl|hw|lx">

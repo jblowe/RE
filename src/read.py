@@ -258,6 +258,11 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
         except Exception:
             pass
 
+    # Decisions to merge overlapping cognate sets, if the project has any
+    merges_file = f'{project_code}.merges.xml'
+    if not os.path.isfile(os.path.join(project_path, merges_file)):
+        merges_file = None
+
     return RE.ProjectSettings(
         project_path,
         mel_file,
@@ -269,6 +274,7 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
         other,
         fuzzy_filename=fuzzy_file,
         context_match_type=context_match_type,
+        merges_filename=merges_file,
     )
 
 

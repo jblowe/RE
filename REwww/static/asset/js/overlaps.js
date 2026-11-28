@@ -27,7 +27,12 @@ const OverlapsPane = (function () {
     checked: [],             // ticked sets, in the order ticked
     q: '', lang: '', min: 2, sort: 'sets',
     onlyShared: false,       // matrix: hide reflexes that are in only one shown set
+    draft: null,             // a merge being prepared: {sets: [set indexes], mel, note}
+    saved: null,             // the merge just recorded: {id, file, existed}
+    merge: null,             // sidebar 'merges': the decision shown (its id)
   };
+  let decisions = [];        // the project's merge decisions, with their status for this run
+  let decisionsFile = '';
 
   /* ── small helpers ─────────────────────────────────────────────────────── */
 
@@ -87,6 +92,8 @@ const OverlapsPane = (function () {
     st.mode = 'reflexes'; st.view = 'matrix'; st.scope = 'cluster';
     st.reflex = st.cluster = st.focus = null;
     st.checked = []; st.q = ''; st.lang = ''; st.min = 2; st.sort = 'sets'; st.onlyShared = false;
+    st.draft = st.saved = st.merge = null;
+    decisions = []; decisionsFile = '';
     setNavVisible(false);
     const root = document.getElementById('overlaps-root');
     if (root) root.replaceChildren(h('p', { class: 'text-muted', text: 'Run a project to populate this tab.' }));
@@ -103,12 +110,27 @@ const OverlapsPane = (function () {
       .then(data => {
         if (requested !== id) return;           // another run was loaded meanwhile
         model = data;
+        loadDecisions();
         const m = data.metrics;
         setNavVisible(m.clusters > 0, m.reflexes_in_multiple_sets);
         const pane = document.getElementById('tab-overlaps');
         if (pane && pane.classList.contains('active')) show();
       })
       .catch(() => { if (requested === id) setNavVisible(false); });
+  }
+
+  /* The project's merge decisions, each with its status for this run. */
+  function loadDecisions() {
+    const id = runId;
+    return fetch(`/api/overlaps/${id}/merges`)
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then(data => {
+        if (runId !== id) return;
+        decisions = data.merges;
+        decisionsFile = data.file;
+        if (built) { syncControls(); if (st.mode === 'merges') renderList(); }
+      })
+      .catch(() => {});
   }
 
   function show() {
@@ -138,10 +160,9 @@ const OverlapsPane = (function () {
                             onchange: e => { st.min = +e.target.value; renderList(); } });
     els.sort = h('select', { class: 'custom-select custom-select-sm', 'aria-label': 'Sort',
                              onchange: e => { st.sort = e.target.value; renderList(); } });
-    els.modeBtns = ['reflexes', 'clusters'].map(mode =>
+    els.modeBtns = ['reflexes', 'clusters', 'merges'].map(mode =>
       h('button', { type: 'button', class: 'btn btn-outline-secondary', 'data-mode': mode,
-                    text: mode === 'reflexes' ? 'Reflexes' : 'Clusters',
-                    onclick: () => { st.mode = mode; syncControls(); renderList(); } }));
+                    onclick: () => { st.mode = mode; syncControls(); renderList(); renderMain(); } }));
     els.count = h('div', { class: 'ov-count text-muted' });
     els.list = h('div', { class: 'ov-list', role: 'listbox', 'aria-label': 'Overlaps' });
 
@@ -156,11 +177,15 @@ const OverlapsPane = (function () {
     els.tools = h('div', { class: 'ov-tools' });
     els.canvas = h('div', { class: 'ov-canvas' });
     els.detail = h('div', { class: 'ov-detail' });
+    els.split = h('div', { class: 're-splitter re-splitter-row', role: 'separator',
+                           'aria-orientation': 'horizontal',
+                           title: 'Drag to resize (double-click to reset)' });
     const main = h('section', { class: 'ov-main' },
-      renderSummary(m), els.title, els.tools, els.canvas, els.detail);
+      renderSummary(m), els.title, els.tools, els.canvas, els.split, els.detail);
 
     root.replaceChildren(h('div', { class: 'ov-layout' }, sidebar, main));
     root.addEventListener('click', onRcnClick);
+    setupSplitter(els.split, els.canvas, els.detail);
     syncControls();
     renderList();
     renderMain();
@@ -182,7 +207,17 @@ const OverlapsPane = (function () {
   }
 
   function syncControls() {
-    els.modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === st.mode));
+    els.modeBtns.forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === st.mode);
+      b.textContent = { reflexes: 'Reflexes', clusters: 'Clusters',
+                        merges: decisions.length ? `Merges (${decisions.length})` : 'Merges' }[b.dataset.mode];
+    });
+    const merging = st.mode === 'merges';
+    els.search.disabled = merging;
+    els.min.disabled = merging;
+    els.sort.disabled = merging;
+    if (merging) { els.lang.disabled = true; return; }
+    els.min.disabled = false; els.sort.disabled = false;
     if (st.mode === 'reflexes') {
       fillSelect(els.min, [[2, 'in 2+ sets'], [3, 'in 3+ sets'], [4, 'in 4+ sets']], st.min);
       fillSelect(els.sort, [['sets', 'most sets'], ['lang', 'language'], ['form', 'form']],
@@ -196,6 +231,61 @@ const OverlapsPane = (function () {
     }
     st.min = +els.min.value;
     st.sort = els.sort.value;
+  }
+
+  /* Vertical splitter between the matrix/graph and the details. The two panes
+     share the space under the header in proportion; the proportion is kept in
+     localStorage (same convention as the other panes) and a double-click
+     restores the default. */
+  const SPLIT_KEY = 're-split:overlaps-main:row';
+  const SPLIT_MIN = 80;                                   // px, smallest pane
+
+  function setupSplitter(handle, top, bottom) {
+    const store = {
+      get() { try { return JSON.parse(localStorage.getItem(SPLIT_KEY)); } catch (e) { return null; } },
+      set(v) { try { localStorage.setItem(SPLIT_KEY, JSON.stringify(v)); } catch (e) { /* no storage */ } },
+      del() { try { localStorage.removeItem(SPLIT_KEY); } catch (e) { /* no storage */ } },
+    };
+    const apply = ratio => {
+      top.style.flex = `${ratio} 1 0`;
+      bottom.style.flex = `${1 - ratio} 1 0`;
+    };
+    const saved = store.get();
+    if (typeof saved === 'number' && saved > 0.05 && saved < 0.95) apply(saved);
+
+    handle.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const a0 = top.getBoundingClientRect().height;
+      const total = a0 + bottom.getBoundingClientRect().height;
+      if (total <= 2 * SPLIT_MIN) return;                 // tab not visible, or too small
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      handle.classList.add('dragging');
+      document.body.classList.add('re-splitting', 're-splitting-row');
+      const start = e.clientY;
+      let ratio = a0 / total;
+      const move = ev => {
+        const a = Math.max(SPLIT_MIN, Math.min(total - SPLIT_MIN, a0 + ev.clientY - start));
+        ratio = a / total;
+        apply(ratio);
+      };
+      const done = () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', done);
+        handle.removeEventListener('pointercancel', done);
+        handle.classList.remove('dragging');
+        document.body.classList.remove('re-splitting', 're-splitting-row');
+        store.set(ratio);
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', done);
+      handle.addEventListener('pointercancel', done);
+    });
+    handle.addEventListener('dblclick', () => {
+      top.style.flex = '';
+      bottom.style.flex = '';
+      store.del();
+    });
   }
 
   /* ── sidebar ───────────────────────────────────────────────────────────── */
@@ -216,6 +306,7 @@ const OverlapsPane = (function () {
   }
 
   function renderList() {
+    if (st.mode === 'merges') { renderMergeList(); return; }
     const items = [];
     if (st.mode === 'reflexes') {
       let rows = model.reflexes.map((r, i) => [r, i]).filter(([r]) => r.sets.length >= st.min && matches(r));
@@ -318,6 +409,9 @@ const OverlapsPane = (function () {
   /* ── main area ─────────────────────────────────────────────────────────── */
 
   function renderMain() {
+    const merging = st.mode === 'merges';
+    els.detail.style.display = els.split.style.display = merging ? 'none' : '';
+    if (merging) { renderMergesMain(); return; }
     if (st.cluster === null) {
       els.title.replaceChildren();
       els.tools.replaceChildren();
@@ -360,6 +454,12 @@ const OverlapsPane = (function () {
       tools.push(segmented([['reflex', 'This reflex’s sets'], ['neighbors', '+ neighbours'], ['cluster', 'Whole cluster']],
                            st.scope, v => { st.scope = v; renderMain(); }, 'Scope'));
     }
+    if (st.checked.length >= 2) {
+      tools.push(h('button', { type: 'button', class: 'btn btn-sm btn-primary',
+                               text: `Merge ${st.checked.length} sets…`,
+                               onclick: () => { st.draft = { sets: st.checked.slice(), mel: '', note: '' };
+                                                st.saved = null; renderDetail(shownSets()); els.detail.scrollTop = 0; } }));
+    }
     if (st.view === 'matrix') {
       tools.push(h('label', { class: 'ov-check' },
         h('input', { type: 'checkbox', checked: st.onlyShared ? true : null,
@@ -389,6 +489,7 @@ const OverlapsPane = (function () {
                          'aria-label': `Compare set ${set.id}`, onchange: () => toggleChecked(i) })),
           h('button', { type: 'button', class: 'ov-setid', text: set.id,
                         onclick: () => { st.focus = i; renderMain(); } }),
+          set.merged ? h('span', { class: 'ov-merged', title: `Made by merging sets (merge ${set.merged.id})`, text: ' ⧉' }) : null,
           h('div', { class: 'ov-pfm', text: firstPfm(set) }),
           h('div', { class: 'ov-mel', text: [set.mel, set.melgloss.split(',')[0]].filter(Boolean).join(' ') }));
       }));
@@ -502,7 +603,10 @@ const OverlapsPane = (function () {
   function reconList(set) {
     return h('ul', { class: 'ov-recons' }, set.recons.map(r =>
       h('li', {}, h('span', { class: 'ov-pfm-big', text: r.pfm }), ' ',
-        h('small', { class: 'text-muted' }, '[', rcnLinks(r.rcn), ']'))));
+        h('small', { class: 'text-muted' }, '[', rcnLinks(r.rcn), ']'),
+        r.sup.length ? h('small', { class: 'ov-sup', title: 'The reflexes this reconstruction derives',
+                                    text: ' → ' + r.sup.map(ri => `${model.reflexes[ri].lg} ${model.reflexes[ri].lx}`).join(', ') })
+                     : null)));
   }
 
   function rcnLinks(text) {
@@ -537,6 +641,7 @@ const OverlapsPane = (function () {
     return h('div', { class: 'ov-card' },
       h('div', { class: 'ov-card-head' },
         h('strong', { text: `Set ${set.id}` }),
+        set.merged ? h('span', { class: 'ov-status ov-status-applied', text: `merged (merge ${set.merged.id})` }) : null,
         h('span', { class: 'text-muted', text: [set.mel, set.melgloss].filter(Boolean).join(' · ') }),
         h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Show in Sets tab',
                       onclick: () => showInSets(set.id) })),
@@ -570,13 +675,193 @@ const OverlapsPane = (function () {
 
   function renderDetail(sets) {
     let content;
-    if (st.checked.length === 2) content = diffCard(st.checked[0], st.checked[1]);
+    if (st.draft) content = mergeDraftCard(sets);
+    else if (st.saved) content = savedCard();
+    else if (st.checked.length === 2) content = diffCard(st.checked[0], st.checked[1]);
     else if (st.focus !== null) content = setCard(st.focus, sets);
     else content = h('p', { class: 'text-muted ov-hint',
       text: 'Click a set’s number for its details, or tick two sets to see how they differ.' });
     els.detail.replaceChildren(...[
-      st.checked.length > 2 ? h('p', { class: 'text-muted', text: 'Tick exactly two sets to compare them.' }) : null,
+      st.checked.length > 2 && !st.draft && !st.saved
+        ? h('p', { class: 'text-muted', text: 'Tick exactly two sets to compare them, or merge the ticked sets.' }) : null,
       content].filter(Boolean));
+  }
+
+  /* ── merging ───────────────────────────────────────────────────────────── */
+
+  const runAgainBtn = () => document.getElementById('btn-run-again');
+
+  function postJson(url, body, method) {
+    return fetch(url, { method: method || 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: body ? JSON.stringify(body) : undefined })
+      .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`); return j; }));
+  }
+
+  function mergeDraftCard(shown) {
+    const d = st.draft;
+    const sets = d.sets.map(i => model.sets[i]);
+    const union = new Set();
+    sets.forEach(set => set.reflexes.forEach(ri => union.add(ri)));
+    const mels = [];
+    sets.forEach(set => { if (!mels.some(m => m.id === set.mel)) mels.push({ id: set.mel, gloss: set.melgloss }); });
+    const biggest = sets.reduce((a, b) => (b.reflexes.length > a.reflexes.length ? b : a));
+    if (!mels.some(m => m.id === d.mel)) d.mel = biggest.mel;
+
+    const outside = new Map();                 // other sets sharing reflexes with the merge
+    for (const ri of union) for (const x of model.reflexes[ri].sets) {
+      if (!d.sets.includes(x)) outside.set(x, (outside.get(x) || 0) + 1);
+    }
+    const warnings = [];
+    if (mels.length > 1) {
+      warnings.push('These sets have different MELs. The merged set is filed under the MEL chosen below; ' +
+                    'the other MELs are recorded with it.');
+    }
+    if (outside.size) {
+      warnings.push('Still shared with sets outside this merge: ' +
+        [...outside].map(([x, n]) => `${model.sets[x].id} (${pluralize(n, 'reflex', 'reflexes')})`).join(', ') +
+        '. Those reflexes will remain in more than one set.');
+    }
+
+    const melChoice = mels.length > 1
+      ? h('label', { class: 'ov-field' }, 'File under ',
+          h('select', { class: 'custom-select custom-select-sm ov-inline',
+                        onchange: e => { d.mel = e.target.value; } },
+            mels.map(m => h('option', { value: m.id, text: `${m.id} ${m.gloss.split(',')[0]}`,
+                                        selected: m.id === d.mel ? true : null }))))
+      : h('div', { class: 'text-muted', text: `MEL: ${[mels[0].id, mels[0].gloss].filter(Boolean).join(' · ')}` });
+
+    return h('div', { class: 'ov-card ov-merge' },
+      h('div', { class: 'ov-card-head' },
+        h('strong', { text: `Merge ${sets.length} sets into one cognate set` }),
+        h('button', { type: 'button', class: 'btn btn-sm btn-primary', text: 'Save merge', onclick: saveMerge }),
+        h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Cancel',
+                      onclick: () => { st.draft = null; renderDetail(shown); } })),
+      h('table', { class: 'ov-members' }, h('tbody', {}, sets.map(set => h('tr', {},
+        h('td', {}, h('strong', { text: set.id })),
+        h('td', { class: 'ov-pfm-big', text: set.recons.map(r => r.pfm).join(', ') }),
+        h('td', { class: 'ov-gl', text: [set.mel, set.melgloss.split(',')[0]].filter(Boolean).join(' ') }),
+        h('td', { class: 'ov-also', text: pluralize(set.reflexes.length, 'reflex', 'reflexes') }))))),
+      h('p', { class: 'ov-merge-sum',
+               text: `The merged set has ${pluralize(union.size, 'reflex', 'reflexes')} and keeps every reconstruction, ` +
+                     'each with the reflexes it derives. It takes effect the next time the project is run.' }),
+      melChoice,
+      warnings.map(w => h('p', { class: 'ov-warning', text: w })),
+      h('label', { class: 'ov-field' }, 'Note ',
+        h('input', { type: 'text', class: 'form-control form-control-sm ov-note', value: d.note,
+                     placeholder: 'why (optional)', oninput: e => { d.note = e.target.value; } })),
+      h('p', { class: 'text-muted ov-merge-sum', text: 'Nothing changes until you press Save merge, and the merged set appears after the next run.' }));
+  }
+
+  function saveMerge() {
+    const d = st.draft;
+    const sets = d.sets.map(i => model.sets[i]);
+    const differentMels = new Set(sets.map(x => x.mel)).size > 1;
+    postJson(`/api/overlaps/${runId}/merge`,
+             { sets: sets.map(x => x.id), mel: differentMels ? d.mel : '', note: d.note })
+      .then(saved => {
+        st.draft = null;
+        st.checked = [];
+        st.saved = saved;
+        return loadDecisions();
+      })
+      .then(renderMain)
+      .catch(err => alert(`Could not save the merge: ${err.message}`));
+  }
+
+  function runNow() {
+    const btn = runAgainBtn();
+    if (btn && !btn.disabled) btn.click();
+  }
+
+  function savedCard() {
+    const saved = st.saved;
+    return h('div', { class: 'ov-card ov-merge' },
+      h('div', { class: 'ov-card-head' },
+        h('strong', { text: saved.existed ? `Merge ${saved.id} was already recorded` : `Merge ${saved.id} recorded` }),
+        h('span', { class: 'text-muted', text: `in ${saved.file}` })),
+      h('p', { text: 'It takes effect the next time the project is run.' }),
+      h('div', { class: 'ov-actions' },
+        h('button', { type: 'button', class: 'btn btn-sm btn-primary', text: 'Run now', onclick: runNow }),
+        h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Show merges',
+                      onclick: () => { st.mode = 'merges'; st.merge = saved.id; st.saved = null;
+                                       syncControls(); renderList(); renderMain(); } }),
+        h('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Close',
+                      onclick: () => { st.saved = null; renderDetail(shownSets()); } })));
+  }
+
+  const STATUS_TEXT = {
+    applied: 'applied by the last run',
+    pending: 'will apply at the next run',
+    stale: 'the last run did not find its sets',
+  };
+
+  function renderMergeList() {
+    const pending = decisions.filter(d => d.status === 'pending').length;
+    const items = [];
+    if (pending) {
+      items.push(h('div', { class: 'ov-pending' },
+        `${pluralize(pending, 'merge')} will apply at the next run. `,
+        h('button', { type: 'button', class: 'ov-link', text: 'Run now', onclick: runNow })));
+    }
+    for (const dec of decisions) {
+      const reflexes = new Set(dec.parts.flatMap(p => p.reflexes.map(r => `${r.lg}\t${r.lx}\t${r.gl}`)));
+      items.push(h('button', { type: 'button', role: 'option',
+                               class: 'ov-item' + (dec.id === st.merge ? ' active' : ''),
+                               'aria-selected': dec.id === st.merge ? 'true' : 'false',
+                               onclick: () => { st.merge = dec.id; renderList(); renderMain(); } },
+        h('span', { class: 'ov-lg', text: `#${dec.id}` }),
+        h('span', { class: 'ov-item-form', text: dec.parts.map(p => p.recons[0] || '').join(' / ') }),
+        h('span', { class: `ov-status ov-status-${dec.status}`, text: dec.status }),
+        h('span', { class: 'ov-n', text: `${dec.parts.length}·${reflexes.size}` })));
+    }
+    els.count.textContent = decisions.length
+      ? `${pluralize(decisions.length, 'merge')}${decisionsFile ? ' in ' + decisionsFile : ''}` : '';
+    if (!decisions.length) {
+      items.push(h('p', { class: 'text-muted ov-none',
+        text: 'No merges yet. Tick two or more sets in the matrix and choose Merge.' }));
+    }
+    els.list.replaceChildren(...items);
+  }
+
+  function renderMergesMain() {
+    els.title.replaceChildren();
+    els.tools.replaceChildren();
+    els.detail.replaceChildren();
+    const dec = decisions.find(d => d.id === st.merge);
+    if (!dec) {
+      els.canvas.replaceChildren(h('p', { class: 'text-muted ov-hint',
+        text: decisions.length ? 'Choose a merge on the left.' : 'No merges have been recorded for this project.' }));
+      return;
+    }
+    const parts = dec.parts.map(part => h('div', { class: 'ov-part' },
+      h('div', {}, h('strong', { text: part.recons.join(', ') || '(set)' }), ' ',
+        h('span', { class: 'text-muted', text: part.mel })),
+      h('div', { class: 'ov-gl', text: part.reflexes.map(r => `${r.lg} ${r.lx}`).join(', ') })));
+    els.canvas.replaceChildren(h('div', { class: 'ov-card ov-merge' },
+      h('div', { class: 'ov-card-head' },
+        h('strong', { text: `Merge ${dec.id}` }),
+        h('span', { class: `ov-status ov-status-${dec.status}`, text: STATUS_TEXT[dec.status] || dec.status }),
+        dec.mel ? h('span', { class: 'text-muted', text: `filed under ${dec.mel}` }) : null,
+        dec.note ? h('span', { class: 'text-muted', text: `“${dec.note}”` }) : null),
+      h('p', { class: 'text-muted', text: `Merges ${pluralize(dec.parts.length, 'set')} (recorded in ${decisionsFile}):` }),
+      parts,
+      dec.status === 'stale'
+        ? h('p', { class: 'ov-warning',
+                   text: 'The last run did not find these sets; their reflexes or MEL have changed since. ' +
+                         'Remove the decision, or merge the sets again.' }) : null,
+      h('div', { class: 'ov-actions' },
+        dec.status === 'pending' ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', text: 'Run now',
+                                                 onclick: runNow }) : null,
+        h('button', { type: 'button', class: 'btn btn-sm btn-outline-danger', text: 'Remove this merge',
+                      onclick: () => removeMerge(dec) }))));
+  }
+
+  function removeMerge(dec) {
+    if (!confirm(`Remove merge ${dec.id}? The sets will be separate again at the next run.`)) return;
+    postJson(`/api/overlaps/${runId}/merges/${encodeURIComponent(dec.id)}`, null, 'DELETE')
+      .then(() => { st.merge = null; return loadDecisions(); })
+      .then(() => { syncControls(); renderList(); renderMain(); })
+      .catch(err => alert(`Could not remove the merge: ${err.message}`));
   }
 
   /* ── links to other tabs ───────────────────────────────────────────────── */

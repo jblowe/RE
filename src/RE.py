@@ -9,6 +9,7 @@ import collections
 import mel
 import utils
 import overlaps
+import merges as merge_decisions_module
 import unicodedata
 from functools import lru_cache
 from copy import copy, deepcopy
@@ -428,6 +429,13 @@ class Stage0Form(Form):
         return f'{"proto-" + self.language} *{self.glyphs}\t{self.gloss}'
 
 class ProtoForm(Form):
+    # Set only on the ProtoForms of a set made by merging overlapping sets
+    # (merges.apply_merges). supporting_forms is then the whole merged set;
+    # own_support is the part of it this reconstruction actually derives.
+    own_support = None
+    merge_id = None           # the id of the merge decision that made the set
+    merged_mels = ()          # the MELs of the sets that were merged
+
     def __init__(self, language, correspondences, supporting_forms,
                  attested_support, mel,
                  sort_key=lambda form: (form.language, form.glyphs)):
@@ -486,7 +494,7 @@ class FuzzyForm(AlternateForm):
 class ProjectSettings:
     def __init__(self, directory_path, mel_filename, attested, proto_languages,
                  target, upstream, downstream, other, fuzzy_filename=None,
-                 context_match_type=None):
+                 context_match_type=None, merges_filename=None):
         self.mel_filename = (os.path.join(directory_path,
                                           mel_filename)
                              if mel_filename else None)
@@ -501,6 +509,10 @@ class ProjectSettings:
                                             fuzzy_filename)
                                if fuzzy_filename else None)
         self.context_match_type = context_match_type
+        # PROJECT.merges.xml, when there is one: decisions to merge overlapping
+        # cognate sets (see merges.py).
+        self.merges_filename = (os.path.join(directory_path, merges_filename)
+                                if merges_filename else None)
 
 class Statistics:
     def __init__(self):
@@ -525,6 +537,9 @@ class Statistics:
         # Overlapping-cognate-set figures (overlaps.Overlaps.metrics); filled in
         # by upstream() once the final sets are known.
         self.overlap = None
+        # One entry per merge decision: {'id', 'status', 'parts', 'found'}
+        # (merges.apply_merges); empty when the project has none.
+        self.merge_report = []
         # quirk id → {'seen': N, 'reconstructed': N}, counting only the
         # alternative (QuirkyForm) outcome, never the raw attested original.
         self.quirk_usage = collections.defaultdict(lambda: {'seen': 0, 'reconstructed': 0})
@@ -1545,7 +1560,9 @@ def tally_set_usage(root_forms, param_tree, statistics):
             parameters = param_tree[proto_form.language]
             level = parameters.proto_language_name
             seen_here = set()
-            for form in proto_form.supporting_forms:
+            # a reconstruction of a merged set derives only part of the set
+            own = proto_form.own_support
+            for form in (own if own is not None else proto_form.supporting_forms):
                 # the same attested reflex can support a set through more than
                 # one form (e.g. a quirk's alternative and the original): once
                 if form.attested_support in seen_here:
@@ -1620,7 +1637,7 @@ def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table)
     return final_sets, statistics
 
 def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
-                  associated_mels_table):
+                  associated_mels_table, merge_decisions=None):
     # batch upstream repeatedly up the action graph tree from leaves,
     # which are necessarily attested. we filter forms with singleton
     # supporting sets for the root language
@@ -1650,14 +1667,20 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
         accumulated_language_stats.update(statistics.language_stats)
         accumulated_debug_notes.extend(statistics.debug_notes)
         sort_dict = {daughter: i for (i, daughter) in enumerate(tree[target])}
-        return Lexicon(
-            target,
-            [ProtoForm(target, correspondences, supporting_forms,
-                       attested_support, mel,
-                       sort_key=lambda form: sort_dict[form.language])
-             for (correspondences, supporting_forms, attested_support, mel)
-             in forms],
-            statistics).finalize_statistics(param_tree[target])
+        proto_forms = [ProtoForm(target, correspondences, supporting_forms,
+                                 attested_support, mel,
+                                 sort_key=lambda form: sort_dict[form.language])
+                       for (correspondences, supporting_forms, attested_support, mel)
+                       in forms]
+        # Decisions to merge overlapping sets apply to the root's final sets.
+        if root and merge_decisions:
+            proto_forms, statistics.merge_report = merge_decisions_module.apply_merges(
+                proto_forms, merge_decisions)
+            counts = collections.Counter(entry['status'] for entry in statistics.merge_report)
+            statistics.add_note(
+                f"{len(statistics.merge_report)} merge decisions: {counts[merge_decisions_module.APPLIED]} applied, "
+                f"{counts[merge_decisions_module.PARTIAL]} partly, {counts[merge_decisions_module.STALE]} not found")
+        return Lexicon(target, proto_forms, statistics).finalize_statistics(param_tree[target])
 
     result = rec(target, True)
     result.statistics.language_stats = accumulated_language_stats
@@ -1712,7 +1735,9 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
                            parameter_tree_from_settings(settings, mels),
                            attested_lexicons,
                            only_with_mel,
-                           associated_mels_table)
+                           associated_mels_table,
+                           merge_decisions_module.read_merges(
+                               getattr(settings, 'merges_filename', None)))
     # Stash the shared, already-computed objects on the statistics so the
     # coverage report can reuse them without re-reading or re-normalizing.
     result.statistics.mels = mels

@@ -1086,6 +1086,92 @@ def api_overlaps(run_id):
         return jsonify(error=f'could not read the sets: {exc}'), 500
 
 
+# ── Merging overlapping cognate sets ───────────────────────────────────────────
+# The decisions are kept in PROJECT.merges.xml (see src/merges.py) and take
+# effect the next time the project is run.
+
+def _merge_context(run_id):
+    """(run, sets.xml path, decisions path) for a finished run, or an error
+    response as a 2-tuple (response, status)."""
+    import merges
+    with _runs_lock:
+        r = _runs.get(run_id)
+    if r is None:
+        return None, (jsonify(error='unknown run'), 404)
+    sets_path = r.get('files', {}).get('sets')
+    project = r.get('project')
+    if r.get('status') != 'done' or not sets_path or not os.path.isfile(sets_path):
+        return None, (jsonify(error='run not complete'), 409)
+    if project not in proj_module.projects:
+        return None, (jsonify(error='unknown project'), 404)
+    return (r, sets_path, merges.merges_path(proj_module.projects[project], project)), None
+
+
+@bp.route('/api/overlaps/<run_id>/merge', methods=['POST'])
+def api_overlaps_merge(run_id):
+    """Record a decision to merge the given sets (by their ids in the run's
+    sets.xml). Body: {sets: [ids], mel: optional MEL id to file the set under,
+    note: optional}."""
+    import merges
+    ctx, error = _merge_context(run_id)
+    if error:
+        return error
+    _, sets_path, path = ctx
+    body = request.get_json(force=True, silent=True) or {}
+    ids = body.get('sets')
+    if (not isinstance(ids, list) or len(set(map(str, ids))) < 2
+            or not all(isinstance(i, str) for i in ids)):
+        return jsonify(error='give at least two distinct set ids'), 400
+    ids = list(dict.fromkeys(ids))
+    try:
+        parts = merges.parts_from_sets_xml(sets_path, ids)
+    except KeyError as exc:
+        return jsonify(error=f'no such set: {exc.args[0]}'), 400
+    mel = body.get('mel') or ''
+    if mel and mel not in {p.mel for p in parts}:
+        return jsonify(error='the MEL must be one of the sets\' MELs'), 400
+    before = {m.id for m in merges.read_merges(path)}
+    merge = merges.add_merge(path, parts, mel, str(body.get('note') or ''))
+    return jsonify(id=merge.id, file=os.path.basename(path), existed=merge.id in before)
+
+
+@bp.route('/api/overlaps/<run_id>/merges')
+def api_overlaps_merges(run_id):
+    """The project's merge decisions, each with its status for this run:
+    applied (the run's sets carry it), pending (made after the run) or
+    stale (the run did not find its sets)."""
+    import merges
+    import overlaps
+    ctx, error = _merge_context(run_id)
+    if error:
+        return error
+    _, sets_path, path = ctx
+    _, _, details = overlaps.read_sets_xml(sets_path)
+    applied = {d['merged']['id'] for d in details['sets'] if d['merged']}
+    newer = os.path.isfile(path) and os.path.getmtime(path) > os.path.getmtime(sets_path)
+    out = []
+    for merge in merges.read_merges(path):
+        status = 'applied' if merge.id in applied else ('pending' if newer else 'stale')
+        out.append({'id': merge.id, 'mel': merge.mel, 'note': merge.note, 'status': status,
+                    'parts': [{'mel': part.mel, 'recons': list(part.recons),
+                               'reflexes': [{'lg': lg, 'lx': lx, 'gl': gl}
+                                            for lg, lx, gl in sorted(part.reflexes)]}
+                              for part in merge.parts]})
+    return jsonify(file=os.path.basename(path), merges=out)
+
+
+@bp.route('/api/overlaps/<run_id>/merges/<merge_id>', methods=['DELETE'])
+def api_overlaps_unmerge(run_id, merge_id):
+    """Forget a merge decision (it stops applying at the next run)."""
+    import merges
+    ctx, error = _merge_context(run_id)
+    if error:
+        return error
+    if not merges.remove_merge(ctx[2], merge_id):
+        return jsonify(error='no such merge'), 404
+    return jsonify(removed=merge_id)
+
+
 # ── Tab content ────────────────────────────────────────────────────────────────
 
 @bp.route('/api/tab/<run_id>/<tab>')

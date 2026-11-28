@@ -425,7 +425,8 @@ class TestViewModel:
     def test_sets_carry_what_the_pane_displays(self, model):
         two = model['sets'][1]
         assert (two['mel'], two['melgloss']) == ('m1', 'itch')
-        assert two['recons'] == [{'plg': 'p', 'pfm': 'ki', 'rcn': 'c1 c3'}]
+        assert two['recons'] == [{'plg': 'p', 'pfm': 'ki', 'rcn': 'c1 c3', 'sup': []}]
+        assert two['merged'] is None
         assert len(two['reflexes']) == 3
 
     def test_reflexes_know_their_sets_cluster_and_fuzzied_form(self, model):

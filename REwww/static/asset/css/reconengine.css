@@ -571,7 +571,11 @@ span.diff-old { margin-right: .2em; }
 .ov-bar { display: inline-block; height: .5em; margin-right: .3em; border-radius: .2em; background: var(--ov-recon); }
 .ov-lg { display: inline-block; padding: 0 .3em; border-radius: .2rem; background: var(--ov-bg);
          border: 1px solid var(--ov-line); font-size: .75rem; color: var(--ov-muted); }
-.ov-main { min-width: 0; overflow: auto; padding-right: .25rem; }
+/* The main area is a column: header, then the matrix/graph and the details, which
+   share what is left and can be resized by the splitter between them. */
+.ov-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding-right: .25rem; }
+.ov-main > .ov-summary, .ov-main > .ov-title, .ov-main > .ov-tools { flex: 0 0 auto; }
+.ov-main > .re-splitter { flex: 0 0 6px; }
 .ov-summary { margin-bottom: .5rem; font-size: .85rem; }
 .ov-key { display: inline-block; margin: 0 .3rem .2rem 0; padding: 0 .5rem; border-radius: .2rem; border-left: .6em solid;
           background: var(--ov-bg); color: inherit; font-size: .78rem; }
@@ -583,7 +587,7 @@ span.diff-old { margin-right: .2em; }
 .ov-tools { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .5rem; }
 .ov-check { margin: 0; font-size: .85rem; }
 .ov-hint { padding: 1rem 0; }
-.ov-matrix-wrap { overflow: auto; max-height: 55vh; border: 1px solid var(--ov-line); border-radius: .25rem; }
+.ov-matrix-wrap { border: 1px solid var(--ov-line); border-radius: .25rem; width: max-content; min-width: 100%; }
 table.ov-matrix { border-collapse: separate; border-spacing: 0; font-size: .85rem; }
 .ov-matrix th, .ov-matrix td { padding: .15rem .45rem; border-bottom: 1px solid var(--ov-line); }
 .ov-matrix thead th { position: sticky; top: 0; z-index: 2; background: var(--ov-bg); vertical-align: top;
@@ -607,7 +611,7 @@ table.ov-matrix { border-collapse: separate; border-spacing: 0; font-size: .85re
 .ov-pfm, .ov-mel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-pfm { font-weight: 600; }
 .ov-mel, .ov-gl { color: var(--ov-muted); font-size: .78rem; }
-.ov-graph-wrap { border: 1px solid var(--ov-line); border-radius: .25rem; padding: .25rem; overflow: auto; }
+.ov-graph-wrap { border: 1px solid var(--ov-line); border-radius: .25rem; padding: .25rem; }
 .ov-graph { display: block; max-width: 100%; }
 .ov-edge { stroke: var(--ov-same); opacity: .75; }
 .ov-edge.ov-cause-recon { stroke: var(--ov-recon); }
@@ -622,7 +626,8 @@ table.ov-matrix { border-collapse: separate; border-spacing: 0; font-size: .85re
 .ov-node-id { fill: currentColor; font-size: 11px; font-weight: 700; }
 .ov-node-pfm { fill: var(--ov-muted); font-size: 11px; }
 .ov-graph-hint { margin: .25rem .5rem; font-size: .8rem; }
-.ov-detail { margin-top: .75rem; }
+.ov-canvas { flex: 1.2 1 0; min-height: 80px; overflow: auto; }
+.ov-detail { flex: 1 1 0; min-height: 80px; overflow: auto; }
 .ov-card { padding: .5rem .75rem; border: 1px solid var(--ov-line); border-radius: .25rem; }
 .ov-card-head { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .4rem; }
 .ov-recons { margin: 0 0 .5rem; padding-left: 1.1rem; }
@@ -636,3 +641,24 @@ table.ov-matrix { border-collapse: separate; border-spacing: 0; font-size: .85re
 .ov-diffcol h6 { margin: 0 0 .3rem; font-size: .8rem; text-transform: uppercase; color: var(--ov-muted); }
 .ov-diffitem { font-size: .85rem; }
 tr.ov-flash > td, tr.ov-flash { background: var(--ov-selected) !important; }
+
+/* a set made by merging overlapping sets (Sets tab) */
+.set-merged { display: inline-block; padding: 0 .35em; border-radius: .2rem; background: var(--ov-both, #8e5db5);
+              color: #fff; font-size: .72rem; }
+.set-sup { white-space: normal; }
+
+/* merging overlapping sets (Overlaps tab) */
+.ov-merged { color: var(--ov-both); font-weight: 700; }
+.ov-status { display: inline-block; padding: 0 .4em; border-radius: .2rem; font-size: .75rem; white-space: nowrap; }
+.ov-status-applied { background: #d4edda; color: #155724; }
+.ov-status-pending { background: #fff3cd; color: #856404; }
+.ov-status-stale   { background: #f8d7da; color: #721c24; }
+.ov-pending { padding: .35rem .5rem; margin-bottom: .3rem; border-radius: .2rem; background: #fff3cd; color: #856404; font-size: .82rem; }
+.ov-merge .ov-field { display: flex; gap: .5rem; align-items: center; margin: .4rem 0; }
+.ov-merge .ov-note { max-width: 32em; }
+.ov-merge .ov-inline { width: auto; }
+.ov-warning { margin: .35rem 0; padding: .3rem .5rem; border-left: 3px solid var(--ov-mel); background: var(--ov-bg); font-size: .85rem; }
+.ov-merge-sum { margin: .5rem 0; font-size: .88rem; }
+.ov-actions { display: flex; gap: .5rem; margin-top: .5rem; }
+.ov-part { margin-bottom: .4rem; }
+.ov-sup { color: var(--ov-muted); }

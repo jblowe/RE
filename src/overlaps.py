@@ -91,7 +91,10 @@ def read_sets_xml(source):
     (sets, reflexes, details): sets and reflexes as in sets_from_forms, and
     details, a dict with
       'languages'  the attested languages, in the file's order
-      'sets'       per set (same order as sets): {'melgloss', 'recons': [{'plg', 'pfm', 'rcn'}]}
+      'sets'       per set (same order as sets): {'melgloss', 'merged', 'recons': [{'plg', 'pfm', 'rcn', 'sup'}]}
+                   merged is None, or {'id', 'mels': [{'melid', 'gloss'}]} for a set made by merging
+                   overlapping sets; sup lists the Reflex.keys a reconstruction derives (empty when
+                   it derives all of the set's)
       'lxf'        Reflex.key -> the fuzzied form the engine parsed, where there is one
     """
     import lxml.etree as ET
@@ -105,13 +108,19 @@ def read_sets_xml(source):
     if sets_el is None:
         return sets, reflexes, details
     for set_el in sets_el.findall('set'):
+        def recon(el):
+            return {'plg': el.findtext('plg') or '', 'pfm': el.findtext('pfm') or '',
+                    'rcn': el.findtext('rcn') or '',
+                    'sup': [reflex_key(r.get('lg', ''), r.get('lx', ''), r.get('gl', ''))
+                            for r in el.findall('sup/ref')]}
+
         multi = set_el.findall('multi')
-        if multi:
-            recons = [{'plg': m.findtext('plg') or '', 'pfm': m.findtext('pfm') or '',
-                       'rcn': m.findtext('rcn') or ''} for m in multi]
-        else:
-            recons = [{'plg': set_el.findtext('plg') or '', 'pfm': set_el.findtext('pfm') or '',
-                       'rcn': set_el.findtext('rcn') or ''}]
+        recons = [recon(m) for m in multi] if multi else [recon(set_el)]
+        merged_el = set_el.find('merged')
+        merged = None if merged_el is None else {
+            'id': merged_el.get('id', ''),
+            'mels': [{'melid': f.get('melid', ''), 'gloss': f.text or ''}
+                     for f in merged_el.findall('from')]}
         keys = set()
         for rfx in set_el.findall('.//sf//rfx'):
             language = rfx.findtext('lg') or ''
@@ -128,7 +137,8 @@ def read_sets_xml(source):
                            set_el.findtext('melid') or '',
                            tuple(sorted({r['pfm'] for r in recons})),
                            frozenset(keys)))
-        details['sets'].append({'melgloss': set_el.findtext('mel') or '', 'recons': recons})
+        details['sets'].append({'melgloss': set_el.findtext('mel') or '', 'merged': merged,
+                                'recons': recons})
     return sets, reflexes, details
 
 
@@ -370,8 +380,10 @@ def view_model(source):
     out_sets = []
     for index in ov.overlapping_sets():
         cogset, info = ov.sets[index], details['sets'][index]
+        recons = [dict(r, sup=sorted(reflex_at[k] for k in r['sup'] if k in reflex_at))
+                  for r in info['recons']]
         out_sets.append({'id': cogset.id, 'mel': cogset.mel, 'melgloss': info['melgloss'],
-                         'recons': info['recons'],
+                         'merged': info['merged'], 'recons': recons,
                          'reflexes': sorted(reflex_at[k] for k in cogset.reflexes),
                          'cluster': cluster_of_set[index]})
     out_reflexes = []

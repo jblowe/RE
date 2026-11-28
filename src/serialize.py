@@ -261,6 +261,16 @@ def render_sets(forms, sets, languages, set_type):
         ET.SubElement(element, 'plg').text = protoform.language
         ET.SubElement(element, 'pfm').text = protoform.glyphs
         ET.SubElement(element, 'rcn').text = RE.correspondences_as_ids(protoform.correspondences).strip()
+        # In a set made by merging overlapping sets, a reconstruction derives
+        # only some of the set's reflexes: say which.
+        own = getattr(protoform, 'own_support', None)
+        if own is not None:
+            derived = frozenset().union(*(f.attested_support for f in own))
+            if derived != protoform.attested_support:
+                sup = ET.SubElement(element, 'sup')
+                for f in sorted(derived, key=lambda f: (f.language, f.glyphs, f.gloss or '')):
+                    ET.SubElement(sup, 'ref', attrib={'lg': f.language, 'lx': f.glyphs,
+                                                      'gl': f.gloss or '', 'id': f.id or ''})
         try:
             ET.SubElement(element, 'venn').text = form.venn
         except:
@@ -283,6 +293,11 @@ def render_sets(forms, sets, languages, set_type):
             if form[1][0].mel and form[1][0].mel.glosses:
                 ET.SubElement(element, 'mel').text = ', '.join(form[1][0].mel.glosses)
                 ET.SubElement(element, 'melid').text = form[1][0].mel.id
+            if getattr(form[1][0], 'merge_id', None) is not None:
+                merged = ET.SubElement(element, 'merged', attrib={'id': str(form[1][0].merge_id)})
+                for merged_mel in form[1][0].merged_mels:
+                    from_el = ET.SubElement(merged, 'from', attrib={'melid': merged_mel.id or ''})
+                    from_el.text = ', '.join(merged_mel.glosses)
             sf = ET.SubElement(element, 'sf')
             sort_forms(form[1][0], sf, level)
 
@@ -570,6 +585,11 @@ def serialize_stats(stats, settings, args, filename):
     overlap = getattr(stats, 'overlap', None)
     if overlap:
         add_overlap_element(root, overlap)
+    merge_report = getattr(stats, 'merge_report', None)
+    if merge_report:
+        merges_el = ET.SubElement(root, 'merges')
+        for entry in merge_report:
+            ET.SubElement(merges_el, 'merge', attrib={k: str(v) for k, v in entry.items()})
 
     for name, value in stats.summary_stats.items():
         ET.SubElement(runstats, name).set('value', str(stats.summary_stats[name]))
