@@ -8,6 +8,7 @@ import serialize
 import collections
 import mel
 import utils
+import overlaps
 import unicodedata
 from functools import lru_cache
 from copy import copy, deepcopy
@@ -521,6 +522,9 @@ class Statistics:
         # reflexes in cognate sets whose parse could not be re-aligned to
         # their glyphs (should always be 0; reported in the run notes).
         self.alignment_failures = 0
+        # Overlapping-cognate-set figures (overlaps.Overlaps.metrics); filled in
+        # by upstream() once the final sets are known.
+        self.overlap = None
         # quirk id → {'seen': N, 'reconstructed': N}, counting only the
         # alternative (QuirkyForm) outcome, never the raw attested original.
         self.quirk_usage = collections.defaultdict(lambda: {'seen': 0, 'reconstructed': 0})
@@ -1714,6 +1718,16 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
     result.statistics.mels = mels
     result.statistics.associated_mels_table = associated_mels_table
     result.statistics.attested_lexicons = attested_lexicons
+    # Reporting only, like the usage counts: never lose the reconstruction.
+    try:
+        result.statistics.overlap = overlaps.analyze(
+            *overlaps.sets_from_forms(result.forms)).metrics()
+        o = result.statistics.overlap
+        result.statistics.add_note(
+            f"{o['reflexes_in_multiple_sets']} of {o['reflexes']} reflexes are in more than one set; "
+            f"{o['sets_overlapping']} of {o['sets']} sets overlap another, in {o['clusters']} clusters")
+    except Exception as exc:
+        result.statistics.add_note(f'WARNING: overlap statistics could not be made: {exc!r}')
     return result
 
 def print_form(form, level):

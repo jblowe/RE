@@ -409,6 +409,37 @@ def serialize_sets(reconstruction, languages, filename, only_with_mel):
         f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
 
 
+def add_overlap_element(root, metrics):
+    """Append an <overlap> element describing the overlapping cognate sets
+    (see overlaps.Overlaps.metrics) to root. All counts are over the final
+    cognate sets; a reflex "overlaps" when it belongs to more than one set."""
+    scalars = ('sets', 'reflexes', 'reflexes_in_multiple_sets', 'sets_overlapping',
+               'clusters', 'largest_cluster_sets', 'largest_cluster_reflexes',
+               'max_sets_per_reflex', 'redundancy', 'pairs', 'pairs_mostly_shared')
+    el = ET.SubElement(root, 'overlap', attrib={k: str(metrics[k]) for k in scalars})
+    dist = ET.SubElement(el, 'sets_per_reflex')
+    for n, reflexes in metrics['sets_per_reflex'].items():
+        ET.SubElement(dist, 'bin', attrib={'sets': str(n), 'reflexes': str(reflexes)})
+    sizes = ET.SubElement(el, 'cluster_sizes')
+    for n, clusters in metrics['cluster_sizes'].items():
+        ET.SubElement(sizes, 'bin', attrib={'sets': str(n), 'clusters': str(clusters)})
+    causes = ET.SubElement(el, 'causes')
+    for cause, pairs in metrics['causes'].items():
+        ET.SubElement(causes, 'cause', attrib={'key': cause, 'pairs': str(pairs)})
+    languages = ET.SubElement(el, 'languages')
+    for language, counts in metrics['languages'].items():
+        ET.SubElement(languages, 'lg', attrib={'name': language,
+                                               'reflexes': str(counts['reflexes']),
+                                               'multiple': str(counts['multiple'])})
+    hubs = ET.SubElement(el, 'hubs')
+    for hub in metrics['hubs']:
+        hub_el = ET.SubElement(hubs, 'reflex', attrib={'id': hub['id'], 'lg': hub['language'],
+                                                       'sets': str(hub['sets'])})
+        ET.SubElement(hub_el, 'lx').text = hub['glyphs']
+        ET.SubElement(hub_el, 'gl').text = hub['gloss']
+    return el
+
+
 def serialize_stats(stats, settings, args, filename):
     root = ET.Element('mel_analysis', attrib={'project': 'foo'})
     ET.SubElement(root, 'createdat').text = run_date
@@ -535,6 +566,10 @@ def serialize_stats(stats, settings, args, filename):
                     for idx in sorted(by_row[num][language]):
                         ET.SubElement(cell_el, 'seg', attrib={
                             'idx': str(idx), 'uses': str(by_row[num][language][idx])})
+
+    overlap = getattr(stats, 'overlap', None)
+    if overlap:
+        add_overlap_element(root, overlap)
 
     for name, value in stats.summary_stats.items():
         ET.SubElement(runstats, name).set('value', str(stats.summary_stats[name]))

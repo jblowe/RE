@@ -1030,6 +1030,22 @@ def api_lexicon_langs(run_id):
     return jsonify(languages=languages)
 
 
+def _stats_tree_with_overlap(stats_path, sets_path):
+    """Parse a run's statistics XML. Runs made before overlap statistics were
+    recorded have no <overlap> element; make it from the run's sets.xml so the
+    Stats pane shows it for them too."""
+    tree = ET.parse(stats_path)
+    root = tree.getroot()
+    if root.find('overlap') is None and sets_path and os.path.isfile(sets_path):
+        try:
+            import overlaps
+            import serialize
+            serialize.add_overlap_element(root, overlaps.metrics_from_xml(sets_path))
+        except Exception:
+            traceback.print_exc()
+    return tree
+
+
 # ── Tab content ────────────────────────────────────────────────────────────────
 
 @bp.route('/api/tab/<run_id>/<tab>')
@@ -1058,7 +1074,9 @@ def api_tab(run_id, tab):
         return xslt.xml_to_html(sets_file, ss)
 
     if tab == 'stats':
-        return xslt.xml_to_html(files['stats'], 'stats2html.xsl')
+        return xslt.xml_to_html_from_tree(
+            _stats_tree_with_overlap(files['stats'], files.get('sets')),
+            'stats2html.xsl')
 
     if tab == 'parameters':
         recon_files = files.get('recon', [])
