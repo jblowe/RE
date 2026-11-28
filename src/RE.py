@@ -1346,8 +1346,7 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
                         for associated_mel in matched:
                             distinct_mels[associated_mel].append(supporting_form)
                     else:
-                        # No MEL match (only_with_mel=True): hold for later so
-                        # homophones whose sibling glosses do match are kept.
+                        # No MEL match (only_with_mel=True): becomes an isolate.
                         unmatched.append(supporting_form)
                 else:
                     # ProtoForm from an intermediate level.  ProtoForms carry no
@@ -1369,45 +1368,17 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
                         distinct_mels[mel.default_mel].append(supporting_form)
                     else:
                         unmatched.append(supporting_form)
-            # Add MEL-unmatched forms to groups where a genuine homophone
-            # (same language, same PRE-FUZZY surface form) is already present.
-            #
-            # Using the pre-fuzzy form prevents accidentally pulling in forms
-            # that merely coincide after phonological normalisation (e.g. two
-            # tonal variants that fuzzy to the same string).  Only forms that
-            # were already identical on the surface — true homophones — are
-            # added alongside their matched sibling.
-            #
-            # If no MEL group exists at all the reconstruction has no MEL
-            # coverage and is correctly excluded.
-            def _pre_fuzzy_glyphs(form):
-                """Return the surface form before any fuzzying was applied."""
-                if isinstance(form, Stage0Form):
-                    return form.modern.glyphs
-                if hasattr(form, 'actual'):          # FuzzyForm / AlternateForm
-                    return form.actual.glyphs
-                return form.glyphs                   # plain ModernForm
-
-            rescued_ids = set()
-            for group in distinct_mels.values():
-                # Signature set: (language, pre-fuzzy glyphs) for every matched
-                # form already in this MEL group.
-                sigs = frozenset(
-                    (f.language, _pre_fuzzy_glyphs(f)) for f in group
-                )
-                for u in unmatched:
-                    if (u.language, _pre_fuzzy_glyphs(u)) in sigs:
-                        group.append(u)
-                        rescued_ids.add(id(u))
-            # Forms still in unmatched after the homophone rescue have no MEL
-            # match in this reconstruction and no matched homophone sibling.
-            # Emit them directly as singletons so they reach the Isolates
-            # output (they parsed — they are not failures).
+            # A form whose gloss matches no MEL goes into no set of this
+            # reconstruction. Homophones are not kept together: each form goes
+            # wherever its own gloss puts it, so a same-language homophone of a
+            # matched form is NOT pulled into that form's set. (Forms that
+            # share the reconstruction share it, nothing more.) The unmatched
+            # forms parsed, so they are not failures: emit them as singletons
+            # so they reach the Isolates output.
             for u in unmatched:
-                if id(u) not in rescued_ids:
-                    frozen_u = frozenset([u])
-                    statistics.singleton_support.append(
-                        (reconstruction, frozen_u, attested_forms(frozen_u), mel.default_mel))
+                frozen_u = frozenset([u])
+                statistics.singleton_support.append(
+                    (reconstruction, frozen_u, attested_forms(frozen_u), mel.default_mel))
         else:
             distinct_mels[mel.default_mel] = support
         for distinct_mel, support in distinct_mels.items():

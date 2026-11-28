@@ -352,13 +352,10 @@ class TestPartitionCorrespondences:
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestMelHomophoneFiltering:
-    """Verify that unmatched forms are added to a MEL group only when they are
-    genuine homophones (same pre-fuzzy surface form) of a matched form in the
-    same language — not merely forms that coincide after fuzzying.
-
-    Two concrete cases:
-      • True homophones (same surface form, different gloss) SHOULD appear.
-      • Fuzz-coincident forms (different surface form, same fuzzied form) should NOT.
+    """A form whose gloss matches no MEL is never added to a MEL group, even
+    when a same-language homophone (same surface form) of it is in the group.
+    Homophones go where their own glosses put them; sharing a reconstruction
+    is all they have in common. The unmatched form is emitted as an isolate.
     """
 
     @pytest.fixture(autouse=True)
@@ -405,9 +402,9 @@ class TestMelHomophoneFiltering:
             all_forms |= frozen_support
         return all_forms
 
-    def test_true_homophones_both_appear(self):
-        """Two ModernForms with the SAME glyphs in the same language both
-        appear in the MEL group, even if only one gloss matches the MEL."""
+    def test_homophone_without_mel_not_pulled_in(self):
+        """Two ModernForms with the SAME glyphs in the same language: only the
+        one whose gloss matches the MEL is in the set; the other is an isolate."""
         # 'tag' has two identical-sounding entries: 'Xs' "to know" and 'Xs' "to repeat"
         tag_know   = self._make_modern('tag',   'Xs', 'to know')
         tag_repeat = self._make_modern('tag',   'Xs', 'to repeat')
@@ -415,12 +412,15 @@ class TestMelHomophoneFiltering:
 
         # One MEL that covers "to know"; "to repeat" has no MEL match.
         mels = [self._mel(['to know'], 'mel-know')]
-        sets = self._run_create_sets((tag_know, tag_repeat, lang2_form), mels)
+        result = self._run_create_sets((tag_know, tag_repeat, lang2_form), mels)
 
-        all_forms = self._forms_in_sets(sets)
+        all_forms = self._forms_in_sets(result)
         assert tag_know   in all_forms, '"to know" should appear in a set'
-        assert tag_repeat in all_forms, \
-            'True homophone "to repeat" should appear alongside "to know"'
+        assert tag_repeat not in all_forms, \
+            'homophone "to repeat" has no MEL match and must not ride along'
+        isolates = [s for _rcn, s, _att, _mel in result[1].singleton_support]
+        assert frozenset([tag_repeat]) in isolates, \
+            '"to repeat" should be reported as an isolate'
 
     def test_fuzzy_coincident_forms_excluded(self):
         """Two FuzzyForms with DIFFERENT pre-fuzzy glyphs that normalise to the
