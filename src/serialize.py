@@ -10,6 +10,7 @@ import inspect
 import pickle
 import json
 import csv
+import unicodedata
 
 run_date = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
 
@@ -137,6 +138,70 @@ def serialize_lexicon(lexicon, filename):
             print(f'conversion error in {lexicon.language} {number} {form.glyphs} {form.gloss}')
     with open(filename, 'w', encoding='utf-8') as f:
         f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
+
+
+def _same_normalization(new_text, old_text):
+    # keep the file's Unicode normalization: the form shown in the GUI may
+    # have been decomposed (NFD) on reading, while the file is usually NFC
+    for nf in ('NFC', 'NFD'):
+        if old_text and unicodedata.is_normalized(nf, old_text):
+            return unicodedata.normalize(nf, new_text)
+    return new_text
+
+
+def update_lexicon_in_place(filename, old_lexicon, new_lexicon):
+    """Write the forms of new_lexicon that differ from old_lexicon (the
+    lexicon as read from filename) into filename, entry by entry (matched
+    by id), leaving everything else in the file as it is.
+
+    The form goes into the .text of <hw> (child elements such as <suffix>
+    are kept); the gloss into <ngl> if the entry has one, else <gl> -- the
+    same elements read.read_lexicon takes them from. Returns the ids
+    updated; ids not found in the file are reported on stdout."""
+    old_forms = {form.id: form for form in old_lexicon.forms}
+    changed = [form for form in new_lexicon.forms
+               if form.id not in old_forms or form != old_forms[form.id]]
+    if not changed:
+        return []
+    tree = ET.parse(filename)
+    entries = {entry.get('id'): entry for entry in tree.iterfind('entry')}
+    updated = []
+    for form in changed:
+        entry = entries.get(form.id)
+        if entry is None:
+            print(f'{filename}: no entry with id {form.id}; '
+                  f'{form.glyphs} "{form.gloss}" not saved')
+            continue
+        hw = entry.find('hw')
+        if hw is None:
+            hw = ET.Element('hw')
+            entry.insert(0, hw)
+        old_text = hw.text or ''
+        # keep the whitespace that separates the headword from a <suffix>
+        trailing = old_text[len(old_text.rstrip()):]
+        if form.glyphs != (old_text.strip() if form.id not in old_forms
+                           else old_forms[form.id].glyphs):
+            hw.text = _same_normalization(form.glyphs, old_text.strip()) + trailing
+        gloss = entry.find('ngl')
+        if gloss is None:
+            gloss = entry.find('gl')
+        if gloss is None:
+            gloss = ET.SubElement(entry, 'gl')
+        if form.gloss != (old_forms[form.id].gloss if form.id in old_forms
+                          else gloss.text):
+            gloss.text = form.gloss
+        updated.append(form.id)
+    if updated:
+        # keep the file's own XML declaration (lxml would rewrite it with
+        # single quotes) and end with a newline, so only edited lines change
+        with open(filename, 'rb') as f:
+            first_line = f.readline().rstrip(b'\r\n')
+        declaration = (first_line if first_line.startswith(b'<?xml')
+                       else b'<?xml version="1.0" encoding="UTF-8"?>')
+        body = ET.tostring(tree.getroot(), encoding='utf-8')
+        with open(filename, 'wb') as f:
+            f.write(declaration + b'\n' + body + b'\n')
+    return updated
 
 
 def add_entry(root, form, number):

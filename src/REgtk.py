@@ -2004,10 +2004,13 @@ class REWindow(Gtk.Window):
         widget_lexicons = self.lexicons_widget.lexicons()
         for (language, widget_lexicon) in widget_lexicons.items():
             if widget_lexicon != self.on_disk_lexicons[language]:
-                serialize.serialize_lexicon(
-                    widget_lexicon,
+                # update only the edited entries, keeping the rest of the
+                # file (other bands, xml:lang, modes, ...) as it is
+                serialize.update_lexicon_in_place(
                     os.path.join(self.settings.directory_path,
-                                 self.settings.attested[language]))
+                                 self.settings.attested[language]),
+                    self.on_disk_lexicons[language],
+                    widget_lexicon)
         self.on_disk_lexicons = widget_lexicons
 
         self.status_bar.set_message(f'Saved project {self.project} into projects directory.')
