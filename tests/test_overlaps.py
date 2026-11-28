@@ -383,3 +383,119 @@ class TestEndToEnd:
         el = ET.parse(str(out)).getroot().find('overlap')
         assert el is not None
         assert el.get('reflexes_in_multiple_sets') == str(B.statistics.overlap['reflexes_in_multiple_sets'])
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# the view model behind the Overlaps tab
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _rfx(lg, lx, gl, rid, lxf=None):
+    extra = f'<lxf>{lxf}</lxf>' if lxf else ''
+    return f'<rfx><lg>{lg}</lg><lx>{lx}</lx>{extra}<gl>{gl}</gl><id>{rid}</id></rfx>'
+
+
+def _set(sid, melid, mel, pfm, rcn, rfx):
+    return (f'<set><id>{sid}</id><plg>p</plg><pfm>{pfm}</pfm><rcn>{rcn}</rcn>'
+            f'<mel>{mel}</mel><melid>{melid}</melid><sf>{"".join(rfx)}</sf></set>')
+
+
+# A chain 1-2-3 (1 and 2 share two reflexes, 2 and 3 one), a separate pair 4-5,
+# and an unrelated set 6.
+VIEW_XML = '<reconstruction><languages><lg>fr</lg><lg>es</lg><lg>it</lg></languages><sets>' + ''.join([
+    _set('1.0', 'm1', 'itch', 'ke', 'c1 c2', [_rfx('fr', 'a', 'x', 'fr1'), _rfx('es', 'b', 'x', 'es1')]),
+    _set('2.0', 'm1', 'itch', 'ki', 'c1 c3', [_rfx('fr', 'a', 'x', 'fr1'), _rfx('es', 'b', 'x', 'es1'),
+                                              _rfx('it', 'c', 'x', 'it1', lxf='cc')]),
+    _set('3.0', 'm1', 'itch', 'kw', 'c1 c4', [_rfx('it', 'c', 'x', 'it1', lxf='cc'), _rfx('fr', 'd', 'x', 'fr2')]),
+    _set('4.0', 'm2', 'dog', 'to', 'c5',     [_rfx('fr', 'e', 'y', 'fr3'), _rfx('es', 'f', 'y', 'es3')]),
+    _set('5.0', 'm3', 'cat', 'to', 'c5',     [_rfx('fr', 'e', 'y', 'fr3'), _rfx('it', 'g', 'y', 'it3')]),
+    _set('6.0', 'm4', 'cow', 'mu', 'c6',     [_rfx('fr', 'h', 'z', 'fr4'), _rfx('es', 'i', 'z', 'es4')]),
+]) + '</sets></reconstruction>'
+
+
+class TestViewModel:
+    @pytest.fixture
+    def model(self):
+        return overlaps.view_model(ET.fromstring(VIEW_XML))
+
+    def test_only_overlapping_sets_and_their_reflexes_are_included(self, model):
+        assert [s['id'] for s in model['sets']] == ['1.0', '2.0', '3.0', '4.0', '5.0']   # not 6.0
+        assert 'h' not in [r['lx'] for r in model['reflexes']]
+        assert model['languages'] == ['fr', 'es', 'it']
+
+    def test_sets_carry_what_the_pane_displays(self, model):
+        two = model['sets'][1]
+        assert (two['mel'], two['melgloss']) == ('m1', 'itch')
+        assert two['recons'] == [{'plg': 'p', 'pfm': 'ki', 'rcn': 'c1 c3'}]
+        assert len(two['reflexes']) == 3
+
+    def test_reflexes_know_their_sets_cluster_and_fuzzied_form(self, model):
+        by_lx = {r['lx']: r for r in model['reflexes']}
+        assert by_lx['c']['lxf'] == 'cc'
+        assert by_lx['a']['lxf'] == ''
+        assert by_lx['a']['sets'] == [0, 1]
+        assert by_lx['c']['sets'] == [1, 2]
+        assert by_lx['a']['cluster'] == 1 and by_lx['e']['cluster'] == 2
+
+    def test_clusters(self, model):
+        first, second = model['clusters']
+        assert (first['n'], len(first['sets'])) == (1, 3)
+        assert (second['n'], len(second['sets'])) == (2, 2)
+        assert [s['cluster'] for s in model['sets']] == [1, 1, 1, 2, 2]
+        causes = {tuple(sorted((p['a'], p['b']))): p['cause'] for p in first['pairs']}
+        assert causes == {(0, 1): 'recon', (1, 2): 'recon'}
+        assert model['clusters'][1]['causes'] == {'mel': 1}
+        assert model['cause_labels']['mel'] == 'Same reconstruction, different MEL'
+
+    def test_chain_is_ordered_end_to_end(self, model):
+        # 1-2-3 is a chain: the middle set is not first or last
+        order = model['clusters'][0]['sets']
+        assert order[1] == 1 and set(order) == {0, 1, 2}
+
+    def test_rows_are_grouped_by_language_in_the_files_order(self, model):
+        first = model['clusters'][0]
+        langs = [model['reflexes'][i]['lg'] for i in first['reflexes']]
+        assert langs == sorted(langs, key=['fr', 'es', 'it'].index)
+        shared = [model['reflexes'][i]['lx'] for i in first['multi']]
+        assert sorted(shared) == ['a', 'b', 'c']
+
+    def test_no_overlaps(self):
+        xml = '<reconstruction><sets>' + _set('1.0', 'm', 'g', 'a', 'c1', [_rfx('fr', 'a', 'x', 'fr1')]) + '</sets></reconstruction>'
+        m = overlaps.view_model(ET.fromstring(xml))
+        assert m['sets'] == [] and m['clusters'] == [] and m['reflexes'] == []
+        assert m['metrics']['clusters'] == 0
+
+    def test_is_json_serializable(self, model):
+        import json
+        assert json.loads(json.dumps(model, ensure_ascii=False))['metrics']['clusters'] == 2
+
+
+class TestOverlapsRoute:
+    @pytest.fixture
+    def run(self, tmp_path, monkeypatch):
+        sets = tmp_path / 'p.run.sets.xml'
+        sets.write_text(VIEW_XML, encoding='utf-8')
+        monkeypatch.setitem(routes._runs, 'ov-run', {'status': 'done', 'files': {'sets': str(sets)}})
+        monkeypatch.setitem(routes._runs, 'ov-running', {'status': 'running', 'files': {}})
+        monkeypatch.setitem(routes._runs, 'ov-nofile', {'status': 'done', 'files': {}})
+        return sets
+
+    def test_returns_the_model(self, client, run):
+        r = client.get('/api/overlaps/ov-run')
+        assert r.status_code == 200
+        data = r.get_json()
+        assert data['metrics']['clusters'] == 2
+        assert [s['id'] for s in data['sets']][:2] == ['1.0', '2.0']
+
+    def test_unknown_unfinished_and_missing(self, client, run):
+        assert client.get('/api/overlaps/nope').status_code == 404
+        assert client.get('/api/overlaps/ov-running').status_code == 409
+        assert client.get('/api/overlaps/ov-nofile').status_code == 404
+
+    def test_cache_is_refreshed_when_the_file_changes(self, client, run):
+        import os
+        assert client.get('/api/overlaps/ov-run').get_json()['metrics']['sets'] == 6
+        run.write_text(VIEW_XML.replace(_set('6.0', 'm4', 'cow', 'mu', 'c6',
+                                             [_rfx('fr', 'h', 'z', 'fr4'), _rfx('es', 'i', 'z', 'es4')]), ''),
+                       encoding='utf-8')
+        os.utime(run, (os.path.getmtime(run) + 5, os.path.getmtime(run) + 5))
+        assert client.get('/api/overlaps/ov-run').get_json()['metrics']['sets'] == 5

@@ -84,23 +84,34 @@ def sets_from_forms(proto_forms):
     return sets, reflexes
 
 
-def sets_from_xml(source):
-    """CogSets from a run's sets.xml: a file path, or a parsed lxml tree/element.
+def read_sets_xml(source):
+    """Everything the overlap view needs from a run's sets.xml.
 
-    Returns (sets, reflexes) like sets_from_forms.
+    source is a file path, or a parsed lxml tree/element. Returns
+    (sets, reflexes, details): sets and reflexes as in sets_from_forms, and
+    details, a dict with
+      'languages'  the attested languages, in the file's order
+      'sets'       per set (same order as sets): {'melgloss', 'recons': [{'plg', 'pfm', 'rcn'}]}
+      'lxf'        Reflex.key -> the fuzzied form the engine parsed, where there is one
     """
     import lxml.etree as ET
     root = ET.parse(source).getroot() if isinstance(source, str) else source
     if hasattr(root, 'getroot'):
         root = root.getroot()
-    sets_el = root if root.tag == 'sets' else root.find('sets')
     sets, reflexes = [], {}
+    details = {'languages': [], 'sets': [], 'lxf': {}}
+    details['languages'] = [lg.text for lg in root.findall('languages/lg') if lg.text]
+    sets_el = root if root.tag == 'sets' else root.find('sets')
     if sets_el is None:
-        return sets, reflexes
+        return sets, reflexes, details
     for set_el in sets_el.findall('set'):
-        recons = [(m.findtext('pfm') or '') for m in set_el.findall('multi')]
-        if not recons:
-            recons = [set_el.findtext('pfm') or '']
+        multi = set_el.findall('multi')
+        if multi:
+            recons = [{'plg': m.findtext('plg') or '', 'pfm': m.findtext('pfm') or '',
+                       'rcn': m.findtext('rcn') or ''} for m in multi]
+        else:
+            recons = [{'plg': set_el.findtext('plg') or '', 'pfm': set_el.findtext('pfm') or '',
+                       'rcn': set_el.findtext('rcn') or ''}]
         keys = set()
         for rfx in set_el.findall('.//sf//rfx'):
             language = rfx.findtext('lg') or ''
@@ -110,10 +121,23 @@ def sets_from_xml(source):
             key = reflex_key(language, glyphs, gloss)
             keys.add(key)
             reflexes.setdefault(key, Reflex(key, rid, language, glyphs, gloss))
+            lxf = rfx.findtext('lxf')
+            if lxf and key not in details['lxf']:
+                details['lxf'][key] = lxf
         sets.append(CogSet(set_el.findtext('id') or str(len(sets) + 1),
                            set_el.findtext('melid') or '',
-                           tuple(sorted(set(recons))),
+                           tuple(sorted({r['pfm'] for r in recons})),
                            frozenset(keys)))
+        details['sets'].append({'melgloss': set_el.findtext('mel') or '', 'recons': recons})
+    return sets, reflexes, details
+
+
+def sets_from_xml(source):
+    """CogSets from a run's sets.xml: a file path, or a parsed lxml tree/element.
+
+    Returns (sets, reflexes) like sets_from_forms.
+    """
+    sets, reflexes, _ = read_sets_xml(source)
     return sets, reflexes
 
 
@@ -205,6 +229,46 @@ class Overlaps:
         """Indexes of sets that share a reflex with another set."""
         return sorted({index for cluster in self.clusters for index in cluster})
 
+    def order_cluster(self, cluster):
+        """The sets of a cluster in an order that keeps chains together: start
+        at an end of the chain (the set with the fewest neighbours) and always
+        continue with the set sharing most reflexes with the one just placed,
+        then with those already placed."""
+        members = set(cluster)
+        weight = {}
+        for pair in self.pairs:
+            if pair.a in members and pair.b in members:
+                weight[(pair.a, pair.b)] = weight[(pair.b, pair.a)] = len(pair.shared)
+        degree = {i: sum(1 for j in members if (i, j) in weight) for i in members}
+        start = min(members, key=lambda i: (degree[i], -len(self.sets[i].reflexes), i))
+        order, remaining = [start], members - {start}
+        while remaining:
+            last = order[-1]
+            following = max(remaining, key=lambda j: (weight.get((last, j), 0),
+                                                      sum(weight.get((v, j), 0) for v in order),
+                                                      -j))
+            order.append(following)
+            remaining.discard(following)
+        return order
+
+    def order_rows(self, ordered_sets, languages=()):
+        """The reflexes of the given (ordered) sets, grouped by language in the
+        order of ``languages`` and, within a language, by which sets they are
+        in, so that shared reflexes line up under the sets they share."""
+        position = {index: n for n, index in enumerate(ordered_sets)}
+        rank = {language: n for n, language in enumerate(languages)}
+        keys = set()
+        for index in ordered_sets:
+            keys |= self.sets[index].reflexes
+
+        def sort_key(key):
+            reflex = self.reflexes[key]
+            owners = tuple(sorted(position[i] for i in self.sets_of[key] if i in position))
+            return (rank.get(reflex.language, len(rank)), reflex.language, owners,
+                    reflex.glyphs, reflex.gloss)
+
+        return sorted(keys, key=sort_key)
+
     def metrics(self):
         """The overlap figures reported in the statistics, as plain data."""
         n_reflexes = len(self.sets_of)
@@ -260,3 +324,68 @@ def analyze(sets, reflexes):
 def metrics_from_xml(source):
     """Overlap metrics for a run's sets.xml (a path or a parsed tree)."""
     return analyze(*sets_from_xml(source)).metrics()
+
+
+def view_model(source):
+    """The overlap view of a run's sets.xml as plain, JSON-ready data.
+
+    Only the overlapping sets (those sharing a reflex with another set) and
+    their reflexes are included; sets and reflexes are referred to by their
+    position in the ``sets`` and ``reflexes`` lists.
+    """
+    sets, reflexes, details = read_sets_xml(source)
+    ov = analyze(sets, reflexes)
+    languages = list(details['languages'])
+    for reflex in reflexes.values():
+        if reflex.language not in languages:
+            languages.append(reflex.language)
+
+    set_at = {old: new for new, old in enumerate(ov.overlapping_sets())}
+    reflex_keys = sorted(ov.cluster_reflexes(ov.overlapping_sets()),
+                         key=lambda k: (languages.index(reflexes[k].language),
+                                        reflexes[k].glyphs, reflexes[k].gloss, k))
+    reflex_at = {key: n for n, key in enumerate(reflex_keys)}
+
+    cluster_of_set = {}
+    clusters = []
+    for number, cluster in enumerate(ov.clusters, 1):
+        ordered = ov.order_cluster(cluster)
+        rows = ov.order_rows(ordered, languages)
+        members = set(cluster)
+        pairs = [{'a': set_at[p.a], 'b': set_at[p.b],
+                  'shared': sorted(reflex_at[k] for k in p.shared),
+                  'fraction': round(p.fraction, 3), 'cause': p.cause}
+                 for p in ov.pairs if p.a in members]
+        for index in cluster:
+            cluster_of_set[index] = number
+        clusters.append({
+            'n': number,
+            'sets': [set_at[i] for i in ordered],
+            'reflexes': [reflex_at[k] for k in rows],
+            'multi': [reflex_at[k] for k in rows if len(ov.sets_of[k]) > 1],
+            'pairs': pairs,
+            'causes': dict(collections.Counter(p['cause'] for p in pairs)),
+        })
+
+    out_sets = []
+    for index in ov.overlapping_sets():
+        cogset, info = ov.sets[index], details['sets'][index]
+        out_sets.append({'id': cogset.id, 'mel': cogset.mel, 'melgloss': info['melgloss'],
+                         'recons': info['recons'],
+                         'reflexes': sorted(reflex_at[k] for k in cogset.reflexes),
+                         'cluster': cluster_of_set[index]})
+    out_reflexes = []
+    for key in reflex_keys:
+        reflex = reflexes[key]
+        out_reflexes.append({'id': reflex.id, 'lg': reflex.language, 'lx': reflex.glyphs,
+                             'lxf': details['lxf'].get(key, ''), 'gl': reflex.gloss,
+                             'sets': sorted(set_at[i] for i in ov.sets_of[key]),
+                             'cluster': cluster_of_set[ov.sets_of[key][0]]})
+    return {
+        'metrics': ov.metrics(),
+        'languages': languages,
+        'cause_labels': CAUSE_LABELS,
+        'sets': out_sets,
+        'reflexes': out_reflexes,
+        'clusters': clusters,
+    }

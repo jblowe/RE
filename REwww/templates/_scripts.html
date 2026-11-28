@@ -2,6 +2,7 @@
 <script src="/static/asset/js/jquery.min.js"></script>
 <script src="/static/asset/js/popper.min.js"></script>
 <script src="/static/asset/js/bootstrap.min.js"></script>
+<script src="/static/asset/js/overlaps.js?v={{ css_version }}"></script>
 
 <!-- ── Table sorter (replaces broken bootstrap-sortable) ──────────────────── -->
 <style>
@@ -696,6 +697,7 @@ document.getElementById('main-tab-content').addEventListener('click', function (
     ['tab-browse-nav','tab-parameters-nav','tab-research-nav','tab-sets-nav','tab-stats-nav',
      'tab-lexicons-nav','tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
       .forEach(id => setTabEnabled(id, false));
+    OverlapsPane.clear();
 
     document.getElementById('nav-mel').style.display      = 'none';
     document.getElementById('nav-fuzzy').style.display    = 'none';
@@ -892,6 +894,8 @@ function handleRunDone(data, activateAfter) {
   document.getElementById('nav-coverage').style.display = 'none';
   ['tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
     .forEach(id => setTabEnabled(id, false));
+  /* Overlaps tab: shown only when the run has overlapping cognate sets */
+  OverlapsPane.reset(currentRunId);
 
   if (data.has_mel) {
     document.getElementById('nav-mel').style.display = '';
@@ -2005,6 +2009,7 @@ function loadHistRun(runId, project) {
     ['tab-browse-nav','tab-parameters-nav','tab-research-nav','tab-sets-nav','tab-stats-nav',
      'tab-lexicons-nav','tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
       .forEach(id => setTabEnabled(id, false));
+    OverlapsPane.clear();
     handleRunDone(data);
   })
   .catch(err => alert(`Load error: ${err}`));
@@ -2062,6 +2067,7 @@ document.querySelectorAll('#main-tabs .nav-link[data-re-tab]').forEach(link => {
     if (tabName === 'browse') return;    // filled by initBrowse(), not /api/tab
     if (tabName === 'research')     { loadResearchPane();     return; }
     if (tabName === 'interactive')  { loadInteractivePane();  return; }
+    if (tabName === 'overlaps')     { OverlapsPane.show();    return; }
     const saveBtn = document.getElementById(`btn-save-${tabName}`);
     if (saveBtn && saveBtn.style.display !== 'none') return;
     const afterLoad = (tabName === 'coverage' || tabName === 'mel') ? syncCoverageGlossToggle : undefined;
@@ -2100,6 +2106,7 @@ document.querySelectorAll('#main-tabs .nav-link[data-re-tab]').forEach(link => {
     ['tab-browse-nav','tab-parameters-nav','tab-research-nav','tab-sets-nav','tab-stats-nav',
      'tab-lexicons-nav','tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
       .forEach(id => setTabEnabled(id, false));
+    OverlapsPane.clear();
     document.getElementById('nav-mel').style.display      = 'none';
     document.getElementById('nav-fuzzy').style.display    = 'none';
     document.getElementById('nav-coverage').style.display = 'none';

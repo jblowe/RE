@@ -1046,6 +1046,46 @@ def _stats_tree_with_overlap(stats_path, sets_path):
     return tree
 
 
+# ── Overlapping cognate sets ───────────────────────────────────────────────────
+
+_overlap_cache = {}     # sets.xml path -> (mtime, view model)
+_overlap_lock = threading.Lock()
+
+
+def _overlap_model(sets_path):
+    """The overlap view model for a sets.xml, cached until the file changes."""
+    import overlaps
+    mtime = os.path.getmtime(sets_path)
+    with _overlap_lock:
+        cached = _overlap_cache.get(sets_path)
+        if cached and cached[0] == mtime:
+            return cached[1]
+    model = overlaps.view_model(sets_path)
+    with _overlap_lock:
+        _overlap_cache[sets_path] = (mtime, model)
+    return model
+
+
+@bp.route('/api/overlaps/<run_id>')
+def api_overlaps(run_id):
+    """The overlapping cognate sets of a completed run, as JSON for the
+    Overlaps tab (see overlaps.view_model)."""
+    with _runs_lock:
+        r = _runs.get(run_id)
+    if r is None:
+        return jsonify(error='unknown run'), 404
+    if r['status'] != 'done':
+        return jsonify(error='run not complete'), 409
+    sets_path = r['files'].get('sets')
+    if not sets_path or not os.path.isfile(sets_path):
+        return jsonify(error='no sets file'), 404
+    try:
+        return jsonify(_overlap_model(sets_path))
+    except Exception as exc:
+        traceback.print_exc()
+        return jsonify(error=f'could not read the sets: {exc}'), 500
+
+
 # ── Tab content ────────────────────────────────────────────────────────────────
 
 @bp.route('/api/tab/<run_id>/<tab>')
