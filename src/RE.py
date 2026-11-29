@@ -167,10 +167,11 @@ class Lexicon:
 
     # Given a lexicon and a set of fuzzy rules, return a list of
     # forms, some of which are marked as fuzzied, and a Counter of
-    # which from-strings fired in the lexicon as a whole (keyed by
-    # (language, from_string)). Each FuzzyForm also remembers the rules
-    # that fired on it (rules_fired), so usage can later be counted over
-    # only the forms that end up in cognate sets (see tally_set_usage).
+    # how many times each from-string was substituted in the lexicon's
+    # forms (keyed by (language, from_string); a rule that fires twice in
+    # one form counts twice). This is what the Fuzzy tab shows: it counts
+    # substitutions in the input, whether or not the fuzzied form goes on
+    # to parse or to be in a cognate set.
     def fuzzied_forms(self, fuzzy):
         usage = collections.Counter()
         specific_mapping = {representative: target
@@ -184,9 +185,9 @@ class Lexicon:
                 fuzzy_form = FuzzyForm(fuzzied_glyphs, form)
                 fuzzied_forms.append(fuzzy_form)
                 fuzzied_count += 1
-                # Track which rules fired for this form.
-                # Re-walk the string to record usage (fuzzy_string
-                # itself doesn't track because it has no language context).
+                # Count the substitutions made in this form. Re-walk the
+                # string the way fuzzy_string does (fuzzy_string itself
+                # doesn't track because it has no language context).
                 s = form.glyphs
                 while s:
                     best_initial, best_len = None, 0
@@ -195,7 +196,6 @@ class Lexicon:
                             best_initial, best_len = initial, len(initial)
                     if best_initial:
                         usage[(self.language, best_initial)] += 1
-                        fuzzy_form.rules_fired.append((self.language, best_initial))
                         s = s[best_len:]
                     else:
                         s = s[1:]
@@ -483,10 +483,6 @@ class QuirkyForm(AlternateForm):
 class FuzzyForm(AlternateForm):
     def __init__(self, glyphs, actual):
         super().__init__(glyphs, actual)
-        # (language, from_string) for every fuzzy rule application that
-        # produced these glyphs, in order (a rule that fires twice appears
-        # twice). Filled in by Lexicon.fuzzied_forms.
-        self.rules_fired = []
 
     def __str__(self):
         return f'{str(self.actual)} (fuzzied to {self.glyphs})'
@@ -522,9 +518,11 @@ class Statistics:
         self.language_stats = {}
         self.correspondences_used_in_recons = collections.Counter()
         self.correspondences_used_in_sets = collections.Counter()
-        # (language, from_string) → number of reflexes in cognate sets whose
-        # fuzzied form used that rule (each reflex counts once per rule).
-        # Filled in by tally_set_usage, not by project_back.
+        # (language, from_string) → number of times that fuzzy rule was
+        # substituted in the input forms of the lexicons this level processed
+        # (a rule that fires twice in one form counts twice), whether or not
+        # the fuzzied form parsed or ended up in a cognate set. Filled in by
+        # project_back; upstream_tree sums the levels.
         self.fuzzy_usage = collections.Counter()
         # proto-language name → {'rows': Counter(corr id),
         #                        'cells': Counter((corr id, language)),
@@ -1194,7 +1192,8 @@ def project_back(lexicons, parameters, statistics):
         fuzzied_count = 0
         fuzzied_map = {}
         if parameters.fuzzy:
-            fuzzied_list, fuzzied_count, _ = lexicon.fuzzied_forms(parameters.fuzzy)
+            fuzzied_list, fuzzied_count, fuzzy_usage = lexicon.fuzzied_forms(parameters.fuzzy)
+            statistics.fuzzy_usage.update(fuzzy_usage)
             fuzzied_map = {id(ff.actual): ff for ff in fuzzied_list}
 
         quirky_forms = []
@@ -1501,7 +1500,8 @@ def align_parse(parse, glyphs, accessor):
 
 def tally_set_usage(root_forms, param_tree, statistics):
     """Count the reflexes in the final cognate sets against the table of
-    correspondences (rows, cells and segs) and the fuzzy rules.
+    correspondences (rows, cells and segs). (Fuzzy rules are not counted here:
+    they are counted over the input forms, see Lexicon.fuzzied_forms.)
 
     root_forms are the root-level ProtoForms, one per derivation of each final
     set (a set whose support can be derived in several ways appears once per
@@ -1542,11 +1542,7 @@ def tally_set_usage(root_forms, param_tree, statistics):
                 language = form.language
                 item = used.setdefault((level, form.attested_support),
                                        {'language': language, 'corrs': set(),
-                                        'segs': set(), 'fuzzy': set(),
-                                        'unaligned': False})
-                base = form.modern if isinstance(form, Stage0Form) else form
-                if isinstance(base, FuzzyForm):
-                    item['fuzzy'].update(base.rules_fired)
+                                        'segs': set(), 'unaligned': False})
                 aligned = align_parse(
                     proto_form.correspondences, form.glyphs,
                     lambda c, language=language: c.daughter_forms.get(language) or [])
@@ -1569,8 +1565,6 @@ def tally_set_usage(root_forms, param_tree, statistics):
                 usage['cells'][(c_id, language)] += 1
             for (c_id, index) in item['segs']:
                 usage['segs'][(c_id, language, index)] += 1
-            for rule in item['fuzzy']:
-                statistics.fuzzy_usage[rule] += 1
             if item['unaligned']:
                 statistics.alignment_failures += 1
 
@@ -1614,6 +1608,7 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
     # supporting sets for the root language
     accumulated_language_stats = {}
     accumulated_debug_notes = []
+    accumulated_fuzzy_usage = collections.Counter()
 
     def rec(target, root):
         if target in attested_lexicons:
@@ -1637,6 +1632,7 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
         # reflects the full tree, not just the root level.
         accumulated_language_stats.update(statistics.language_stats)
         accumulated_debug_notes.extend(statistics.debug_notes)
+        accumulated_fuzzy_usage.update(statistics.fuzzy_usage)
         sort_dict = {daughter: i for (i, daughter) in enumerate(tree[target])}
         proto_forms = [ProtoForm(target, correspondences, supporting_forms,
                                  attested_support, mel,
@@ -1656,6 +1652,7 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
     result = rec(target, True)
     result.statistics.language_stats = accumulated_language_stats
     result.statistics.debug_notes = accumulated_debug_notes
+    result.statistics.fuzzy_usage = accumulated_fuzzy_usage
     # Usage counts are reporting only: if they cannot be made, say so in the
     # log rather than losing the reconstruction itself.
     try:

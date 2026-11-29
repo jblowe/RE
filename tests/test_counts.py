@@ -1,12 +1,14 @@
 """Tests for the counts shown in the ToC, Fuzzy, Coverage and MEL views.
 
-Every count in the ToC / classes / fuzzy views and in the Coverage report is a
-count of REFLEXES IN COGNATE SETS (each reflex at most once per item); the MEL
-pane counts entries in the lexicons as a whole. These tests build tiny,
+Every count in the ToC / classes views and in the Coverage report is a count of
+REFLEXES IN COGNATE SETS (each reflex at most once per item); the MEL pane
+counts entries in the lexicons as a whole, and the Fuzzy view counts the
+substitutions made in the input forms. These tests build tiny,
 self-contained fixtures so they do not depend on any project on disk (except
 one end-to-end run of the small bundled DIS project).
 """
 
+import collections
 import os
 import types
 
@@ -146,15 +148,6 @@ class TestTallySetUsage:
         assert stats.toc_usage['proto']['rows']['1'] == 2
         assert ('1', 'L', 0) not in stats.toc_usage['proto']['segs']
 
-    def test_fuzzy_rules_counted_once_per_reflex_in_sets_only(self):
-        fuzzied = RE.FuzzyForm('pa', modern('L', 'pʰa'))
-        fuzzied.rules_fired = [('L', 'pʰ'), ('L', 'pʰ')]        # fired twice in one form
-        in_set = proto_form((self.c1, self.c2), [fuzzied, modern('M', 'ba')])
-        # a second fuzzied reflex that is NOT in any set must not be counted
-        RE.FuzzyForm('pa', modern('L', 'pʰa', 'isolate')).rules_fired.append(('L', 'pʰ'))
-        stats = self._tally([in_set], params(fuzzy={('L', 'pʰ'): 'p'}))
-        assert stats.fuzzy_usage == {('L', 'pʰ'): 1}
-
     def test_derivations_of_one_set_do_not_multiply_counts(self):
         # the same support derived two ways: every reflex still counts once per
         # item, and counts under an item if either derivation uses it
@@ -173,15 +166,6 @@ class TestTallySetUsage:
         s2 = proto_form((self.c1, self.c2), [shared, modern('M', 'ba', 'other')])
         u = self._tally([s1, s2]).toc_usage['proto']
         assert u['cells'][('1', 'L')] == 2 and u['cells'][('1', 'M')] == 2
-
-    def test_fuzzy_rule_counts_per_set_not_per_derivation(self):
-        fuzzied = RE.FuzzyForm('pa', modern('L', 'pʰa'))
-        fuzzied.rules_fired = [('L', 'pʰ')]
-        forms = [fuzzied, modern('M', 'ba')]
-        d1 = proto_form((self.c1, self.c2), forms)
-        d2 = proto_form((self.c1, self.c2), forms)
-        stats = self._tally([d1, d2], params(fuzzy={('L', 'pʰ'): 'p'}))
-        assert stats.fuzzy_usage == {('L', 'pʰ'): 1}
 
     def test_intermediate_levels_are_counted_against_their_own_table(self):
         d1 = corr('1', 'P', L=['x'])                  # level 'low': L -> low
@@ -232,17 +216,49 @@ class TestTallyEndToEnd:
         assert sum(usage['cells'].values()) == expected
         assert sum(usage['segs'].values()) >= expected
 
-    def test_fuzzy_usage_is_only_forms_in_sets(self, dis_run):
-        B, _ = dis_run
-        in_sets = {f for pf in B.forms for f in pf.attested_support}
-        fuzzied_in_sets = 0
-        for pf in B.forms:
-            for f in pf.supporting_forms:
-                base = f.modern if isinstance(f, RE.Stage0Form) else f
-                if isinstance(base, RE.FuzzyForm):
-                    fuzzied_in_sets += len(set(base.rules_fired))
-        assert sum(B.statistics.fuzzy_usage.values()) == fuzzied_in_sets
-        assert in_sets   # sanity: the run produced sets
+    def test_fuzzy_usage_counts_substitutions_in_the_input(self, dis_run):
+        B, settings = dis_run
+        import read
+        import unicodedata
+        # DIS matches on glyphs, so the engine reads the fuzzy file as NFD
+        fuzzy = read.read_fuzzy_file(settings.fuzzy_filename,
+                                     lambda x: unicodedata.normalize('NFD', x))
+        expected = collections.Counter()
+        for lexicon in B.statistics.attested_lexicons.values():
+            mapping = {rep: to for (lg, rep), to in fuzzy.items() if lg == lexicon.language}
+            for form in lexicon.forms:
+                s = form.glyphs
+                while s:
+                    best = max((r for r in mapping if s.startswith(r)), key=len, default=None)
+                    if best:
+                        expected[(lexicon.language, best)] += 1
+                        s = s[len(best):]
+                    else:
+                        s = s[1:]
+        assert expected, 'sanity: the DIS fuzzy file fires somewhere'
+        assert B.statistics.fuzzy_usage == expected
+
+
+class TestFuzzyUsageCountsInputSubstitutions:
+    """The Fuzzy tab counts substitutions made in the input forms, whether or
+    not the fuzzied form parses or ends up in a set."""
+
+    def lexicon(self, *glyphs):
+        return RE.Lexicon('L', [modern('L', g) for g in glyphs])
+
+    def test_every_substitution_counts_including_repeats_in_a_form(self):
+        lex = self.lexicon('pʰapʰ', 'pʰa', 'ta')
+        forms, count, usage = lex.fuzzied_forms({('L', 'pʰ'): 'p'})
+        assert count == 2
+        assert usage == {('L', 'pʰ'): 3}
+
+    def test_rule_for_another_language_is_not_counted(self):
+        _, _, usage = self.lexicon('pʰa').fuzzied_forms({('M', 'pʰ'): 'p'})
+        assert not usage
+
+    def test_longest_from_wins_and_only_it_is_counted(self):
+        _, _, usage = self.lexicon('ʃja').fuzzied_forms({('L', 'ʃ'): 'S', ('L', 'ʃj'): 'S'})
+        assert usage == {('L', 'ʃj'): 1}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
