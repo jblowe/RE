@@ -16,6 +16,9 @@
 <xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0">
   <xsl:output method="html" indent="no" encoding="utf-8"/>
 
+  <!-- fields written as their text then their xcr after "[[", sub-entries as records -->
+  <xsl:include href="lex-common.xsl"/>
+
   <xsl:template match="/lexicon">
     <div class="lex-recs">
       <xsl:apply-templates select="entry | missing"/>
@@ -52,6 +55,6 @@
       <xsl:value-of select="local-name()"/>
       <xsl:if test="@xml:lang"><small> (<xsl:value-of select="@xml:lang"/>)</small></xsl:if>
     </dt>
-    <dd><xsl:value-of select="."/></dd>
+    <dd><xsl:call-template name="field-value"/></dd>
   </xsl:template>
 </xsl:stylesheet>

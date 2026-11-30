@@ -324,6 +324,97 @@ def test_lexicon_edited_gloss_and_headword():
     assert s['entry']['changed'] == 2 and '<del class="diff-deleted">leaf</del>' in html
 
 
+def xcr_lexicon(*entries):
+    """entries: (headword, [xcr texts], gloss)"""
+    return '<lexicon dialecte="x">' + ''.join(
+        f'<entry id="x.{i}"><hw headword="true">{hw}'
+        + ''.join(f'<xcr n="{n}">{x}</xcr>' for n, x in enumerate(xcrs, 1))
+        + f'</hw><gl>{gl}</gl></entry>'
+        for i, (hw, xcrs, gl) in enumerate(entries, 1)) + '</lexicon>'
+
+
+class TestHeadwordWithXcr:
+    """A headword is written with its cross-references after "[[", never
+    run together with them."""
+
+    @staticmethod
+    def render(xml, sheet):
+        tree = ET.fromstring(xml.encode('utf-8')).getroottree()
+        html = xslt.xml_to_html_from_tree(tree, sheet)
+        return ET.fromstring(html.encode('utf-8'), ET.HTMLParser(encoding='utf-8'))
+
+    def cell_text(self, page):
+        return ' '.join(' '.join(page.xpath("//tr[td][1]/td[1]//text()")).split())
+
+    def test_table_view(self):
+        page = self.render(xcr_lexicon(('ᴴbi', ['biba'], 'x'),
+                                       ('²əpta', ['²əpta ²tsʰje =lə', 'ɔpta cʰje-lɔ'], 'y')),
+                           'lexicon2table.xsl')
+        rows = page.xpath('//tbody/tr | //table/tr[td]')
+        forms = [' '.join(''.join(r.xpath('td[1]//text()')).split()) for r in rows]
+        assert forms == ['ᴴbi [[ biba', '²əpta [[ ²əpta ²tsʰje =lə [[ ɔpta cʰje-lɔ']
+        spans = page.xpath("//span[@class='lex-xcr']")
+        assert [s.get('title') for s in spans] == ['xcr 1', 'xcr 1', 'xcr 2']
+
+    def test_paragraph_view(self):
+        page = self.render(xcr_lexicon(('³a', ['ah-ŋĩhq'], 'x')), 'lexicon2html.xsl')
+        assert page.xpath("string(//th/b)") == '³a'                     # the headword alone is bold
+        text = ' '.join(''.join(page.xpath('//table//text()')).split())
+        assert '³a [[ ah-ŋĩhq' in text
+        assert '³aah' not in text.replace(' ', '')                   # not run together
+        hw_row = page.xpath("//tr[td[1][normalize-space()='hw']]/td[2]")[0]
+        assert ' '.join(''.join(hw_row.itertext()).split()) == '³a [[ ah-ŋĩhq'
+
+    SUB_ENTRY = ('<lexicon dialecte="x"><entry id="x.1"><hw headword="true">³a<xcr n="1">ah-ŋĩhq</xcr></hw>'
+                 '<gl>none</gl><var>ba<xcr n="1">baq</xcr></var>'
+                 '<sub><hw>³a-<xcr n="1">toqi ah-rehq</xcr></hw><quot>toqi</quot><gl xml:lang="en">nothing</gl></sub>'
+                 '</entry></lexicon>')
+
+    def test_a_sub_entry_is_its_fields_with_its_headword_xcr_after_the_marker(self):
+        page = self.render(self.SUB_ENTRY, 'lexicon2html.xsl')
+        sub = page.xpath("//div[contains(@class,'lex-sub')]")
+        assert len(sub) == 1
+        fields = [' '.join(''.join(f.itertext()).split()) for f in sub[0].xpath("div[contains(@class,'lex-field')]")]
+        assert fields == ['hw ³a- [[ toqi ah-rehq', 'quot toqi', 'gl (en) nothing']
+        assert 'ah-rehqtoqi' not in ''.join(page.xpath('//table//text()')).replace(' ', '').replace('\n', '')
+
+    def test_any_other_field_with_an_xcr_is_written_the_same_way(self):
+        page = self.render(self.SUB_ENTRY, 'lexicon2html.xsl')
+        row = page.xpath("//tr[td[1][normalize-space()='var']]/td[2]")[0]
+        assert ' '.join(''.join(row.itertext()).split()) == 'ba [[ baq'
+
+    def test_a_plain_headword_is_unchanged(self):
+        page = self.render(lexicon(('pa', 'leaf')), 'lexicon2table.xsl')
+        assert not page.xpath("//span[@class='lex-xcr']")
+        assert ' '.join(''.join(page.xpath('//tr[td]/td[1]//text()')).split()) == 'pa'
+
+    def test_changed_xcr_is_a_difference_with_a_readable_old_value(self):
+        import diff_lexicon
+        old = xcr_lexicon(('ᴴbi', ['biba'], 'x'), ('pa', ['paka'], 'y'))
+        new = xcr_lexicon(('ᴴbi', ['bibo'], 'x'), ('pa', ['paka'], 'y'))
+        out, s, html = run(diff_lexicon, 'lexicon2table.xsl', old, new)
+        a, b = out.findall('entry')
+        assert a.get('diff') == 'changed' and a.get('diff_hw') == 'changed'
+        assert a.get('old_hw') == 'ᴴbi [[ biba'          # not "ᴴbibiba"
+        assert b.get('diff') is None
+        assert s['entry'] == {'added': 0, 'deleted': 0, 'changed': 1}
+        assert '<del class="diff-deleted">ᴴbi [[ biba</del>' in html
+
+    def test_an_added_xcr_pairs_with_its_entry(self):
+        import diff_lexicon
+        old = xcr_lexicon(('ᴴbi', [], 'x'))
+        new = xcr_lexicon(('ᴴbi', ['biba'], 'x'))
+        out, s, _ = run(diff_lexicon, 'lexicon2table.xsl', old, new)
+        assert s['entry'] == {'added': 0, 'deleted': 0, 'changed': 1}   # not added + deleted
+        assert out.find('entry').get('old_hw') == 'ᴴbi'
+
+    def test_identical_lexicons_have_no_differences(self):
+        import diff_lexicon
+        x = xcr_lexicon(('ᴴbi', ['biba'], 'x'), ('²əpta', ['a', 'b'], 'y'))
+        out, s, _ = run(diff_lexicon, 'lexicon2table.xsl', x, x)
+        assert s['entry'] == {'added': 0, 'deleted': 0, 'changed': 0}
+
+
 SETS = """<reconstruction><languages>{langs}</languages><sets>{sets}</sets>
 <isolates>{iso}</isolates><failures>{fail}</failures></reconstruction>"""
 

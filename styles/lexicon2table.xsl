@@ -9,6 +9,8 @@
     <!-- diff marks for the Browse pane's "Compare local with an earlier commit";
          no effect on a file that has no diff annotations -->
     <xsl:include href="diff-common.xsl"/>
+    <!-- a headword with its cross-references (xcr) -->
+    <xsl:include href="lex-common.xsl"/>
 
     <xsl:template match="/">
         <div>
@@ -72,7 +74,11 @@
         </div>
     </xsl:template>
 
-    <xsl:template match="gl|hw">
+    <xsl:template match="hw">
+        <xsl:call-template name="hw-inline"/>
+    </xsl:template>
+
+    <xsl:template match="gl">
             <xsl:apply-templates/>
     </xsl:template>
 

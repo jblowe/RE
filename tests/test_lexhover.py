@@ -158,6 +158,16 @@ class TestEntryRoute:
         assert shown['gl'] == 'decide' and shown['ngl'] == 'decide'
         assert page.xpath("//dt[normalize-space(text())='gl']/small")[0].text.strip('() ') == 'en'
 
+    def test_a_sub_entry_is_shown_as_its_fields(self, client, run):
+        run.write_text('<lexicon dialecte="tuk"><entry id="tuk.7"><hw headword="true">³a<xcr n="1">ah</xcr></hw>'
+                       '<gl>x</gl><sub><hw>³a-<xcr n="1">toqi ah-rehq</xcr></hw><gl>nothing</gl></sub></entry></lexicon>',
+                       encoding='utf-8')
+        os.utime(run, (os.path.getmtime(run) + 9, os.path.getmtime(run) + 9))
+        page = ET.fromstring(self.get(client, 'tuk.7').get_data(), ET.HTMLParser(encoding='utf-8'))
+        sub = page.xpath("//div[contains(@class,'lex-sub')]")[0]
+        lines = [' '.join(''.join(f.itertext()).split()) for f in sub.xpath("div[contains(@class,'lex-field')]")]
+        assert lines == ['hw ³a- [[ toqi ah-rehq', 'gl nothing']
+
     def test_several_ids_and_an_unknown_one(self, client, run):
         page = ET.fromstring(self.get(client, 'tuk.1 tuk.2 tuk.99').get_data(),
                              ET.HTMLParser(encoding='utf-8'))

@@ -664,6 +664,12 @@ tr.ov-flash > td, tr.ov-flash { background: var(--ov-selected) !important; }
 .ov-sup { color: var(--ov-muted); }
 
 /* ── Lexicon record card shown while hovering a form (static/asset/js/lexhover.js) ── */
+/* a headword's cross-references (xcr) after "[[" in the Lexicons views */
+.lex-xcr { color: var(--bs-secondary-color, #6c757d); font-size: .92em; }
+/* a sub-entry (<sub>, <mode>) written as its fields */
+.lex-sub { margin: .1rem 0 .1rem .2rem; padding-left: .5rem; border-left: 2px solid var(--bs-border-color, #dee2e6); }
+.lex-fn { color: var(--bs-secondary-color, #6c757d); font-size: .85em; }
+.lex-fl { color: var(--bs-secondary-color, #6c757d); }
 #lex-hover { position: fixed; z-index: 2000; max-width: 28rem; max-height: 60vh; overflow: auto;
              padding: .4rem .6rem; border: 1px solid var(--ov-line); border-radius: .3rem;
              background: var(--ov-bg); color: inherit; box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .25);
