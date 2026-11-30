@@ -8,7 +8,8 @@ glosses against each other (`mel.normalize_gloss`, in
 comparison against two earlier implementations that are kept in `mel.py` for
 reference:
 
-- **`normalize_gloss`** — the pipeline in use.
+- **`normalize_gloss`** — the pipeline in use (with POS codes, see the next section).
+- **`normalize_gloss_pre_pos`** — the pipeline as it was before POS codes (this document's steps below). Kept to compare the two on real data.
 - **`normalize_gloss_phrases`** — steps 1–5 of `normalize_gloss` only (whole
   phrases: no phrasal-verb detection, no individual words). Used by
   [`src/merge_mels.py`](src/merge_mels.py), which merges MELs on, and writes
@@ -30,6 +31,52 @@ were normalized, so a MEL gloss such as `badigeonner (avec terre)` could not
 match the reflex `badigeonner`), and all candidates are compared in lower case
 (2.0.0 compared exactly). Everything else in the pipeline below, including
 never splitting on spaces, is as in 2.0.0.
+
+## Part-of-speech codes (added 2026-11-29)
+
+*Everything below this section describes the pipeline before POS codes (kept as `normalize_gloss_pre_pos`); where it differs from what is
+said here, this section wins. The steps and examples further down are still right for glosses with no POS cue.*
+
+A gloss that says what part of speech it is gets a **code**, in the MEL and in the input alike, and the code takes part in matching.
+Codes, their spellings and their taxonomy are in [`src/pos_taxonomy.toml`](src/pos_taxonomy.toml) (loaded by [`src/pos.py`](src/pos.py));
+edit that file to extend them.
+
+| code | canonical | recognised spellings (in `( )` or `[ ]`) | parent |
+|---|---|---|---|
+| `v` | `(v.)` | `to`, `to_`, `to__`, `v`, `vb`, `verb`; also a leading `to X` and a trailing `, to` | |
+| `vt` | `(v.t.)` | `vt`, `v.t.`, `vtr`, `tr`, `trans`, `transitive` | `v` |
+| `vi` | `(v.i.)` | `vi`, `v.i.`, `vitr`, `itr`, `intr`, `intrans`, `intransitive` | `v` |
+| `n` | `(n.)` | `n`, `noun` | |
+| `adj` | `(adj.)` | `adj`, `adjective`; also `be X`, `to be X`, `X, be`, `X, être`, `(be, to_)` | |
+| `adv` | `(adv.)` | `adv`, `adverb` | |
+| `prep` | `(prep.)` | `prep`, `preposition` | |
+| `pron` | `(pron.)` | `pron`, `pronoun` | |
+
+**Parsing** (`mel.parse_gloss`). A gloss is cut into *segments* at its top-level `/ , ; :` (a delimiter inside `( )`, `[ ]`, `< >` does not cut).
+Per segment: a POS marker in `( )` or `[ ]` sets the code wherever it stands (`(v.) fall`, `comb (hair) (v.)`); other `( )`/`[ ]` content
+(`sun`, `hon.`, `of a person`) is a *qualifier* that does not take part in matching; `< >` (Lexware tags) is dropped. With no explicit marker, a leading
+`to ` means `v`, and a leading `be ` / `to be ` means `adj` (not when `a`/`an`/`the` follows: `be a man` stays unmarked). A trailing segment `to`
+(`ripen, to`) marks everything before it `v`; `be`, `to be`, `être` (`tired, be`) mark it `adj`; `become`, `get`, `make`, `cause to`, `avoir`, `devenir`,
+`rendre`, `faire` are support words: dropped, no mark. Conflicts: an explicit marker beats a cue (`(v.) be alive` is `alive (v.)`); several codes in a
+segment resolve to the most specific (`v` + `v.t.` -> `vt`) or the nearest common ancestor (`v.t.` + `v.i.` -> `v`), and unrelated codes (`n` + `v`) leave
+no mark. Exceptions where the trailing word is a gloss, not a support word: a starred word (`*in, *to`), `to` after only function words (`in, to`),
+and a support word after a light verb (`do, make`).
+
+**Tokens.** Each segment becomes a token: `ripen (v.)`, or `ripen` with no code. `to ripen`, `ripen, to`, `ripen (to_)`, `ripen (v)`, `[v] ripen` all give
+`ripen (v.)`. `normalize_gloss` returns the segment tokens, then phrasal verbs (`give up (v.)`), then the single words of longer phrases, which are
+always bare (a word taken from a phrase has no known POS). A one-word segment is not repeated as a bare word.
+
+**Matching.** Two tokens match when their bases are equal (compared in lower case) and their codes are *compatible*: either is unmarked, or they are
+equal, or one is an ancestor of the other. So an input `bear` matches `bear (v.)` and `bear (n.)`; an input `to bear` (`bear (v.)`) matches a MEL `bear`
+and `bear (v.)` but not `bear (n.)`; `break (v.i.)` matches `break (v.)` and `break`, not `break (v.t.)`. Where the build needs to know whether a token is
+*accepted by* another (subset merging), it is directional (`pos.covers`): `bear` is accepted only by a bare `bear`; `bear (v.)` by `bear` or `bear (v.)`.
+
+**In a MEL.** `mel.canonical_gloss` writes a gloss in canonical form: each segment with a cue becomes `base (code)` followed by its qualifiers
+(`to dry (clothes)` -> `dry (v.) (clothes)`; `tired, be` -> `tired (adj.)`). A gloss with no cue is left as written; so is one ending in a bare support
+word (`tired, become`), and one with a Lexware `|`. `make_merged_mels.py` rewrites every gloss this way, collapses glosses of a MEL that became the same,
+and merges MELs on the tokens (`docs/tgtm-proposals/`).
+
+Tests: `tests/test_pos.py`.
 
 ## Background: NLTK and WordNet
 

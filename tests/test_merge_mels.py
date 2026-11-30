@@ -76,9 +76,9 @@ def test_phrase_normalizer_is_part_of_normalize_gloss(gloss):
 def test_phrase_normalizer_examples():
     n = mel_module.normalize_gloss_phrases
     assert n('body, animal body') == ('body', 'animal body')   # no bare 'animal'
-    assert n('numb, be') == ('numb',)
+    assert n('numb, be') == ('numb (adj.)',)                   # support 'be': a state (see pos_taxonomy.toml)
     assert n('bark (of a tree)') == ('bark',)
-    assert n('to give up the ship') == ('give up the ship',)
+    assert n('to give up the ship') == ('give up the ship (v.)',)
 
 
 def test_merging_uses_normalized_lowercased_glosses(tmp_path):
