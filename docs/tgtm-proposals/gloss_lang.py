@@ -10,11 +10,13 @@ Evidence, in order:
   3. otherwise 'und'.
 'und' is the BCP 47 code for "undetermined" (the repo's older placeholder was 'xx').
 """
-import re, unicodedata, collections
+import os, re, unicodedata, collections
 from lxml import etree
 from nltk.corpus import wordnet as wn, stopwords
 
-DATA_DIR = '/Users/johnlowe/GitHub/RE-Tamangish-Files/TGTM/'
+_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Data directory holding TGTM/, TGTM94SETS/ ...: set RE_TAMANGISH_FILES, else a sibling of the repo.
+DATA_DIR = os.path.join(os.environ.get('RE_TAMANGISH_FILES', os.path.join(_REPO, '..', 'RE-Tamangish-Files')), 'TGTM') + '/'
 LEXICON_LANG = {'gha': 'en', 'pra': 'en', 'ris': 'en', 'sahu': 'en', 'tag': 'en', 'tuk': 'en', 'nar': 'en',
                 'mar': 'fr', 'syang': 'fr', 'tang': 'fr'}
 EN = set(stopwords.words('english'))

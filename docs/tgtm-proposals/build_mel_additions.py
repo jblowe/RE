@@ -4,7 +4,7 @@ OUT = os.path.dirname(os.path.abspath(__file__))        # write next to this scr
 GLOSS_LANG = {'mar': 'fr', 'syang': 'fr', 'tang': 'fr',
               'gha': 'en', 'ris': 'en', 'sahu': 'en', 'pra': 'en', 'tag': 'en', 'tuk': 'en'}
 XML_LANG = '{http://www.w3.org/XML/1998/namespace}lang'
-sys.path.insert(0,'/Users/johnlowe/GitHub/RE2/src')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'src'))
 from mel import normalize_gloss
 from lxml import etree
 acc, border, st = pickle.load(open('accepted.pkl','rb'))

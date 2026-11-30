@@ -9,8 +9,8 @@ linked by the hand MEL is scored on independent evidence:
 A pair is ACCEPTED when E, or W+M, or M in >=2 different source files.
 Accepted pairs are merged into proposed MEL entries (connected components of glosses).
 """
-import sys, re, glob, itertools, collections
-sys.path.insert(0, '/Users/johnlowe/GitHub/RE2/src')
+import os, sys, re, glob, itertools, collections
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'src'))
 from lxml import etree
 import an
 from mel import _candidates_lower

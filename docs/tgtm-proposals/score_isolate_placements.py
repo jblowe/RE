@@ -1,5 +1,5 @@
-import sys, math, pickle, collections, itertools, re
-sys.path.insert(0,'/Users/johnlowe/GitHub/RE2/src')
+import os, sys, math, pickle, collections, itertools, re
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'src'))
 from lxml import etree
 import mel as M
 from nltk.corpus import wordnet as wn
