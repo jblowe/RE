@@ -35,7 +35,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gloss_lang as GL
 import variants as V
 
-R = '/Users/johnlowe/GitHub/RE-Tamangish-Files/'
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Data directory holding TGTM/, TGTM94SETS/ ...: set RE_TAMANGISH_FILES, else a sibling of the repo.
+R = os.environ.get('RE_TAMANGISH_FILES', os.path.join(REPO, '..', 'RE-Tamangish-Files')).rstrip('/') + '/'
 D = os.path.dirname(os.path.abspath(__file__)) + '/'
 L = '{http://www.w3.org/XML/1998/namespace}lang'
 
@@ -81,7 +83,7 @@ class G:                          # one gloss
     __slots__ = ('t', 'source', 'layer', 'lang', 'conf')
     def __init__(s, t, source, layer=None): s.t, s.source, s.layer, s.lang, s.conf = t, source, layer, None, None
 
-def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enriched2', base='v4', wordnet=True, subsets=True, wn_min=None):
+def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enriched2', base='v4', wordnet=True, subsets=True, wn_min=None, commas=True, canon=True):
     E2 = ENRICHED[enriched]
     mels = []                                             # [id, [G]]
     byid = {}
@@ -171,6 +173,11 @@ def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enric
                     drop.add(n); break
         build.rebase['subset_mels_dropped'] = len(drop)
         mels = [m for n, m in enumerate(mels) if n not in drop]
+    # the Lexware keyterm marker '*' ('*old woman, *wife', 'earth*quake', 'to *flee') is not written to the output: the engine ignores it when it
+    # compares glosses (mel.normalize_gloss strips it), and the de-duplication below then collapses glosses that only differed by it
+    for m in mels:
+        for g in m[1]:
+            if '*' in g.t: g.t = re.sub(r'\s+', ' ', g.t.replace('*', '')).strip()
     # de-duplicate inside each MEL (core first), language tags, accent restoration
     restored = []
     for m in mels:
@@ -204,10 +211,16 @@ def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enric
     vlog = []
     if variant:
         vlog = variant_layer(mels)
+    build.canon = canonicalize(mels) if canon else []
+    clog = []
+    if commas:
+        clog = comma_cleanup(mels)
     slog = []
     if subsets:
         slog = subset_merge(mels)
-    build.slog = slog
+    if commas:
+        clog += comma_cleanup(mels)                       # a merge can bring in the parts that make a comma gloss redundant
+    build.slog = slog; build.clog = clog
     # size cap: keep the core, then the extras with the most data support
     if cap:
         for m in mels:
@@ -219,6 +232,10 @@ def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enric
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(D.rstrip('/'))) + '/src')
 import mel as _mel                      # the engine's own gloss comparison (mel._candidates_lower)
+def _cl(g):
+    """POS-blind comparison strings of a gloss (the bases of mel._candidates_lower): 'ripen (v.)' and 'ripen' are both 'ripen'.  Used where the build only
+    asks whether a gloss can fire at all (dead glosses, variants, unmatched data glosses); the final subset merge is POS-aware (subset_merge)."""
+    return frozenset(_mel.split_pos(c)[0] for c in _mel._candidates_lower(g))
 _LEX = {}                                # lexicon -> set of comparison candidates of all its glosses
 def _lexicons():
     # every project that may use these MELs: a gloss is dead only if NO lexicon of ANY of them can match it
@@ -227,14 +244,14 @@ def _lexicons():
             if not fn.endswith('.data.xml'): continue
             c = _LEX.setdefault((proj, fn), set())
             for el in etree.parse(R + proj + '/' + fn).iter('gl'):
-                if el.text and el.text.strip(): c |= set(_mel._candidates_lower(el.text.strip()))
+                if el.text and el.text.strip(): c |= set(_cl(el.text.strip()))
 _lexicons()
 _SUP = {}
 def support(g):
     """number of lexicons that have a gloss the engine would match to this MEL gloss (0 = the gloss can never fire)"""
     k = g.lower()
     if k not in _SUP:
-        c = set(_mel._candidates_lower(g))
+        c = set(_cl(g))
         _SUP[k] = sum(1 for lex in _LEX.values() if c & lex)
     return _SUP[k]
 
@@ -300,11 +317,11 @@ def wordnet_layer(mels, min_conf=None):
     log = []
     byid = {m[0]: m for m in mels}
     idx = collections.defaultdict(set)                     # normalized piece -> MEL ids
-    def pieces(t): return {re.sub(r"^(to|se|s') ?", '', q.lower().strip()).strip() for q in _mel.normalize_gloss_phrases(t)} - {''}
-    POSMARK = [(re.compile(r'\((n|noun)\.?\)'), 'n'), (re.compile(r'\((v|vb|verb)\.?\)|^\s*to '), 'v')]   # 'fly (n.)', 'to fly'
-    def marked(t):
-        for rx, P in POSMARK:
-            if rx.search(t): return P
+    def pieces(t): return {re.sub(r"^(to|se|s') ?", '', _mel.split_pos(q)[0].lower().strip()).strip() for q in _mel.normalize_gloss_phrases(t)} - {''}
+    WNPOS = {'v': 'v', 'vt': 'v', 'vi': 'v', 'n': 'n', 'adj': 'a', 'adv': 'r'}                 # engine POS code -> WordNet letter
+    def marked(t):                                                                           # 'fly (n.)' -> 'n';  'to fly', 'fly (to_)', 'fly (v.t.)' -> 'v'
+        codes = {WNPOS.get(sg.code) for sg in _mel.parse_gloss(t)} - {None}
+        return next(iter(codes)) if len(codes) == 1 else None
     for i, gl in mels:
         for g in gl:
             for q in pieces(g.t): idx[q].add(i)                         # only the glosses already there: a gloss added below never starts a new link
@@ -360,42 +377,113 @@ def wordnet_layer(mels, min_conf=None):
     return log
 
 
+# ---------------------------------------------------------------------------------------------- comma glosses
+SUPPORT = {'be', 'become', 'get', 'make', 'go', 'give', 'take', 'have', 'carry', 'do', 'cause', 'cause to', 'put',
+           'avoir', 'être', 'faire', 'devenir', 'rendre'}              # 'tired, become' 'numb, be' 'mistake, make': the tail is a support verb, not a gloss
+def comma_parts(t):
+    """the parts of a gloss split at its commas outside parentheses ('add (rice etc, to_)' is not split); None when it has no such comma
+    or the last part is a support verb ('tired, become')."""
+    parts, depth, cur = [], 0, ''
+    for ch in t:
+        if ch == '(': depth += 1
+        elif ch == ')': depth = max(0, depth - 1)
+        if ch == ',' and depth == 0: parts.append(cur); cur = ''
+        else: cur += ch
+    parts.append(cur)
+    parts = [p.strip() for p in parts if p.strip()]
+    if len(parts) < 2: return None
+    tail = re.sub(r'^to\s+', '', parts[-1].lower())
+    if tail in SUPPORT: return None
+    return parts
+
+def comma_cleanup(mels):
+    """A gloss with commas ('faint, to faint') is split at the commas; when every part is already a gloss of the same MEL the comma gloss says
+    nothing new and is removed from the MEL.  Glosses ending in a support verb ('tired, become') are not split.  Returns log rows."""
+    log = []
+    for m in mels:
+        for g in list(m[1]):
+            parts = comma_parts(g.t)
+            if not parts: continue
+            have = {x.t.strip().lower() for x in m[1] if x is not g}
+            if all(p.lower() in have for p in parts):
+                m[1].remove(g)
+                log.append([m[0], g.t, g.source, ' | '.join(parts)])
+    return log
+
 # ---------------------------------------------------------------------------------------------- subset merge (last step)
-POSMARK = [(re.compile(r'\((n|noun)\.?\)'), 'n'), (re.compile(r'\((v|vb|verb)\.?\)|^\s*to '), 'v')]     # 'fly (n.)', 'fly (v.)', 'to fly'
-def pos_marks(t): return {P for rx, P in POSMARK if rx.search(t)}
 def gloss_candidates(t):
-    """the comparison strings the engine derives from a MEL gloss: mel.normalize_gloss(), lowercased (the raw string is added to the target
-    by the merge, so it is not part of the comparison)"""
+    """the comparison tokens the engine derives from a MEL gloss: mel.normalize_gloss(), lowercased; a token carries the POS code when there is one
+    ('fly (v.)').  (The raw string is added to the target by the merge, so it is not part of the comparison.)"""
     return frozenset(c.lower() for c in _mel.normalize_gloss(t)) or frozenset([t.lower()])
 
+def _bases(tokens):
+    """{base: {POS codes}} of a set of tokens"""
+    out = collections.defaultdict(set)
+    for tk in tokens:
+        b, c = _mel.split_pos(tk); out[b].add(c)
+    return out
+
+def _covered(tn, bo):
+    """every token of tn (a set of tokens) is accepted by the MEL whose {base: codes} is bo: some code of that base is unmarked, equal, or an ancestor
+    (a bare 'bear' is covered only by a bare 'bear'; 'bear (v.)' by 'bear' or 'bear (v.)'; 'break (v.i.)' by 'break', 'break (v.)' or 'break (v.i.)')"""
+    for tk in tn:
+        b, c = _mel.split_pos(tk)
+        if not any(_mel.pos_covers(u, c) for u in bo.get(b, ())): return False
+    return True
+
+# ---------------------------------------------------------------------------------------------- canonical glosses
+def canonicalize(mels):
+    """Every gloss that carries a POS cue is rewritten to its canonical form (mel.canonical_gloss: 'to ripen', 'ripen (to_)', 'ripen, to', 'ripen (v)' -> 'ripen (v.)';
+    'tired, be' -> 'tired (adj.)'), then glosses of one MEL that have become the same are collapsed (a hand 'core' gloss wins over an 'extra', an extra over a
+    wordnet one).  Returns log rows [mel, gloss before, gloss after, source]."""
+    log = []
+    rank = {'core': 0, 'extra': 1, 'wordnet': 2}
+    for m in mels:
+        for g in m[1]:
+            new = _mel.canonical_gloss(g.t)
+            if new != g.t:
+                log.append([m[0], g.t, new, g.source]); g.t = new
+        keep = {}
+        for g in m[1]:
+            k = g.t.lower()
+            if k not in keep: keep[k] = g
+            else:
+                h = keep[k]
+                if rank.get(g.source, 1) < rank.get(h.source, 1): g.lang = g.lang or h.lang; keep[k] = g
+                elif not h.lang: h.lang = g.lang
+        m[1] = [g for g in m[1] if keep[g.t.lower()] is g]
+    return log
+
+# ---------------------------------------------------------------------------------------------- subset merge (last step)
 def subset_merge(mels):
-    """The last step.  A MEL whose normalized glosses (mel.normalize_gloss) are all among the normalized glosses of another MEL
-    adds nothing for the engine: everything it matches, the larger MEL matches.  It is merged into that MEL (its glosses are appended to the target,
-    so 'fly (v.)' and 'to fly' appear in the MEL of 'fly', 'voler') and removed.
-      - the target is the single largest MEL that contains it; with two or more unrelated ones the MEL is left alone and listed (ambiguous);
-      - a MEL that says it is about nouns ('fly (n.)') is not merged into one that does not say so, and a verb-marked one ('fly (v.)', 'to fly') never
-        into a noun-marked one: a subset is not necessarily the same sense;
+    """The last step.  A MEL whose normalized glosses (mel.normalize_gloss tokens) are all accepted by another MEL adds nothing for the engine:
+    everything it matches, the larger MEL matches.  It is merged into that MEL (its glosses are appended to the target, so 'fly (v.)' and 'to fly'
+    appear in the MEL of 'fly', 'voler') and removed.  'Accepted' is POS-aware (pos_taxonomy.toml): a token is accepted by an unmarked token of the same
+    base, or one with the same code, or one whose code is an ancestor ('break (v.i.)' by 'break (v.)'); 'fly (n.)' is therefore never accepted by 'fly (v.)',
+    which is what keeps the noun MEL and the verb MEL apart, while a bare 'fly' accepts both.
+      - the target is the single largest MEL that accepts it; with two or more unrelated ones the MEL is left alone and listed (ambiguous);
+      - MELs that accept each other (the same tokens) are always merged into the earlier one, even when larger MELs also accept them;
       - a MEL with hand (core) glosses may be merged away too, as long as it goes into a larger MEL; its glosses keep source="core".
     Repeats until nothing more merges (a merge can make a MEL a subset of another).  Returns log rows [kind, mel, target(s), mel glosses, target glosses]."""
     log = []
     for _round in range(5):
         N = [frozenset().union(*[gloss_candidates(g.t) for g in m[1]]) for m in mels]
-        P = [set().union(*[pos_marks(g.t) for g in m[1]]) for m in mels]
+        B = [_bases(k) for k in N]
         idx = collections.defaultdict(list)
-        for n, k in enumerate(N):
-            for x in k: idx[x].append(n)
+        for n, k in enumerate(B):
+            for b in k: idx[b].append(n)
         plan = {}
         for n, m in enumerate(mels):
             if not N[n]: continue
-            rare = min(N[n], key=lambda y: len(idx[y]))
+            rare = min(B[n], key=lambda y: len(idx[y]))
             cand = []
             for o in idx[rare]:
-                if o == n or not N[n] <= N[o]: continue
-                if len(N[o]) == len(N[n]) and o > n: continue                        # identical candidates: the earlier MEL is the target
-                if P[n] and not (P[n] <= P[o] or ('v' in P[n] and 'n' not in P[o] and not P[o])): continue
+                if o == n or not _covered(N[n], B[o]): continue
+                if o > n and _covered(N[o], B[n]): continue                          # equivalent MELs: the earlier one is the target
                 cand.append(o)
             if not cand: continue
-            top = [o for o in cand if not any(o != q and N[o] < N[q] for q in cand)]
+            same = [o for o in cand if _covered(N[o], B[n])]
+            top = [min(same)] if same else [o for o in cand if not any(o != q and _covered(N[o], B[q]) for q in cand)]     # an equivalent MEL always wins: nothing is ambiguous
             plan[n] = top
         merged = {}
         for n, top in plan.items():
@@ -460,6 +548,9 @@ def variant_layer(mels):
             if i != own and i not in t and len(V.key(text).split()) <= 3:
                 t[i] += [g.t for g in byid[i][1] if V.compact(V.key(g.t)) == V.compact(V.key(text)) and V.key(g.t) != V.key(text)]    # a real spacing difference
             if i in t and not t[i]: del t[i]
+        for k in V.reflexive_keys(text):                          # envoler ~ s'envoler, laver ~ se laver (the engine strips 'se ' only)
+            for i in idxa.get(k, ()):
+                if i != own and i not in t: t[i] += [g.t for g in byid[i][1] if V.key_a(g.t) == k]
         for k in V.plural_keys(text):                             # plural <-> singular, accents kept
             for i in idxa.get(k, ()):
                 if i != own and i not in t: t[i] += [g.t for g in byid[i][1] if V.key_a(g.t) == k]
@@ -487,9 +578,9 @@ def variant_layer(mels):
     # (b) data glosses that match no MEL at all
     cand = set()
     for _, gl in mels:
-        for g in gl: cand |= set(_mel._candidates_lower(g.t))
+        for g in gl: cand |= set(_cl(g.t))
     for d in sorted(data_glosses()):
-        C = set(_mel._candidates_lower(d))
+        C = set(_cl(d))
         if C & cand: continue
         for c in sorted(C):
             if junk(c) or c in GENERIC: continue
@@ -498,7 +589,7 @@ def variant_layer(mels):
             if len(t) == 1:
                 tid, matched = next(iter(t.items()))
                 gg = G(text, 'extra', 'variant'); gg.lang = GL.lang_of(text, OLDLANG.get(text.lower()))[0]
-                byid[tid][1].append(gg); index(text, tid); cand |= set(_mel._candidates_lower(text))
+                byid[tid][1].append(gg); index(text, tid); cand |= set(_cl(text))
                 log.append(['attached-data-gloss', text, '', tid, matched[0], desc(tid)])
                 break
             elif t:
@@ -555,6 +646,8 @@ CANDS_EXP = {'broad-e3': dict(layers=('E2', 'ADD', 'ADDL'), dead=True, enriched=
              'conservative-hand': dict(layers=('E4', 'ADD'), dead=True, base='hand', wordnet=False),
              'broad-nosub': dict(layers=('E2', 'ADD', 'ADDL'), dead=True, subsets=False),                     # without the last (subset merge) step
              'conservative-nosub': dict(layers=('ADD',), dead=True, subsets=False),
+             'broad-nocomma': dict(layers=('E2', 'ADD', 'ADDL'), dead=True, commas=False),                    # without the comma-gloss cleanup
+             'conservative-nocomma': dict(layers=('ADD',), dead=True, commas=False),
              'broad-wnhigh': dict(layers=('E2', 'ADD', 'ADDL'), dead=True, wn_min='high'),                    # WordNet layer with only the high-confidence glosses
              'conservative-wnhigh': dict(layers=('ADD',), dead=True, wn_min='high'),
              'broad-nown': dict(layers=('E2', 'ADD', 'ADDL'), dead=True, wordnet=False, subsets=False),                      # the same without the wordnet layer, for comparison
@@ -578,6 +671,14 @@ if __name__ == '__main__':
         with open(D + 'mel-subset-merges-%s.tsv' % tok, 'w', encoding='utf-8') as f:
             f.write('kind\tmel\ttarget_mel(s)\tmel_glosses\ttarget_glosses\n')
             for r in slog: f.write('\t'.join(r) + '\n')
+        with open(D + 'mel-canonical-glosses-%s.tsv' % tok, 'w', encoding='utf-8') as f:
+            f.write('mel\tgloss_before\tgloss_after\tsource\n')
+            for r in build.canon: f.write('\t'.join(r) + '\n')
+        print(tok, 'glosses rewritten to canonical POS form', len(build.canon))
+        with open(D + 'mel-comma-glosses-removed-%s.tsv' % tok, 'w', encoding='utf-8') as f:
+            f.write('mel\tgloss_removed\tsource\tparts_all_in_mel\n')
+            for r in build.clog: f.write('\t'.join(r) + '\n')
+        print(tok, 'comma glosses removed', len(build.clog), 'of which core', sum(r[2] == 'core' for r in build.clog))
         print(tok, 'subset-merge', collections.Counter(r[0] for r in slog))
         print(tok, 'wordnet', collections.Counter(r[0] for r in wlog))
         print(tok, getattr(build, 'rebase', None), collections.Counter(r[0] for r in vlog))

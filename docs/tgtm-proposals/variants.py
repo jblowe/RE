@@ -64,3 +64,14 @@ def plural_keys(g):
         for v in word_variants(words[0]): out.add(' '.join([v] + words[1:]))
     out.discard(key_a(g))
     return out
+
+def reflexive_keys(g):
+    """French reflexive spellings of g (accents kept): 'envoler' -> {"s envoler", "se envoler"}; "s'envoler" / 'se laver' -> {'envoler'} / {'laver'}.
+    The engine strips 'se ' but not the elided "s'", so 'envoler' (a lexicon gloss) never matches "s'envoler" (a MEL gloss)."""
+    k = key_a(g)
+    out = set()
+    m = re.match(r'^(?:s|se) (.+)$', k)
+    if m: out.add(m.group(1))
+    out |= {'s ' + k, 'se ' + k}
+    out.discard(k)
+    return out
