@@ -1,0 +1,673 @@
+<?xml version="1.0" encoding="utf-8"?>
+<semantics>
+  <mel id="rom001">
+    <gl>all</gl>
+  </mel>
+  <mel id="rom002">
+    <gl>and</gl>
+  </mel>
+  <mel id="rom003">
+    <gl>animal</gl>
+  </mel>
+  <mel id="rom004">
+    <gl>ash</gl>
+  </mel>
+  <mel id="rom005">
+    <gl>at</gl>
+  </mel>
+  <mel id="rom006">
+    <gl>back</gl>
+  </mel>
+  <mel id="rom007">
+    <gl>bad</gl>
+  </mel>
+  <mel id="rom008">
+    <gl>bark (of a tree)</gl>
+  </mel>
+  <mel id="rom009">
+    <gl>because</gl>
+  </mel>
+  <mel id="rom010">
+    <gl>belly</gl>
+  </mel>
+  <mel id="rom011">
+    <gl>big</gl>
+  </mel>
+  <mel id="rom012">
+    <gl>bird</gl>
+  </mel>
+  <mel id="rom013">
+    <gl>black</gl>
+  </mel>
+  <mel id="rom014">
+    <gl>blood</gl>
+  </mel>
+  <mel id="rom015">
+    <gl>bone</gl>
+  </mel>
+  <mel id="rom016">
+    <gl>breast</gl>
+  </mel>
+  <mel id="rom017">
+    <gl>child, small</gl>
+  </mel>
+  <mel id="rom018">
+    <gl>child</gl>
+  </mel>
+  <mel id="rom019">
+    <gl>cloud</gl>
+  </mel>
+  <mel id="rom020">
+    <gl>cold</gl>
+  </mel>
+  <mel id="rom022">
+    <gl>day</gl>
+  </mel>
+  <mel id="rom023">
+    <gl>dirty</gl>
+  </mel>
+  <mel id="rom024">
+    <gl>dog</gl>
+  </mel>
+  <mel id="rom025">
+    <gl>dry</gl>
+  </mel>
+  <mel id="rom026">
+    <gl>dull (as a knife)</gl>
+  </mel>
+  <mel id="rom027">
+    <gl>dust</gl>
+  </mel>
+  <mel id="rom028">
+    <gl>ear</gl>
+  </mel>
+  <mel id="rom029">
+    <gl>earth</gl>
+  </mel>
+  <mel id="rom030">
+    <gl>egg</gl>
+  </mel>
+  <mel id="rom031">
+    <gl>eight</gl>
+  </mel>
+  <mel id="rom032">
+    <gl>eye</gl>
+  </mel>
+  <mel id="rom033">
+    <gl>far</gl>
+  </mel>
+  <mel id="rom034">
+    <gl>fat (noun)</gl>
+  </mel>
+  <mel id="rom035">
+    <gl>father</gl>
+  </mel>
+  <mel id="rom036">
+    <gl>feather</gl>
+  </mel>
+  <mel id="rom037">
+    <gl>few</gl>
+  </mel>
+  <mel id="rom038">
+    <gl>fingernail</gl>
+  </mel>
+  <mel id="rom039">
+    <gl>fire</gl>
+  </mel>
+  <mel id="rom040">
+    <gl>fish</gl>
+  </mel>
+  <mel id="rom041">
+    <gl>five</gl>
+  </mel>
+  <mel id="rom043">
+    <gl>flower</gl>
+  </mel>
+  <mel id="rom044">
+    <gl>fog</gl>
+  </mel>
+  <mel id="rom045">
+    <gl>foot</gl>
+  </mel>
+  <mel id="rom046">
+    <gl>forest</gl>
+  </mel>
+  <mel id="rom047">
+    <gl>four</gl>
+  </mel>
+  <mel id="rom048">
+    <gl>fruit</gl>
+  </mel>
+  <mel id="rom050">
+    <gl>good</gl>
+  </mel>
+  <mel id="rom051">
+    <gl>grass</gl>
+  </mel>
+  <mel id="rom052">
+    <gl>green, worm</gl>
+  </mel>
+  <mel id="rom053">
+    <gl>green</gl>
+  </mel>
+  <mel id="rom054">
+    <gl>guts</gl>
+  </mel>
+  <mel id="rom055">
+    <gl>hair (singular)</gl>
+  </mel>
+  <mel id="rom056">
+    <gl>hair</gl>
+  </mel>
+  <mel id="rom057">
+    <gl>hand</gl>
+  </mel>
+  <mel id="rom058">
+    <gl>he, they</gl>
+  </mel>
+  <mel id="rom059">
+    <gl>he</gl>
+  </mel>
+  <mel id="rom060">
+    <gl>head</gl>
+  </mel>
+  <mel id="rom061">
+    <gl>heart</gl>
+  </mel>
+  <mel id="rom062">
+    <gl>heavy</gl>
+  </mel>
+  <mel id="rom063">
+    <gl>here</gl>
+  </mel>
+  <mel id="rom064">
+    <gl>horn</gl>
+  </mel>
+  <mel id="rom065">
+    <gl>how</gl>
+  </mel>
+  <mel id="rom066">
+    <gl>husband</gl>
+  </mel>
+  <mel id="rom067">
+    <gl>I</gl>
+  </mel>
+  <mel id="rom068">
+    <gl>ice</gl>
+  </mel>
+  <mel id="rom069">
+    <gl>if</gl>
+  </mel>
+  <mel id="rom070">
+    <gl>in</gl>
+  </mel>
+  <mel id="rom071">
+    <gl>knee</gl>
+  </mel>
+  <mel id="rom072">
+    <gl>lake</gl>
+  </mel>
+  <mel id="rom073">
+    <gl>leaf</gl>
+  </mel>
+  <mel id="rom074">
+    <gl>left</gl>
+  </mel>
+  <mel id="rom075">
+    <gl>leg</gl>
+  </mel>
+  <mel id="rom076">
+    <gl>liver</gl>
+  </mel>
+  <mel id="rom077">
+    <gl>long</gl>
+  </mel>
+  <mel id="rom078">
+    <gl>louse</gl>
+  </mel>
+  <mel id="rom079">
+    <gl>man (human)</gl>
+  </mel>
+  <mel id="rom080">
+    <gl>man (male), man (human)</gl>
+  </mel>
+  <mel id="rom081">
+    <gl>man (male)</gl>
+  </mel>
+  <mel id="rom082">
+    <gl>many</gl>
+  </mel>
+  <mel id="rom083">
+    <gl>meat</gl>
+  </mel>
+  <mel id="rom084">
+    <gl>moon</gl>
+  </mel>
+  <mel id="rom086">
+    <gl>mother</gl>
+  </mel>
+  <mel id="rom087">
+    <gl>mountain</gl>
+  </mel>
+  <mel id="rom088">
+    <gl>mouth</gl>
+  </mel>
+  <mel id="rom089">
+    <gl>name</gl>
+  </mel>
+  <mel id="rom090">
+    <gl>narrow</gl>
+  </mel>
+  <mel id="rom091">
+    <gl>near</gl>
+  </mel>
+  <mel id="rom092">
+    <gl>neck</gl>
+  </mel>
+  <mel id="rom093">
+    <gl>new</gl>
+  </mel>
+  <mel id="rom094">
+    <gl>night</gl>
+  </mel>
+  <mel id="rom095">
+    <gl>nine</gl>
+  </mel>
+  <mel id="rom096">
+    <gl>nose</gl>
+  </mel>
+  <mel id="rom097">
+    <gl>not</gl>
+  </mel>
+  <mel id="rom098">
+    <gl>old</gl>
+  </mel>
+  <mel id="rom099">
+    <gl>one</gl>
+  </mel>
+  <mel id="rom100">
+    <gl>other</gl>
+  </mel>
+  <mel id="rom101">
+    <gl>rain</gl>
+  </mel>
+  <mel id="rom102">
+    <gl>red</gl>
+  </mel>
+  <mel id="rom103">
+    <gl>right</gl>
+  </mel>
+  <mel id="rom104">
+    <gl>river</gl>
+  </mel>
+  <mel id="rom105">
+    <gl>road</gl>
+  </mel>
+  <mel id="rom106">
+    <gl>root</gl>
+  </mel>
+  <mel id="rom107">
+    <gl>rope</gl>
+  </mel>
+  <mel id="rom108">
+    <gl>rotten</gl>
+  </mel>
+  <mel id="rom109">
+    <gl>round</gl>
+  </mel>
+  <mel id="rom110">
+    <gl>salt</gl>
+  </mel>
+  <mel id="rom111">
+    <gl>sand</gl>
+  </mel>
+  <mel id="rom112">
+    <gl>sea</gl>
+  </mel>
+  <mel id="rom113">
+    <gl>seed</gl>
+  </mel>
+  <mel id="rom114">
+    <gl>seven</gl>
+  </mel>
+  <mel id="rom115">
+    <gl>sharp (as a knife)</gl>
+  </mel>
+  <mel id="rom116">
+    <gl>short</gl>
+  </mel>
+  <mel id="rom117">
+    <gl>six</gl>
+  </mel>
+  <mel id="rom118">
+    <gl>skin</gl>
+  </mel>
+  <mel id="rom119">
+    <gl>sky</gl>
+  </mel>
+  <mel id="rom120">
+    <gl>small</gl>
+  </mel>
+  <mel id="rom121">
+    <gl>smoke</gl>
+  </mel>
+  <mel id="rom122">
+    <gl>flat</gl>
+    <gl>full</gl>
+    <gl>smooth</gl>
+  </mel>
+  <mel id="rom123">
+    <gl>snake</gl>
+  </mel>
+  <mel id="rom124">
+    <gl>snow</gl>
+  </mel>
+  <mel id="rom125">
+    <gl>some</gl>
+  </mel>
+  <mel id="rom126">
+    <gl>star</gl>
+  </mel>
+  <mel id="rom127">
+    <gl>stick</gl>
+  </mel>
+  <mel id="rom128">
+    <gl>stone</gl>
+  </mel>
+  <mel id="rom129">
+    <gl>correct</gl>
+    <gl>straight/narrow</gl>
+    <gl>straight</gl>
+  </mel>
+  <mel id="rom131">
+    <gl>sun</gl>
+  </mel>
+  <mel id="rom132">
+    <gl>tail</gl>
+  </mel>
+  <mel id="rom133">
+    <gl>ten</gl>
+  </mel>
+  <mel id="rom134">
+    <gl>that</gl>
+  </mel>
+  <mel id="rom135">
+    <gl>there</gl>
+  </mel>
+  <mel id="rom136">
+    <gl>they</gl>
+  </mel>
+  <mel id="rom137">
+    <gl>thick</gl>
+  </mel>
+  <mel id="rom138">
+    <gl>thin</gl>
+  </mel>
+  <mel id="rom139">
+    <gl>this</gl>
+  </mel>
+  <mel id="rom140">
+    <gl>three</gl>
+  </mel>
+  <mel id="rom141">
+    <gl>to beat, throb</gl>
+  </mel>
+  <mel id="rom142">
+    <gl>to bite</gl>
+  </mel>
+  <mel id="rom143">
+    <gl>to blow</gl>
+  </mel>
+  <mel id="rom144">
+    <gl>to breathe</gl>
+  </mel>
+  <mel id="rom145">
+    <gl>to burn</gl>
+  </mel>
+  <mel id="rom146">
+    <gl>to come</gl>
+  </mel>
+  <mel id="rom147">
+    <gl>to count</gl>
+  </mel>
+  <mel id="rom148">
+    <gl>to cut</gl>
+  </mel>
+  <mel id="rom149">
+    <gl>to die</gl>
+  </mel>
+  <mel id="rom150">
+    <gl>to dig</gl>
+    <gl>to take out</gl>
+  </mel>
+  <mel id="rom151">
+    <gl>to drink</gl>
+  </mel>
+  <mel id="rom152">
+    <gl>to eat</gl>
+  </mel>
+  <mel id="rom153">
+    <gl>to fall</gl>
+  </mel>
+  <mel id="rom154">
+    <gl>to fear</gl>
+  </mel>
+  <mel id="rom155">
+    <gl>to fight</gl>
+  </mel>
+  <mel id="rom156">
+    <gl>to float</gl>
+  </mel>
+  <mel id="rom157">
+    <gl>to flow</gl>
+  </mel>
+  <mel id="rom158">
+    <gl>to fly</gl>
+  </mel>
+  <mel id="rom159">
+    <gl>to freeze</gl>
+  </mel>
+  <mel id="rom160">
+    <gl>to give</gl>
+  </mel>
+  <mel id="rom161">
+    <gl>to hear</gl>
+    <gl>to smell</gl>
+  </mel>
+  <mel id="rom162">
+    <gl>to hit</gl>
+  </mel>
+  <mel id="rom163">
+    <gl>to hold</gl>
+  </mel>
+  <mel id="rom164">
+    <gl>to hunt</gl>
+  </mel>
+  <mel id="rom165">
+    <gl>to inflate, swell</gl>
+  </mel>
+  <mel id="rom166">
+    <gl>to inflate</gl>
+  </mel>
+  <mel id="rom167">
+    <gl>to kill</gl>
+  </mel>
+  <mel id="rom168">
+    <gl>to know</gl>
+  </mel>
+  <mel id="rom169">
+    <gl>to laugh</gl>
+  </mel>
+  <mel id="rom170">
+    <gl>to lie (as in a bed)</gl>
+  </mel>
+  <mel id="rom171">
+    <gl>to live</gl>
+  </mel>
+  <mel id="rom172">
+    <gl>to play</gl>
+  </mel>
+  <mel id="rom173">
+    <gl>to pull</gl>
+    <gl>to throw</gl>
+  </mel>
+  <mel id="rom174">
+    <gl>to push</gl>
+  </mel>
+  <mel id="rom175">
+    <gl>to rub</gl>
+  </mel>
+  <mel id="rom176">
+    <gl>to say</gl>
+  </mel>
+  <mel id="rom177">
+    <gl>to scratch</gl>
+  </mel>
+  <mel id="rom178">
+    <gl>to see</gl>
+  </mel>
+  <mel id="rom179">
+    <gl>to sew</gl>
+  </mel>
+  <mel id="rom180">
+    <gl>to sing</gl>
+  </mel>
+  <mel id="rom181">
+    <gl>to sit</gl>
+  </mel>
+  <mel id="rom182">
+    <gl>to sleep</gl>
+  </mel>
+  <mel id="rom184">
+    <gl>to spit</gl>
+  </mel>
+  <mel id="rom185">
+    <gl>to split</gl>
+  </mel>
+  <mel id="rom186">
+    <gl>to squeeze</gl>
+  </mel>
+  <mel id="rom187">
+    <gl>to stab</gl>
+  </mel>
+  <mel id="rom188">
+    <gl>to stand</gl>
+  </mel>
+  <mel id="rom189">
+    <gl>to struggle, to push</gl>
+  </mel>
+  <mel id="rom190">
+    <gl>to suck</gl>
+  </mel>
+  <mel id="rom191">
+    <gl>to swell</gl>
+  </mel>
+  <mel id="rom192">
+    <gl>to swim</gl>
+  </mel>
+  <mel id="rom194">
+    <gl>to think</gl>
+  </mel>
+  <mel id="rom196">
+    <gl>to tie</gl>
+  </mel>
+  <mel id="rom197">
+    <gl>to turn (intransitive)</gl>
+  </mel>
+  <mel id="rom198">
+    <gl>to vomit</gl>
+  </mel>
+  <mel id="rom199">
+    <gl>to walk</gl>
+  </mel>
+  <mel id="rom200">
+    <gl>to wash</gl>
+  </mel>
+  <mel id="rom201">
+    <gl>to wipe</gl>
+  </mel>
+  <mel id="rom202">
+    <gl>tongue</gl>
+  </mel>
+  <mel id="rom203">
+    <gl>tooth, in</gl>
+  </mel>
+  <mel id="rom204">
+    <gl>tooth</gl>
+  </mel>
+  <mel id="rom205">
+    <gl>tree</gl>
+  </mel>
+  <mel id="rom206">
+    <gl>two</gl>
+  </mel>
+  <mel id="rom207">
+    <gl>warm</gl>
+  </mel>
+  <mel id="rom208">
+    <gl>water, rain</gl>
+  </mel>
+  <mel id="rom209">
+    <gl>water</gl>
+  </mel>
+  <mel id="rom210">
+    <gl>we</gl>
+  </mel>
+  <mel id="rom211">
+    <gl>wet</gl>
+  </mel>
+  <mel id="rom213">
+    <gl>when</gl>
+  </mel>
+  <mel id="rom214">
+    <gl>where</gl>
+  </mel>
+  <mel id="rom215">
+    <gl>white</gl>
+  </mel>
+  <mel id="rom216">
+    <gl>who</gl>
+    <gl>what</gl>
+  </mel>
+  <mel id="rom217">
+    <gl>long</gl>
+    <gl>wide</gl>
+    <gl>wide/thick</gl>
+  </mel>
+  <mel id="rom219">
+    <gl>wife</gl>
+  </mel>
+  <mel id="rom220">
+    <gl>wind</gl>
+  </mel>
+  <mel id="rom221">
+    <gl>wing</gl>
+  </mel>
+  <mel id="rom222">
+    <gl>with</gl>
+  </mel>
+  <mel id="rom223">
+    <gl>woman, wife</gl>
+  </mel>
+  <mel id="rom224">
+    <gl>woman</gl>
+  </mel>
+  <mel id="rom225">
+    <gl>worm</gl>
+  </mel>
+  <mel id="rom226">
+    <gl>year</gl>
+  </mel>
+  <mel id="rom227">
+    <gl>yellow</gl>
+  </mel>
+  <mel id="rom228">
+    <gl>you (plural)</gl>
+  </mel>
+  <mel id="rom229">
+    <gl>you (singular), you (plural)</gl>
+  </mel>
+  <mel id="rom230">
+    <gl>you (singular)</gl>
+  </mel>
+</semantics>
