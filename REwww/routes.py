@@ -1,6 +1,7 @@
 """REwww/routes.py – Flask Blueprint: all HTTP route handlers."""
 
 import copy
+import glob as _glob
 import html as _html
 import os
 import re as _re
@@ -1951,6 +1952,30 @@ def api_compare_runs():
         ET.ElementTree(compare_root), 'compare2html.xsl')
 
 
+def _run_output_files(record):
+    """Paths of the files a run wrote, which deleting the run removes: the
+    sets, statistics, log and coverage files, the fuzzy usage and annotated
+    MEL files, and any .compare.xml file that names the run. Input files (MEL,
+    fuzzy, correspondences, lexicons) are never included."""
+    files = record.get('files', {})
+    project, run_name = record.get('project', ''), record.get('run_name', '')
+    paths = [files.get(key, '') for key in ('sets', 'stats', 'log', 'coverage')]
+    # these two are named for the run; check, since a record can point anywhere
+    own = f'{project}.{run_name}.' if project and run_name else None
+    for key in ('fuzzy_cov', 'mel_lexicon'):
+        path = files.get(key, '')
+        if path and own and os.path.basename(path).startswith(own):
+            paths.append(path)
+    # compare files are written next to the run's output, named for both runs
+    sets_path = files.get('sets', '')
+    if sets_path and own:
+        runs_dir = os.path.dirname(sets_path)
+        compare = f'{_glob.escape(project)}.{{}}-vs-{{}}.compare.xml'
+        paths += _glob.glob(os.path.join(runs_dir, compare.format(_glob.escape(run_name), '*')))
+        paths += _glob.glob(os.path.join(runs_dir, compare.format('*', _glob.escape(run_name))))
+    return sorted({path for path in paths if path and os.path.isfile(path)})
+
+
 @bp.route('/api/delete_run', methods=['POST'])
 def api_delete_run():
     """Delete a run record from the log and remove its output files."""
@@ -1967,18 +1992,14 @@ def api_delete_run():
     with _runs_lock:
         _runs.pop(run_id, None)
 
-    # Delete output files only (sets, stats, log, coverage — not input mel/fuzzy/recon)
+    # Delete everything the run wrote (not the input mel/fuzzy/recon files).
     deleted, errors = [], []
-    for key in ('sets', 'stats', 'log', 'coverage'):
-        path = record.get('files', {}).get(key, '')
-        if not path:
-            continue
-        if os.path.isfile(path):
-            try:
-                os.remove(path)
-                deleted.append(os.path.basename(path))
-            except OSError as exc:
-                errors.append(str(exc))
+    for path in _run_output_files(record):
+        try:
+            os.remove(path)
+            deleted.append(os.path.basename(path))
+        except OSError as exc:
+            errors.append(str(exc))
 
     return jsonify(
         ok            = True,

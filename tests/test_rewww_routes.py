@@ -173,6 +173,48 @@ class TestLoadRunRestoresMelLexicon:
         assert files['mel_lexicon'] is None
 
 
+class TestDeleteRun:
+    """Deleting a run removes every file the run wrote, and nothing else."""
+
+    def _setup(self, client, monkeypatch, tmp_path):
+        import routes
+        runs = tmp_path / 'runs'
+        runs.mkdir()
+        mine = {key: runs / f'PROJ.r1.{ext}' for key, ext in (
+            ('sets', 'sets.xml'), ('stats', 'upstream.statistics.xml'), ('log', 'log.txt'),
+            ('coverage', 'coverage.xml'), ('fuzzy_cov', 'fuzzy_cov.xml'),
+            ('mel_lexicon', 'mel_lexicon.xml'))}
+        compares = [runs / 'PROJ.r1-vs-r2.compare.xml', runs / 'PROJ.r0-vs-r1.compare.xml']
+        keep = [runs / 'PROJ.r2.sets.xml', runs / 'PROJ.r2-vs-r3.compare.xml',
+                tmp_path / 'PROJ.hand.mel.xml', tmp_path / 'PROJ.fuzzy.fuz.xml']
+        for path in [*mine.values(), *compares, *keep]:
+            path.write_text('x')
+        record = {'run_id': 'rid', 'project': 'PROJ', 'run_name': 'r1', 'params': {},
+                  'files': {**{k: str(v) for k, v in mine.items()},
+                            'mel': str(tmp_path / 'PROJ.hand.mel.xml'),
+                            'fuzzy': str(tmp_path / 'PROJ.fuzzy.fuz.xml')}}
+        monkeypatch.setattr(routes, '_runs', {})
+        monkeypatch.setattr(routes.runlog, 'delete_run', lambda run_id: record)
+        monkeypatch.setattr(routes.runlog, 'count_runs', lambda project: 0)
+        return [*mine.values(), *compares], keep
+
+    def test_removes_all_output_files_and_keeps_inputs_and_other_runs(self, client, monkeypatch, tmp_path):
+        gone, keep = self._setup(client, monkeypatch, tmp_path)
+        r = client.post('/api/delete_run', data=json.dumps({'run_id': 'rid'}),
+                        content_type='application/json')
+        assert r.status_code == 200 and not r.get_json()['errors']
+        assert not [p for p in gone if p.exists()]
+        assert all(p.exists() for p in keep)
+
+    def test_a_stray_path_in_the_record_is_not_deleted(self, client, monkeypatch, tmp_path):
+        import routes
+        stray = tmp_path / 'precious.xml'
+        stray.write_text('x')
+        record = {'project': 'PROJ', 'run_name': 'r1',
+                  'files': {'fuzzy_cov': str(stray), 'mel_lexicon': str(stray)}}
+        assert routes._run_output_files(record) == []
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Slow integration tests — run real DIS reconstructions
 # ─────────────────────────────────────────────────────────────────────────────
