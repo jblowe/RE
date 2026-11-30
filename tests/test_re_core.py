@@ -554,3 +554,43 @@ class TestProjects:
     def test_polynesian_in_projects(self):
         d = self._proj.get_dirs()
         assert 'POLYNESIAN' in d
+
+
+class TestSetIds:
+    """Sets are numbered 1, 2, 3 ... unless the run has a tree of
+    proto-languages, where the id is n.level (the level of a subset)."""
+
+    @staticmethod
+    def _ids(upstream, is_tree=None):
+        import read, serialize, RE
+        repo = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
+        project = os.path.join(repo, 'projects', 'DIS')
+        settings = read.read_settings(project, 'DIS', 'standard', mel_token='hand',
+                                      fuzzy_token='fuzzy', upstream=upstream)
+        B = RE.upstream(settings, only_with_mel=True)
+        if is_tree is not None:
+            B.statistics.is_tree = is_tree
+        B.isolates_dict = RE.extract_isolates(B)
+        B.isolates = sorted(B.isolates_dict, key=lambda x: x.language)
+        B.failures = sorted(B.statistics.failed_parses, key=lambda x: x.language)
+        root = serialize.create_xml_sets(B, list(settings.attested), True)
+        return B, [s.findtext('id') for s in root.find('sets')]
+
+    def test_is_tree(self):
+        import RE
+        assert RE.is_tree({'p': ['a', 'b', 'c']}) is False
+        assert RE.is_tree({'p': ['m', 'c'], 'm': ['a', 'b']}) is True
+
+    def test_no_upstream_gives_integer_ids(self):
+        B, ids = self._ids(None)
+        assert B.statistics.is_tree is False
+        assert ids and ids == [str(n) for n in range(1, len(ids) + 1)]
+
+    def test_upstream_listing_a_subset_of_languages_is_still_flat(self):
+        B, ids = self._ids('standard: gha, mar, pra, tag')
+        assert B.statistics.is_tree is False
+        assert ids and all(i.isdigit() for i in ids)
+
+    def test_a_tree_keeps_the_level(self):
+        _, ids = self._ids(None, is_tree=True)
+        assert ids and ids == [f'{n}.0' for n in range(1, len(ids) + 1)]

@@ -236,7 +236,10 @@ def add_entry(root, form, number):
     return
 
 
-def render_sets(forms, sets, languages, set_type):
+def render_sets(forms, sets, languages, set_type, integer_ids=False):
+    """integer_ids: number the sets 1, 2, 3 ... instead of 1.0, 2.0 ... (the
+    part after the point is the level in a tree of proto-languages, so it is
+    only worth writing when the run has one)."""
     def sort_forms(form, sf, level):
         # we need to output the supporting forms in the order specified by "languages"
         unfrozenset = [x for x in form.supporting_forms]
@@ -276,6 +279,9 @@ def render_sets(forms, sets, languages, set_type):
         except:
             pass
 
+    def set_id(number, level):
+        return str(number + 1) if integer_ids else f'{number + 1}.{level}'
+
     def render_xml(element, form, level):
 
         # handle merged case: a tuple (supporting_forms, [ProtoForm, ...]) produced
@@ -283,7 +289,7 @@ def render_sets(forms, sets, languages, set_type):
         if isinstance(form, tuple):
             if level != 0:
                 element = ET.SubElement(element, 'subset', attrib={'level': str(level)})
-            ET.SubElement(element, 'id').text = f'%s.%s' % (number + 1, level)
+            ET.SubElement(element, 'id').text = set_id(number, level)
             if len(form[1]) > 1:
                 for protoform in form[1]:
                     reconstruction_block = ET.SubElement(element, 'multi')
@@ -342,7 +348,7 @@ def render_sets(forms, sets, languages, set_type):
         elif isinstance(form, RE.ProtoForm):
             if level != 0:
                 element = ET.SubElement(element, 'subset', attrib={'level': str(level)})
-            ET.SubElement(element, 'id').text = f'%s.%s' % (number + 1, level)
+            ET.SubElement(element, 'id').text = set_id(number, level)
             add_protoform_element(element, form)
             # Emit MEL gloss and id when a real MEL is associated (glosses is
             # non-empty for real Mel objects; default_mel has glosses=[]).
@@ -397,8 +403,11 @@ def create_xml_sets(reconstruction, languages, only_with_mel):
     for form in sorted(reconstruction.forms, key=lambda corrs: RE.correspondences_as_ids(corrs.correspondences)):
         uniques[form.supporting_forms].append(form)
 
+    # No tree (no mesolanguages) means no levels, so plain integer set ids.
+    # (Anything that did not come through RE.upstream has no flag: keep n.level.)
+    flat = getattr(getattr(reconstruction, 'statistics', None), 'is_tree', True) is False
     render_sets(sorted(uniques.items(), key=lambda recons: RE.correspondences_as_ids(recons[1][0].correspondences)),
-                sets, languages, 'sets')
+                sets, languages, 'sets', integer_ids=flat)
 
     isolates = ET.SubElement(root, 'isolates')
     # mel="no" tells the XSLT to suppress "No matching MEL" badges when the

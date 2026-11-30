@@ -1692,6 +1692,12 @@ def semantic_setup(settings, attested_lexicons):
         mels, utils.all_glosses(attested_lexicons))
     return mels, associated_mels_table
 
+def is_tree(upstream_graph):
+    """True if the action graph (proto-language -> daughters) has a daughter
+    that is itself a proto-language, i.e. there is a mesolanguage."""
+    return any(daughter in upstream_graph
+               for daughters in upstream_graph.values() for daughter in daughters)
+
 def upstream(settings, attested_lexicons=None, only_with_mel=False):
     # attested_lexicons may be passed in already read (e.g. REwww's
     # interactive runs); otherwise read them from settings.
@@ -1706,6 +1712,10 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
                            associated_mels_table,
                            merge_decisions_module.read_merges(
                                getattr(settings, 'merges_filename', None)))
+    # A tree has at least one proto-language below the target (a
+    # mesolanguage). Anything else, including an Upstream that just lists a
+    # subset of the attested languages, is flat: sets get integer ids.
+    result.statistics.is_tree = is_tree(settings.upstream)
     # Stash the shared, already-computed objects on the statistics so the
     # coverage report can reuse them without re-reading or re-normalizing.
     result.statistics.mels = mels
