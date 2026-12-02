@@ -25,7 +25,7 @@ A project is a folder holding one lexicon per language (<tt>PROJECT.<i>lang</i>.
 • The window: the lexicons top left, with the syllable canon, correspondences, rules and exceptions below them; the cognate sets top right, with the log, isolates, failed parses and index below.
 • <b>Batch All Upstream</b> reconstructs: every form of every lexicon is parsed into correspondences, and forms whose parses give the same proto-form make a set.
 • Change the tables, run again, and compare: <b>View ▸ Show quick compare…</b> lists the sets lost and gained since the previous run.
-• <b>File ▸ Save Project</b> (Ctrl-S) writes the tables and lexicons back to the project. <b>Checkpoints</b> keep the whole state in one file, to go back to later.
+• <b>File ▸ Save Project</b> (Ctrl-S) writes the tables and lexicons back to the project. <b>Checkpoints</b> keep the whole state in one file, to go back to later (a checkpoint made by another version of the program cannot be loaded).
 """),
     ('correspondences', 'Correspondences', """<big><b>The table of correspondences</b></big>
 

@@ -6,6 +6,8 @@ import copy
 import os
 import pickle
 
+import pytest
+
 import checkpoint
 import read
 import RE
@@ -49,3 +51,58 @@ def test_checkpoint_round_trip(tmp_path):
     [(name, parameters)] = tree.items()
     assert ([c.id for c in loaded.parameter_tree[name].table.correspondences]
             == [c.id for c in parameters.table.correspondences])
+
+
+# ---- files that are not valid checkpoints ------------------------------------
+
+def checkpoint_file(tmp_path, data):
+    path = str(tmp_path / 'x.rechk')
+    with open(path, 'wb') as f:
+        pickle.dump(data, f)
+    return path
+
+
+def refused(path):
+    with pytest.raises(checkpoint.InvalidCheckpoint) as e:
+        checkpoint.load_checkpoint_from_path(path)
+    return str(e.value)
+
+
+def small_checkpoint():
+    return checkpoint.CheckpointData(
+        {'es': RE.Lexicon('es', [RE.ModernForm('es', 'agwa', 'water', 'es1')])}, {})
+
+
+def test_a_checkpoint_records_its_version(tmp_path):
+    loaded = checkpoint.load_checkpoint_from_path(checkpoint_file(tmp_path, small_checkpoint()))
+    assert loaded.version == checkpoint.CHECKPOINT_VERSION
+
+
+def test_not_a_pickle(tmp_path):
+    path = tmp_path / 'x.rechk'
+    path.write_text('<lexicon dialecte="es"/>\n')
+    assert 'not a checkpoint, or it is damaged' in refused(str(path))
+
+
+def test_cut_short(tmp_path):
+    path = checkpoint_file(tmp_path, small_checkpoint())
+    with open(path, 'r+b') as f:
+        f.truncate(os.path.getsize(path) // 2)
+    assert 'damaged' in refused(path)
+
+
+def test_something_else_pickled(tmp_path):
+    assert refused(checkpoint_file(tmp_path, {'lexicons': {}})) == 'It is not a checkpoint.'
+
+
+def test_made_before_versions_were_recorded(tmp_path):
+    # as the checkpoints of 2025 are
+    old = small_checkpoint()
+    del old.version
+    assert 'an older version' in refused(checkpoint_file(tmp_path, old))
+
+
+def test_made_by_a_newer_version(tmp_path):
+    new = small_checkpoint()
+    new.version = checkpoint.CHECKPOINT_VERSION + 1
+    assert 'a newer version' in refused(checkpoint_file(tmp_path, new))

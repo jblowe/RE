@@ -2010,7 +2010,12 @@ class REWindow(Gtk.Window):
                                       _default_project_folder(self), CHECKPOINT_FILES)
         if checkpoint_path:
             print(f"Loading checkpoint from: {checkpoint_path}")
-            checkpoint_data = checkpoint.load_checkpoint_from_path(checkpoint_path)
+            try:
+                checkpoint_data = checkpoint.load_checkpoint_from_path(checkpoint_path)
+            except (checkpoint.InvalidCheckpoint, OSError) as e:
+                show_message(self, f'{os.path.basename(checkpoint_path)} is not a '
+                                   f'valid checkpoint.', str(e), Gtk.MessageType.ERROR)
+                return
             self.load(checkpoint_data.lexicons, checkpoint_data.parameter_tree)
 
     def show_quick_compare(self, widget):
