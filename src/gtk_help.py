@@ -114,6 +114,19 @@ An exception has a form parsed as if it were another one: the <b>Alternative</b>
 • Saving after deleting entries asks first: remove them from the lexicon files, keep them in the files, or cancel.
 • Right-click a form for its actions; <b>Show sets containing this form</b> filters the Sets pane down to them.
 """),
+    ('mels', 'MELs', """<big><b>MELs</b></big>
+
+A MEL (in the project's <tt>PROJECT.<i>name</i>.mel.xml</tt>) is a meaning: a list of glosses that count as the same. When a project is opened with a MEL, only forms whose glosses match the same MEL go into a set together; a gloss matches a MEL if, once normalized (asides in brackets, leading <i>to</i> and the like taken off, split at commas, …), it shares a word or phrase with one of the MEL's glosses. Forms whose glosses match no MEL go into no set.
+
+<b>Edit ▸ MELs…</b> opens the MELs in a window of their own:
+• The MELs, each above its glosses, with the number of forms each matches. Type in <b>Filter</b> to find a MEL or a gloss.
+• Select a MEL or a gloss to see the forms it matches; right-click a form there for the form menu.
+• <b>Glosses in no MEL</b>: the glosses of the lexicons that no MEL matches, the commonest first. Their forms go into no set.
+• Drag a gloss onto a MEL to move it there, below the last MEL to make a new MEL of it, or onto the glosses in no MEL to take it out of its MEL. Drag a gloss in no MEL onto a MEL to add it. Drag a MEL onto another to merge them.
+• Right-click for the rest: add, rename and remove glosses, make and delete MELs. Delete removes the selected gloss or MEL.
+
+The next run uses the MELs as edited. <b>File ▸ Save Project</b> (or <b>Save Project</b> in the MEL window) writes them to the MEL file, which keeps its layout and the attributes of each gloss. (Glosses edited in the lexicons are matched again when the project is opened again.)
+"""),
     ('tree', 'Reconstruction Trees', """<big><b>Reconstructing in stages</b></big>
 
 By default one proto-language is reconstructed from all the lexicons with the chosen ToC. To reconstruct in stages (as for ROMANCE: Proto-Ibero-Romance from Spanish and Portuguese, then Proto-Western-Romance from it and French, …), click <b>Tree…</b> beside <b>upstream</b> in the project list.

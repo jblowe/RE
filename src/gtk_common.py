@@ -183,3 +183,19 @@ def problem_markup(problem):
     if not problem:
         return ''
     return f'<span foreground="#c01c28">{GLib.markup_escape_text(problem)}</span>'
+
+def ask_text(parent, title, prompt, text=''):
+    """Ask for a line of text; what was typed (stripped), or None."""
+    dialog = Gtk.Dialog(title=title, transient_for=parent, modal=True)
+    dialog.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                       Gtk.STOCK_OK, Gtk.ResponseType.OK)
+    dialog.set_default_response(Gtk.ResponseType.OK)
+    entry = Gtk.Entry(text=text, activates_default=True, width_chars=40)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+    box.pack_start(wrapped_label(prompt), False, False, 0)
+    box.pack_start(entry, False, False, 0)
+    dialog.get_content_area().add(box)
+    dialog.show_all()
+    answer = entry.get_text().strip() if dialog.run() == Gtk.ResponseType.OK else None
+    dialog.destroy()
+    return answer or None

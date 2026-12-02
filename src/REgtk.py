@@ -25,6 +25,8 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         show_message, ALL_FILES)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
+from gtk_mel import MelWindow, NORMALIZE_LOCK
+import mel_edit
 
 class WrappedTextBuffer():
     def __init__(self, buffer):
@@ -1529,6 +1531,7 @@ class REMenuBar(Gtk.MenuBar):
             ],
             "Edit": [
                 ("Edit lexical data...", self.window.open_lexicon_editor, None),
+                ("MELs…", self.window.show_mels, None),
                 ("Find in Lexicons…", self.window.find_in_lexicons, "<Ctrl>f"),
             ],
             "Import": [
@@ -1764,6 +1767,8 @@ class REWindow(Gtk.Window):
         # Cache the last proto-lexicon generated for quick compare.
         self.last_proto_lexicon = None
         self.running = False   # a batch run is under way
+        self.mel_document = None   # the project's MEL file, being edited
+        self.mel_window = None
         self.loads = 0         # projects (and checkpoints) loaded so far
         self.connect('focus-in-event', lambda *_: self.set_urgency_hint(False))
 
@@ -1824,8 +1829,9 @@ class REWindow(Gtk.Window):
         try:
             # Rebuilt each run (not cached) since glosses may have been
             # edited in the lexicon widgets since the last run.
-            associated_mels_table = mel.compile_associated_mels(
-                self.mels, all_glosses(lexicons))
+            with NORMALIZE_LOCK:   # the MEL window may be matching glosses
+                associated_mels_table = mel.compile_associated_mels(
+                    self.mels, all_glosses(lexicons))
             proto_lexicon = RE.upstream_tree(
                 self.settings.upstream_target,
                 self.settings.upstream,
@@ -1927,6 +1933,9 @@ class REWindow(Gtk.Window):
         # Clear old widgets.
         self.loads += 1
         self.clear_widgets()
+        if self.mel_window is not None:   # it shows the lexicons replaced here
+            self.mel_window.destroy()
+            self.mel_window = None
         self.status_bar.clear_dirty()
 
         # Right-click menu and Ctrl-E for every pane that shows forms
@@ -2019,9 +2028,16 @@ class REWindow(Gtk.Window):
         self.on_disk_lexicons = read.read_attested_lexicons(settings)
         self.settings = settings
         # Read once and share across every proto-language node, rather than
-        # re-reading the same MEL file per node.
-        self.mels = (read.read_mel_file(settings.mel_filename)
-                    if settings.mel_filename else None)
+        # re-reading the same MEL file per node. The MEL window edits these
+        # Mel objects, so a run uses the MELs as edited.
+        self.mel_document, self.mels = None, None
+        if settings.mel_filename:
+            try:
+                self.mel_document = mel_edit.MelDocument(settings.mel_filename)
+                self.mels = self.mel_document.mels
+            except Exception as e:   # read as before, and not editable
+                print(f'The MEL file cannot be edited: {e}')
+                self.mels = read.read_mel_file(settings.mel_filename)
         parameter_tree = RE.parameter_tree_from_settings(settings, self.mels)
         # A table's languages are those its correspondences mention, so an
         # empty table (as in a new project) has none, and the Correspondences
@@ -2100,6 +2116,28 @@ class REWindow(Gtk.Window):
     def find_in_lexicons(self, widget=None):
         if getattr(self, 'lexicon_search', None) is not None:
             self.lexicon_search.open()
+
+    # -- the MEL window --------------------------------------------------------
+
+    def mel_window_shown(self):
+        """The MEL window, made if need be; None (and a message) if the
+        project was opened without a MEL."""
+        if self.mel_document is None:
+            show_message(self, 'This project was opened without a MEL.',
+                         'Choose one (MEL:) in File ▸ Open Project to see and edit it here.')
+            return None
+        if self.mel_window is None:
+            self.mel_window = MelWindow(
+                self, self.mel_document, list(self.lexicons_widget.lexicons().values()),
+                attach_forms=lambda view: self.form_actions.attach(view, object_row_key(3)),
+                on_change=lambda: self.status_bar.add_dirty('mel'),
+                on_save=lambda: self.save_project(None))
+            self.mel_window.show_all()
+        self.mel_window.present()
+        return self.mel_window
+
+    def show_mels(self, widget=None):
+        self.mel_window_shown()
 
     def show_help(self, widget=None, topic=None):
         if getattr(self, 'help_window', None) is None:
@@ -2186,6 +2224,8 @@ class REWindow(Gtk.Window):
                 # new entries now have ids in the file
                 self.lexicons_widget.set_ids(widget_lexicon)
         self.on_disk_lexicons = widget_lexicons
+        if self.mel_document is not None and self.mel_document.changed:
+            self.mel_document.save()
         self.status_bar.clear_dirty()
 
     def open_lexicon_editor(self, widget):
