@@ -6,6 +6,7 @@ import read
 import mel
 from utils import parse_spec_value, spec_display, spec_for_storage, all_glosses
 import threading
+import re
 import sys
 import serialize
 import os
@@ -445,6 +446,26 @@ class Sheet(Gtk.Box):
         self.store.remove(self.store.get_iter(path))
         self.on_change()
 
+    def duplicate_row(self, path, id_column=None):
+        """Put a copy of the row at path right after it and select the copy.
+        With id_column, the copy gets an unused id in that column, numbered
+        after the original's: c12 (or c12.1) -> c12.1, c12.2, ..."""
+        original = self.store[path]
+        values = list(original)
+        if id_column is not None and values[id_column]:
+            base = re.sub(r'\.\d+$', '', values[id_column])
+            ids = {row[id_column] for row in self.store}
+            n = 1
+            while f'{base}.{n}' in ids:
+                n += 1
+            values[id_column] = f'{base}.{n}'
+        copy = self.store.insert_after(original.iter, values)
+        copy_path = self.store.get_path(copy)
+        self.view.set_cursor(copy_path)
+        self.view.scroll_to_cell(copy_path, None, False, 0, 0)
+        self.on_change()
+        return copy
+
     def scroll_to_row_matching(self, predicate):
         """Scroll to the first row for which predicate(model_row) is True."""
         treeview = self.view
@@ -513,6 +534,12 @@ class DisableableRowsMixin:
 
                 item.connect("activate", toggle)
                 menu.append(item)
+                # more actions on the row, from the sheet: (label, f(path))
+                for action_label, action in getattr(self, 'row_actions', ()):
+                    action_item = Gtk.MenuItem(label=action_label)
+                    action_item.connect("activate",
+                                        lambda _, action=action: action(path))
+                    menu.append(action_item)
                 menu.show_all()
                 menu.popup(None, None, None, None, event.button, event.time)
                 return True
@@ -623,6 +650,21 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
                          lambda: status_bar.add_dirty('correspondences'))
 
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
+
+        # Duplicate: a button (next to Add) and an item in the right-click menu
+        self.row_actions = [('Duplicate row', self.duplicate_row)]
+        duplicate_button = make_clickable_button(
+            'Duplicate Row', lambda _: self.duplicate_selected_row())
+        self.sheet.buttons_box.add(duplicate_button)
+        self.sheet.buttons_box.reorder_child(duplicate_button, 1)
+
+    def duplicate_row(self, path):
+        self.sheet.duplicate_row(path, id_column=0)
+
+    def duplicate_selected_row(self):
+        path = self.sheet.view.get_cursor()[0]
+        if path is not None:
+            self.duplicate_row(path)
 
     def fill(self, table, serialize=False):
         for row in self.store:
