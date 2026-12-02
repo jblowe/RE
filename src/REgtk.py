@@ -2229,18 +2229,15 @@ class StatusBar(Gtk.Box):
         self.show_all()
         self.dirtied = set()
 
-    def set_project_context(self, project, recon, mel, fuzzy,
-                            upstream=None, context_match_type=None, spec=None):
-        """Set the persistent project-context line in the status bar."""
+    def set_project_context(self, project, recon, mel, fuzzy, upstream=None):
+        """Set the persistent project-context line in the status bar. (The
+        match type and suprasegmentals are not repeated here: they are shown,
+        and edited, under Syllable Canon.)"""
         def fmt(val):
             return val if val else '—'
         text = f'project: {fmt(project)}    ToC: {fmt(recon)}    MEL: {fmt(mel)}    Fuzzy: {fmt(fuzzy)}'
         if upstream:
             text += f'    upstream: {upstream}'
-        if context_match_type:
-            text += f'    Match Type: {context_match_type}'
-        if spec:
-            text += f'    Supers: {spec}'
         self.project_label.set_text(text)
 
     def set_message(self, text):
@@ -2584,22 +2581,11 @@ class REWindow(Gtk.Window):
         dummy.recon = selection['recon']
         load_hooks.load_hook(projects.projects[project])
         self.open_from_settings(settings)
-        # Read context_match_type and spec from the loaded parameter widget.
-        try:
-            first_pw = self.parameters_widget.get_nth_page(0)
-            sc = first_pw.canon_widget.syllable_canon()
-            context_match_type = sc.context_match_type
-            spec = spec_for_storage(sc)
-        except Exception:
-            context_match_type = None
-            spec = None
         self.status_bar.set_project_context(project,
                                              selection['recon'],
                                              selection['mel'],
                                              selection['fuzzy'],
-                                             selection['upstream'],
-                                             context_match_type,
-                                             spec)
+                                             selection['upstream'])
 
     def create_checkpoint(self, widget):
         dialog = CheckpointDialog(self, action_type="save")
