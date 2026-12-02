@@ -696,13 +696,14 @@ document.getElementById('main-tab-content').addEventListener('click', function (
     })();
 
     ['tab-browse-nav','tab-parameters-nav','tab-research-nav','tab-sets-nav','tab-stats-nav',
-     'tab-lexicons-nav','tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
+     'tab-lexicons-nav','tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav','tab-slots-nav']
       .forEach(id => setTabEnabled(id, false));
     OverlapsPane.clear();
 
     document.getElementById('nav-mel').style.display      = 'none';
     document.getElementById('nav-fuzzy').style.display    = 'none';
     document.getElementById('nav-coverage').style.display = 'none';
+    document.getElementById('nav-slots').style.display    = 'none';
     document.getElementById('nav-compare').style.display  = 'none';
     setTabEnabled('tab-compare-nav', false);
     document.getElementById('btn-run-again').disabled = true;
@@ -893,10 +894,15 @@ function handleRunDone(data, activateAfter) {
   document.getElementById('nav-mel').style.display      = 'none';
   document.getElementById('nav-fuzzy').style.display    = 'none';
   document.getElementById('nav-coverage').style.display = 'none';
-  ['tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
+  document.getElementById('nav-slots').style.display    = 'none';
+  ['tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav','tab-slots-nav']
     .forEach(id => setTabEnabled(id, false));
   /* Overlaps tab: shown only when the run has overlapping cognate sets */
   OverlapsPane.reset(currentRunId);
+
+  /* Slots tab: always available for any completed run */
+  document.getElementById('nav-slots').style.display = '';
+  setTabEnabled('tab-slots-nav', true);
 
   if (data.has_mel) {
     document.getElementById('nav-mel').style.display = '';
