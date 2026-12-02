@@ -125,6 +125,8 @@ A MEL (in the project's <tt>PROJECT.<i>name</i>.mel.xml</tt>) is a meaning: a li
 • Drag a gloss onto a MEL to move it there, below the last MEL to make a new MEL of it, or onto the glosses in no MEL to take it out of its MEL. Drag a gloss in no MEL onto a MEL to add it. Drag a MEL onto another to merge them.
 • Right-click for the rest: add, rename and remove glosses, make and delete MELs. Delete removes the selected gloss or MEL.
 
+Right-click a form anywhere for <b>Show the MEL of this gloss</b> and <b>New MEL of this gloss</b>.
+
 The next run uses the MELs as edited. <b>File ▸ Save Project</b> (or <b>Save Project</b> in the MEL window) writes them to the MEL file, which keeps its layout and the attributes of each gloss. (Glosses edited in the lexicons are matched again when the project is opened again.)
 """),
     ('tree', 'Reconstruction Trees', """<big><b>Reconstructing in stages</b></big>

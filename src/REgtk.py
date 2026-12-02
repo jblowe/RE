@@ -1269,7 +1269,10 @@ def accel_str(label):
 
 MAKE_EXCEPTION_LABEL = 'Make new/find existing exception'
 SHOW_SETS_LABEL = 'Show sets containing this form'
-FORM_ITEMS = [(MAKE_EXCEPTION_LABEL, 'shortcut'), (SHOW_SETS_LABEL, None)]   # the form menu
+SHOW_MEL_LABEL = 'Show the MEL of this gloss'
+NEW_MEL_LABEL = 'New MEL of this gloss'
+FORM_ITEMS = [(MAKE_EXCEPTION_LABEL, 'shortcut'), (SHOW_SETS_LABEL, None),
+              (SHOW_MEL_LABEL, None), (NEW_MEL_LABEL, None)]   # the form menu
 FORM_SHORTCUT = accel_str('<Ctrl>e')
 FORM_HINT = ('Right-click a form for actions, or select it and press '
              + ('⌘E' if sys.platform == 'darwin' else 'Ctrl+E')
@@ -1375,8 +1378,12 @@ class FormActions:
         key: label -> action, or None where the item does not apply."""
         if key is None:
             return {}
+        gloss = key[2]
+        mel = bool(gloss) and getattr(self.window, 'mel_document', None) is not None
         return {MAKE_EXCEPTION_LABEL: lambda: self.make_exception(key),
-                SHOW_SETS_LABEL: lambda: self.show_sets(key, sets_widget)}
+                SHOW_SETS_LABEL: lambda: self.show_sets(key, sets_widget),
+                SHOW_MEL_LABEL: mel and (lambda: self.window.show_mel_of_gloss(gloss)),
+                NEW_MEL_LABEL: mel and (lambda: self.window.new_mel_of_gloss(gloss))}
 
     def focused_actions(self):
         """actions() for the form selected in the form pane last focused."""
@@ -2138,6 +2145,16 @@ class REWindow(Gtk.Window):
 
     def show_mels(self, widget=None):
         self.mel_window_shown()
+
+    def show_mel_of_gloss(self, gloss):
+        window = self.mel_window_shown()
+        if window:
+            window.show_gloss(gloss)
+
+    def new_mel_of_gloss(self, gloss):
+        window = self.mel_window_shown()
+        if window:
+            window.new_mel([gloss])
 
     def show_help(self, widget=None, topic=None):
         if getattr(self, 'help_window', None) is None:
