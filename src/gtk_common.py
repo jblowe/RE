@@ -114,12 +114,21 @@ def commit_on_focus_out(cell, commit):
         editable.connect('focus-out-event', focus_out)
     cell.connect('editing-started', started)
 
-def editable_text_cell(commit, editable=True):
+def editable_text_cell(commit, editable=True, value=None):
     """A text cell that, when edited, calls commit(path, text) -- when
-    Enter is pressed, or the cell loses focus (see commit_on_focus_out)."""
+    Enter is pressed, or the cell loses focus (see commit_on_focus_out).
+
+    value(path): the text to edit, which editing starts from instead of the
+    text shown -- a cell drawn with more than its value (e.g. counts after
+    it) would otherwise have that saved into it."""
     cell = Gtk.CellRendererText()
     cell.set_property('editable', editable)
     cell.connect('edited', lambda _cell, path, text: commit(path, text))
+    if value is not None:   # before commit_on_focus_out notes what editing started from
+        def start_from_value(_cell, editable, path):
+            if isinstance(editable, Gtk.Entry):
+                editable.set_text(value(path) or '')
+        cell.connect('editing-started', start_from_value)
     commit_on_focus_out(cell, commit)
     return cell
 
@@ -219,7 +228,8 @@ class Sheet(Gtk.Box):
                     store[path][i] = text
             return f
         for i, column_title in enumerate(column_names):
-            cell = editable_text_cell(store_edit_text(i), editable)
+            cell = editable_text_cell(store_edit_text(i), editable,
+                                      value=lambda path, i=i: store[path][i])
             column = Gtk.TreeViewColumn(column_title, cell, text=i)
             column.set_resizable(True)
             column.set_clickable(True)

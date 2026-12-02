@@ -689,16 +689,19 @@ class DisableableRowsMixin:
 
 # How often the last run's cognate sets used a part of a table, shown as
 # the web interface shows it: on a red ground if no reflex in the sets used
-# it, a light red one if a single reflex did, else with its count after it,
-# small and grey. Each comma-separated constituent of a cell counts apart.
+# it, a light red one if a single reflex did. Each comma-separated
+# constituent of a cell counts apart. The counts themselves are in the
+# tooltips, and after each constituent (small and grey) only if asked for
+# (Show counts): they are noise when you read or edit the table.
 USED_NEVER = '#f2b8b5'
 USED_ONCE = '#fbe3e1'
 
-def used_markup(text, count, selected=False):
+def used_markup(text, count, selected=False, counts=False):
     """Markup for text used by count reflexes in the sets (None: not known),
-    in a row that is selected or not: the text on a red ground is dark even
-    on a selected row (whose text is light), and on one the count takes the
-    row's colour, as grey would not show on the selection's."""
+    in a row that is selected or not, with the count of text used more than
+    once after it if counts: the text on a red ground is dark even on a
+    selected row (whose text is light), and on one the count takes the row's
+    colour, as grey would not show on the selection's."""
     text = GLib.markup_escape_text(text)
     if count is None:
         return text
@@ -706,17 +709,18 @@ def used_markup(text, count, selected=False):
         return f'<span background="{USED_NEVER}" foreground="#1f1f1f">{text}</span>'
     if count == 1:
         return f'<span background="{USED_ONCE}" foreground="#1f1f1f">{text}</span>'
+    if not counts:
+        return text
     colour = '' if selected else ' foreground="#767676"'
     return f'{text}<span size="smaller"{colour} rise="-1500"> {count}</span>'
 
-def constituents_markup(text, count_of, selected=False):
+def constituents_markup(text, count_of, selected=False, counts=False):
     """used_markup for each comma-separated constituent of text."""
-    return ', '.join(used_markup(part, count_of(part), selected)
+    return ', '.join(used_markup(part, count_of(part), selected, counts)
                      for part in (p.strip() for p in text.split(',')))
 
 USAGE_LEGEND = (f'<small>Coloured by the last run: <span background="{USED_NEVER}"> used in no set </span>'
                 f'  <span background="{USED_ONCE}"> in one set </span>'
-                f'  in more: their count<span size="smaller" foreground="#767676" rise="-1500"> 2</span>'
                 f'   Hover over a cell for its counts.</small>')
 
 def set_context_tooltip(sheet):
@@ -744,8 +748,18 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 
         # how often the last run's sets used each row and variant (set_usage)
         self.uses, self.usage_norm = None, None
-        self.usage_legend = Gtk.Label(xalign=0, margin_start=4)
-        self.usage_legend.set_markup(USAGE_LEGEND)
+        self.show_counts = False
+        self.on_show_counts = lambda show: None   # e.g. the sound classes follow
+        legend = Gtk.Label(xalign=0, margin_start=4)
+        legend.set_markup(USAGE_LEGEND)
+        counts = Gtk.CheckButton(label='Show counts')
+        counts.set_tooltip_text('Each value’s count after it (when used more than once)')
+        counts.connect('toggled', lambda button: self.set_show_counts(button.get_active()))
+        self.usage_legend = Gtk.Box(spacing=12)
+        self.usage_legend.pack_start(legend, False, False, 0)
+        self.usage_legend.pack_start(counts, False, False, 0)
+        for widget in (legend, counts):
+            widget.show()
         self.usage_legend.set_no_show_all(True)
         self.sheet.pack_start(self.usage_legend, False, False, 2)
         self.sheet.reorder_child(self.usage_legend, 0)
@@ -766,6 +780,11 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         self.usage_legend.set_visible(uses is not None)
         self.sheet.view.queue_draw()
 
+    def set_show_counts(self, show):
+        self.show_counts = show
+        self.sheet.view.queue_draw()
+        self.on_show_counts(show)
+
     _used_markup = staticmethod(used_markup)
 
     def _language_at(self, col_index):
@@ -781,13 +800,14 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         selected = self.sheet.view.get_selection().iter_is_selected(iter_)
         if col_index == 0:
             cell.set_property('markup', self._used_markup(model.get_value(iter_, 0) or '',
-                                                          self.uses.get((row_id,)), selected))
+                                                          self.uses.get((row_id,)), selected,
+                                                          self.show_counts))
         elif language is not None:
             text = model.get_value(iter_, col_index) or ''
             if text.strip():
                 cell.set_property('markup', constituents_markup(
                     text, lambda variant: self.uses.get((row_id, language, self.usage_norm(variant))),
-                    selected))
+                    selected, self.show_counts))
 
     def _usage_tooltip(self, view, x, y, keyboard, tooltip):
         if self.uses is None:
@@ -857,9 +877,11 @@ class SoundClassSheet(ExpandableSheet):
         super().__init__(['Class', 'Constituents'],
                          store, 'Sound Classes', lambda: status_bar.add_dirty('sound_classes'))
         # after a run, each member coloured by how often its rows were used
-        self.uses, self.usage_norm = None, None
+        self.uses, self.usage_norm, self.show_counts = None, None, False
         column = self.sheet.view.get_columns()[1]
         column.set_cell_data_func(column.get_cells()[0], self._render_members)
+        self.sheet.view.set_has_tooltip(True)
+        self.sheet.view.connect('query-tooltip', self._members_tooltip)
 
     def set_usage(self, uses, norm):
         """uses: proto-segment -> how many reflexes in the sets used the rows
@@ -868,6 +890,23 @@ class SoundClassSheet(ExpandableSheet):
         self.uses, self.usage_norm = uses, norm
         self.sheet.view.queue_draw()
 
+    def set_show_counts(self, show):
+        self.show_counts = show
+        self.sheet.view.queue_draw()
+
+    def _members_tooltip(self, view, x, y, keyboard, tooltip):
+        if self.uses is None:
+            return False
+        is_row, _x, _y, model, path, row = view.get_tooltip_context(x, y, keyboard)
+        if not is_row or not (model[row][1] or '').strip():
+            return False
+        members = [m.strip() for m in model[row][1].split(',')]
+        tooltip.set_text(f'Reflexes in the last run’s sets, by the rows for each member of '
+                         f'{model[row][0]}:\n' + ', '.join(
+                             f'{m} {self.uses.get(self.usage_norm(m), 0)}' for m in members))
+        view.set_tooltip_row(tooltip, path)
+        return True
+
     def _render_members(self, column, cell, model, row, data=None):
         text = model[row][1] or ''
         if self.uses is None or not text.strip():
@@ -875,7 +914,7 @@ class SoundClassSheet(ExpandableSheet):
             return
         cell.set_property('markup', constituents_markup(
             text, lambda member: self.uses.get(self.usage_norm(member), 0),
-            self.sheet.view.get_selection().iter_is_selected(row)))
+            self.sheet.view.get_selection().iter_is_selected(row), self.show_counts))
 
     def sound_classes(self):
         return {row[0]: [x.strip() for x in row[1].split(',')]
@@ -944,6 +983,8 @@ class ParameterWidget(Gtk.Box):
         self.correspondence_sheet = CorrespondenceSheet(parameters.table, status_bar)
         self.rule_sheet = RuleSheet(parameters.table, status_bar)
         self.canon_widget = SyllableCanonWidget(parameters.syllable_canon, status_bar)
+        # the sound classes show counts when the correspondences do
+        self.correspondence_sheet.on_show_counts = self.canon_widget.sound_class_widget.set_show_counts
         self.quirks_sheet = QuirksSheet(parameters.table, status_bar)
         self.proto_language_name = parameters.proto_language_name
         self.mels = parameters.mels
