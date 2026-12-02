@@ -147,3 +147,58 @@ def test_lexicon_with_no_entries(tmp_path):
     new = with_forms(old, ('el', 'he'))
     assert serialize.update_lexicon_in_place(path, old, new) == ['es.1']
     assert [(f.glyphs, f.id) for f in read.read_lexicon(path).forms] == [('el', 'es.1')]
+
+
+# ---- rows deleted in the lexicon editor ------------------------------------
+
+def without(lexicon, *indices):
+    new = with_forms(lexicon)
+    new.forms = [f for i, f in enumerate(new.forms) if i not in indices]
+    return new
+
+
+def test_deleted_forms():
+    old = RE.Lexicon('es', [RE.ModernForm('es', 'jo', 'I', 'es1'),
+                            RE.ModernForm('es', 'tu', 'you', 'es2'),
+                            RE.ModernForm('es', 'bos', 'you', 'es2'),
+                            RE.ModernForm('es', 'new', '', '')])
+    assert serialize.deleted_forms(old, without(old, 1)) == [old.forms[1]]
+    assert serialize.deleted_forms(old, without(old, 2)) == [old.forms[2]]
+    edited = with_forms(old)
+    edited.forms[0].glyphs = 'ʝo'          # edited, not deleted
+    edited.forms.pop(3)                     # never saved: not counted
+    assert serialize.deleted_forms(old, edited) == []
+
+
+def test_deleted_rows_are_kept_unless_asked(tmp_path):
+    path, old = setup(tmp_path)
+    before = open(path, encoding='utf-8').read()
+    assert serialize.update_lexicon_in_place(path, old, without(old, 0)) == []
+    assert open(path, encoding='utf-8').read() == before
+
+
+def test_deleted_rows_are_removed_when_asked(tmp_path):
+    path, old = setup(tmp_path)
+    assert serialize.update_lexicon_in_place(path, old, without(old, 1),
+                                             remove_deleted=True) == ['es2.1']
+    with open(path, encoding='utf-8') as f:   # the last entry: no stray indent
+        assert f.read() == FILE.replace(
+            '  <entry id="es2.1">\n    <gl>you</gl>\n    <hw>tu</hw>\n  </entry>\n', '')
+
+
+def test_removing_one_of_two_entries_sharing_an_id(tmp_path):
+    path, old = setup(tmp_path, DUPLICATE_IDS)
+    serialize.update_lexicon_in_place(path, old, without(old, 1), remove_deleted=True)
+    assert [(f.glyphs, f.id) for f in read.read_lexicon(path).forms] == [
+        ('jo', 'es1'), ('bos', 'es2.1')]
+
+
+def test_entries_the_gui_never_had_are_kept(tmp_path):
+    path, old = setup(tmp_path)
+    # an entry added to the file outside the GUI after it was read
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text.replace('</lexicon>', '<entry id="es9"><gl>x</gl><hw>x</hw></entry>\n</lexicon>'))
+    serialize.update_lexicon_in_place(path, old, without(old, 0), remove_deleted=True)
+    assert [f.id for f in read.read_lexicon(path).forms] == ['es2.1', 'es9']

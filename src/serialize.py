@@ -241,7 +241,45 @@ def _update_entry(entry, form):
         gloss.text = form.gloss
 
 
-def update_lexicon_in_place(filename, old_lexicon, new_lexicon):
+def deleted_forms(old_lexicon, new_lexicon):
+    """The forms of old_lexicon (as last read or saved) that new_lexicon (as
+    edited in the GUI) no longer has: rows that were deleted.
+
+    Forms are paired by id, first with a form of the same glyphs and gloss
+    (unchanged), then with any form left over with that id (edited), so an
+    edited row is not taken for a deleted one. Forms with no id were never
+    saved, so they are not counted."""
+    exact = collections.Counter((f.id, _form_key(f)) for f in new_lexicon.forms if f.id)
+    by_id = collections.Counter(f.id for f in new_lexicon.forms if f.id)
+    unpaired = []
+    for form in old_lexicon.forms:
+        if not form.id:
+            continue
+        if exact[(form.id, _form_key(form))]:
+            exact[(form.id, _form_key(form))] -= 1
+            by_id[form.id] -= 1
+        else:
+            unpaired.append(form)
+    deleted = []
+    for form in unpaired:
+        if by_id[form.id]:
+            by_id[form.id] -= 1
+        else:
+            deleted.append(form)
+    return deleted
+
+
+def _remove_entry(entry):
+    """Remove entry from its parent; lxml takes its tail with it, so the
+    entry before it takes that tail when it was the last one."""
+    previous, parent = entry.getprevious(), entry.getparent()
+    if entry.getnext() is None and previous is not None:
+        previous.tail = entry.tail
+    parent.remove(entry)
+
+
+def update_lexicon_in_place(filename, old_lexicon, new_lexicon,
+                            remove_deleted=False):
     """Write the forms of new_lexicon (the lexicon as edited in the GUI)
     that differ from the entries of filename into it, leaving everything
     else in the file as it is. old_lexicon is the lexicon as last read from
@@ -260,8 +298,12 @@ def update_lexicon_in_place(filename, old_lexicon, new_lexicon):
     it is added after the last entry, keeping its id if the file does not
     use it, else with a fresh one, which is set on the form (form.id) so
     that saving again updates that entry rather than adding another. Forms
-    with neither glyphs nor gloss are skipped, and entries no form matches
-    are kept. Returns the ids updated or added."""
+    with neither glyphs nor gloss are skipped.
+
+    Entries no form matches are kept, unless remove_deleted: then the entry
+    of each form deleted_forms finds (one with that form's id, glyphs and
+    gloss) is removed. Entries the GUI never had are always kept. Returns
+    the ids updated, added or removed."""
     def rows(lexicon):
         return [(f.id or '', f.glyphs or '', f.gloss or '') for f in lexicon.forms]
     if rows(new_lexicon) == rows(old_lexicon):
@@ -281,7 +323,8 @@ def update_lexicon_in_place(filename, old_lexicon, new_lexicon):
             changed.append(form)
         else:
             left_over[form.id].remove(same)
-    if not changed:
+    deleted = deleted_forms(old_lexicon, new_lexicon) if remove_deleted else []
+    if not changed and not deleted:
         return []
     normalization = _headword_normalization(entries)
     used = [entry.get('id') for entry in entries]
@@ -297,6 +340,13 @@ def update_lexicon_in_place(filename, old_lexicon, new_lexicon):
                           unicodedata.normalize(normalization, form.glyphs or ''),
                           form.gloss or '')
         updated.append(form.id)
+    for form in deleted:
+        entry = next((entry for entry in left_over.get(form.id, ())
+                      if _entry_key(entry) == _form_key(form)), None)
+        if entry is not None:
+            left_over[form.id].remove(entry)
+            _remove_entry(entry)
+            updated.append(form.id)
     if updated:
         # keep the file's own XML declaration (lxml would rewrite it with
         # single quotes) and end with a newline, so only edited lines change

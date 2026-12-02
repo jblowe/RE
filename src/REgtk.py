@@ -2623,7 +2623,61 @@ class REWindow(Gtk.Window):
         self.lexicon_index_window.show_all()
         self.lexicon_index_window.connect("delete-event", _on_window_close)
 
+    # answers to the dialog of lexicon_deletions_dialog
+    KEEP_DELETED = 1
+    REMOVE_DELETED = 2
+
+    def lexicon_deletions_dialog(self, deleted):
+        """A dialog asking whether to remove from the lexicon files the
+        entries deleted in the lexicon editor. deleted: language -> forms."""
+        count = sum(len(forms) for forms in deleted.values())
+        entries = 'entry' if count == 1 else 'entries'
+        dialog = Gtk.MessageDialog(
+            transient_for=self, flags=0, message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.NONE,
+            text=f'Remove {count} lexicon {entries} from the data files?')
+        lines = [f'{form.language}   {form.glyphs}   ‘{form.gloss or ""}’   ({form.id})'
+                 for forms in deleted.values() for form in forms]
+        shown = 15
+        if len(lines) > shown:
+            lines = lines[:shown] + [f'… and {len(lines) - shown} more']
+        dialog.format_secondary_text(
+            f'{"This entry was" if count == 1 else "These entries were"} deleted '
+            f'in the lexicon editor. Saving removes {"it" if count == 1 else "them"} '
+            f'from the lexicon files for good:\n\n' + '\n'.join(lines)
+            + f'\n\nKeep Them in the Files saves everything else and leaves '
+            f'these entries in the files (they come back when the project is '
+            f'opened again).')
+        dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        dialog.add_button('Keep Them in the Files', self.KEEP_DELETED)
+        remove = dialog.add_button('Remove and Save', self.REMOVE_DELETED)
+        remove.get_style_context().add_class('destructive-action')
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        return dialog
+
+    def confirm_lexicon_deletions(self, deleted):
+        """Ask about the deleted entries: KEEP_DELETED, REMOVE_DELETED, or
+        anything else (cancel)."""
+        dialog = self.lexicon_deletions_dialog(deleted)
+        answer = dialog.run()
+        dialog.destroy()
+        return answer
+
     def save_project(self, widget):
+        widget_lexicons = self.lexicons_widget.lexicons()
+        # Entries deleted in the lexicon editor are removed from the files
+        # only if the user says so; ask before writing anything.
+        deleted = {language: serialize.deleted_forms(self.on_disk_lexicons[language],
+                                                     lexicon)
+                   for (language, lexicon) in widget_lexicons.items()}
+        deleted = {language: forms for (language, forms) in deleted.items() if forms}
+        remove_deleted = False
+        if deleted:
+            answer = self.confirm_lexicon_deletions(deleted)
+            if answer not in (self.KEEP_DELETED, self.REMOVE_DELETED):
+                return   # cancelled: nothing is saved
+            remove_deleted = answer == self.REMOVE_DELETED
+
         for (proto_language_name, parameters) in self.parameters_widget.parameter_tree(serialize=True).items():
             serialize.serialize_correspondence_file(
                 os.path.join(
@@ -2631,18 +2685,18 @@ class REWindow(Gtk.Window):
                     self.settings.proto_languages[proto_language_name]),
                 parameters)
 
-        widget_lexicons = self.lexicons_widget.lexicons()
         for (language, widget_lexicon) in widget_lexicons.items():
-            # update only the edited entries and add the new ones, keeping
-            # the rest of the file (other bands, xml:lang, modes, ...) as it
-            # is. (Not guarded by widget_lexicon != on-disk: Lexicon equality
-            # compares sets of forms, so it misses a new entry that repeats
-            # an existing form and gloss.)
+            # update only the edited entries, add the new ones (and remove
+            # the deleted ones, if confirmed), keeping the rest of the file
+            # (other bands, xml:lang, modes, ...) as it is. (Not guarded by
+            # widget_lexicon != on-disk: Lexicon equality compares sets of
+            # forms, so it misses a new entry that repeats an existing one.)
             if serialize.update_lexicon_in_place(
                     os.path.join(self.settings.directory_path,
                                  self.settings.attested[language]),
                     self.on_disk_lexicons[language],
-                    widget_lexicon):
+                    widget_lexicon,
+                    remove_deleted=remove_deleted):
                 # new entries now have ids in the file
                 self.lexicons_widget.set_ids(widget_lexicon)
         self.on_disk_lexicons = widget_lexicons
