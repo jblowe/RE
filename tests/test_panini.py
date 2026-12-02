@@ -3,8 +3,6 @@ one with the narrower context blocks the other wherever both fit.
 
 Each case parses daughter forms with a tiny table, with the principle on
 and, as a control, off (SyllableCanon.apply_panini)."""
-import pytest
-
 import RE
 
 LANGUAGE = 'x'
@@ -69,37 +67,77 @@ def test_neither_narrower_neither_blocks():
     assert parses(rows, 'tʃena') == ['k2 e n a']
 
 
-# Word boundaries: $ and # take part in matching contexts but not in
-# blocking, so a row for $_ or _# does not keep a context-free row from
-# applying there too. (next_correspondence_map prunes transitions between
-# correspondences; the start of the word is skipped, and its end is not a
-# transition.) Recorded here; Help > Pāṇini's Principle says so.
+# Word boundaries: $_ and _# block too. (The start of the word is the
+# initial marker, whose proto-form is $; the end of the word is not a
+# correspondence, so next_correspondence_map records a correspondence that
+# may not end the word under (c, RE.WORD_END).)
 
-@pytest.mark.xfail(strict=True, reason='$_ does not block a context-free row word-initially')
 def test_word_initial_context_blocks():
     prothesis = [('s1', '', 'C', 's', 's'), ('s2', '$_', 'C', 's', 'z')]
     assert parses(prothesis, 'za') == ['s2 a']
-    assert parses(prothesis, 'sa') == []
+    assert parses(prothesis, 'sa') == []                    # s1 blocked word-initially
+    assert parses(prothesis, 'asa') == ['a s1 a']           # elsewhere s1 applies
+    assert parses(prothesis, 'sa', panini=False) == ['s1 a']
 
 
-@pytest.mark.xfail(strict=True, reason='_# does not block a context-free row word-finally')
 def test_word_final_context_blocks():
     devoicing = [('d1', '', 'C', 'd', 'd'), ('d2', '_#', 'C', 'd', 't')]
     assert parses(devoicing, 'pat') == ['p a d2']
+    assert parses(devoicing, 'pad') == []                   # d1 blocked word-finally
+    assert parses(devoicing, 'pada') == ['p a d1 a']        # elsewhere d1 applies
+    assert parses(devoicing, 'pad', panini=False) == ['p a d1']
+
+
+def test_word_final_within_a_wider_right_context():
+    # _# is narrower than _V,#: word-finally d2 wins, before a vowel d1
+    devoicing = [('d1', '_V,#', 'C', 'd', 'd'), ('d2', '_#', 'C', 'd', 't')]
     assert parses(devoicing, 'pad') == []
+    assert parses(devoicing, 'pat') == ['p a d2']
+    assert parses(devoicing, 'pada') == ['p a d1 a']
 
 
-def test_word_boundaries_today():
-    """What happens now, which the two tests above would change."""
-    prothesis = [('s1', '', 'C', 's', 's'), ('s2', '$_', 'C', 's', 'z')]
+def test_word_final_with_a_left_context_too():
+    # V_# (after a vowel, word-final) blocks a context-free d1 word-finally
+    # only after a vowel
+    devoicing = [('d1', '', 'C', 'd', 'd'), ('d2', 'V_#', 'C', 'd', 't')]
+    assert parses(devoicing, 'pad') == []                   # after a: blocked
+    assert parses(devoicing, 'pat') == ['p a d2']
+    assert parses(devoicing, 'apnd') == ['a p n d1']        # after n: d1 ends the word
+    assert parses(devoicing, 'pad', panini=False) == ['p a d1']
+
+
+def test_word_final_different_left_contexts_do_not_block():
+    # V_# is not narrower than n_ on the left, so neither blocks the other
+    rows = [('d1', 'n_', 'C', 'd', 'd'), ('d2', 'V_#', 'C', 'd', 't')]
+    assert parses(rows, 'pand') == ['p a n d1']
+
+
+def test_whole_word_context():
+    rows = [('s1', '', 'C', 's', 's'), ('s2', '$_V', 'C', 's', 'z')]
+    assert parses(rows, 'za') == ['s2 a']
+    assert parses(rows, 'sa') == []                         # word-initial, before a vowel
+    assert parses(rows, 'sna') == ['s1 n a']                # word-initial, not before a vowel
+
+
+def test_failure_reason_names_the_principle():
     devoicing = [('d1', '', 'C', 'd', 'd'), ('d2', '_#', 'C', 'd', 't')]
-    assert parses(prothesis, 'sa') == ['s1 a']
-    assert parses(devoicing, 'pad') == ['p a d1']
+    table = RE.TableOfCorrespondences([LANGUAGE])
+    for row in BASE + devoicing:
+        table.add_correspondence(RE.Correspondence.from_row(list(row), [LANGUAGE]))
+    canon = RE.SyllableCanon({}, '(C*V)+C*', [], 'constituent')
+    parameters = RE.Parameters(table, canon, 'P', None, None)
+    next_map, blocked_given_map = RE.next_correspondence_map(parameters)
+    tokenize = RE.make_tokenizer(parameters, lambda c: c.daughter_forms[LANGUAGE],
+                                 next_map, blocked_given_map)
+    statistics = RE.Statistics()
+    assert tokenize('pad', statistics) == set()
+    reasons = ' '.join(statistics._pending_failure_reasons or [])
+    assert "d1 blocked by Panini's principle at word-final" in reasons
 
 
-def test_keeping_a_general_row_off_the_boundary():
-    """The way round it that the help gives: a context without the marker,
-    naming what may stand there."""
+def test_keeping_a_general_row_off_the_boundary_still_works():
+    """A context without the marker, naming what may stand there, was the
+    way round the boundaries before they blocked; it still works."""
     prothesis = [('s1', 'C,V_', 'C', 's', 's'), ('s2', '$_', 'C', 's', 'z')]
     assert parses(prothesis, 'sa') == []
     assert parses(prothesis, 'asa') == ['a s1 a']

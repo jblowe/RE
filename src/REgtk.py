@@ -2611,7 +2611,7 @@ k2   _i,e      C      k   tʃ</tt>
 
 It works the same with a left context (a row for <tt>V_</tt> blocks a context-free row after a vowel) and with both (<tt>V_V</tt> blocks it between vowels).
 
-<b>Not at word boundaries</b>: <tt>$</tt> and <tt>#</tt> do not block. A row for <tt>$_</tt> does not keep a context-free row from also applying word-initially, nor does <tt>_#</tt> word-finally. To keep the general row away from the boundary, give it a context without the marker, naming what may stand there, e.g. <tt>C,V_</tt> (not word-initial) or <tt>_C,V</tt> (not word-final).
+<b>At word boundaries too</b>: a row for <tt>$_</tt> blocks a context-free row word-initially, and a row for <tt>_#</tt> blocks it word-finally. So at the end of a word <tt>_#</tt> beats <tt>_V,#</tt>, and after a vowel at the end of a word <tt>V_#</tt> beats a row with no context.
 """),
     ('canon', 'Syllable Canon', """<big><b>Syllable canon</b></big>
 

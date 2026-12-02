@@ -577,6 +577,17 @@ def expanded_contexts(rule, i, sound_classes):
 # the last correspondence parsed and checks whether the transition to
 # nextc from the current correspondence c is blocked given that last
 # correspondence.
+#
+# The end of the word is not a correspondence, so a correspondence that
+# Panini's principle keeps from ending the word is recorded in the same
+# table under (c, WORD_END): a function of the correspondence parsed before
+# c that says whether c may not be the last one.
+class _WordEnd:
+    def __repr__(self):
+        return 'WORD_END'
+
+WORD_END = _WordEnd()
+
 def next_correspondence_map(parameters):
     regex = parameters.syllable_canon.regex
     sound_classes = parameters.syllable_canon.sound_classes
@@ -650,7 +661,11 @@ def next_correspondence_map(parameters):
     # checks if the transition should be blocked given a parse state
     # (in this case, the correspondence parsed before the
     # correspondence with the double-sided context).
-    for c in correspondences:
+    #
+    # The start of the word (the initial marker, whose proto-form is $)
+    # is included, so that a correspondence for $_ blocks a more general
+    # one word-initially.
+    for c in [parameters.table.initial_marker] + correspondences:
         nextcs = next_map[c]
         nextcs_ = list(nextcs)
         for nextc1 in nextcs_:
@@ -690,6 +705,36 @@ def next_correspondence_map(parameters):
                             blocked_given_map[(c, nextc)] = make_blocked_given(c2)
                             if Debug.panini:
                                 print(f"{c} before {nextc} is conditionally blocked by the more specific {c2} by Panini's principle.")
+
+    # Word-final: X / R_Y, where Y includes #, keeps X / R_Z (Y more
+    # specific than Z) from ending the word, like it keeps it from going on
+    # to a correspondence matching Y; and X / Y_Z, where Z includes #, keeps
+    # X / V_W (Y, Z more specific than V, W) from ending the word when the
+    # correspondence before it matches Y.
+    final_blockers = collections.defaultdict(list)
+    for c in correspondences:
+        if not (c.context[1] is None or '#' in c.expanded_context[1]):
+            continue      # c cannot end a word anyway
+        for c2 in correspondences:
+            if (c is c2 or c.proto_form != c2.proto_form or c2.context[1] is None
+                    or '#' not in c2.expanded_context[1]
+                    or not more_specific_right_context(c2, c)):
+                continue
+            if c2.expanded_context[0] == c.expanded_context[0]:
+                final_blockers[c].append(None)        # unconditionally
+                if Debug.panini:
+                    print(f"{c} cannot end a word: the more specific {c2} blocks it by Panini's principle.")
+            elif more_specific_left_context(c2, c):
+                final_blockers[c].append(c2)          # after what c2 is left of
+                if Debug.panini:
+                    print(f"{c} at the end of a word is conditionally blocked by the more specific {c2} by Panini's principle.")
+
+    def make_final_blocked(blockers):
+        return lambda last: any(c2 is None or
+                                (last is not None and matches_this_left_context(c2, last))
+                                for c2 in blockers)
+    for c, blockers in final_blockers.items():
+        blocked_given_map[(c, WORD_END)] = make_final_blocked(blockers)
 
     return next_map, blocked_given_map
 
@@ -987,9 +1032,17 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 #statistics.add_debug_note(f'{filler}{len(parse)}, {form}, *{correspondences_as_proto_form_string(parse)}, {correspondences_as_ids(parse)}, {syllable_parse}')
             if position >= form_length:
                 # check whether the last token's right context had a word final
-                # marker or a catch all environment
-                if (last.context[1] is None or
-                        '#' in last.expanded_context[1]):
+                # marker or a catch all environment, and that no more
+                # specific correspondence blocks it there (Panini)
+                may_end = (last.context[1] is None or
+                           '#' in last.expanded_context[1])
+                if may_end and blocked_given_map.get(
+                        (last, WORD_END), constantly_false)(lastlast):
+                    left_ann = _format_left(parse)
+                    _note_dead_end(position,
+                        f"{left_ann if left_ann else repr('')} : {last.id} blocked by "
+                        f"Panini's principle at word-final")
+                elif may_end:
                     if match.partial is False:
                         parses.add(tuple(parse))
                     else:
