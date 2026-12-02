@@ -10,6 +10,8 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   PYTHONUNBUFFERED: "1"
+  # Where `python -m nltk.downloader` puts the corpora and where nltk looks.
+  NLTK_DATA: ${{ github.workspace }}/nltk_data
 
 jobs:
   # ── Fast pytest suite (Flask routes, XSLT, core module imports) ─────────────
@@ -34,6 +36,11 @@ jobs:
           pip install flask werkzeug
           # Test runner
           pip install pytest
+          # NLTK: src/mel.py imports it at load time
+          pip install nltk
+
+      - name: Download NLTK data (stopwords, WordNet)
+        run: python -m nltk.downloader -d "$NLTK_DATA" stopwords wordnet omw-1.4
 
       - name: Run pytest (excluding slow integration tests)
         run: pytest -m "not slow"
@@ -54,7 +61,10 @@ jobs:
       - name: Install Python dependencies
         run: |
           pip install --upgrade pip
-          pip install regex lxml tomli-w
+          pip install regex lxml tomli-w nltk
+
+      - name: Download NLTK data (stopwords, WordNet)
+        run: python -m nltk.downloader -d "$NLTK_DATA" stopwords wordnet omw-1.4
 
       - name: DIS – no MEL
         working-directory: src
@@ -99,7 +109,10 @@ jobs:
       - name: Install Python dependencies
         run: |
           pip install --upgrade pip
-          pip install regex lxml tomli-w flask werkzeug pytest
+          pip install regex lxml tomli-w flask werkzeug pytest nltk
+
+      - name: Download NLTK data (stopwords, WordNet)
+        run: python -m nltk.downloader -d "$NLTK_DATA" stopwords wordnet omw-1.4
 
       - name: Run slow integration tests
         run: pytest -m slow -v
