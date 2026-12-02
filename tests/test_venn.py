@@ -1,8 +1,8 @@
 """Tests for the diagram geometry in src/overlaps.py (venn_layout,
-euler_layout, venn_mask_at, venn_regions, venn_place_lines, venn_arrange),
-which REgtk's Overlapping Sets window and the web interface's Overlaps tab
-both draw from: each region's reflexes are written in it, as in Lowe and
-Mazaudon 1994."""
+euler_layout, venn_mask_at, venn_regions, venn_place_lines, venn_arrange)
+and set_tags, which REgtk's Overlapping Sets window and the web interface's
+Overlaps tab both draw from: each region's reflexes are written in it, as
+in Lowe and Mazaudon 1994."""
 
 import json
 import math
@@ -280,3 +280,50 @@ def test_euler_errors():
     with pytest.raises(ValueError):
         overlaps.euler_layout(3, CHAIN, [(50, 18)])           # a label size per set
 
+
+# ── telling sets with the same reconstruction apart ──────────────────────────
+
+def one(names, ids):
+    """Each set with one reconstruction."""
+    return overlaps.set_tags(names, [[(name, seq)] for name, seq in zip(names, ids)])
+
+
+def test_tags_are_the_correspondences_sets_of_the_same_name_differ_in():
+    names = ['ˈkoda', 'ˈkoda', 'ˈmadre', 'nox']
+    ids = [['c0', 'c13', 'c7', 'c10', 'c4'], ['c0', 'c13', 'c7', 'c23', 'c4'],
+           ['c0', 'c17', 'c4'], ['c1', 'c2']]
+    assert one(names, ids) == ['c10', 'c23', '', '']
+
+
+def test_tags_of_three_sets_and_of_different_lengths():
+    assert one(['a'] * 3, [['1', '2', '3'], ['1', '5', '3'], ['1', '2', '6']]) == ['2 3', '5 3', '2 6']
+    assert one(['a', 'a'], [['1', '2'], ['1', '2', '3']]) == ['1 2', '1 2 3']
+
+
+def test_tags_of_sets_that_do_not_differ_are_empty():
+    assert one(['a', 'a'], [['1', '2'], ['1', '2']]) == ['', '']
+    assert overlaps.set_tags([], []) == []
+
+
+def test_tags_of_sets_with_several_reconstructions_are_those_not_all_have():
+    # the same first reconstruction: what tells them apart is in the others
+    recons = [[('ro', ['3', '183', '65']), ('ro', ['3', '185', '65'])],
+              [('ro', ['3', '183', '65'])],
+              [('ro', ['3', '183', '65']), ('rok', ['3', '183', '69'])]]
+    assert overlaps.set_tags(['ro'] * 3, recons) == ['3 185 65', '', '*rok 3 183 69']
+    same = [[('ro', ['1']), ('ro', ['2'])], [('ro', ['2']), ('ro', ['1'])]]
+    assert overlaps.set_tags(['ro', 'ro'], same) == ['', '']
+
+
+def test_view_model_tags_sets_with_the_same_reconstruction():
+    rfx = lambda lg, lx, rid: f'<rfx><lg>{lg}</lg><lx>{lx}</lx><gl>g</gl><id>{rid}</id></rfx>'
+    sset = lambda sid, pfm, rcn, members: (f'<set><id>{sid}</id><plg>p</plg><pfm>{pfm}</pfm><rcn>{rcn}</rcn>'
+                                           f'<mel>g</mel><melid>m{sid}</melid><sf>{"".join(members)}</sf></set>')
+    xml = ('<reconstruction><languages><lg>fr</lg><lg>es</lg></languages><sets>'
+           + sset('1.0', 'ka', 'c1   c2', [rfx('fr', 'a', 'fr1'), rfx('es', 'b', 'es1')])
+           + sset('2.0', 'ka', 'c1   c3', [rfx('fr', 'a', 'fr1'), rfx('es', 'c', 'es2')])
+           + sset('3.0', 'ko', 'c4   c2', [rfx('fr', 'a', 'fr1'), rfx('es', 'd', 'es3')])
+           + '</sets></reconstruction>')
+    model = json.loads(json.dumps(overlaps.view_model(ET.fromstring(xml)), ensure_ascii=False))
+    assert {s['id']: s['tag'] for s in model['sets']} == {'1.0': 'c2', '2.0': 'c3', '3.0': ''}
+    assert 'venn' not in model                   # the web asks for its layouts (/api/overlaps/euler)

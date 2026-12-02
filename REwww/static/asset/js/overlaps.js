@@ -71,9 +71,11 @@ const OverlapsPane = (function () {
   const cluster = n => model.clusters[n - 1];
   const reflexLabel = r => (r.lxf ? `${r.lx} » ${r.lxf}` : r.lx);
 
+  // A set's (first) reconstruction, with the correspondence ids that tell it
+  // from the other sets of its cluster with the same one (view_model's tag).
   function firstPfm(set) {
     const first = set.recons.length ? set.recons[0].pfm : '';
-    return set.recons.length > 1 ? `${first} +${set.recons.length - 1}` : first;
+    return first + (set.tag ? ` [${set.tag}]` : '') + (set.recons.length > 1 ? ` +${set.recons.length - 1}` : '');
   }
 
   function setTitle(set) {
@@ -654,12 +656,20 @@ const OverlapsPane = (function () {
     renderMain();
   }
 
-  // A set as the diagram names it: its (first) reconstruction, and its
-  // meaning (or number) too when another set shown has the same name.
+  // A set as the diagram names it: its (first) reconstruction (with the
+  // correspondence ids that tell it apart); if another set shown still has
+  // the same name (the same correspondences, another MEL), the first of its
+  // MEL's glosses the other's lacks, else its MEL, else its number.
   function vennName(i, sets) {
     const own = firstPfm(model.sets[i]);
-    if (!sets.some(x => x !== i && firstPfm(model.sets[x]) === own)) return own;
-    return `${own} (${model.sets[i].melgloss || 'set ' + model.sets[i].id})`;
+    const alike = sets.filter(x => x !== i && firstPfm(model.sets[x]) === own);
+    if (!alike.length) return own;
+    const glosses = x => (model.sets[x].melgloss || '').split(',').map(g => g.trim()).filter(Boolean);
+    const others = new Set(alike.flatMap(glosses));
+    const gloss = glosses(i).find(g => !others.has(g));
+    if (gloss) return `${own} (${gloss})`;
+    const mel = model.sets[i].mel;
+    return mel && alike.every(x => model.sets[x].mel !== mel) ? `${own} (${mel})` : `${own} (set ${model.sets[i].id})`;
   }
 
   function vennGloss(i, sets) {

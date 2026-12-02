@@ -65,6 +65,40 @@ def reflex_key(language, glyphs, gloss):
     return f'{language}:{glyphs}:{gloss or ""}'
 
 
+def set_tags(names, recons):
+    """What tells sets with the same name apart, by their correspondences.
+
+    names: per set, its name (its first reconstruction); recons: per set,
+    its reconstructions, [(glyphs, ids)] (ids: the correspondence ids, a
+    list). Returns per set '' if no other set has its name. Else, if each
+    of those sets has one reconstruction, the correspondence ids in which
+    it differs from the others (all of them if their numbers of ids differ);
+    if not, its reconstructions that not all of them have ('*glyphs' before
+    the ids of one with other glyphs than the name; '; ' between them).
+    '' when it does not differ from them.
+    """
+    by_name = collections.defaultdict(list)
+    for i, name in enumerate(names):
+        by_name[name].append(i)
+    tags = [''] * len(names)
+    for name, members in by_name.items():
+        if len(members) < 2:
+            continue
+        mine = [list(dict.fromkeys((glyphs, tuple(ids)) for glyphs, ids in recons[i])) for i in members]
+        if all(len(r) == 1 for r in mine):
+            seqs = [r[0][1] for r in mine]
+            if len({len(seq) for seq in seqs}) == 1:
+                differ = [p for p in range(len(seqs[0])) if len({seq[p] for seq in seqs}) > 1]
+                seqs = [[seq[p] for p in differ] for seq in seqs]
+            for i, seq in zip(members, seqs):
+                tags[i] = ' '.join(seq)
+            continue
+        common = set.intersection(*(set(r) for r in mine))
+        for i, r in zip(members, mine):
+            tags[i] = '; '.join((' ' if glyphs == name else f'*{glyphs} ').lstrip() + ' '.join(ids)
+                                for glyphs, ids in r if (glyphs, ids) not in common)
+    return tags
+
 
 # ── adapters ─────────────────────────────────────────────────────────────────
 
@@ -1254,7 +1288,12 @@ def view_model(source):
 
     cluster_of_set = {}
     clusters = []
+    tag_of = {}
     for number, cluster in enumerate(ov.clusters, 1):
+        recons = [[(r['pfm'], r['rcn'].split()) for r in details['sets'][i]['recons']] or [('', [])]
+                  for i in cluster]
+        tags = set_tags([r[0][0] for r in recons], recons)
+        tag_of.update(zip(cluster, tags))
         ordered = ov.order_cluster(cluster)
         rows = ov.order_rows(ordered, languages)
         members = set(cluster)
@@ -1279,7 +1318,7 @@ def view_model(source):
         recons = [dict(r, sup=sorted(reflex_at[k] for k in r['sup'] if k in reflex_at))
                   for r in info['recons']]
         out_sets.append({'id': cogset.id, 'mel': cogset.mel, 'melgloss': info['melgloss'],
-                         'merged': info['merged'], 'recons': recons,
+                         'merged': info['merged'], 'recons': recons, 'tag': tag_of[index],
                          'reflexes': sorted(reflex_at[k] for k in cogset.reflexes),
                          'cluster': cluster_of_set[index]})
     out_reflexes = []

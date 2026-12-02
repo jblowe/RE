@@ -8,7 +8,8 @@ reflexes, or the clusters; right, the chosen cluster as a table: a column per
 set (its reconstruction and meaning), a row per reflex, grouped by language,
 with ● where the reflex is in the set; or as an Euler diagram of two to ten
 of its sets, each region with its reflexes written in it (overlaps.euler_layout:
-the web interface draws the same one).
+the web interface draws the same one). Sets with the same reconstruction are
+told apart by the correspondence ids they differ in (overlaps.set_tags).
 Below it, the details of a set whose header was clicked, or of a region.
 """
 import collections
@@ -117,6 +118,7 @@ class Model:
             for index in cluster:
                 self.cluster_of[index] = number
         self._order = {}
+        self._tags = {}                               # cluster number -> {set index: tag}
 
     def cluster(self, number):
         return self.ov.clusters[number - 1]
@@ -137,11 +139,34 @@ class Model:
     def reconstructions(self, index):
         return sorted({proto_form.glyphs for proto_form in self.groups[index]})
 
+    def correspondences(self, index):
+        """Each of a set's reconstructions with its correspondence ids: [(glyphs, ids)]."""
+        return sorted({(proto_form.glyphs, tuple(RE.correspondences_as_ids(proto_form.correspondences).split()))
+                       for proto_form in self.groups[index]})
+
+    def tag(self, index):
+        """The correspondence ids that tell a set from the others of its
+        cluster with the same (first) reconstruction ('' if none has it)."""
+        number = self.cluster_of.get(index)
+        if number is None:
+            return ''
+        if number not in self._tags:
+            cluster = self.cluster(number)
+            tags = overlaps.set_tags([self.reconstructions(i)[0] for i in cluster],
+                                     [self.correspondences(i) for i in cluster])
+            self._tags[number] = dict(zip(cluster, tags))
+        return self._tags[number][index]
+
+    def mel_glosses(self, index):
+        mel = getattr(self.groups[index][0], 'mel', None)
+        return list(getattr(mel, 'glosses', None) or [])
 
     def mel_gloss(self, index):
-        mel = getattr(self.groups[index][0], 'mel', None)
-        glosses = getattr(mel, 'glosses', None) or []
+        glosses = self.mel_glosses(index)
         return glosses[0] if glosses else ''
+
+    def mel_id(self, index):
+        return getattr(getattr(self.groups[index][0], 'mel', None), 'id', '') or ''
 
     def summary(self):
         ov = self.ov
@@ -542,13 +567,12 @@ class OverlapsWindow(Gtk.Window):
             column = Gtk.TreeViewColumn()
             column.pack_start(cell, True)
             column.set_cell_data_func(cell, render_member, i)
-            recons = model.reconstructions(index)
             mark = '▸ ' if index == self.focus else ''
             header = Gtk.Label(justify=Gtk.Justification.CENTER)
-            header.set_markup(f'{mark}<b>*{esc(recons[0])}</b>'
-                              + (f' +{len(recons) - 1}' if len(recons) > 1 else '')
-                              + f'\n<small>{esc(model.mel_gloss(index))}</small>')
-            header.set_tooltip_text('\n'.join('*' + r for r in recons)
+            header.set_markup(f'{mark}<b>{esc(self.set_name(index))}</b>'
+                              f'\n<small>{esc(self.set_gloss(index))}</small>')
+            header.set_tooltip_text('\n'.join(f'*{glyphs}   {" ".join(ids)}'
+                                              for glyphs, ids in model.correspondences(index))
                                     + '\nClick for the details of this set')
             header.show()
             column.set_widget(header)
@@ -595,16 +619,27 @@ class OverlapsWindow(Gtk.Window):
             self.show_table()
 
     def set_name(self, index):
-        """A set as the diagram names it: its (first) reconstruction, and
-        its meaning too if another set shown has the same reconstruction."""
+        """A set as the diagram names it: its (first) reconstruction, with
+        the correspondence ids that tell it from other sets of the cluster
+        with the same reconstruction; if another set shown still has the
+        same name (the same correspondences, another MEL), the first of its
+        MEL's glosses the other's lacks, else its MEL, else its number."""
         def name(i):
-            recons = self.model.reconstructions(i)
-            return '*' + recons[0] + (f' +{len(recons) - 1}' if len(recons) > 1 else '')
+            recons, tag = self.model.reconstructions(i), self.model.tag(i)
+            return ('*' + recons[0] + (f' [{tag}]' if tag else '')
+                    + (f' +{len(recons) - 1}' if len(recons) > 1 else ''))
         own = name(index)
-        if any(name(i) == own for i in self.shown_sets() if i != index):
-            gloss = self.model.mel_gloss(index)
-            return f'{own} ({gloss})' if gloss else f'{own} (set {self.model.ov.sets[index].id})'
-        return own
+        alike = [i for i in self.shown_sets() if i != index and name(i) == own]
+        if not alike:
+            return own
+        others = {gloss for i in alike for gloss in self.model.mel_glosses(i)}
+        gloss = next((g for g in self.model.mel_glosses(index) if g not in others), None)
+        if gloss:
+            return f'{own} ({gloss})'
+        mel = self.model.mel_id(index)
+        if mel and all(self.model.mel_id(i) != mel for i in alike):
+            return f'{own} ({mel})'
+        return f'{own} (set {self.model.ov.sets[index].id})'
 
     def set_gloss(self, index):
         """The meaning shown under a set's name, unless the name has it."""
@@ -647,6 +682,8 @@ class OverlapsWindow(Gtk.Window):
                       if index in chosen else '')
             label.set_markup(f'{swatch}<b>{esc(self.set_name(index))}</b> '
                              f'<small>{esc(self.set_gloss(index))}</small>')
+            check.set_tooltip_text('\n'.join(f'*{glyphs}   {" ".join(ids)}'
+                                             for glyphs, ids in self.model.correspondences(index)))
             check.add(label)
             check.set_active(index in chosen)
             check.connect('toggled', self._on_venn_set, index)
