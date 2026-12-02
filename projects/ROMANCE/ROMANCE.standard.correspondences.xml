@@ -1,10 +1,12 @@
 <?xml version="1.0" ?>
 <tableOfCorr>
+   <createdat>2025-10-28 22:32:39 UTC</createdat>
    <parameters>
       <class name="V" value="a,e,i,o,u,ɔ,ɛ"/>
       <class name="C" value="t,kj,ls,k,g,d,n,l,p,ss,kk,k,f,v,r,d,s,tt,m,b,ll,pl,nn,z,s,tt,kt,d͡z,s,d,kw,rr,t͡s,d͡ʒ,pp,fl,nj,lj"/>
       <canon name="syllabe" value="((S?C?C)?j?(vC?))*(A(S?C?C)?J?(G(?= SC|CC|C$)C|O(?!= SC|CC)))?((S?C?C)?j?(vC?))*"/>
       <spec name="supra_segmentals" value="ˈ"/>
+      <context_match_type name="context_match_type" value="constituent"/>
    </parameters>
    <corr num="c1">
       <proto syll="A">ˈ</proto>
@@ -31,7 +33,7 @@
       </modern>
    </corr>
    <corr num="scndrop1">
-      <proto contextL="$" syll="O,G,v">a</proto>
+      <proto syll="O,G,v" contextL="$">a</proto>
       <modern dialecte="es">
          <seg>a</seg>
       </modern>
@@ -74,7 +76,7 @@
       </modern>
    </corr>
    <corr num="a+n-open">
-      <proto contextR="n" syll="O">a</proto>
+      <proto syll="O" contextR="n">a</proto>
       <modern dialecte="es">
          <seg>a</seg>
       </modern>
@@ -96,7 +98,7 @@
       </modern>
    </corr>
    <corr num="a+n-closed">
-      <proto contextR="n" syll="G,v">a</proto>
+      <proto syll="G,v" contextR="n">a</proto>
       <modern dialecte="es">
          <seg>a</seg>
       </modern>
@@ -118,7 +120,7 @@
       </modern>
    </corr>
    <corr num="a-final">
-      <proto contextR="#" syll="v">a</proto>
+      <proto syll="v" contextR="#">a</proto>
       <modern dialecte="es">
          <seg>a</seg>
       </modern>
@@ -160,7 +162,7 @@
       </modern>
    </corr>
    <corr num="a+2nd-yod">
-      <proto contextR="kt,kl,ks,lt,ls" syll="G">a</proto>
+      <proto syll="G" contextR="kt,kl,ks,lt,ls">a</proto>
       <modern dialecte="es">
          <seg>e</seg>
       </modern>
@@ -267,7 +269,7 @@
       </modern>
    </corr>
    <corr num="bl-protect">
-      <proto contextL="C" contextR="V" syll="CC">bl</proto>
+      <proto syll="CC" contextL="C" contextR="V">bl</proto>
       <modern dialecte="es">
          <seg>bl</seg>
       </modern>
@@ -288,7 +290,7 @@
       </modern>
    </corr>
    <corr num="bl-inter">
-      <proto contextL="V" contextR="V" syll="CC">bl</proto>
+      <proto syll="CC" contextL="V" contextR="V">bl</proto>
       <modern dialecte="es">
          <seg>bl</seg>
       </modern>
@@ -309,7 +311,7 @@
       </modern>
    </corr>
    <corr num="bl-initial">
-      <proto contextL="$" syll="CC">bl</proto>
+      <proto syll="CC" contextL="$">bl</proto>
       <modern dialecte="es">
          <seg>bl</seg>
       </modern>
@@ -330,7 +332,7 @@
       </modern>
    </corr>
    <corr num="c69">
-      <proto contextL="V" contextR="V,r" syll="C">d</proto>
+      <proto syll="C" contextL="V" contextR="V,r">d</proto>
       <modern dialecte="es">
          <seg>d</seg>
          <seg>∅</seg>
@@ -354,7 +356,7 @@
       </modern>
    </corr>
    <corr num="c45">
-      <proto contextL="n" syll="C">d</proto>
+      <proto syll="C" contextL="n">d</proto>
       <modern dialecte="es">
          <seg>d</seg>
       </modern>
@@ -417,7 +419,7 @@
       </modern>
    </corr>
    <corr num="yod+tonic-i">
-      <proto contextR="i" syll="J">d͡ʒ</proto>
+      <proto syll="J" contextR="i">d͡ʒ</proto>
       <modern dialecte="es">
          <seg>∅</seg>
       </modern>
@@ -442,7 +444,7 @@
       </modern>
    </corr>
    <corr num="yod-initial3">
-      <proto contextL="$" contextR="ɔ,o,u" syll="J,j">d͡ʒ</proto>
+      <proto syll="J,j" contextL="$" contextR="ɔ,o,u">d͡ʒ</proto>
       <modern dialecte="es">
          <seg>x</seg>
       </modern>
@@ -464,7 +466,7 @@
       </modern>
    </corr>
    <corr num="yod-initial2">
-      <proto contextL="$" contextR="a,i,e,ɛ" syll="j">d͡ʒ</proto>
+      <proto syll="j" contextL="$" contextR="a,i,e,ɛ">d͡ʒ</proto>
       <modern dialecte="es">
          <seg>∅</seg>
       </modern>
@@ -486,7 +488,7 @@
       </modern>
    </corr>
    <corr num="yod-initial1">
-      <proto contextL="$" contextR="a,i,e,ɛ" syll="J">d͡ʒ</proto>
+      <proto syll="J" contextL="$" contextR="a,i,e,ɛ">d͡ʒ</proto>
       <modern dialecte="es">
          <seg>j</seg>
          <seg>x</seg>
@@ -509,7 +511,7 @@
       </modern>
    </corr>
    <corr num="yod2">
-      <proto contextL="C" contextR="V" syll="C">d͡ʒ</proto>
+      <proto syll="C" contextL="C" contextR="V">d͡ʒ</proto>
       <modern dialecte="es">
          <seg>j</seg>
          <seg>x</seg>
@@ -533,7 +535,7 @@
       </modern>
    </corr>
    <corr num="yod">
-      <proto contextL="V" contextR="V" syll="C">d͡ʒ</proto>
+      <proto syll="C" contextL="V" contextR="V">d͡ʒ</proto>
       <modern dialecte="es">
          <seg>j</seg>
       </modern>
@@ -556,7 +558,7 @@
       </modern>
    </corr>
    <corr num="scndrop2">
-      <proto contextL="$" syll="O,G,v">e</proto>
+      <proto syll="O,G,v" contextL="$">e</proto>
       <modern dialecte="es">
          <seg>e</seg>
       </modern>
@@ -599,7 +601,7 @@
       </modern>
    </corr>
    <corr num="e+n-open">
-      <proto contextR="n" syll="O">e</proto>
+      <proto syll="O" contextR="n">e</proto>
       <modern dialecte="es">
          <seg>e</seg>
       </modern>
@@ -621,7 +623,7 @@
       </modern>
    </corr>
    <corr num="e+n-closed">
-      <proto contextR="n" syll="G,v">e</proto>
+      <proto syll="G,v" contextR="n">e</proto>
       <modern dialecte="es">
          <seg>e</seg>
       </modern>
@@ -643,7 +645,7 @@
       </modern>
    </corr>
    <corr num="e+l">
-      <proto contextR="l" syll="G,v">e</proto>
+      <proto syll="G,v" contextR="l">e</proto>
       <modern dialecte="es">
          <seg>e</seg>
       </modern>
@@ -686,7 +688,7 @@
       </modern>
    </corr>
    <corr num="c75">
-      <proto contextL="d,t" contextR="#" syll="v">e</proto>
+      <proto syll="v" contextL="d,t" contextR="#">e</proto>
       <modern dialecte="es">
          <seg>∅</seg>
       </modern>
@@ -707,7 +709,7 @@
       </modern>
    </corr>
    <corr num="c60">
-      <proto contextR="#" syll="v">e</proto>
+      <proto syll="v" contextR="#">e</proto>
       <modern dialecte="es">
          <seg>e</seg>
       </modern>
@@ -728,7 +730,7 @@
       </modern>
    </corr>
    <corr num="c51">
-      <proto contextL="r,l" contextR="#" syll="v">e</proto>
+      <proto syll="v" contextL="r,l" contextR="#">e</proto>
       <modern dialecte="es">
          <seg>∅</seg>
       </modern>
@@ -772,7 +774,7 @@
       </modern>
    </corr>
    <corr num="ɛ+n-open">
-      <proto contextR="n" syll="O">ɛ</proto>
+      <proto syll="O" contextR="n">ɛ</proto>
       <modern dialecte="es">
          <seg>je</seg>
       </modern>
@@ -815,7 +817,7 @@
       </modern>
    </corr>
    <corr num="ɛ-closed">
-      <proto contextR="n" syll="G">ɛ</proto>
+      <proto syll="G" contextR="n">ɛ</proto>
       <modern dialecte="es">
          <seg>je</seg>
          <seg>e</seg>
@@ -838,7 +840,7 @@
       </modern>
    </corr>
    <corr num="ɛ+2nd-yod">
-      <proto contextR="kt,kl,ks,lt,ls" syll="G">ɛ</proto>
+      <proto syll="G" contextR="kt,kl,ks,lt,ls">ɛ</proto>
       <modern dialecte="es">
          <seg>e</seg>
       </modern>
@@ -859,7 +861,7 @@
       </modern>
    </corr>
    <corr num="c64">
-      <proto contextL="$" syll="C">f</proto>
+      <proto syll="C" contextL="$">f</proto>
       <modern dialecte="es">
          <seg>∅</seg>
       </modern>
@@ -901,7 +903,7 @@
       </modern>
    </corr>
    <corr num="fl-protect">
-      <proto contextL="C" contextR="V" syll="CC">fl</proto>
+      <proto syll="CC" contextL="C" contextR="V">fl</proto>
       <modern dialecte="es">
          <seg>t͡ʃ</seg>
          <seg>ʎ</seg>
@@ -925,7 +927,7 @@
       </modern>
    </corr>
    <corr num="fl-inter">
-      <proto contextL="V" contextR="V" syll="CC">fl</proto>
+      <proto syll="CC" contextL="V" contextR="V">fl</proto>
       <modern dialecte="es">
          <seg>lb</seg>
       </modern>
@@ -946,7 +948,7 @@
       </modern>
    </corr>
    <corr num="c62">
-      <proto contextL="$" syll="CC">fl</proto>
+      <proto syll="CC" contextL="$">fl</proto>
       <modern dialecte="es">
          <seg>fl</seg>
          <seg>t͡ʃ</seg>
@@ -971,7 +973,7 @@
       </modern>
    </corr>
    <corr num="frpal1">
-      <proto contextR="a" syll="C">g</proto>
+      <proto syll="C" contextR="a">g</proto>
       <modern dialecte="es">
          <seg>g</seg>
       </modern>
@@ -992,7 +994,7 @@
       </modern>
    </corr>
    <corr num="c70">
-      <proto contextL="V" contextR="V,r" syll="C">g</proto>
+      <proto syll="C" contextL="V" contextR="V,r">g</proto>
       <modern dialecte="es">
          <seg>g</seg>
       </modern>
@@ -1034,7 +1036,7 @@
       </modern>
    </corr>
    <corr num="gl-protected">
-      <proto contextL="C" contextR="V" syll="CC">gl</proto>
+      <proto syll="CC" contextL="C" contextR="V">gl</proto>
       <modern dialecte="es">
          <seg>ʎ</seg>
          <seg>x</seg>
@@ -1058,7 +1060,7 @@
       </modern>
    </corr>
    <corr num="gl-nasal">
-      <proto contextL="n" contextR="V" syll="CC">gl</proto>
+      <proto syll="CC" contextL="n" contextR="V">gl</proto>
       <modern dialecte="es">
          <seg>ɲ</seg>
       </modern>
@@ -1079,7 +1081,7 @@
       </modern>
    </corr>
    <corr num="gl-inter">
-      <proto contextL="V" contextR="V" syll="CC">gl</proto>
+      <proto syll="CC" contextL="V" contextR="V">gl</proto>
       <modern dialecte="es">
          <seg>ʎ</seg>
          <seg>x</seg>
@@ -1101,7 +1103,7 @@
       </modern>
    </corr>
    <corr num="gl-initial">
-      <proto contextL="$" syll="CC">gl</proto>
+      <proto syll="CC" contextL="$">gl</proto>
       <modern dialecte="es">
          <seg>gl</seg>
       </modern>
@@ -1122,7 +1124,7 @@
       </modern>
    </corr>
    <corr num="i+n-open">
-      <proto contextR="n" syll="O">i</proto>
+      <proto syll="O" contextR="n">i</proto>
       <modern dialecte="es">
          <seg>i</seg>
       </modern>
@@ -1144,7 +1146,7 @@
       </modern>
    </corr>
    <corr num="i+n-closed">
-      <proto contextR="n" syll="G,v">i</proto>
+      <proto syll="G,v" contextR="n">i</proto>
       <modern dialecte="es">
          <seg>i</seg>
       </modern>
@@ -1207,7 +1209,7 @@
       </modern>
    </corr>
    <corr num="c67">
-      <proto contextR="a,aw" syll="C">k</proto>
+      <proto syll="C" contextR="a,aw">k</proto>
       <modern dialecte="es">
          <seg>k</seg>
       </modern>
@@ -1228,7 +1230,7 @@
       </modern>
    </corr>
    <corr num="c38">
-      <proto contextL="V" contextR="V,r" syll="C">k</proto>
+      <proto syll="C" contextL="V" contextR="V,r">k</proto>
       <modern dialecte="es">
          <seg>g</seg>
       </modern>
@@ -1275,7 +1277,7 @@
       </modern>
    </corr>
    <corr num="c17">
-      <proto contextL="V" contextR="V,r" syll="CC">kk</proto>
+      <proto syll="CC" contextL="V" contextR="V,r">kk</proto>
       <modern dialecte="es">
          <seg>k</seg>
       </modern>
@@ -1297,7 +1299,7 @@
       </modern>
    </corr>
    <corr num="kl-protected">
-      <proto contextL="C" contextR="V" syll="CC">kl</proto>
+      <proto syll="CC" contextL="C" contextR="V">kl</proto>
       <modern dialecte="es">
          <seg>ʎ</seg>
          <seg>x</seg>
@@ -1321,7 +1323,7 @@
       </modern>
    </corr>
    <corr num="kl-inter">
-      <proto contextL="V" contextR="V" syll="CC">kl</proto>
+      <proto syll="CC" contextL="V" contextR="V">kl</proto>
       <modern dialecte="es">
          <seg>ʎ</seg>
          <seg>x</seg>
@@ -1343,7 +1345,7 @@
       </modern>
    </corr>
    <corr num="kl-initial">
-      <proto contextL="$" syll="CC">kl</proto>
+      <proto syll="CC" contextL="$">kl</proto>
       <modern dialecte="es">
          <seg>kl</seg>
          <seg>ʎ</seg>
@@ -1365,7 +1367,7 @@
       </modern>
    </corr>
    <corr num="c71">
-      <proto contextL="V" contextR="V,r" syll="CC">ks</proto>
+      <proto syll="CC" contextL="V" contextR="V,r">ks</proto>
       <modern dialecte="es">
          <seg>x</seg>
       </modern>
@@ -1386,7 +1388,7 @@
       </modern>
    </corr>
    <corr num="c37">
-      <proto contextL="V,n" contextR="V" syll="CC">kt</proto>
+      <proto syll="CC" contextL="V,n" contextR="V">kt</proto>
       <modern dialecte="es">
          <seg>t͡ʃ</seg>
       </modern>
@@ -1409,7 +1411,7 @@
       </modern>
    </corr>
    <corr num="len1">
-      <proto contextL="V" contextR="a,o" syll="C">kw</proto>
+      <proto syll="C" contextL="V" contextR="a,o">kw</proto>
       <modern dialecte="es">
          <seg>gw</seg>
       </modern>
@@ -1432,7 +1434,7 @@
       </modern>
    </corr>
    <corr num="c9">
-      <proto contextR="i" syll="C">kw</proto>
+      <proto syll="C" contextR="i">kw</proto>
       <modern dialecte="es">
          <seg>k</seg>
       </modern>
@@ -1453,7 +1455,7 @@
       </modern>
    </corr>
    <corr num="c46">
-      <proto contextR="a" syll="C">kw</proto>
+      <proto syll="C" contextR="a">kw</proto>
       <modern dialecte="es">
          <seg>kw</seg>
       </modern>
@@ -1474,7 +1476,7 @@
       </modern>
    </corr>
    <corr num="c56">
-      <proto contextL="V" contextR="V,r" syll="C">l</proto>
+      <proto syll="C" contextL="V" contextR="V,r">l</proto>
       <modern dialecte="es">
          <seg>l</seg>
       </modern>
@@ -1538,7 +1540,7 @@
       </modern>
    </corr>
    <corr num="c28">
-      <proto contextL="V" contextR="V,r" syll="CC">ll</proto>
+      <proto syll="CC" contextL="V" contextR="V,r">ll</proto>
       <modern dialecte="es">
          <seg>ʎ</seg>
       </modern>
@@ -1559,7 +1561,7 @@
       </modern>
    </corr>
    <corr num="ls-intervocalic">
-      <proto contextL="V" contextR="V" syll="CC">ls</proto>
+      <proto syll="CC" contextL="V" contextR="V">ls</proto>
       <modern dialecte="es">
          <seg>x</seg>
       </modern>
@@ -1601,7 +1603,7 @@
       </modern>
    </corr>
    <corr num="n8">
-      <proto contextL="V" syll="C">n</proto>
+      <proto syll="C" contextL="V">n</proto>
       <modern dialecte="es">
          <seg>n</seg>
       </modern>
@@ -1666,7 +1668,7 @@
       </modern>
    </corr>
    <corr num="c31">
-      <proto contextL="V" contextR="V,r" syll="CC">nn</proto>
+      <proto syll="CC" contextL="V" contextR="V,r">nn</proto>
       <modern dialecte="es">
          <seg>ɲ</seg>
       </modern>
@@ -1709,7 +1711,7 @@
       </modern>
    </corr>
    <corr num="o+n-open">
-      <proto contextR="n" syll="O">o</proto>
+      <proto syll="O" contextR="n">o</proto>
       <modern dialecte="es">
          <seg>o</seg>
       </modern>
@@ -1732,7 +1734,7 @@
       </modern>
    </corr>
    <corr num="o+n-closed">
-      <proto contextR="n" syll="G,v">o</proto>
+      <proto syll="G,v" contextR="n">o</proto>
       <modern dialecte="es">
          <seg>o</seg>
       </modern>
@@ -1754,7 +1756,7 @@
       </modern>
    </corr>
    <corr num="o+ls">
-      <proto contextR="ls" syll="v,G">o</proto>
+      <proto syll="v,G" contextR="ls">o</proto>
       <modern dialecte="es">
          <seg>u</seg>
       </modern>
@@ -1775,7 +1777,7 @@
       </modern>
    </corr>
    <corr num="o-final">
-      <proto contextR="#" syll="v">o</proto>
+      <proto syll="v" contextR="#">o</proto>
       <modern dialecte="es">
          <seg>o</seg>
       </modern>
@@ -1819,7 +1821,7 @@
       </modern>
    </corr>
    <corr num="o+2nd-yod">
-      <proto contextR="kt,kl,ks,lt" syll="G">o</proto>
+      <proto syll="G" contextR="kt,kl,ks,lt">o</proto>
       <modern dialecte="es">
          <seg>u</seg>
       </modern>
@@ -1840,7 +1842,7 @@
       </modern>
    </corr>
    <corr num="ɔ+raising-nj">
-      <proto contextR="nj" syll="O">ɔ</proto>
+      <proto syll="O" contextR="nj">ɔ</proto>
       <modern dialecte="es">
          <seg>we</seg>
       </modern>
@@ -1884,7 +1886,7 @@
       </modern>
    </corr>
    <corr num="ɔ+n-open">
-      <proto contextR="n" syll="O">ɔ</proto>
+      <proto syll="O" contextR="n">ɔ</proto>
       <modern dialecte="es">
          <seg>we</seg>
       </modern>
@@ -1907,7 +1909,7 @@
       </modern>
    </corr>
    <corr num="ɔ+n-closed">
-      <proto contextR="n" syll="G">ɔ</proto>
+      <proto syll="G" contextR="n">ɔ</proto>
       <modern dialecte="es">
          <seg>o</seg>
          <seg>we</seg>
@@ -1951,7 +1953,7 @@
       </modern>
    </corr>
    <corr num="ɔ+blocking-lj">
-      <proto contextR="lj" syll="O">ɔ</proto>
+      <proto syll="O" contextR="lj">ɔ</proto>
       <modern dialecte="es">
          <seg>o</seg>
       </modern>
@@ -1972,7 +1974,7 @@
       </modern>
    </corr>
    <corr num="ɔ+2nd-yod">
-      <proto contextR="kt,kl,ks,lt,ls" syll="G">ɔ</proto>
+      <proto syll="G" contextR="kt,kl,ks,lt,ls">ɔ</proto>
       <modern dialecte="es">
          <seg>o</seg>
       </modern>
@@ -1993,7 +1995,7 @@
       </modern>
    </corr>
    <corr num="c24">
-      <proto contextR="#" syll="GC">os</proto>
+      <proto syll="GC" contextR="#">os</proto>
       <modern dialecte="es">
          <seg>os</seg>
       </modern>
@@ -2014,7 +2016,7 @@
       </modern>
    </corr>
    <corr num="c57">
-      <proto contextL="V" contextR="V,r" syll="C">p</proto>
+      <proto syll="C" contextL="V" contextR="V,r">p</proto>
       <modern dialecte="es">
          <seg>b</seg>
       </modern>
@@ -2056,7 +2058,7 @@
       </modern>
    </corr>
    <corr num="pl-protect">
-      <proto contextL="C" contextR="V" syll="CC">pl</proto>
+      <proto syll="CC" contextL="C" contextR="V">pl</proto>
       <modern dialecte="es">
          <seg>pl</seg>
          <seg>t͡ʃ</seg>
@@ -2080,7 +2082,7 @@
       </modern>
    </corr>
    <corr num="pl-inter">
-      <proto contextL="V" contextR="V" syll="C">pl</proto>
+      <proto syll="C" contextL="V" contextR="V">pl</proto>
       <modern dialecte="es">
          <seg>bl</seg>
       </modern>
@@ -2101,7 +2103,7 @@
       </modern>
    </corr>
    <corr num="pl-initial">
-      <proto contextL="$" syll="CC">pl</proto>
+      <proto syll="CC" contextL="$">pl</proto>
       <modern dialecte="es">
          <seg>pl</seg>
          <seg>ʎ</seg>
@@ -2149,7 +2151,7 @@
       </modern>
    </corr>
    <corr num="c61">
-      <proto contextL="V" contextR="V,r" syll="CC">pp</proto>
+      <proto syll="CC" contextL="V" contextR="V,r">pp</proto>
       <modern dialecte="es">
          <seg>p</seg>
       </modern>
@@ -2170,7 +2172,7 @@
       </modern>
    </corr>
    <corr num="c59">
-      <proto contextL="$" syll="C">r</proto>
+      <proto syll="C" contextL="$">r</proto>
       <modern dialecte="es">
          <seg>r</seg>
       </modern>
@@ -2214,7 +2216,7 @@
       </modern>
    </corr>
    <corr num="inf-end">
-      <proto contextL="a,e,ɛ,i" contextR="#" syll="Cv">re</proto>
+      <proto syll="Cv" contextL="a,e,ɛ,i" contextR="#">re</proto>
       <modern dialecte="es">
          <seg>ɾ</seg>
       </modern>
@@ -2237,7 +2239,7 @@
       </modern>
    </corr>
    <corr num="c47">
-      <proto contextL="V" contextR="V" syll="CC">rr</proto>
+      <proto syll="CC" contextL="V" contextR="V">rr</proto>
       <modern dialecte="es">
          <seg>r</seg>
       </modern>
@@ -2259,7 +2261,7 @@
       </modern>
    </corr>
    <corr num="c68">
-      <proto contextL="V" contextR="p,t,k" syll="S">s</proto>
+      <proto syll="S" contextL="V" contextR="p,t,k">s</proto>
       <modern dialecte="es">
          <seg>s</seg>
       </modern>
@@ -2280,7 +2282,7 @@
       </modern>
    </corr>
    <corr num="c41">
-      <proto contextL="$" contextR="p,t,k" syll="S">s</proto>
+      <proto syll="S" contextL="$" contextR="p,t,k">s</proto>
       <modern dialecte="es">
          <seg>es</seg>
       </modern>
@@ -2322,7 +2324,7 @@
       </modern>
    </corr>
    <corr num="c33">
-      <proto contextL="V" contextR="V" syll="C">s</proto>
+      <proto syll="C" contextL="V" contextR="V">s</proto>
       <modern dialecte="es">
          <seg>s</seg>
       </modern>
@@ -2343,7 +2345,7 @@
       </modern>
    </corr>
    <corr num="c15">
-      <proto contextL="V" contextR="V" syll="CC">ss</proto>
+      <proto syll="CC" contextL="V" contextR="V">ss</proto>
       <modern dialecte="es">
          <seg>s</seg>
       </modern>
@@ -2364,7 +2366,7 @@
       </modern>
    </corr>
    <corr num="c39">
-      <proto contextL="V" contextR="V,r" syll="C">t</proto>
+      <proto syll="C" contextL="V" contextR="V,r">t</proto>
       <modern dialecte="es">
          <seg>d</seg>
       </modern>
@@ -2427,7 +2429,7 @@
       </modern>
    </corr>
    <corr num="c25">
-      <proto contextL="V" contextR="V,r" syll="CC">tt</proto>
+      <proto syll="CC" contextL="V" contextR="V,r">tt</proto>
       <modern dialecte="es">
          <seg>t</seg>
       </modern>
@@ -2448,7 +2450,7 @@
       </modern>
    </corr>
    <corr num="u+n-open">
-      <proto contextR="n" syll="O">u</proto>
+      <proto syll="O" contextR="n">u</proto>
       <modern dialecte="es">
          <seg>u</seg>
       </modern>
@@ -2471,7 +2473,7 @@
       </modern>
    </corr>
    <corr num="u+n-closed">
-      <proto contextR="n" syll="G,v">u</proto>
+      <proto syll="G,v" contextR="n">u</proto>
       <modern dialecte="es">
          <seg>u</seg>
       </modern>
