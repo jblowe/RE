@@ -195,7 +195,7 @@ def _write_lexicon(destination: str, code: str, entries) -> None:
     serialize.serialize_lexicon(RE.Lexicon(code, forms), destination)
 
 
-def _write_empty_correspondences(destination: str, name: str, codes) -> None:
+def write_empty_correspondences(destination: str, name: str, codes) -> None:
     canon = RE.SyllableCanon({}, PLACEHOLDER_CANON, [], 'constituent', raw_spec='')
     table = RE.TableOfCorrespondences(list(codes))
     serialize.serialize_correspondence_file(
@@ -223,7 +223,7 @@ def create_project(name: str, directory: str,
                 _write_lexicon(path, language.code, language.entries)
             written.append(path)
         path = os.path.join(directory, correspondences_filename(name))
-        _write_empty_correspondences(path, name, [l.code for l in languages])
+        write_empty_correspondences(path, name, [l.code for l in languages])
         written.append(path)
         projects.add_project(name, directory)
     except BaseException:

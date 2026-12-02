@@ -19,6 +19,7 @@ import tomli_w
 import load_hooks
 import projects
 import new_project
+import import_project
 import checkpoint
 from version import get_version
 from datetime import datetime
@@ -78,9 +79,12 @@ class ProjectManagerDialog(Gtk.Dialog):
 
         # Top explanatory label, and the way to make a new project
         top = Gtk.Box(spacing=8)
-        label = Gtk.Label(label="Choose a project to open, or start a new one:")
+        label = Gtk.Label(label="Choose a project to open, start a new one, "
+                                "or import one you already have:")
         label.set_halign(Gtk.Align.START)
         top.pack_start(label, True, True, 0)
+        top.pack_end(make_clickable_button("Import Project…", self.on_import_project),
+                     False, False, 0)
         top.pack_end(make_clickable_button("New Project…", self.on_new_project),
                      False, False, 0)
         vbox.pack_start(top, False, False, 0)
@@ -157,6 +161,12 @@ class ProjectManagerDialog(Gtk.Dialog):
         """Select the project just made and open it."""
         self.fill_projects(select=name)
         self.response(Gtk.ResponseType.OK)
+
+    def on_import_project(self, _button):
+        """Add projects already on disk to the list, and select the first."""
+        names = ImportProjectDialog(self).run_for_names()
+        if names:
+            self.fill_projects(select=names[0])
 
     def on_project_selection_changed(self, selection):
         model, iter_ = selection.get_selected()
@@ -2198,6 +2208,177 @@ class NewProjectAssistant(Gtk.Assistant):
             self.on_created(self.created)
 
 # ---------------------------------------------------------------------------
+# Import Project: add a project folder already on disk, or every project in a
+# folder of them, to projects.toml. import_project finds and adds them.
+# ---------------------------------------------------------------------------
+
+def _plural(n, one, many=None):
+    return f'{n} {one if n == 1 else (many or one + "s")}'
+
+def _found_markup(found):
+    """What the Import Project dialog says it found in a project folder."""
+    esc = GLib.markup_escape_text
+    if found.registered_as:
+        return f'<i>already in the list, as {esc(found.registered_as)}</i>'
+    languages = found.languages
+    shown = ', '.join(languages[:6]) + (', …' if len(languages) > 6 else '')
+    parts = [f'{_plural(len(languages), "lexicon")} ({esc(shown)})']
+    if found.tables:
+        parts.append(f'{_plural(len(found.tables), "table")} of correspondences')
+    else:
+        parts.append('<i>no table of correspondences: an empty one will be added</i>')
+    if found.mels:
+        parts.append(_plural(len(found.mels), 'MEL'))
+    return ' · '.join(parts)
+
+class ImportProjectDialog(Gtk.Dialog):
+    """Add projects already on disk to the list of projects.
+    run_for_names() returns the names of those added."""
+    # columns of self.store
+    ADD, NAME, FOUND, FOLDER, AVAILABLE = range(5)
+    last_folder = os.path.dirname(new_project.repo_root())
+
+    def __init__(self, parent):
+        super().__init__(title='Import Project', transient_for=parent, modal=True)
+        self.set_default_size(860, 440)
+        self.add_button(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL)
+        self.add_button('Add to Projects', Gtk.ResponseType.OK)
+        self.set_default_response(Gtk.ResponseType.OK)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+        self.get_content_area().pack_start(vbox, True, True, 0)
+        vbox.pack_start(_wrapped_label(
+            'Choose the folder of a project you already have, or a folder holding '
+            'several projects, to add it to the list of projects. Its files stay '
+            'where they are: only its name and folder are written to '
+            '<tt>projects.toml</tt>.'), False, False, 0)
+
+        row = Gtk.Box(spacing=8)
+        row.pack_start(Gtk.Label(label='Folder:'), False, False, 0)
+        self.folder_entry = Gtk.Entry(
+            hexpand=True, placeholder_text='click Choose…, or type or paste a path')
+        self.folder_entry.set_activates_default(True)
+        self.folder_entry.connect('changed', lambda _: self.show_folder())
+        row.pack_start(self.folder_entry, True, True, 0)
+        row.pack_start(make_clickable_button('Choose…', self.on_choose), False, False, 0)
+        vbox.pack_start(row, False, False, 0)
+
+        self.store = Gtk.ListStore(bool, str, str, str, bool)
+        self.view = Gtk.TreeView(model=self.store)
+        toggle = Gtk.CellRendererToggle()
+        toggle.connect('toggled', self.on_toggled)
+        self.view.append_column(Gtk.TreeViewColumn(
+            'Add', toggle, active=self.ADD, activatable=self.AVAILABLE,
+            sensitive=self.AVAILABLE))
+        name = Gtk.CellRendererText()
+        name.connect('edited', self.on_name_edited)
+        self.view.append_column(Gtk.TreeViewColumn(
+            'Name', name, text=self.NAME, editable=self.AVAILABLE,
+            sensitive=self.AVAILABLE))
+        found = Gtk.CellRendererText(wrap_mode=Pango.WrapMode.WORD, wrap_width=380)
+        self.view.append_column(Gtk.TreeViewColumn(
+            'Found', found, markup=self.FOUND, sensitive=self.AVAILABLE))
+        folder = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.START)
+        column = Gtk.TreeViewColumn('Folder', folder, text=self.FOLDER,
+                                    sensitive=self.AVAILABLE)
+        column.set_expand(True)
+        self.view.append_column(column)
+        self.view.set_tooltip_text('Click a name to change it. Untick a project '
+                                   'to leave it out.')
+        scroller = Gtk.ScrolledWindow(vexpand=True)
+        scroller.add(self.view)
+        vbox.pack_start(scroller, True, True, 0)
+
+        self.message = _wrapped_label()
+        vbox.pack_start(self.message, False, False, 0)
+        self.shown_folder = None
+        self.show_all()
+        self.refresh()
+
+    def show_folder(self):
+        """List the projects in the folder typed or chosen."""
+        folder = os.path.expanduser(self.folder_entry.get_text().strip())
+        if folder == self.shown_folder:
+            return
+        self.shown_folder = folder
+        self.store.clear()
+        if folder and os.path.isdir(folder):
+            for found in import_project.find_projects(folder):
+                available = found.registered_as is None
+                self.store.append([available, found.name, _found_markup(found),
+                                   found.directory, available])
+        self.refresh()
+
+    def chosen(self):
+        """The (name, folder) of each project ticked."""
+        return [(row[self.NAME].strip(), row[self.FOLDER])
+                for row in self.store if row[self.ADD]]
+
+    def refresh(self):
+        esc = GLib.markup_escape_text
+        folder, chosen, problem = self.shown_folder, self.chosen(), None
+        if not folder:
+            markup = ''
+        elif not os.path.isdir(folder):
+            markup = f'There is no folder <tt>{esc(folder)}</tt>.'
+        elif len(self.store) == 0:
+            markup = (f'There are no projects in <tt>{esc(folder)}</tt> or in the '
+                      f'folders in it. A project’s folder holds its lexicons, files '
+                      f'named <tt>NAME.&lt;language&gt;.data.xml</tt>; '
+                      f'<b>New Project…</b> makes a project from lexicons in other files.')
+        elif chosen:
+            problem = import_project.check_import(chosen)
+            markup = _problem_markup(problem) if problem else (
+                f'<b>Add to Projects</b> will add '
+                f'{esc(", ".join(name for name, _ in chosen))}.')
+        elif not any(row[self.AVAILABLE] for row in self.store):
+            markup = 'Everything here is in the list of projects already.'
+        else:
+            markup = 'Tick the projects to add.'
+        self.message.set_markup(markup)
+        self.set_response_sensitive(Gtk.ResponseType.OK,
+                                    bool(chosen) and problem is None)
+
+    def on_toggled(self, _renderer, path):
+        self.store[path][self.ADD] = not self.store[path][self.ADD]
+        self.refresh()
+
+    def on_name_edited(self, _renderer, path, text):
+        self.store[path][self.NAME] = text.strip()
+        self.refresh()
+
+    def on_choose(self, _button):
+        dialog = Gtk.FileChooserDialog(title='Choose a Project Folder',
+                                       transient_for=self,
+                                       action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dialog.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                           'Choose', Gtk.ResponseType.OK)
+        shown = self.shown_folder
+        dialog.set_current_folder(shown if shown and os.path.isdir(shown)
+                                  else ImportProjectDialog.last_folder)
+        if dialog.run() == Gtk.ResponseType.OK and dialog.get_filename():
+            folder = dialog.get_filename()
+            ImportProjectDialog.last_folder = os.path.dirname(folder)
+            self.folder_entry.set_text(folder)
+        dialog.destroy()
+
+    def run_for_names(self):
+        """Run the dialog and add the projects ticked; their names, or [] if
+        cancelled."""
+        names = []
+        while self.run() == Gtk.ResponseType.OK:
+            chosen = self.chosen()
+            try:
+                import_project.import_projects(chosen)
+            except Exception as e:
+                self.message.set_markup(_problem_markup(f'Could not add them: {e}'))
+                continue
+            names = [name for name, _ in chosen]
+            break
+        self.destroy()
+        return names
+
+# ---------------------------------------------------------------------------
 # Reconstruction tree editor: the 'upstream' setting of the project chooser
 # (e.g. PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt, oldpt) as a tree one
 # builds with buttons or by dragging. reconstruction_tree converts between
@@ -2554,7 +2735,7 @@ HELP_TOPICS = [
 
 A project is a folder holding one lexicon per language (<tt>PROJECT.<i>lang</i>.data.xml</tt>) and one or more tables of correspondences (<tt>PROJECT.<i>name</i>.correspondences.xml</tt>). <tt>projects.toml</tt> lists the projects.
 
-• <b>File ▸ Open Project…</b> lists them. Choose a table of correspondences (<b>ToC</b>), and if you like a <b>MEL</b> (a list of meanings grouping glosses: with one, only forms whose glosses share a meaning go into a set) and a <b>fuzzy</b> file. <b>New Project…</b> there makes a project from your lexicon files or from entries you type.
+• <b>File ▸ Open Project…</b> lists them. Choose a table of correspondences (<b>ToC</b>), and if you like a <b>MEL</b> (a list of meanings grouping glosses: with one, only forms whose glosses share a meaning go into a set) and a <b>fuzzy</b> file. <b>New Project…</b> there makes a project from your lexicon files or from entries you type. <b>Import Project…</b> adds a project folder you already have to the list (or every project in a folder of them, such as a repository of private projects); its files stay where they are.
 • The window: the lexicons top left, with the syllable canon, correspondences, rules and exceptions below them; the cognate sets top right, with the log, isolates, failed parses and index below.
 • <b>Batch All Upstream</b> reconstructs: every form of every lexicon is parsed into correspondences, and forms whose parses give the same proto-form make a set.
 • Change the tables, run again, and compare: <b>View ▸ Show quick compare…</b> lists the sets lost and gained since the previous run.
