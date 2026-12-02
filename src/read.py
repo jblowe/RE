@@ -109,9 +109,10 @@ def read_correspondences(tree, norm=nfc):
             RE.Rule(
                 rule.attrib.get('num'),
                 context,
-                norm(input_info.text),
+                # a lost segment may be written as an empty <outcome/>
+                norm(input_info.text or ''),
                 [x.strip() for x
-                 in norm(outcome_info.text).split(',')],
+                 in norm(outcome_info.text or '').split(',')],
                 languages,
                 int(rule.attrib.get('stage'))))
     for quirk in tree.iterfind('quirk'):
