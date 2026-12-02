@@ -622,6 +622,20 @@ class ParameterWidget(Gtk.Box):
             self.mels,
             self.fuzzy)
 
+    def replace_rows(self, kind, table):
+        """Replace the rows of the correspondences, rules or exceptions
+        (kind) with those of table (all enabled); returns how many."""
+        sheet, rows = {
+            'correspondences': (self.correspondence_sheet,
+                                [c.as_row(table.daughter_languages) for c in table.correspondences]),
+            'rules': (self.rule_sheet, [rule.as_row() for rule in table.rules]),
+            'exceptions': (self.quirks_sheet, [quirk.as_row() for quirk in table.quirks.values()]),
+        }[kind]
+        sheet.store.clear()
+        for row in rows:
+            sheet.store.append(row + [True])
+        return len(rows)
+
     def scroll_to(self, obj):
         if isinstance(obj, RE.Correspondence):
             self.correspondence_sheet.scroll_to_correspondence(obj)
@@ -1854,7 +1868,9 @@ class REWindow(Gtk.Window):
             return
         # read the widgets here: GTK may only be used from its own thread
         lexicons = self.lexicons_widget.lexicons()
-        parameter_tree = self.parameters_widget.parameter_tree()
+        parameter_tree = self.read_tables()
+        if parameter_tree is None:
+            return
         self.running = True
         self._show_running()
         thread = threading.Thread(target=self._batch_upstream, daemon=True,
@@ -2133,9 +2149,12 @@ class REWindow(Gtk.Window):
                                       _default_project_folder(self), CHECKPOINT_FILES,
                                       name=f'{self.project}.{_timestamp()}.rechk')
         if checkpoint_path:
+            parameter_tree = self.read_tables(serialize=True)
+            if parameter_tree is None:
+                return
             print(f"Creating checkpoint at: {checkpoint_path}")
             checkpoint_data = checkpoint.CheckpointData(self.lexicons_widget.lexicons(),
-                                                        self.parameters_widget.parameter_tree(serialize=True))
+                                                        parameter_tree)
             checkpoint.save_checkpoint_to_path(checkpoint_path, checkpoint_data)
             self.status_bar.clear_dirty()
 
@@ -2277,6 +2296,9 @@ class REWindow(Gtk.Window):
         return answer
 
     def save_project(self, widget):
+        parameter_tree = self.read_tables(serialize=True)
+        if parameter_tree is None:
+            return   # a row of a table cannot be read: nothing is saved
         widget_lexicons = self.lexicons_widget.lexicons()
         # Entries deleted in the lexicon editor, and MELs deleted in the MEL
         # window, are removed from the files only if the user says so; ask
@@ -2294,7 +2316,7 @@ class REWindow(Gtk.Window):
                 return   # cancelled: nothing is saved
             remove_deleted = answer == self.REMOVE_DELETED
 
-        for (proto_language_name, parameters) in self.parameters_widget.parameter_tree(serialize=True).items():
+        for (proto_language_name, parameters) in parameter_tree.items():
             serialize.serialize_correspondence_file(
                 os.path.join(
                     self.settings.directory_path,
@@ -2325,29 +2347,76 @@ class REWindow(Gtk.Window):
                                      self.form_actions)
         editor.show_all()
 
-    # Import and export of the first table only. HACK: let the user choose
-    # the proto-language.
+    # File > Import and Export: the tables of the proto-language whose tab
+    # is shown in the parameters pane.
+
+    def read_tables(self, serialize=False):
+        """The parameter tree, read from the tables; None (after saying why)
+        if a row cannot be read, e.g. a rule whose stage is not a number.
+        With serialize, the rows disabled are included too."""
+        try:
+            return self.parameters_widget.parameter_tree(serialize=serialize)
+        except ValueError as e:
+            show_message(self, 'A row of the tables cannot be read.', str(e),
+                         Gtk.MessageType.ERROR)
+            return None
+
+    def _shown_parameters(self):
+        widget = self.parameters_widget
+        return widget.get_nth_page(max(widget.get_current_page(), 0))
 
     def import_csv(self, kind, importer):
         """Read kind ('correspondences', 'rules' or 'exceptions') from a CSV
-        file into the table, with importer(table, path)."""
+        file with importer(table, path), replacing the rows of that table
+        (only) of the proto-language shown."""
         csv_path = choose_file(self, 'Import CSV', Gtk.FileChooserAction.OPEN,
                                _default_project_folder(self), CSV_FILES)
-        if csv_path:
-            print(f"Loading {kind} from: {csv_path}")
-            parameter_tree = self.parameters_widget.parameter_tree()
-            importer(next(iter(parameter_tree.values())).table, csv_path)
+        if not csv_path:
+            return
+        page = self._shown_parameters()
+        table = RE.TableOfCorrespondences(list(page.correspondence_sheet.names))
+        try:
+            importer(table, csv_path)
+        except Exception as e:   # say what is wrong with the file
+            show_message(self, f'{os.path.basename(csv_path)} could not be imported.',
+                         f'{type(e).__name__}: {e}' if not isinstance(e, ValueError) else str(e),
+                         Gtk.MessageType.ERROR)
+            return
+        print(f"Loaded {kind} from: {csv_path}")
+        if kind == 'correspondences' and table.daughter_languages != page.correspondence_sheet.names:
+            # other languages: the page is made again, with their columns
+            parameter_tree = self.read_tables(serialize=True)
+            if parameter_tree is None:
+                return
+            parameters = parameter_tree[page.proto_language_name]
+            parameters.table.daughter_languages = table.daughter_languages
+            parameters.table.correspondences = table.correspondences
+            dirtied = set(self.status_bar.dirtied)
             self.load(self.lexicons_widget.lexicons(), parameter_tree)
-            self.status_bar.add_dirty(kind)
+            for thing in dirtied:
+                self.status_bar.add_dirty(thing)
+            count = len(table.correspondences)
+        else:
+            count = page.replace_rows(kind, table)
+        self.status_bar.add_dirty(kind)
+        self.status_bar.set_hint(f'Imported {plural(count, kind.rstrip("s"))} '
+                                 f'from {os.path.basename(csv_path)}')
 
     def export_csv(self, kind, serializer):
-        """Write kind from the table to a CSV file, with serializer(table, path)."""
+        """Write kind from the table of the proto-language shown to a CSV
+        file, with serializer(table, path)."""
+        page = self._shown_parameters()
+        parameters = self.read_tables(serialize=True)
+        if parameters is None:
+            return
+        proto = (f'.{page.proto_language_name}'
+                 if self.parameters_widget.get_n_pages() > 1 else '')
         csv_path = choose_file(self, 'Export as CSV', Gtk.FileChooserAction.SAVE,
                                _default_project_folder(self), CSV_FILES,
-                               name=f'{self.project}.{kind}.{_timestamp()}.csv')
+                               name=f'{self.project}{proto}.{kind}.{_timestamp()}.csv')
         if csv_path:
-            parameter_tree = self.parameters_widget.parameter_tree(serialize=True)
-            serializer(next(iter(parameter_tree.values())).table, csv_path)
+            serializer(parameters[page.proto_language_name].table, csv_path)
+            self.status_bar.set_hint(f'Exported {kind} to {os.path.basename(csv_path)}')
 
     def dialog_excepthook(self, exc_type, exc_value, exc_traceback):
         """Display an error message."""
@@ -2363,7 +2432,7 @@ class REWindow(Gtk.Window):
             text = ''.join(traceback.format_exception(exc_type,
                                                       exc_value,
                                                       exc_value.__traceback__))
-            markup = f'<span font_family="monospace">{text}</span>'
+            markup = f'<span font_family="monospace">{GLib.markup_escape_text(text)}</span>'
 
             # TextView for traceback
             textview = Gtk.TextView(editable=False, cursor_visible=False)

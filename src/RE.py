@@ -1,7 +1,6 @@
 import itertools
 import read
 import regex as re
-import csv
 import os
 import sys
 import serialize
@@ -107,13 +106,21 @@ class Rule:
                 str(self.stage)]
 
     def from_row(row):
+        """A rule from a row of the Rules table (see as_row). A blank
+        stage is stage 1."""
+        stage = row[5].strip()
+        try:
+            stage = int(stage) if stage else 1
+        except ValueError:
+            raise ValueError(f'Rule {row[0] or "(no RID)"}: the stage must be a '
+                             f'whole number, not "{stage}".') from None
         return Rule(
             row[0],
             read_context_from_string(row[1]),
             row[2].strip(),
             [x.strip() for x in row[3].split(',')],
             [x.strip() for x in row[4].split(',')],
-            int(row[5]))
+            stage)
 
 class Lexicon:
     def __init__(self, language, forms, statistics=None):
@@ -328,31 +335,27 @@ class TableOfCorrespondences:
     def quirks_header_row(self):
         return ['Language', 'Form', 'Gloss', 'Alternative', 'Notes']
 
+    # The CSV files File > Export writes (tab-separated); the import also
+    # reads comma- or semicolon-separated ones, as spreadsheets save them.
     def correspondences_from_csv(self, filename):
         self.correspondences = []
-        with open(filename, 'r', encoding='utf-8') as csvfile:
-            reader = csv.reader(csvfile, delimiter='\t')
-            # element of redundancy here, but we can't assume order
-            n1 = list(read.skip_comments(reader))
-            self.daughter_languages = [x.strip() for x in n1[0][4:]]
-            for row in n1[1:]:
-                self.add_correspondence(Correspondence.from_row(row, self.daughter_languages))
+        header, rows = read.read_csv_table(filename)
+        # element of redundancy here, but we can't assume order
+        self.daughter_languages = [x.strip() for x in header[4:]]
+        for row in rows:
+            self.add_correspondence(Correspondence.from_row(row, self.daughter_languages))
 
     def rules_from_csv(self, filename):
         self.rules = []
-        with open(filename, 'r', encoding='utf-8') as csvfile:
-            reader = csv.reader(csvfile, delimiter='\t')
-            n1 = list(read.skip_comments(reader))
-            for row in n1[1:]:
-                self.add_rule(Rule.from_row(row))
+        _, rows = read.read_csv_table(filename, columns=len(self.rule_header_row()))
+        for row in rows:
+            self.add_rule(Rule.from_row(row))
 
     def quirks_from_csv(self, filename):
         self.quirks = dict()
-        with open(filename, 'r', encoding='utf-8') as csvfile:
-            reader = csv.reader(csvfile, delimiter='\t')
-            n1 = list(read.skip_comments(reader))
-            for row in n1[1:]:
-                self.add_quirk(Quirk.from_row(row))
+        _, rows = read.read_csv_table(filename, columns=len(self.quirks_header_row()))
+        for row in rows:
+            self.add_quirk(Quirk.from_row(row))
 
     def rule_view(self):
         # make a rule view of the form

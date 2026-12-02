@@ -1,5 +1,6 @@
 import xml.etree.ElementTree as ET
 import csv
+import io
 import os
 import RE
 import mel
@@ -127,11 +128,35 @@ def read_correspondences(tree, norm=nfc):
     return table
 
 def skip_comments(reader):
+    """The rows of a CSV reader but blank ones and comments (a # in the
+    first cell)."""
     for row in reader:
-        if '#' in row[0]:
+        if not any(cell.strip() for cell in row) or '#' in row[0]:
             continue
-        else:
-            yield row
+        yield row
+
+
+def read_csv_table(filename, columns=0):
+    """(header, rows) of a CSV file, separated by tabs (as File > Export
+    writes them), commas or semicolons (as spreadsheets save them),
+    whichever its first line has most of. Blank rows and comments are
+    skipped (see skip_comments), and each row is padded with empty cells to
+    the header's width (at least columns), since a spreadsheet may leave out
+    empty cells at the end of a row."""
+    try:
+        with open(filename, 'r', encoding='utf-8-sig', newline='') as csvfile:
+            text = csvfile.read()
+    except UnicodeDecodeError:
+        raise ValueError(f'{os.path.basename(filename)} is not UTF-8 text. Save it as '
+                         f'UTF-8 (in Excel: CSV UTF-8) and import it again.') from None
+    first_line = next((line for line in text.splitlines() if line.strip()), '')
+    delimiter = max('\t,;', key=first_line.count)
+    rows = list(skip_comments(csv.reader(io.StringIO(text), delimiter=delimiter)))
+    if not rows:
+        raise ValueError(f'{os.path.basename(filename)} has no header row.')
+    header, rows = rows[0], rows[1:]
+    width = max(len(header), columns)
+    return header, [row + [''] * (width - len(row)) for row in rows]
 
 
 def read_csv_correspondences(filename, daughter_languages):

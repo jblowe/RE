@@ -40,6 +40,8 @@ Each row says how one proto-segment shows up in each daughter language.
 Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins: see <b>Pāṇini’s Principle</b>.
 
 <b>Add</b>, <b>Duplicate Row</b> (a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu).
+
+<b>File ▸ Import</b> and <b>Export</b> read and write the correspondences, rules or exceptions of the proto-language whose tab is shown, as CSV files: tab-separated when exported, and tab-, comma- or semicolon-separated when imported, so a file saved from a spreadsheet can be imported (save it as UTF-8: in Excel, <i>CSV UTF-8</i>). Importing replaces the rows of that table only.
 """),
     ('contexts', 'Contexts and Markers', """<big><b>Contexts and markers</b></big>
 
@@ -93,7 +95,7 @@ Rules undo sound changes that happened in some daughters only, before their form
 
 • <b>Outcome</b>: what the language has now; <b>Input</b>: what it had before the change. Where a form has the outcome, it is read as the input.
 • <b>Languages</b>: the daughters the rule applies to (comma-separated).
-• <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest.
+• <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest. A blank stage is stage 1.
 • <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…).
 
 The Sets pane shows each stage of such a form (lines starting with <tt>&gt;</tt>), with the rules applied.
