@@ -715,8 +715,6 @@ def constituents_markup(text, count_of, counts=False):
     return ', '.join(used_markup(part, count_of(part), counts)
                      for part in (p.strip() for p in text.split(',')))
 
-USAGE_LEGEND = (f'<small>Coloured by the last run: <span background="{USED_NEVER}"> used in no set </span>'
-                f'  <span background="{USED_ONCE}"> in one set </span></small>')
 
 def set_context_tooltip(sheet):
     """Explain the notation of contexts on the Context column's header."""
@@ -743,21 +741,9 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 
         # how often the last run's sets used each row and variant (set_usage)
         self.uses, self.usage_norm = None, None
-        self.show_counts = False
-        self.on_show_counts = lambda show: None   # e.g. the sound classes follow
-        legend = Gtk.Label(xalign=0, margin_start=4)
-        legend.set_markup(USAGE_LEGEND)
-        counts = Gtk.CheckButton(label='Show counts')
-        counts.set_tooltip_text('Each value’s count after it (when used more than once)')
-        counts.connect('toggled', lambda button: self.set_show_counts(button.get_active()))
-        self.usage_legend = Gtk.Box(spacing=12)
-        self.usage_legend.pack_start(legend, False, False, 0)
-        self.usage_legend.pack_start(counts, False, False, 0)
-        for widget in (legend, counts):
-            widget.show()
-        self.usage_legend.set_no_show_all(True)
-        self.sheet.pack_start(self.usage_legend, False, False, 2)
-        self.sheet.reorder_child(self.usage_legend, 0)
+        # whether to colour, and show counts: as last chosen in the View menu
+        self.show_colours, self.show_counts = CorrespondenceSheet.colours, CorrespondenceSheet.counts
+        self.on_display = lambda colours, counts: None   # e.g. the sound classes follow
 
     # After a run the table shows, as the web interface does, what the sets
     # used (see used_markup): each variant in a cell, and on its ID each row.
@@ -770,13 +756,16 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         (id, language, variant) -> how many used that variant; norm: how the
         table's text is normalized (see normalizer). None: no colours."""
         self.uses, self.usage_norm = uses, norm
-        self.usage_legend.set_visible(uses is not None)
         self.sheet.view.queue_draw()
 
-    def set_show_counts(self, show):
-        self.show_counts = show
+    colours, counts = False, False   # the View menu's choice (off at first), for the sheets made later
+
+    def set_display(self, colours, counts):
+        """Colour the table by the last run's use of it, or not, and show the
+        counts, or not (View > Colour Tables by Last Run, Show Usage Counts)."""
+        self.show_colours, self.show_counts = colours, counts
         self.sheet.view.queue_draw()
-        self.on_show_counts(show)
+        self.on_display(colours, counts)
 
     _used_markup = staticmethod(used_markup)
 
@@ -786,7 +775,7 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 
     def _style_row(self, column, cell, model, iter_, col_index):
         DisableableRowsMixin._style_row(self, column, cell, model, iter_, col_index)
-        if self.uses is None or not model.get_value(iter_, self.enabled_index):
+        if self.uses is None or not self.show_colours or not model.get_value(iter_, self.enabled_index):
             return
         row_id = self.usage_norm(model.get_value(iter_, 0) or '')
         language = self._language_at(col_index)
@@ -839,7 +828,8 @@ class SoundClassSheet(ExpandableSheet):
         super().__init__(['Class', 'Constituents'],
                          store, 'Sound Classes', lambda: status_bar.add_dirty('sound_classes'))
         # after a run, each member coloured by how often its rows were used
-        self.uses, self.usage_norm, self.show_counts = None, None, False
+        self.uses, self.usage_norm = None, None
+        self.show_colours, self.show_counts = True, False
         column = self.sheet.view.get_columns()[1]
         column.set_cell_data_func(column.get_cells()[0], self._render_members)
 
@@ -850,13 +840,14 @@ class SoundClassSheet(ExpandableSheet):
         self.uses, self.usage_norm = uses, norm
         self.sheet.view.queue_draw()
 
-    def set_show_counts(self, show):
-        self.show_counts = show
+    def set_display(self, colours, counts):
+        """As the table of correspondences: colour the members, show counts."""
+        self.show_colours, self.show_counts = colours, counts
         self.sheet.view.queue_draw()
 
     def _render_members(self, column, cell, model, row, data=None):
         text = model[row][1] or ''
-        if self.uses is None or not text.strip():
+        if self.uses is None or not self.show_colours or not text.strip():
             cell.set_property('text', text)
             return
         cell.set_property('markup', constituents_markup(
@@ -930,7 +921,9 @@ class ParameterWidget(Gtk.Box):
         self.rule_sheet = RuleSheet(parameters.table, status_bar)
         self.canon_widget = SyllableCanonWidget(parameters.syllable_canon, status_bar)
         # the sound classes show counts when the correspondences do
-        self.correspondence_sheet.on_show_counts = self.canon_widget.sound_class_widget.set_show_counts
+        classes = self.canon_widget.sound_class_widget
+        self.correspondence_sheet.on_display = classes.set_display
+        classes.set_display(self.correspondence_sheet.show_colours, self.correspondence_sheet.show_counts)
         self.quirks_sheet = QuirksSheet(parameters.table, status_bar)
         self.proto_language_name = parameters.proto_language_name
         self.mels = parameters.mels
@@ -1987,6 +1980,28 @@ class REMenuBar(Gtk.MenuBar):
 
             if menu_name == "Edit":
                 self.insert(self._build_form_menu(), len(self.get_children()))
+            if menu_name == "View":
+                self._add_usage_items(menu)
+
+    def _add_usage_items(self, menu):
+        """View > Colour Tables by Last Run and Show Usage Counts (see
+        REWindow.set_usage_display)."""
+        menu.append(Gtk.SeparatorMenuItem())
+        colours = Gtk.CheckMenuItem(label='Colour Tables by Last Run',
+                                    active=CorrespondenceSheet.colours)
+        colours.set_tooltip_text('After a run: a value of the table of correspondences that no '
+                                 'reflex in the sets used on a red ground, one used by a single '
+                                 'reflex on a light red one (and so for the sound classes)')
+        counts = Gtk.CheckMenuItem(label='Show Usage Counts', active=CorrespondenceSheet.counts,
+                                   sensitive=CorrespondenceSheet.colours)
+        counts.set_tooltip_text('Each value’s count after it, when used more than once')
+        def toggled(_item):
+            counts.set_sensitive(colours.get_active())
+            self.window.set_usage_display(colours.get_active(), counts.get_active())
+        for item in (colours, counts):
+            item.connect('toggled', toggled)
+            menu.append(item)
+        self.window.usage_items = (colours, counts)
 
     def _build_form_menu(self):
         """The Form menu: the same actions as the right-click menu of any
@@ -2566,6 +2581,13 @@ class REWindow(Gtk.Window):
 
     def show_quick_compare(self, widget):
         self.diff_window.show_all()
+
+    def set_usage_display(self, colours, counts):
+        """Colour the tables by the last run's use of them, or not, and show
+        the counts, or not: the open project's, and those opened later."""
+        CorrespondenceSheet.colours, CorrespondenceSheet.counts = colours, counts
+        for page in getattr(self, 'parameters_widget', None) or []:
+            page.correspondence_sheet.set_display(colours, counts)
 
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""
