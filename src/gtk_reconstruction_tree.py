@@ -10,7 +10,8 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 
 import reconstruction_tree
 from utils import list_attested_languages
-from gtk_common import Pane, make_clickable_button, wrapped_label, problem_markup
+from gtk_common import (Pane, commit_on_focus_out, make_clickable_button, wrapped_label,
+                        problem_markup)
 
 _TREE_DRAG_TARGETS = [Gtk.TargetEntry.new('RE-RECONSTRUCTION-TREE', Gtk.TargetFlags.SAME_APP, 0)]
 
@@ -55,6 +56,7 @@ class ReconstructionTreeDialog(Gtk.Dialog):
         self.view = Gtk.TreeView(model=self.store)
         name_cell = Gtk.CellRendererText()
         name_cell.connect('edited', self._on_name_edited)
+        commit_on_focus_out(name_cell, lambda path, text: self._on_name_edited(name_cell, path, text))
         self.name_column = Gtk.TreeViewColumn('Tree', name_cell)
         self.name_column.set_cell_data_func(name_cell, self._render_name)
         self.name_column.set_expand(True)

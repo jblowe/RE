@@ -22,7 +22,7 @@ import itertools
 from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
-                        show_message, ALL_FILES)
+                        show_message, ALL_FILES, editable_text_cell)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
@@ -162,10 +162,8 @@ class LexiconWidget(Pane):
         view.set_search_equal_func(all_columns_search_func, None)
         view.set_search_column(0)
 
-        # without an 'edited' handler GTK discards the edit when the cell
-        # loses focus, so write the new text back to the store
         def store_edit_text(i):
-            def f(cell, path, text):
+            def f(path, text):
                 row = self.store_iter(path)
                 if self.store[row][i] != text:
                     self.store[row][i] = text
@@ -173,9 +171,7 @@ class LexiconWidget(Pane):
             return f
 
         for i, column_title in enumerate(['Form', 'Gloss']):
-            cell = Gtk.CellRendererText()
-            cell.set_property('editable', True)
-            cell.connect('edited', store_edit_text(i))
+            cell = editable_text_cell(store_edit_text(i))
             column = Gtk.TreeViewColumn(column_title, cell, text=i)
             column.set_resizable(True)
             column.set_sort_column_id(i)

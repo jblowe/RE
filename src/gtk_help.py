@@ -39,7 +39,7 @@ Each row says how one proto-segment shows up in each daughter language.
 
 Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins: see <b>Pāṇini’s Principle</b>.
 
-<b>Add</b>, <b>Duplicate Row</b> (a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu).
+<b>Add</b>, <b>Duplicate Row</b> (a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu). What you type in a cell is kept when you click elsewhere; Escape cancels it.
 
 <b>File ▸ Import</b> and <b>Export</b> read and write the correspondences, rules or exceptions of the proto-language whose tab is shown, as CSV files: tab-separated when exported, and tab-, comma- or semicolon-separated when imported, so a file saved from a spreadsheet can be imported (save it as UTF-8: in Excel, <i>CSV UTF-8</i>). Importing replaces the rows of that table only.
 """),
@@ -158,7 +158,8 @@ Ctrl-E          Make or find the exception for the selected form
 Ctrl-F          Filter the lexicons (Escape closes the search bar)
 Ctrl-+, Ctrl--  Zoom in, zoom out
 F1              This help
-Tab             In a table, move to the next cell while editing</tt>
+Tab             In a table, move to the next cell while editing
+Escape          Cancel editing a cell (clicking elsewhere keeps it)</tt>
 Typing in a list jumps to the first row containing what you type.
 
 On a Mac, use ⌘ instead of Ctrl.

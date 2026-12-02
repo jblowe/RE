@@ -12,8 +12,8 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 
 import mel_edit
 import new_project
-from gtk_common import (Pane, ask_text, make_clickable_button, plural, problem_markup,
-                        wrapped_label)
+from gtk_common import (Pane, ask_text, commit_on_focus_out, make_clickable_button, plural,
+                        problem_markup, wrapped_label)
 
 # Normalizing glosses may load WordNet, which two threads must not do at
 # once: the MEL window's matching and a batch run's both take this lock.
@@ -58,6 +58,8 @@ class MelWindow(Gtk.Window):
         self.view = Gtk.TreeView(model=self.filtered)
         self.label_cell = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
         self.label_cell.connect('edited', self._on_gloss_edited)
+        commit_on_focus_out(self.label_cell,
+                            lambda path, text: self._on_gloss_edited(self.label_cell, path, text))
         label_column = Gtk.TreeViewColumn('MEL', self.label_cell)
         label_column.set_cell_data_func(self.label_cell, self._render_label)
         label_column.set_expand(True)

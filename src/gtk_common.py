@@ -76,6 +76,35 @@ def tab_key_press_handler(view, event):
         GLib.timeout_add(50, view.set_cursor,
                          path, next_column, True)
 
+def commit_on_focus_out(cell, commit):
+    """GTK 3 throws away what was typed in a cell when the cell loses focus
+    (a click on another widget, another window, a button). Keep it instead:
+    commit(path, text) as for 'edited'. Escape still cancels the edit."""
+    def started(cell, editable, path):
+        if not isinstance(editable, Gtk.Entry):
+            return
+        original, cancelled = editable.get_text(), [False]
+        def key_press(entry, event):
+            if event.keyval == Gdk.KEY_Escape:
+                cancelled[0] = True
+            return False
+        def focus_out(entry, event):
+            if not cancelled[0] and entry.get_text() != original:
+                commit(path, entry.get_text())
+            return False
+        editable.connect('key-press-event', key_press)
+        editable.connect('focus-out-event', focus_out)
+    cell.connect('editing-started', started)
+
+def editable_text_cell(commit, editable=True):
+    """A text cell that, when edited, calls commit(path, text) -- when
+    Enter is pressed, or the cell loses focus (see commit_on_focus_out)."""
+    cell = Gtk.CellRendererText()
+    cell.set_property('editable', editable)
+    cell.connect('edited', lambda _cell, path, text: commit(path, text))
+    commit_on_focus_out(cell, commit)
+    return cell
+
 # A search function that searches over all columns for matches.
 def all_columns_search_func(model, column, key, iter_, data):
     key = key.lower()
@@ -97,15 +126,13 @@ class Sheet(Gtk.Box):
         view.set_search_column(0)
         self.on_change = on_change
         def store_edit_text(i):
-            def f(widget, path, text):
+            def f(path, text):
                 if store[path][i] != text:
                     self.on_change()
                     store[path][i] = text
             return f
         for i, column_title in enumerate(column_names):
-            cell = Gtk.CellRendererText()
-            cell.set_property('editable', editable)
-            cell.connect('edited', store_edit_text(i))
+            cell = editable_text_cell(store_edit_text(i), editable)
             column = Gtk.TreeViewColumn(column_title, cell, text=i)
             column.set_resizable(True)
             column.set_sort_column_id(i)
@@ -199,3 +226,4 @@ def ask_text(parent, title, prompt, text=''):
     answer = entry.get_text().strip() if dialog.run() == Gtk.ResponseType.OK else None
     dialog.destroy()
     return answer or None
+
