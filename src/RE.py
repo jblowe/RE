@@ -673,11 +673,29 @@ def next_correspondence_map(parameters):
     # The start of the word (the initial marker, whose proto-form is $)
     # is included, so that a correspondence for $_ blocks a more general
     # one word-initially.
+    #
+    # Only a correspondence with the same proto-form and a context on the
+    # relevant side can block another, so the candidates are looked up by
+    # proto-form instead of trying every pair: with no such candidates
+    # (e.g. a large generated table with no contexts) the loops cost next
+    # to nothing, rather than growing with the cube of the table's size.
+    with_left_context = collections.defaultdict(list)
+    with_right_context = collections.defaultdict(list)
+    for c2 in correspondences:
+        if c2.context[0] is not None:
+            with_left_context[c2.proto_form].append(c2)
+        if c2.context[1] is not None:
+            with_right_context[c2.proto_form].append(c2)
     for c in [parameters.table.initial_marker] + correspondences:
         nextcs = next_map[c]
         nextcs_ = list(nextcs)
+        nextcs_set = set(nextcs_)
         for nextc1 in nextcs_:
-            for nextc2 in nextcs_:
+            # more_specific_left_context(nextc2, nextc1) needs a left
+            # context on nextc2
+            for nextc2 in with_left_context[nextc1.proto_form]:
+                if nextc2 not in nextcs_set:
+                    continue
                 if (nextc1 != nextc2) and (nextc1.proto_form == nextc2.proto_form):
                     # The possible rules matching the context Y_R of
                     # the form X / Y_R unconditionally blocks all
@@ -688,7 +706,9 @@ def next_correspondence_map(parameters):
                         if Debug.panini:
                             print(f"{nextc1} after {c} is blocked unconditionally by the more specific {nextc2} by Panini's principle.")
                         break
-        for c2 in correspondences:
+        # both cases below need more_specific_right_context(c2, c), i.e. a
+        # right context on c2
+        for c2 in with_right_context[c.proto_form]:
             if (c != c2) and (c.proto_form == c2.proto_form):
                 # X / R_Y unconditionally blocks all rules X / R_Z where Y
                 # is more specific than Z from transitioning to
@@ -723,7 +743,7 @@ def next_correspondence_map(parameters):
     for c in correspondences:
         if not (c.context[1] is None or '#' in c.expanded_context[1]):
             continue      # c cannot end a word anyway
-        for c2 in correspondences:
+        for c2 in with_right_context[c.proto_form]:
             if (c is c2 or c.proto_form != c2.proto_form or c2.context[1] is None
                     or '#' not in c2.expanded_context[1]
                     or not more_specific_right_context(c2, c)):
