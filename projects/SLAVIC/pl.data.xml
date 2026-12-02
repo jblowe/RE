@@ -34,7 +34,11 @@
   </entry>
   <entry id="pl.17">
     <gl>here</gl>
-    <hw>tu, tutaj</hw>
+    <hw>tu</hw>
+  </entry>
+  <entry id="pl.17.5">
+    <gl>here</gl>
+    <hw>tutaj</hw>
   </entry>
   <entry id="pl.19">
     <gl>there</gl>
@@ -166,7 +170,11 @@
   </entry>
   <entry id="pl.83">
     <gl>child</gl>
-    <hw>dziecko, dziecię</hw>
+    <hw>dziecko</hw>
+  </entry>
+  <entry id="pl.83.5">
+    <gl>child</gl>
+    <hw>dziecię</hw>
   </entry>
   <entry id="pl.85">
     <gl>wife</gl>
@@ -658,11 +666,19 @@
   </entry>
   <entry id="pl.329">
     <gl>to hold</gl>
-    <hw>trzymać, dzierżyć</hw>
+    <hw>trzymać</hw>
+  </entry>
+  <entry id="pl.329.5">
+    <gl>to hold</gl>
+    <hw>dzierżyć</hw>
   </entry>
   <entry id="pl.331">
     <gl>to squeeze</gl>
-    <hw>ściskać, wyżymać</hw>
+    <hw>ściskać</hw>
+  </entry>
+  <entry id="pl.331.5">
+    <gl>to squeeze</gl>
+    <hw>wyżymać</hw>
   </entry>
   <entry id="pl.333">
     <gl>to rub</gl>
@@ -670,7 +686,11 @@
   </entry>
   <entry id="pl.335">
     <gl>to wash</gl>
-    <hw>myć, prać</hw>
+    <hw>myć</hw>
+  </entry>
+  <entry id="pl.335.5">
+    <gl>to wash</gl>
+    <hw>prać</hw>
   </entry>
   <entry id="pl.337">
     <gl>to wipe</gl>
@@ -698,11 +718,19 @@
   </entry>
   <entry id="pl.349">
     <gl>to count</gl>
-    <hw>liczyć, rachować</hw>
+    <hw>liczyć</hw>
+  </entry>
+  <entry id="pl.349.5">
+    <gl>to count</gl>
+    <hw>rachować</hw>
   </entry>
   <entry id="pl.351">
     <gl>to say</gl>
-    <hw>mówić, rzec</hw>
+    <hw>mówić</hw>
+  </entry>
+  <entry id="pl.351.5">
+    <gl>to say</gl>
+    <hw>rzec</hw>
   </entry>
   <entry id="pl.353">
     <gl>to sing</gl>
@@ -718,15 +746,27 @@
   </entry>
   <entry id="pl.359">
     <gl>to flow</gl>
-    <hw>płynąć, ciec</hw>
+    <hw>płynąć</hw>
+  </entry>
+  <entry id="pl.359.5">
+    <gl>to flow</gl>
+    <hw>ciec</hw>
   </entry>
   <entry id="pl.361">
     <gl>to freeze</gl>
-    <hw>marznąć, zamarzać</hw>
+    <hw>marznąć</hw>
+  </entry>
+  <entry id="pl.361.5">
+    <gl>to freeze</gl>
+    <hw>zamarzać</hw>
   </entry>
   <entry id="pl.363">
     <gl>to swell</gl>
-    <hw>pęcznieć, puchnąć</hw>
+    <hw>pęcznieć</hw>
+  </entry>
+  <entry id="pl.363.5">
+    <gl>to swell</gl>
+    <hw>puchnąć</hw>
   </entry>
   <entry id="pl.365">
     <gl>sun</gl>
@@ -734,7 +774,11 @@
   </entry>
   <entry id="pl.367">
     <gl>moon</gl>
-    <hw>księżyc, miesiąc</hw>
+    <hw>księżyc</hw>
+  </entry>
+  <entry id="pl.367.5">
+    <gl>moon</gl>
+    <hw>miesiąc</hw>
   </entry>
   <entry id="pl.369">
     <gl>star</gl>
@@ -774,7 +818,11 @@
   </entry>
   <entry id="pl.387">
     <gl>dust</gl>
-    <hw>kurz, pył</hw>
+    <hw>kurz</hw>
+  </entry>
+  <entry id="pl.387.5">
+    <gl>dust</gl>
+    <hw>pył</hw>
   </entry>
   <entry id="pl.389">
     <gl>earth</gl>
@@ -782,7 +830,11 @@
   </entry>
   <entry id="pl.391">
     <gl>cloud</gl>
-    <hw>chmura, obłok</hw>
+    <hw>chmura</hw>
+  </entry>
+  <entry id="pl.391.5">
+    <gl>cloud</gl>
+    <hw>obłok</hw>
   </entry>
   <entry id="pl.393">
     <gl>fog</gl>
@@ -874,7 +926,11 @@
   </entry>
   <entry id="pl.433">
     <gl>cold</gl>
-    <hw>zimny, chłodny</hw>
+    <hw>zimny</hw>
+  </entry>
+  <entry id="pl.433.5">
+    <gl>cold</gl>
+    <hw>chłodny</hw>
   </entry>
   <entry id="pl.435">
     <gl>full</gl>
@@ -910,7 +966,11 @@
   </entry>
   <entry id="pl.451">
     <gl>round</gl>
-    <hw>krągły, okrągły</hw>
+    <hw>krągły</hw>
+  </entry>
+  <entry id="pl.451">
+    <gl>round</gl>
+    <hw>okrągły</hw>
   </entry>
   <entry id="pl.453">
     <gl>sharp (as a knife)</gl>
@@ -934,7 +994,11 @@
   </entry>
   <entry id="pl.463">
     <gl>correct</gl>
-    <hw>poprawny, prawidłowy</hw>
+    <hw>poprawny</hw>
+  </entry>
+  <entry id="pl.463.5">
+    <gl>correct</gl>
+    <hw>prawidłowy</hw>
   </entry>
   <entry id="pl.465">
     <gl>near</gl>
@@ -954,34 +1018,74 @@
   </entry>
   <entry id="pl.473">
     <gl>at</gl>
-    <hw>przy, u, na</hw>
+    <hw>przy</hw>
+  </entry>
+  <entry id="pl.473.3">
+    <gl>at</gl>
+    <hw>u</hw>
+  </entry>
+  <entry id="pl.473.6">
+    <gl>at</gl>
+    <hw>na</hw>
   </entry>
   <entry id="pl.475">
     <gl>in</gl>
-    <hw>w, we</hw>
+    <hw>w</hw>
+  </entry>
+  <entry id="pl.475.5">
+    <gl>in</gl>
+    <hw>we</hw>
   </entry>
   <entry id="pl.477">
     <gl>with</gl>
-    <hw>z, ze</hw>
+    <hw>z</hw>
+  </entry>
+  <entry id="pl.477.5">
+    <gl>with</gl>
+    <hw>ze</hw>
   </entry>
   <entry id="pl.479">
     <gl>and</gl>
-    <hw>i, oraz</hw>
+    <hw>i</hw>
+  </entry>
+  <entry id="pl.479.5">
+    <gl>and</gl>
+    <hw>oraz</hw>
   </entry>
   <entry id="pl.481">
     <gl>if</gl>
-    <hw>jeśli, jeżeli</hw>
+    <hw>jeśli</hw>
+  </entry>
+  <entry id="pl.481.5">
+    <gl>if</gl>
+    <hw>jeżeli</hw>
   </entry>
   <entry id="pl.483">
     <gl>because</gl>
-    <hw>bo, gdyż, ponieważ</hw>
+    <hw>bo</hw>
+  </entry>
+  <entry id="pl.483.3">
+    <gl>because</gl>
+    <hw>gdyż</hw>
+  </entry>
+  <entry id="pl.483.6">
+    <gl>because</gl>
+    <hw>ponieważ</hw>
   </entry>
   <entry id="pl.485">
     <gl>name</gl>
-    <hw>imię, miano</hw>
+    <hw>imię</hw>
+  </entry>
+  <entry id="pl.485.5">
+    <gl>name</gl>
+    <hw>miano</hw>
   </entry>
   <entry id="pl.487">
     <gl>summer</gl>
     <hw>lato</hw>
+  </entry>
+  <entry id="pl.489">
+    <gl>rod, bar; long, cylindrical piece of metal</gl>
+    <hw>pręt</hw>
   </entry>
 </lexicon>

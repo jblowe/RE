@@ -188,9 +188,17 @@
     <gl>wife</gl>
     <hw>žena</hw>
   </entry>
+  <entry id="sl.47.5">
+    <gl>wife</gl>
+    <hw>soproga</hw>
+  </entry>
   <entry id="sl.48">
     <gl>husband</gl>
     <hw>mož</hw>
+  </entry>
+  <entry id="sl.48.5">
+    <gl>husband</gl>
+    <hw>soprog</hw>
   </entry>
   <entry id="sl.49">
     <gl>mother</gl>
