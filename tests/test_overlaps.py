@@ -3,7 +3,9 @@ adapters from the engine and from sets.xml, the <overlap> statistics element
 and its rendering in the Stats pane.
 """
 
+import collections
 import os
+import random
 
 import lxml.etree as ET
 import pytest
@@ -141,6 +143,26 @@ class TestAnalysis:
         m = overlaps.analyze([], {}).metrics()
         assert m['sets'] == 0 and m['clusters'] == 0 and m['hubs'] == []
         assert m['largest_cluster_sets'] == 0
+
+    @pytest.mark.parametrize('seed', range(20))
+    def test_pair_figures_the_same_every_way(self, seed):
+        # metrics counts the pairs without making them, with numpy when there
+        # are many; every way must agree with the pairs themselves.
+        rng = random.Random(seed)
+        sets, rfx = build([
+            (str(j), rng.choice(['', 'm1', 'm2']),
+             sorted(rng.sample(['a', 'b', 'c', 'd'], rng.randint(0, 2))),
+             rng.sample([(lg, n) for lg in ('fr', 'es') for n in range(15)], rng.randint(0, 10)))
+            for j in range(rng.randint(0, 40))])
+        ov = overlaps.analyze(sets, rfx)
+        from_pairs = (len(ov.pairs),
+                      sum(1 for p in ov.pairs if p.fraction >= overlaps.MOSTLY_SHARED),
+                      collections.Counter(p.cause for p in ov.pairs))
+        for block in (1, 7, 1_000_000):
+            n, mostly, causes = ov._pair_figures_arrays(block=block)
+            assert (n, mostly, +causes) == from_pairs
+        n, mostly, causes = overlaps.analyze(sets, rfx)._pair_figures()   # pairs not made
+        assert (n, mostly, +causes) == from_pairs
 
     def test_no_overlap(self):
         sets, rfx = build([('A', 'm', ['a'], [('fr', 1), ('es', 1)]),
