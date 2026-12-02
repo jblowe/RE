@@ -130,8 +130,8 @@ A MEL (in the project's <tt>PROJECT.<i>name</i>.mel.xml</tt>) is a meaning: a li
 • The MELs, each above its glosses, with the number of forms each matches. Type in <b>Filter</b> to find a MEL or a gloss.
 • Select a MEL or a gloss to see the forms it matches; right-click a form there for the form menu.
 • <b>Glosses in no MEL</b>: the glosses of the lexicons that no MEL matches, the commonest first. Their forms go into no set.
-• Drag a gloss onto a MEL to move it there, below the last MEL to make a new MEL of it, or onto the glosses in no MEL to take it out of its MEL. Drag a gloss in no MEL onto a MEL to add it. Drag a MEL onto another to merge them.
-• Right-click for the rest: add, rename and remove glosses, make and delete MELs. Delete removes the selected gloss or MEL.
+• Drag a gloss onto a MEL to move it there, onto <b>New MEL…</b> (or below the last MEL) to make a new MEL of it, or onto the glosses in no MEL to take it out of its MEL. Drag a gloss in no MEL onto a MEL to add it. Drag a MEL onto another to merge them. Dragging to the top or bottom edge of the list scrolls it.
+• Right-click for the rest: add, rename and remove glosses, make and delete MELs. Delete removes the selected gloss or MEL; F2 renames the selected gloss.
 
 Right-click a form anywhere for <b>Show the MEL of this gloss</b> and <b>New MEL of this gloss</b>. In the Sets pane, click a set's MEL to see it in the MEL window.
 

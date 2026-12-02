@@ -19,11 +19,11 @@ from gtk_common import (Pane, ask_text, commit_on_focus_out, make_clickable_butt
 # once: the MEL window's matching and a batch run's both take this lock.
 NORMALIZE_LOCK = threading.Lock()
 
-_DRAG_TARGETS = [Gtk.TargetEntry.new('RE-MEL', Gtk.TargetFlags.SAME_APP, 0)]
 
-HINT = ('Drag a gloss onto a MEL to move it there, below the last MEL to make '
-        'a new MEL of it, or onto the glosses in no MEL to take it out of its '
-        'MEL; drag a MEL onto another to merge them. Right-click for more.')
+HINT = ('Drag a gloss onto a MEL to move it there, onto New MEL… (or below the '
+        'last MEL) to make a new MEL of it, or onto the glosses in no MEL to take '
+        'it out of its MEL; drag a MEL onto another to merge them. The list '
+        'scrolls when you drag to its top or bottom edge. Right-click for more.')
 
 
 class MelWindow(Gtk.Window):
@@ -44,7 +44,11 @@ class MelWindow(Gtk.Window):
         self._pending = None             # what to show once matching is done
         self._gloss_matches = {}         # MEL gloss -> attested glosses it matches
         self._rows = {}                  # Mel -> its row (iter) in self.store
-        self._drag = None
+        self._drag = None                # (view, x, y, payload) of a press that may drag
+        self._dragging = False           # the press has become a drag
+        self._pointer = None             # (view, x, y) of the drag's last motion
+        self._scrolling = None           # the timeout scrolling the tree in a drag
+        self._renaming = None            # the row (path string) whose gloss is being renamed
 
         # -- the MELs ---------------------------------------------------------
         self.store = Gtk.TreeStore(object, str)
@@ -58,6 +62,7 @@ class MelWindow(Gtk.Window):
         self.view = Gtk.TreeView(model=self.filtered)
         self.label_cell = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
         self.label_cell.connect('edited', self._on_gloss_edited)
+        self.label_cell.connect('editing-canceled', lambda _: setattr(self, '_renaming', None))
         commit_on_focus_out(self.label_cell,
                             lambda path, text: self._on_gloss_edited(self.label_cell, path, text))
         label_column = Gtk.TreeViewColumn('MEL', self.label_cell)
@@ -75,7 +80,8 @@ class MelWindow(Gtk.Window):
         scroller.add(self.view)
         mels_box.pack_start(scroller, True, True, 0)
         buttons = Gtk.Box(spacing=4)
-        buttons.add(make_clickable_button('New MEL…', lambda _: self.ask_new_mel()))
+        self.new_mel_button = make_clickable_button('New MEL…', lambda _: self.ask_new_mel())
+        buttons.add(self.new_mel_button)   # also a drop target: a new MEL of the gloss
         buttons.add(make_clickable_button('Remove', lambda _: self.remove_selected()))
         mels_box.pack_start(buttons, False, False, 0)
 
@@ -132,13 +138,12 @@ class MelWindow(Gtk.Window):
         self.add(box)
 
         # dragging: glosses and MELs within the tree, glosses in no MEL into
-        # it, and glosses out of it onto those
+        # it, and glosses out of it onto those (see press_row)
         for view in (self.view, self.free_view):
-            view.enable_model_drag_source(Gdk.ModifierType.BUTTON1_MASK,
-                                          _DRAG_TARGETS, Gdk.DragAction.MOVE)
-            view.enable_model_drag_dest(_DRAG_TARGETS, Gdk.DragAction.MOVE)
-            view.connect('drag-data-get', self._on_drag_get)
-            view.connect('drag-data-received', self._on_drag_received)
+            view.add_events(Gdk.EventMask.BUTTON1_MOTION_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
+            view.connect('button-press-event', self._on_drag_press)
+            view.connect('motion-notify-event', self._on_drag_motion)
+            view.connect('button-release-event', self._on_drag_release)
 
         self.connect('delete-event', lambda window, _event: window.hide_on_delete())
         self.destroyed = False
@@ -205,7 +210,10 @@ class MelWindow(Gtk.Window):
 
     def _render_label(self, column, cell, model, row, _data=None):
         m, gloss = model[row][self.MEL], model[row][self.GLOSS]
-        cell.set_property('editable', gloss is not None)
+        # a gloss is editable only while it is renamed (see rename_gloss_at):
+        # a press on an editable cell starts editing it, and no drag
+        cell.set_property('editable', gloss is not None and
+                          model.get_path(row).to_string() == self._renaming)
         if gloss is None:
             cell.set_property('markup', f'<b>{GLib.markup_escape_text(m.id or "")}</b>   '
                               + GLib.markup_escape_text(', '.join(m.glosses)))
@@ -383,7 +391,13 @@ class MelWindow(Gtk.Window):
         elif m is not None:
             self.delete_mel(m)
 
+    def rename_gloss_at(self, path):
+        """Start editing the gloss of the tree's row at path."""
+        self._renaming = path.to_string()
+        self.view.set_cursor(path, self.view.get_column(0), True)
+
     def _on_gloss_edited(self, _cell, path, text):
+        self._renaming = None
         row = self.filtered[path]
         m, gloss = row[self.MEL], row[self.GLOSS]
         if gloss is not None and self.document.rename_gloss(m, gloss, text):
@@ -424,32 +438,150 @@ class MelWindow(Gtk.Window):
 
     # -- dragging -------------------------------------------------------------------------
 
-    def _on_drag_get(self, view, context, selection, info, time):
-        model, row = view.get_selection().get_selected()
-        if row is None:
-            self._drag = None
-        elif view is self.free_view:
-            self._drag = ('free', model[row][self.FREE_GLOSS])
-        elif model[row][self.GLOSS] is None:
-            self._drag = ('mel', model[row][self.MEL])
-        else:
-            self._drag = ('gloss', model[row][self.MEL], model[row][self.GLOSS])
-        selection.set(selection.get_target(), 8, b'mel')
+    # The window drags rows itself, from the press, motion and release of
+    # the mouse button, rather than with GTK's drag and drop: on macOS that
+    # does not drop into these (filtered) views, nor onto the glosses in no
+    # MEL, and can leave a drag hanging, so that later presses are lost. A
+    # press on a row notes what it would carry; moving past the drag
+    # threshold with the button down makes it a drag (the view pressed gets
+    # every motion until the release, wherever the pointer is); the release
+    # drops it where the pointer is.
 
-    def _on_drag_received(self, view, context, x, y, selection, info, time):
-        view.stop_emission_by_name('drag-data-received')
-        payload, self._drag = self._drag, None
-        done = False
-        if payload is not None:
-            if view is self.free_view:     # out of its MEL
-                if payload[0] == 'gloss':
-                    self.remove_gloss(payload[1], payload[2])
-                    done = True
+    def payload_at(self, view, x, y):
+        """What a drag from view's row at x, y (bin window coordinates)
+        would carry, for drop(), or None."""
+        info = view.get_path_at_pos(int(x), int(y))
+        if info is None:
+            return None
+        row = view.get_model()[info[0]]
+        if view is self.free_view:
+            return ('free', row[self.FREE_GLOSS])
+        if row[self.GLOSS] is None:
+            return ('mel', row[self.MEL])
+        return ('gloss', row[self.MEL], row[self.GLOSS])
+
+    def target_at(self, view, x, y):
+        """Where a drag in view would drop at x, y (view's bin window
+        coordinates, which may be outside it): ('tree', path or None, below
+        the MELs), ('new',) on the New MEL… button, ('free',) or None."""
+        wx, wy = view.convert_bin_window_to_widget_coords(int(x), int(y))
+        for target in (self.new_mel_button, self.view, self.free_view):
+            coordinates = view.translate_coordinates(target, wx, wy)   # None if unrelated
+            if coordinates is None:
+                continue
+            tx, ty = coordinates
+            allocation = target.get_allocation()
+            if 0 <= tx < allocation.width and 0 <= ty < allocation.height:
+                if target is self.free_view:
+                    return ('free',)
+                if target is self.new_mel_button:
+                    return ('new',)
+                dest = self.view.get_dest_row_at_pos(tx, ty)
+                return ('tree', dest[0] if dest else None)
+        return None
+
+    def drop_on(self, target, payload):
+        """Drop payload on target (see target_at): onto the MEL of the
+        tree's row there (below the MELs: a new MEL), or onto the glosses in
+        no MEL (a gloss: out of its MEL). Returns whether anything changed."""
+        if target[0] == 'free':
+            if payload[0] != 'gloss':
+                return False
+            self.remove_gloss(payload[1], payload[2])
+            return True
+        if target[0] == 'new':
+            return self.drop(payload, None)
+        path = target[1]
+        return self.drop(payload, self.filtered[path][self.MEL] if path is not None else None)
+
+    def _show_drop_target(self, target):
+        path = target[1] if target and target[0] == 'tree' else None
+        self.view.set_drag_dest_row(path, Gtk.TreeViewDropPosition.INTO_OR_AFTER)
+        for kind, widget in (('free', self.free_view), ('new', self.new_mel_button)):
+            if target and target[0] == kind:
+                widget.drag_highlight()
             else:
-                dest = view.get_dest_row_at_pos(x, y)
-                target = self.filtered[dest[0]][self.MEL] if dest else None
-                done = self.drop(payload, target)
-        context.finish(done, False, time)
+                widget.drag_unhighlight()
+
+    def _scroll_step(self):
+        """How far to scroll the tree for the drag's pointer: up or down when
+        it is near (or past) the tree's top or bottom edge, else 0."""
+        view, x, y = self._pointer
+        wx, wy = view.convert_bin_window_to_widget_coords(int(x), int(y))
+        coordinates = view.translate_coordinates(self.view, wx, wy)
+        if coordinates is None:
+            return 0
+        tx, ty = coordinates
+        if not 0 <= tx < self.view.get_allocated_width():
+            return 0
+        top = self.view.convert_bin_window_to_widget_coords(0, 0)[1] + 24   # below the header
+        bottom = self.view.get_allocated_height() - 24
+        if ty < top:
+            return -min(40, top - ty)
+        if ty > bottom:
+            return min(40, ty - bottom)
+        return 0
+
+    def _autoscroll(self):
+        if not self._dragging or self._pointer is None or not self._scroll_step():
+            self._scrolling = None
+            return False
+        adjustment = self.view.get_vadjustment()
+        adjustment.set_value(max(adjustment.get_lower(),
+                                 min(adjustment.get_value() + self._scroll_step(),
+                                     adjustment.get_upper() - adjustment.get_page_size())))
+        self._show_drop_target(self.target_at(*self._pointer))
+        return True
+
+    def _on_drag_press(self, view, event):
+        if (event.type != Gdk.EventType.BUTTON_PRESS or event.button != 1
+                or event.state & (Gdk.ModifierType.SHIFT_MASK | Gdk.ModifierType.CONTROL_MASK)):
+            return False
+        payload = self.payload_at(view, event.x, event.y)
+        self._drag = (view, event.x, event.y, payload) if payload else None
+        self._dragging = False
+        return False    # the view selects the row as usual
+
+    def _on_drag_motion(self, view, event):
+        if self._drag is None or self._drag[0] is not view:
+            return False
+        if not event.state & Gdk.ModifierType.BUTTON1_MASK:   # the release was missed
+            self._end_drag(view)
+            return False
+        _, x, y, payload = self._drag
+        if not self._dragging:
+            if not view.drag_check_threshold(int(x), int(y), int(event.x), int(event.y)):
+                return False
+            self._dragging = True
+            view.get_bin_window().set_cursor(
+                Gdk.Cursor.new_for_display(view.get_display(), Gdk.CursorType.FLEUR))
+            self._status_before_drag = self.status.get_text()
+            what = payload[2] if payload[0] == 'gloss' else (
+                payload[1] if payload[0] == 'free' else f'MEL {payload[1].id}')
+            self.status.set_text(f'Moving “{what}”: drop it on a MEL, below the MELs '
+                                 f'for a new one, or on the glosses in no MEL')
+        self._pointer = (view, event.x, event.y)
+        self._show_drop_target(self.target_at(view, event.x, event.y))
+        if self._scrolling is None and self._scroll_step():
+            self._scrolling = GLib.timeout_add(50, self._autoscroll)
+        return True
+
+    def _end_drag(self, view):
+        if self._dragging:
+            view.get_bin_window().set_cursor(None)
+            self._show_drop_target(None)
+            self.status.set_text(self._status_before_drag)
+        self._drag, self._dragging, self._pointer = None, False, None
+
+    def _on_drag_release(self, view, event):
+        if event.button != 1 or self._drag is None or self._drag[0] is not view:
+            return False
+        payload, dragging = self._drag[3], self._dragging
+        target = self.target_at(view, event.x, event.y) if dragging else None
+        self._end_drag(view)
+        if target is not None:   # once the view has had the release: rows move
+            GLib.idle_add(lambda: self.drop_on(target, payload) and False)
+        return False    # the view sees the release too, or it would miss it
 
     # -- menus and keys --------------------------------------------------------------------
 
@@ -467,8 +599,7 @@ class MelWindow(Gtk.Window):
         elif row is not None:
             m, gloss = row[self.MEL], row[self.GLOSS]
             path = row.path
-            items = [('Rename Gloss', lambda: self.view.set_cursor(
-                         path, self.view.get_column(0), True)),
+            items = [('Rename Gloss', lambda: self.rename_gloss_at(path)),
                      ('Move to a New MEL', lambda: self.drop(('gloss', m, gloss), None)),
                      None,
                      (f'Remove from MEL {m.id}', lambda: self.remove_gloss(m, gloss))]
@@ -493,6 +624,11 @@ class MelWindow(Gtk.Window):
         if self.view.has_focus() and event.keyval in (Gdk.KEY_Delete, Gdk.KEY_BackSpace):
             self.remove_selected()
             return True
+        if self.view.has_focus() and event.keyval == Gdk.KEY_F2:   # rename the gloss
+            model, row = self.view.get_selection().get_selected()
+            if row is not None and model[row][self.GLOSS] is not None:
+                self.rename_gloss_at(model.get_path(row))
+                return True
         return False
 
 
