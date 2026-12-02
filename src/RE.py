@@ -416,6 +416,14 @@ class ModernForm(Form):
     def __hash__(self):
         return hash((self.language, self.gloss, self.glyphs))
 
+    # attested_support holds the form itself, so pickle (checkpoints) and
+    # deepcopy must make the form from its arguments, hashable, before they
+    # restore its attributes; by default they would put it in that frozenset,
+    # hashing it, before language, gloss and glyphs were set.
+    def __reduce__(self):
+        return (type(self), (self.language, self.glyphs, self.gloss, self.id),
+                self.__dict__)
+
 class Stage0Form(Form):
     def __init__(self, form, history):
         glyphs = history[0][0]
