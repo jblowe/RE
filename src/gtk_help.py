@@ -113,7 +113,7 @@ An exception has a form parsed as if it were another one: the <b>Alternative</b>
     ('lexicons', 'Lexicons', """<big><b>Lexicons</b></big>
 
 • The lexicons pane has a tab per language. Double-click a form or gloss to edit it. Ctrl-N adds an entry, Ctrl-D duplicates the selected one.
-• <b>Ctrl-F</b> (<b>Edit ▸ Find in Lexicons…</b>) opens a search bar above the lexicons: what you type filters every lexicon at once, by form, gloss or both, until you close it (Escape).
+• <b>Ctrl-F</b> in the lexicons (or <b>Edit ▸ Find in Lexicons…</b>) opens a search bar above them: what you type filters every lexicon at once, by form, gloss or both, until you close it (Escape). It matches <b>whole words</b> (<i>go</i> finds “to go”, not “good”), or choose the whole form or gloss, or any part of a word. <b>All Languages</b> lists what is found in every lexicon at once; click an entry to see it in its lexicon. Right-click a form and choose <b>Find this gloss in every lexicon</b> to list every form with its gloss, across the languages. (To include synonyms, use <b>Show the MEL of this gloss</b>: the MEL window lists the forms of every gloss in that MEL.)
 • Click a column header to sort. Rows stay where they are while you edit them, and an entry you edit stays shown by the filter until you change it.
 • <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> (Ctrl-N) and <b>Delete</b>; Ctrl-D duplicates an entry. New entries get the next ID of the file when you save.
 • Saving after deleting entries asks first: remove them from the lexicon files, keep them in the files, or cancel.
@@ -158,7 +158,7 @@ The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt
 
 <tt>Ctrl-S          Save Project
 Ctrl-E          Make or find the exception for the selected form
-Ctrl-F          Filter the lexicons (Escape closes the search bar)
+Ctrl-F          In the lexicons: filter them (Escape closes the search bar)
 Ctrl-N          In a table or lexicon: add a row
 Ctrl-D          In a table or lexicon: duplicate the selected row
 Ctrl-+, Ctrl--  Zoom in, zoom out

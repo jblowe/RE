@@ -19,6 +19,7 @@ from datetime import datetime
 import traceback
 import collections
 import itertools
+import re
 from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
@@ -141,6 +142,22 @@ class SyllableCanonWidget(Gtk.Expander):
             raw_spec=raw,
         )
 
+def text_matcher(text, match='word'):
+    """A test of whether a (folded: see fold) form or gloss matches text:
+    match 'word' -- as a whole word or words ('go' matches "to go" but not
+    "good"); 'exact' -- the whole of it; 'part' -- anywhere in it."""
+    text = fold(text).strip()
+    if match == 'exact':
+        return lambda value: value.strip() == text
+    if match == 'part':
+        return lambda value: text in value
+    pattern = re.compile(r'(?<!\w)' + re.escape(text) + r'(?!\w)')
+    return lambda value: pattern.search(value) is not None
+
+def fold(text):
+    """text as filters compare it: NFC, ignoring case."""
+    return unicodedata.normalize('NFC', text or '').casefold()
+
 class LexiconWidget(Pane):
     # on_change() is called when a Form or Gloss cell is edited. Right-click
     # and Ctrl-E (Cmd-E on macOS) come from form_actions (see FormActions).
@@ -155,7 +172,8 @@ class LexiconWidget(Pane):
     # Gtk.ListStore keeps for as long as the row exists (ids repeat).
     #
     # Ctrl-N (Cmd-N) adds an entry and Ctrl-D (Cmd-D) duplicates the
-    # selected one.
+    # selected one; Ctrl-F (Cmd-F) opens the window's search bar (see
+    # LexiconSearchBar), if it has one.
     def __init__(self, lexicon, form_actions=None, on_change=lambda: None):
         super().__init__(vexpand=True)
         self.store = Gtk.ListStore(str, str, str)
@@ -229,21 +247,22 @@ class LexiconWidget(Pane):
             self.shown.add(key)
             store.row_changed(path, row)   # the filter shows it now
 
-    @staticmethod
-    def _fold(text):
-        return unicodedata.normalize('NFC', text or '').casefold()
-
-    def set_filter(self, text, field='both'):
+    def set_filter(self, text, field='both', match='word'):
         """Show only the entries whose form and/or gloss (field: 'form',
-        'gloss' or 'both') contain text, ignoring case; '' shows all."""
-        text = self._fold(text)
-        if not text:
+        'gloss' or 'both') match text (see text_matcher), ignoring case;
+        '' shows all."""
+        if not text.strip():
             self.shown = None
         else:
+            matches = text_matcher(text, match)
             columns = {'form': (0,), 'gloss': (1,), 'both': (0, 1)}[field]
             self.shown = {self._row(row.iter) for row in self.store
-                          if any(text in self._fold(row[i]) for i in columns)}
+                          if any(matches(fold(row[i])) for i in columns)}
         self.filtered.refilter()
+
+    def matching_entries(self):
+        """The (store row, form, gloss) of the entries shown, as sorted."""
+        return [(self.store_iter(row.path), row[0], row[1]) for row in self.sorted]
 
     def _by_rank(self, model, a, b, data=None):
         last = len(self.rank)
@@ -276,6 +295,11 @@ class LexiconWidget(Pane):
             if path is not None:
                 row = self.store_iter(path)
                 self.add_entry(list(self.store[row])[:2], after=row)
+        elif event.keyval in (Gdk.KEY_f, Gdk.KEY_F):   # the window's search bar
+            find = getattr(self.get_toplevel(), 'find_in_lexicons', None)
+            if find is None:
+                return False
+            find()
         else:
             return False
         return True
@@ -330,15 +354,22 @@ class LexiconsWidget(Gtk.Notebook):
             if lexicon_widget.language == lexicon.language:
                 lexicon_widget.set_ids(lexicon)
 
-    def set_filter(self, text, field='both'):
+    def set_filter(self, text, field='both', match='word'):
         for lexicon_widget in self:
-            lexicon_widget.set_filter(text, field)
+            lexicon_widget.set_filter(text, field, match)
 
 class LexiconSearchBar(Gtk.SearchBar):
-    """Ctrl-F (Cmd-F): a search bar over the lexicons that stays open, and
-    filters every lexicon as you type. Escape or its close button closes
-    it and shows all the entries again."""
+    """Ctrl-F (Cmd-F) in the lexicons: a search bar over the lexicons that
+    stays open, and filters every lexicon as you type. Escape or its close
+    button closes it and shows all the entries again.
+
+    Match: whole words (the default: 'go' finds "to go" but not "good"),
+    the whole form or gloss, or any part of it. All Languages lists the
+    entries found in every lexicon at once -- e.g. every form glossed
+    "water" -- and clicking one shows it in its lexicon."""
     FIELDS = [('both', 'Form or gloss'), ('form', 'Form'), ('gloss', 'Gloss')]
+    MATCHES = [('word', 'Whole words'), ('exact', 'Whole form or gloss'),
+               ('part', 'Part of a word')]
 
     def __init__(self, lexicons_widget):
         super().__init__(show_close_button=True)
@@ -349,35 +380,105 @@ class LexiconSearchBar(Gtk.SearchBar):
         for field_id, label in self.FIELDS:
             self.field.append(field_id, label)
         self.field.set_active_id('both')
+        self.match = Gtk.ComboBoxText()
+        for match_id, label in self.MATCHES:
+            self.match.append(match_id, label)
+        self.match.set_active_id('word')
+        self.all_languages = Gtk.ToggleButton(label='All Languages')
+        self.all_languages.set_tooltip_text('List what is found in every lexicon at once')
         self.count = Gtk.Label()
         self.count.get_style_context().add_class('dim-label')
-        box = Gtk.Box(spacing=6)
-        box.pack_start(self.entry, False, False, 0)
-        box.pack_start(self.field, False, False, 0)
-        box.pack_start(self.count, False, False, 0)
+        controls = Gtk.Box(spacing=6)
+        for widget in (self.entry, self.field, self.match, self.all_languages, self.count):
+            controls.pack_start(widget, False, False, 0)
+
+        # what is found in every lexicon: language, form, gloss
+        self.found = Gtk.ListStore(str, str, str)
+        self.found_rows = []     # the (lexicon widget, store row reference) of each
+        found_view = Gtk.TreeView(model=self.found)
+        for i, title in enumerate(['Language', 'Form', 'Gloss']):
+            column = Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=i)
+            column.set_resizable(True)
+            found_view.append_column(column)
+        found_view.connect('row-activated', self._show_found)
+        found_view.get_selection().connect('changed', self._on_found_selected)
+        self.found_pane = Gtk.ScrolledWindow(min_content_height=150, max_content_height=250,
+                                             propagate_natural_height=True)
+        self.found_pane.add(found_view)
+        found_view.show()                    # show_all skips the pane: it is
+        self.found_pane.set_no_show_all(True)   # shown with All Languages
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.pack_start(controls, False, False, 0)
+        box.pack_start(self.found_pane, True, True, 0)
         self.add(box)
         self.connect_entry(self.entry)   # Escape in the entry closes the bar
         # 'changed', not 'search-changed' (which waits), to filter at once
         self.entry.connect('changed', lambda _: self.apply())
         self.field.connect('changed', lambda _: self.apply())
+        self.match.connect('changed', lambda _: self.apply())
+        self.all_languages.connect('toggled', lambda _: self.apply())
         self.connect('notify::search-mode-enabled', self._on_search_mode)
         lexicons_widget.connect('switch-page',
                                 lambda *_: GLib.idle_add(self.update_count))
 
-    def open(self):
+    def open(self, text=None, field=None, all_languages=None):
+        """Open the bar (with text to find in field, if given)."""
         self.set_search_mode(True)
+        if field is not None:
+            self.field.set_active_id(field)
+        if all_languages is not None:
+            self.all_languages.set_active(all_languages)
+        if text is not None:
+            self.entry.set_text(text)
         self.entry.grab_focus()
         self.entry.select_region(0, -1)
 
     def apply(self):
         self.lexicons_widget.set_filter(self.entry.get_text(),
-                                        self.field.get_active_id())
+                                        self.field.get_active_id(),
+                                        self.match.get_active_id())
+        self._list_found()
         self.update_count()
+
+    def _list_found(self):
+        self.found.clear()
+        self.found_rows = []
+        shown = self.all_languages.get_active() and bool(self.entry.get_text().strip())
+        if shown:
+            for page in self.lexicons_widget:
+                for row, form, gloss in page.matching_entries():
+                    self.found.append([page.language, form, gloss])
+                    self.found_rows.append(
+                        (page, Gtk.TreeRowReference.new(page.store, page.store.get_path(row))))
+        self.found_pane.set_visible(shown)
+
+    def _on_found_selected(self, selection):
+        model, row = selection.get_selected()
+        if row is not None:
+            self._show_found(None, model.get_path(row), None, grab=False)
+
+    def _show_found(self, _view, path, _column, grab=True):
+        """Show an entry found in its lexicon: its tab, selected."""
+        page, reference = self.found_rows[path.get_indices()[0]]
+        if not reference.valid():
+            return
+        self.lexicons_widget.set_current_page(self.lexicons_widget.page_num(page))
+        view_path = page.view_path(page.store.get_iter(reference.get_path()))
+        if view_path is not None:
+            page.view.set_cursor(view_path)
+            page.view.scroll_to_cell(view_path, None, True, 0.5, 0)
+            if grab:
+                page.view.grab_focus()
 
     def update_count(self):
         page = self.lexicons_widget.get_nth_page(self.lexicons_widget.get_current_page())
-        if page is None or not self.entry.get_text():
+        if page is None or not self.entry.get_text().strip():
             self.count.set_text('')
+        elif self.all_languages.get_active():
+            languages = len({language for language, _, _ in self.found})
+            self.count.set_text(f'{plural(len(self.found), "entry", "entries")} '
+                                f'in {plural(languages, "language")}')
         else:
             shown, total = page.counts()
             self.count.set_text(f'{shown} of {total} in {page.language}')
@@ -1399,7 +1500,9 @@ MAKE_EXCEPTION_LABEL = 'Make new/find existing exception'
 SHOW_SETS_LABEL = 'Show sets containing this form'
 SHOW_MEL_LABEL = 'Show the MEL of this gloss'
 NEW_MEL_LABEL = 'New MEL of this gloss'
+FIND_GLOSS_LABEL = 'Find this gloss in every lexicon'
 FORM_ITEMS = [(MAKE_EXCEPTION_LABEL, 'shortcut'), (SHOW_SETS_LABEL, None),
+              (FIND_GLOSS_LABEL, None),
               (SHOW_MEL_LABEL, None), (NEW_MEL_LABEL, None)]   # the form menu
 FORM_SHORTCUT = accel_str('<Ctrl>e')
 FORM_HINT = ('Right-click a form for actions, or select it and press '
@@ -1510,6 +1613,7 @@ class FormActions:
         mel = bool(gloss) and getattr(self.window, 'mel_document', None) is not None
         return {MAKE_EXCEPTION_LABEL: lambda: self.make_exception(key),
                 SHOW_SETS_LABEL: lambda: self.show_sets(key, sets_widget),
+                FIND_GLOSS_LABEL: bool(gloss) and (lambda: self.window.find_gloss(gloss)),
                 SHOW_MEL_LABEL: mel and (lambda: self.window.show_mel_of_gloss(gloss)),
                 NEW_MEL_LABEL: mel and (lambda: self.window.new_mel_of_gloss(gloss))}
 
@@ -1667,7 +1771,8 @@ class REMenuBar(Gtk.MenuBar):
             "Edit": [
                 ("Edit lexical data...", self.window.open_lexicon_editor, None),
                 ("MELs…", self.window.show_mels, None),
-                ("Find in Lexicons…", self.window.find_in_lexicons, "<Ctrl>f"),
+                # ~: shown, not bound -- Ctrl-F works in the lexicons only
+                ("Find in Lexicons…", self.window.find_in_lexicons, "~<Ctrl>f"),
             ],
             "Import": [
                 (f"Import {label} from CSV...",
@@ -1701,7 +1806,11 @@ class REMenuBar(Gtk.MenuBar):
                 if label == "—":
                     menu.append(Gtk.SeparatorMenuItem())
                     continue
-                self._add_item(menu, label, callback, accel_str(accel))
+                if accel and accel.startswith('~'):
+                    item = self._add_item(menu, label, callback)
+                    _set_shown_shortcut(item, accel_str(accel[1:]))
+                else:
+                    self._add_item(menu, label, callback, accel_str(accel))
 
             if menu_name == "Edit":
                 self.insert(self._build_form_menu(), len(self.get_children()))
@@ -2272,6 +2381,12 @@ class REWindow(Gtk.Window):
     def find_in_lexicons(self, widget=None):
         if getattr(self, 'lexicon_search', None) is not None:
             self.lexicon_search.open()
+
+    def find_gloss(self, gloss):
+        """List the entries of every lexicon with gloss (as a whole word)."""
+        if getattr(self, 'lexicon_search', None) is not None:
+            self.lexicon_search.match.set_active_id('word')
+            self.lexicon_search.open(gloss, field='gloss', all_languages=True)
 
     # -- the MEL window --------------------------------------------------------
 
