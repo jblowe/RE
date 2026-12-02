@@ -7,6 +7,7 @@ import mel
 from utils import parse_spec_value, spec_display, spec_for_storage, all_glosses
 import threading
 import re
+import unicodedata
 import sys
 import serialize
 import os
@@ -328,7 +329,15 @@ class LexiconWidget(Pane):
         self.language = lexicon.language
         for form in lexicon.forms:
             self.store.append([form.glyphs, form.gloss, form.id])
-        view = Gtk.TreeView.new_with_model(self.store)
+        # The view shows the store filtered (see set_filter) and sorted
+        # (by clicking a column header), leaving the store, which is what
+        # gets saved, in the file's order.
+        self.filter_text, self.filter_field = '', 'both'
+        self.filtered = self.store.filter_new()
+        self.filtered.set_visible_func(self._visible)
+        self.sorted = Gtk.TreeModelSort(model=self.filtered)
+        view = Gtk.TreeView.new_with_model(self.sorted)
+        self.view = view
 
         view.set_search_equal_func(all_columns_search_func, None)
         view.set_search_column(0)
@@ -337,8 +346,9 @@ class LexiconWidget(Pane):
         # loses focus, so write the new text back to the store
         def store_edit_text(i):
             def f(cell, path, text):
-                if self.store[path][i] != text:
-                    self.store[path][i] = text
+                row = self.store_iter(path)
+                if self.store[row][i] != text:
+                    self.store[row][i] = text
                     on_change()
             return f
 
@@ -354,6 +364,31 @@ class LexiconWidget(Pane):
 
         if form_actions:
             form_actions.attach(view, lexicon_row_key(self.language))
+
+    def store_iter(self, path):
+        """The store's row shown at path of the view."""
+        row = self.sorted.convert_iter_to_child_iter(self.sorted.get_iter(path))
+        return self.filtered.convert_iter_to_child_iter(row)
+
+    @staticmethod
+    def _fold(text):
+        return unicodedata.normalize('NFC', text or '').casefold()
+
+    def _visible(self, model, row, data=None):
+        if not self.filter_text:
+            return True
+        fields = {'form': (0,), 'gloss': (1,), 'both': (0, 1)}[self.filter_field]
+        return any(self.filter_text in self._fold(model[row][i]) for i in fields)
+
+    def set_filter(self, text, field='both'):
+        """Show only the entries whose form and/or gloss (field: 'form',
+        'gloss' or 'both') contain text, ignoring case; '' shows all."""
+        self.filter_text, self.filter_field = self._fold(text), field
+        self.filtered.refilter()
+
+    def counts(self):
+        """(entries shown, entries)"""
+        return self.filtered.iter_n_children(None), len(self.store)
 
     def lexicon(self):
         language = self.language
@@ -384,6 +419,67 @@ class LexiconsWidget(Gtk.Notebook):
         for lexicon_widget in self:
             if lexicon_widget.language == lexicon.language:
                 lexicon_widget.set_ids(lexicon)
+
+    def set_filter(self, text, field='both'):
+        for lexicon_widget in self:
+            lexicon_widget.set_filter(text, field)
+
+class LexiconSearchBar(Gtk.SearchBar):
+    """Ctrl-F (Cmd-F): a search bar over the lexicons that stays open, and
+    filters every lexicon as you type. Escape or its close button closes
+    it and shows all the entries again."""
+    FIELDS = [('both', 'Form or gloss'), ('form', 'Form'), ('gloss', 'Gloss')]
+
+    def __init__(self, lexicons_widget):
+        super().__init__(show_close_button=True)
+        self.lexicons_widget = lexicons_widget
+        self.entry = Gtk.SearchEntry(width_chars=24,
+                                     placeholder_text='Filter the lexicons')
+        self.field = Gtk.ComboBoxText()
+        for field_id, label in self.FIELDS:
+            self.field.append(field_id, label)
+        self.field.set_active_id('both')
+        self.count = Gtk.Label()
+        self.count.get_style_context().add_class('dim-label')
+        box = Gtk.Box(spacing=6)
+        box.pack_start(self.entry, False, False, 0)
+        box.pack_start(self.field, False, False, 0)
+        box.pack_start(self.count, False, False, 0)
+        self.add(box)
+        self.connect_entry(self.entry)   # Escape in the entry closes the bar
+        # 'changed', not 'search-changed' (which waits), to filter at once
+        self.entry.connect('changed', lambda _: self.apply())
+        self.field.connect('changed', lambda _: self.apply())
+        self.connect('notify::search-mode-enabled', self._on_search_mode)
+        lexicons_widget.connect('switch-page',
+                                lambda *_: GLib.idle_add(self.update_count))
+
+    def open(self):
+        self.set_search_mode(True)
+        self.entry.grab_focus()
+        self.entry.select_region(0, -1)
+
+    def apply(self):
+        self.lexicons_widget.set_filter(self.entry.get_text(),
+                                        self.field.get_active_id())
+        self.update_count()
+
+    def update_count(self):
+        page = self.lexicons_widget.get_nth_page(self.lexicons_widget.get_current_page())
+        if page is None or not self.entry.get_text():
+            self.count.set_text('')
+        else:
+            shown, total = page.counts()
+            self.count.set_text(f'{shown} of {total} in {page.language}')
+        return False
+
+    def _on_search_mode(self, *_):
+        if not self.get_search_mode():
+            self.entry.set_text('')      # closing shows everything again
+            page = self.lexicons_widget.get_nth_page(
+                self.lexicons_widget.get_current_page())
+            if page is not None:
+                page.view.grab_focus()
 
 
 # A search function that searches over all columns for matches.
@@ -2526,6 +2622,7 @@ An exception has a form parsed as if it were another one: the <b>Alternative</b>
     ('lexicons', 'Lexicons', """<big><b>Lexicons</b></big>
 
 • The lexicons pane has a tab per language. Double-click a form or gloss to edit it.
+• <b>Ctrl-F</b> (<b>Edit ▸ Find in Lexicons…</b>) opens a search bar above the lexicons: what you type filters every lexicon at once, by form, gloss or both, until you close it (Escape). Click a column header to sort.
 • <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> and <b>Delete</b>. New entries get the next ID of the file when you save.
 • Saving after deleting entries asks first: remove them from the lexicon files, keep them in the files, or cancel.
 • Right-click a form for its actions; <b>Show sets containing this form</b> filters the Sets pane down to them.
@@ -2554,6 +2651,7 @@ The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt
 
 <tt>Ctrl-S          Save Project
 Ctrl-E          Make or find the exception for the selected form
+Ctrl-F          Filter the lexicons (Escape closes the search bar)
 Ctrl-+, Ctrl--  Zoom in, zoom out
 F1              This help
 Tab             In a table, move to the next cell while editing</tt>
@@ -2633,6 +2731,7 @@ class REMenuBar(Gtk.MenuBar):
             ],
             "Edit": [
                 ("Edit lexical data...", self.window.open_lexicon_editor, None),
+                ("Find in Lexicons…", self.window.find_in_lexicons, "<Ctrl>f"),
             ],
             "Import": [
                  ("Import correspondence table from CSV...", self.window.import_correspondence_csv, None),
@@ -3036,7 +3135,11 @@ class REWindow(Gtk.Window):
         stack_switcher.set_stack(self.statistics_stack)
 
         # Add new widgets to layout
-        self.left_pane.add(self.lexicons_widget)
+        self.lexicon_search = LexiconSearchBar(self.lexicons_widget)
+        lexicons_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        lexicons_box.pack_start(self.lexicon_search, False, False, 0)
+        lexicons_box.pack_start(self.lexicons_widget, True, True, 0)
+        self.left_pane.add(lexicons_box)
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.add(self.sets_widget)
@@ -3136,6 +3239,10 @@ class REWindow(Gtk.Window):
             return True # prevent destruction
         self.diff_window.show_all()
         self.diff_window.connect("delete-event", _on_window_close)
+
+    def find_in_lexicons(self, widget=None):
+        if getattr(self, 'lexicon_search', None) is not None:
+            self.lexicon_search.open()
 
     def show_help(self, widget=None, topic=None):
         if getattr(self, 'help_window', None) is None:
