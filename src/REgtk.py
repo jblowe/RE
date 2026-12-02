@@ -690,9 +690,9 @@ class DisableableRowsMixin:
 # How often the last run's cognate sets used a part of a table, shown as
 # the web interface shows it: on a red ground if no reflex in the sets used
 # it, a light red one if a single reflex did. Each comma-separated
-# constituent of a cell counts apart. The counts themselves are in the
-# tooltips, and after each constituent (small and grey) only if asked for
-# (Show counts): they are noise when you read or edit the table.
+# constituent of a cell counts apart. The counts themselves are shown after
+# each constituent (small and grey) only if asked for (Show counts): they
+# are noise when you read or edit the table.
 USED_NEVER = '#f2b8b5'
 USED_ONCE = '#fbe3e1'
 
@@ -720,8 +720,7 @@ def constituents_markup(text, count_of, selected=False, counts=False):
                      for part in (p.strip() for p in text.split(',')))
 
 USAGE_LEGEND = (f'<small>Coloured by the last run: <span background="{USED_NEVER}"> used in no set </span>'
-                f'  <span background="{USED_ONCE}"> in one set </span>'
-                f'   Hover over a cell for its counts.</small>')
+                f'  <span background="{USED_ONCE}"> in one set </span></small>')
 
 def set_context_tooltip(sheet):
     """Explain the notation of contexts on the Context column's header."""
@@ -763,8 +762,6 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         self.usage_legend.set_no_show_all(True)
         self.sheet.pack_start(self.usage_legend, False, False, 2)
         self.sheet.reorder_child(self.usage_legend, 0)
-        self.sheet.view.set_has_tooltip(True)
-        self.sheet.view.connect('query-tooltip', self._usage_tooltip)
 
     # After a run the table shows, as the web interface does, what the sets
     # used (see used_markup): each variant in a cell, and on its ID each row.
@@ -809,35 +806,6 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
                     text, lambda variant: self.uses.get((row_id, language, self.usage_norm(variant))),
                     selected, self.show_counts))
 
-    def _usage_tooltip(self, view, x, y, keyboard, tooltip):
-        if self.uses is None:
-            return False
-        is_row, bx, by, model, path, row = view.get_tooltip_context(x, y, keyboard)
-        info = view.get_path_at_pos(bx, by) if is_row else None
-        if info is None:
-            return False
-        column = info[1]
-        col_index = view.get_columns().index(column)
-        language = self._language_at(col_index)
-        if col_index != 0 and language is None:
-            return False
-        row_id = model[row][0] or ''
-        total = self.uses.get((self.usage_norm(row_id),))
-        if total is None:
-            text = f'{row_id}: not in the last run (disabled, added or changed since)'
-        else:
-            text = f'{row_id}: used by {plural(total, "reflex", "reflexes")} in the last run’s sets'
-            cell = (model[row][col_index] or '') if language else ''
-            if cell.strip():
-                counts = []
-                for variant in (v.strip() for v in cell.split(',')):
-                    n = self.uses.get((self.usage_norm(row_id), language, self.usage_norm(variant)))
-                    counts.append(f'{variant} {n if n is not None else "(changed since)"}')
-                text += f'\n{language}: ' + ', '.join(counts)
-        tooltip.set_text(text)
-        view.set_tooltip_cell(tooltip, path, column, None)
-        return True
-
     def fill(self, table, serialize=False, norm=None):
         for row in self.store:
             if serialize or row[self.enabled_index]:
@@ -880,8 +848,6 @@ class SoundClassSheet(ExpandableSheet):
         self.uses, self.usage_norm, self.show_counts = None, None, False
         column = self.sheet.view.get_columns()[1]
         column.set_cell_data_func(column.get_cells()[0], self._render_members)
-        self.sheet.view.set_has_tooltip(True)
-        self.sheet.view.connect('query-tooltip', self._members_tooltip)
 
     def set_usage(self, uses, norm):
         """uses: proto-segment -> how many reflexes in the sets used the rows
@@ -893,19 +859,6 @@ class SoundClassSheet(ExpandableSheet):
     def set_show_counts(self, show):
         self.show_counts = show
         self.sheet.view.queue_draw()
-
-    def _members_tooltip(self, view, x, y, keyboard, tooltip):
-        if self.uses is None:
-            return False
-        is_row, _x, _y, model, path, row = view.get_tooltip_context(x, y, keyboard)
-        if not is_row or not (model[row][1] or '').strip():
-            return False
-        members = [m.strip() for m in model[row][1].split(',')]
-        tooltip.set_text(f'Reflexes in the last run’s sets, by the rows for each member of '
-                         f'{model[row][0]}:\n' + ', '.join(
-                             f'{m} {self.uses.get(self.usage_norm(m), 0)}' for m in members))
-        view.set_tooltip_row(tooltip, path)
-        return True
 
     def _render_members(self, column, cell, model, row, data=None):
         text = model[row][1] or ''
