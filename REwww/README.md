@@ -223,7 +223,11 @@ pip install -r requirements.txt
 
 Key packages: `flask`, `lxml`, `nltk`. See `../requirements.txt` for the full list.
 
-`nltk` itself is installed by the above, but its corpora are a separate download:
+Runs no longer need NLTK's corpora: the data gloss normalization takes from
+them is bundled in `src/gloss_data.json` (see `../src/README.md`). They are
+needed only to remake that file, or for the scripts that use WordNet
+directly. `nltk` itself is installed by the above, but its corpora are a
+separate download:
 
 ```bash
 python -m nltk.downloader stopwords wordnet omw-1.4

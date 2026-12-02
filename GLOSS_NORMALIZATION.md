@@ -95,10 +95,15 @@ own synsets and definitions, separate from `give` itself (which has 45
 unrelated senses). That's what makes WordNet lookup a good *arbiter* for
 "is this really a phrasal verb," rather than just a heuristic guess.
 
-The code reads only NLTK's `stopwords` and `wordnet` corpora (the install
+The code uses only NLTK's `stopwords` and `wordnet` corpora (the install
 instructions in [`src/README.md`](src/README.md) also fetch `omw-1.4`).
 `punkt_tab` and `averaged_perceptron_tagger_eng`, which were installed while
-exploring part-of-speech tagging, are not used.
+exploring part-of-speech tagging, are not used. A run does not load NLTK:
+`src/make_gloss_data.py` writes what normalization needs from those corpora
+(the two stopword lists, and every `verb_particle` string, for the particles
+in `mel._PHRASAL_PARTICLES`, that WordNet's `synsets()` finds) to
+`src/gloss_data.json`, which `mel.py` reads. Loading NLTK and WordNet took
+about a second; matching a project's glosses takes a fraction of that.
 
 ## Status: live
 

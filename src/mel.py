@@ -1,37 +1,32 @@
-import re
 import collections
+import json
+import os
+import re
 import time
 import pos as _pos
 
-# NLTK (stopwords, WordNet) is imported on first use, not here: importing it
-# takes about a second (it pulls in scipy), and a run without a MEL never
-# normalizes a gloss.
-_wordnet = None
+# The NLTK data gloss normalization uses -- NLTK's English and French
+# stopwords, and which "verb_particle" strings are WordNet entries -- comes
+# from gloss_data.json, made by make_gloss_data.py, so a run needs neither
+# NLTK nor its corpora (loading them took about a second, far longer than
+# matching a project's glosses). Read the first time a gloss is normalized.
+_GLOSS_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gloss_data.json')
+_STOPWORDS_BY_LANG = None
+_STOPWORDS_UNION = None
+_PHRASAL_VERBS = None
 
-def _load_wordnet():
-    '''The English WordNet, as nltk.corpus.wordnet but without the map between
-    WordNet versions that NLTK builds when it loads the corpus. That map is
-    only read when loading Open Multilingual WordNet data (other languages);
-    English lookups such as synsets() never use it, and building it (from
-    WordNet 3.0 to itself: NLTK's map_wn compares the version number with the
-    corpus name, so they never match) more than doubles the load time.'''
-    from nltk.corpus.reader import CorpusReader
-    from nltk.corpus.reader.wordnet import WordNetCorpusReader
-    from nltk.corpus.util import LazyCorpusLoader
-
-    class EnglishWordNetCorpusReader(WordNetCorpusReader):
-        def map_wn(self, version='wordnet'):
-            return None
-
-    return LazyCorpusLoader(
-        'wordnet', EnglishWordNetCorpusReader,
-        LazyCorpusLoader('omw-2.0', CorpusReader, r'.*/wn-data-.*\.tab', encoding='utf8'))
-
-def _wordnet_synsets(lemma):
-    global _wordnet
-    if _wordnet is None:
-        _wordnet = _load_wordnet()
-    return _wordnet.synsets(lemma)
+def _load_gloss_data():
+    global _STOPWORDS_BY_LANG, _STOPWORDS_UNION, _PHRASAL_VERBS
+    with open(_GLOSS_DATA, encoding='utf-8') as f:
+        data = json.load(f)
+    if data['particles'] != sorted(_PHRASAL_PARTICLES['en']):
+        raise RuntimeError(f'{_GLOSS_DATA} was made for other phrasal-verb particles '
+                           'than mel._PHRASAL_PARTICLES: run make_gloss_data.py')
+    english = frozenset(data['stopwords']['en'])
+    french = frozenset(data['stopwords']['fr']) | frozenset(['avoir', 'être'])
+    _STOPWORDS_BY_LANG = {'en': english, 'fr': french}
+    _STOPWORDS_UNION = english | french
+    _PHRASAL_VERBS = frozenset(data['phrasal_verbs'])
 
 class Mel:
     def __init__(self, glosses, id, gloss_langs=None, gloss_sources=None):
@@ -78,30 +73,21 @@ def _strip_particles(phrase):
             phrase = ' '.join(words[1:])
     return phrase.strip()
 
-# Stopwords, keyed by the same xml:lang codes MEL/reflex <gl> elements use.
-# Loaded once, the first time a gloss is normalized (a fixed linguistic
-# resource, read once like the MEL file itself). Union used whenever a
-# gloss's language is unknown -- see _stopwords_for.
-_STOPWORDS_BY_LANG = None
-_STOPWORDS_UNION = None
-
+# Stopwords (NLTK's lists), keyed by the same xml:lang codes MEL/reflex <gl>
+# elements use. Union used whenever a gloss's language is unknown.
 def _stopwords_for(lang):
     '''Stopword set for xml:lang code *lang*; the union of all known
     languages when *lang* is None/unrecognized (e.g. the "xx" placeholder
     code, or no xml:lang at all).'''
-    global _STOPWORDS_BY_LANG, _STOPWORDS_UNION
     if _STOPWORDS_BY_LANG is None:
-        from nltk.corpus import stopwords
-        english = frozenset(stopwords.words('english'))
-        french = frozenset(stopwords.words('french')) | frozenset(['avoir', 'être'])
-        _STOPWORDS_BY_LANG = {'en': english, 'fr': french}
-        _STOPWORDS_UNION = english | french
+        _load_gloss_data()
     return _STOPWORDS_BY_LANG.get(lang, _STOPWORDS_UNION)
 
 # Particles that combine with a leading verb to form an English phrasal verb,
 # e.g. "give" + "up" -> "give up". Not every combination is a real phrasal
 # verb (that's confirmed via WordNet in _find_phrasal_verb) -- this list is
-# just the set of candidate particles to try.
+# just the set of candidate particles to try. After changing it, run
+# make_gloss_data.py.
 _PHRASAL_PARTICLES = {
     'en': frozenset('''about across after against along apart aside at away
         back behind by down for forth forward in into off on out over past
@@ -118,8 +104,10 @@ def _find_phrasal_verb(phrase, lang):
     Assumes the first word is the verb -- true for the dictionary-style,
     verb-first glosses used here ("give up the ship", not full sentences).
     WordNet is the actual arbiter of whether verb+particle is a genuine,
-    distinct lexical entry; the particle list just supplies candidates fast
-    enough not to look up every word pair in every gloss.
+    distinct lexical entry (every "verb_particle" WordNet has, as its
+    synsets() finds them, is in gloss_data.json); the particle list just
+    supplies candidates fast enough not to look up every word pair in every
+    gloss.
     '''
     particles = _PHRASAL_PARTICLES.get(lang or 'en')
     if not particles:
@@ -127,10 +115,12 @@ def _find_phrasal_verb(phrase, lang):
     words = phrase.split()
     if len(words) < 2:
         return None
+    if _PHRASAL_VERBS is None:
+        _load_gloss_data()
     verb = words[0].lower()
     for w in words[1:]:
         particle = w.strip('.,;:!?').lower()
-        if particle in particles and _wordnet_synsets(f'{verb}_{particle}'):
+        if particle in particles and f'{verb}_{particle}' in _PHRASAL_VERBS:
             return verb, particle
     return None
 
