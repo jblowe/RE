@@ -39,7 +39,11 @@ Each row says how one proto-segment shows up in each daughter language.
 
 Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins: see <b>Pāṇini’s Principle</b>.
 
-<b>Add</b>, <b>Duplicate Row</b> (a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu).
+<b>Add</b> (Ctrl-N), <b>Duplicate Row</b> (Ctrl-D: a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu). Click a column header to sort the rows by it (again: the other way); rows stay put while you edit them. After a run, the table shows what the cognate sets used, each comma-separated value of a cell apart (and on the ID, the whole row): on a red ground, used by no reflex in the sets; on a light red one, by a single reflex; otherwise its count follows it, small and grey. Hover over a cell for its counts. The sound classes show the same for each member: how often the rows for that proto-segment were used. What you type in a cell is kept when you click elsewhere; Escape cancels it.
+
+<b>File ▸ Import</b> and <b>Export</b> read and write the correspondences, rules or exceptions of the proto-language whose tab is shown, as CSV files: tab-separated when exported, and tab-, comma- or semicolon-separated when imported, so a file saved from a spreadsheet can be imported (save it as UTF-8: in Excel, <i>CSV UTF-8</i>). Importing replaces the rows of that table only.
+
+<b>View ▸ Compare Tables…</b> compares two tables of correspondences, as diff compares files: this project’s (as you have edited them), any table of a project in the project list (e.g. DEMO93’s with TGTM’s), or a file (a <tt>.correspondences.xml</tt>, or a CSV). Rows are matched by their ID, and those left over by proto-form, context and slot (or, if you choose, by those alone); languages by name, those of one table only at the end, marked ◀ or ▶. A changed cell shows the left value, an arrow and the right one: what only the left has in red, struck through, what only the right has in green. Comma-separated items count apart (a cell’s values, each side of a context, a slot), and a changed item is marked character by character. <b>Only differences</b> and a language narrow it down, a double-click shows a row of this project’s table, and <b>Export as CSV…</b> writes it out.
 """),
     ('contexts', 'Contexts and Markers', """<big><b>Contexts and markers</b></big>
 
@@ -93,10 +97,14 @@ Rules undo sound changes that happened in some daughters only, before their form
 
 • <b>Outcome</b>: what the language has now; <b>Input</b>: what it had before the change. Where a form has the outcome, it is read as the input.
 • <b>Languages</b>: the daughters the rule applies to (comma-separated).
-• <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest.
-• <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…).
+• <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest. A blank stage is stage 1.
+• <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…). It is matched against the form as the rule rebuilds it, so it uses the form’s own characters (a tone as it is written, e.g. <tt>⁴</tt>, not a proto-tone of the table). Each comma-separated item is a sound class or characters, not both: <tt>P</tt> or <tt>ba</tt>, but not <tt>Pa</tt>.
+• A segment that was <b>lost</b>: write its Outcome as <tt>∅</tt> (or leave it blank). <tt>r</tt> → <tt>∅</tt> / <tt>b_aẽ</tt> puts the r back between b and aẽ. Likewise an Input of <tt>∅</tt> takes out a segment that was added.
+• With a fuzzy file, the rules apply to the forms as fuzzied, so write their contexts that way.
 
 The Sets pane shows each stage of such a form (lines starting with <tt>&gt;</tt>), with the rules applied.
+
+<b>Add</b> (Ctrl-N), <b>Duplicate Row</b> (Ctrl-D) and <b>Delete</b> edit the rules, as in the table of correspondences.
 """),
     ('exceptions', 'Exceptions', """<big><b>Exceptions</b></big>
 
@@ -108,11 +116,28 @@ An exception has a form parsed as if it were another one: the <b>Alternative</b>
 """),
     ('lexicons', 'Lexicons', """<big><b>Lexicons</b></big>
 
-• The lexicons pane has a tab per language. Double-click a form or gloss to edit it.
-• <b>Ctrl-F</b> (<b>Edit ▸ Find in Lexicons…</b>) opens a search bar above the lexicons: what you type filters every lexicon at once, by form, gloss or both, until you close it (Escape). Click a column header to sort.
-• <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> and <b>Delete</b>. New entries get the next ID of the file when you save.
+• The lexicons pane has a tab per language. Double-click a form or gloss to edit it. Ctrl-N adds an entry, Ctrl-D duplicates the selected one.
+• <b>Ctrl-F</b> in the lexicons (or <b>Edit ▸ Find in Lexicons…</b>) opens a search bar above them: what you type filters every lexicon at once, by form, gloss or both, until you close it (Escape). It matches <b>whole words</b> (<i>go</i> finds “to go”, not “good”), or choose the whole form or gloss, or any part of a word. <b>All Languages</b> lists what is found in every lexicon at once; click an entry to see it in its lexicon, or right-click it for the form menu (Ctrl-E makes or finds its exception). Right-click a form and choose <b>Find this gloss in every lexicon</b> to list every form with its gloss, across the languages. (To include synonyms, use <b>Show the MEL of this gloss</b>: the MEL window lists the forms of every gloss in that MEL.)
+• Click a column header to sort. Rows stay where they are while you edit them, and an entry you edit stays shown by the filter until you change it.
+• <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> (Ctrl-N) and <b>Delete</b>; Ctrl-D duplicates an entry. New entries get the next ID of the file when you save.
+• The <b>ə</b> button at the right of the status bar (and in the lexicon editor) pops up phonetic characters (∅, ə, ŋ, ʃ, tone letters, combining marks…) and those of your project: click one to type it where the cursor is, e.g. in a cell you are editing.
 • Saving after deleting entries asks first: remove them from the lexicon files, keep them in the files, or cancel.
 • Right-click a form for its actions; <b>Show sets containing this form</b> filters the Sets pane down to them.
+"""),
+    ('mels', 'MELs', """<big><b>MELs</b></big>
+
+A MEL (in the project's <tt>PROJECT.<i>name</i>.mel.xml</tt>) is a meaning: a list of glosses that count as the same. When a project is opened with a MEL, only forms whose glosses match the same MEL go into a set together; a gloss matches a MEL if, once normalized (asides in brackets, leading <i>to</i> and the like taken off, split at commas, …), it shares a word or phrase with one of the MEL's glosses. Forms whose glosses match no MEL go into no set.
+
+<b>Edit ▸ MELs…</b> opens the MELs in a window of their own. (For a project opened without a MEL, it offers to start a MEL file, <tt>PROJECT.<i>name</i>.mel.xml</tt>: with a MEL for each gloss of the lexicons, to drag the glosses that mean the same into one MEL, or with none. The project list offers it from then on.) In the window:
+• The MELs, each above its glosses, with the number of forms each matches. Type in <b>Filter</b> to find a MEL or a gloss.
+• Select a MEL or a gloss to see the forms it matches; right-click a form there for the form menu.
+• <b>Glosses in no MEL</b>: the glosses of the lexicons that no MEL matches, the commonest first. Their forms go into no set.
+• Drag a gloss onto a MEL to move it there, onto <b>New MEL…</b> (or below the last MEL) to make a new MEL of it, or onto the glosses in no MEL to take it out of its MEL. Drag a gloss in no MEL onto a MEL to add it. Drag a MEL onto another to merge them. Dragging to the top or bottom edge of the list scrolls it.
+• Right-click for the rest: add, rename and remove glosses, make and delete MELs. Delete removes the selected gloss or MEL; F2 renames the selected gloss.
+
+Right-click a form anywhere for <b>Show the MEL of this gloss</b> and <b>New MEL of this gloss</b>. In the Sets pane, click a set's MEL to see it in the MEL window.
+
+The next run uses the MELs as edited. <b>File ▸ Save Project</b> (or <b>Save Project</b> in the MEL window) writes them to the MEL file, which keeps its layout and the attributes of each gloss. If you deleted MELs, saving first asks whether to remove them from the file, as it does for deleted lexicon entries. (Glosses edited in the lexicons are matched again when the project is opened again.)
 """),
     ('tree', 'Reconstruction Trees', """<big><b>Reconstructing in stages</b></big>
 
@@ -138,10 +163,13 @@ The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt
 
 <tt>Ctrl-S          Save Project
 Ctrl-E          Make or find the exception for the selected form
-Ctrl-F          Filter the lexicons (Escape closes the search bar)
+Ctrl-F          In the lexicons: filter them (Escape closes the search bar)
+Ctrl-N          In a table or lexicon: add a row
+Ctrl-D          In a table or lexicon: duplicate the selected row
 Ctrl-+, Ctrl--  Zoom in, zoom out
 F1              This help
-Tab             In a table, move to the next cell while editing</tt>
+Tab             In a table, move to the next cell while editing
+Escape          Cancel editing a cell (clicking elsewhere keeps it)</tt>
 Typing in a list jumps to the first row containing what you type.
 
 On a Mac, use ⌘ instead of Ctrl.

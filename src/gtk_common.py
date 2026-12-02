@@ -1,9 +1,13 @@
 """Small GTK widgets and helpers shared by REgtk's windows and dialogs."""
+import collections
 import re
+import unicodedata
 
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib
+
+from utils import natural_sort_key
 
 
 class Pane(Gtk.ScrolledWindow):
@@ -64,17 +68,122 @@ def choose_file(parent, title, action, folder, filters=(), name=None, multiple=F
 def plural(n, one, many=None):
     return f'{n} {one if n == 1 else (many or one + "s")}'
 
+def primary_modifier(event):
+    """Whether Ctrl (or Cmd, on macOS) was held for a key press."""
+    return bool(event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.META_MASK))
+
 def tab_key_press_handler(view, event):
+    """Tab moves to the next cell of the row being edited, and starts
+    editing it."""
     if Gdk.keyval_name(event.keyval) == 'Tab':
         path, column = view.get_cursor()
+        if path is None or column is None:
+            return False
         columns = view.get_columns()
         index = columns.index(column)
         next_column = columns[index + 1
                               if index + 1 < len(columns)
                               else 0]
+        # Go on to the row edited even if the edit moved it.
+        row = Gtk.TreeRowReference.new(view.get_model(), path)
+        def edit_next():
+            if row.valid():
+                view.set_cursor(row.get_path(), next_column, True)
+            return False
         # timeout needed to save cell contents
-        GLib.timeout_add(50, view.set_cursor,
-                         path, next_column, True)
+        GLib.timeout_add(50, edit_next)
+    return False
+
+def commit_on_focus_out(cell, commit):
+    """GTK 3 throws away what was typed in a cell when the cell loses focus
+    (a click on another widget, another window, a button). Keep it instead:
+    commit(path, text) as for 'edited'. Escape still cancels the edit."""
+    def started(cell, editable, path):
+        if not isinstance(editable, Gtk.Entry):
+            return
+        original, cancelled = editable.get_text(), [False]
+        def key_press(entry, event):
+            if event.keyval == Gdk.KEY_Escape:
+                cancelled[0] = True
+            return False
+        def focus_out(entry, event):
+            if not cancelled[0] and entry.get_text() != original:
+                commit(path, entry.get_text())
+            return False
+        editable.connect('key-press-event', key_press)
+        editable.connect('focus-out-event', focus_out)
+    cell.connect('editing-started', started)
+
+def editable_text_cell(commit, editable=True):
+    """A text cell that, when edited, calls commit(path, text) -- when
+    Enter is pressed, or the cell loses focus (see commit_on_focus_out)."""
+    cell = Gtk.CellRendererText()
+    cell.set_property('editable', editable)
+    cell.connect('edited', lambda _cell, path, text: commit(path, text))
+    commit_on_focus_out(cell, commit)
+    return cell
+
+def sort_indicators(view, column, descending):
+    """Show on its header that the view is sorted by column."""
+    for c in view.get_columns():
+        c.set_sort_indicator(c is column)
+    column.set_sort_order(Gtk.SortType.DESCENDING if descending
+                          else Gtk.SortType.ASCENDING)
+
+_link_color = None
+
+def link_color(view, row):
+    """The colour of a link in view's row: the theme's link colour -- but
+    None on a selected row, so the link takes the selection's own text
+    colour, since a blue link on the blue highlight cannot be read."""
+    global _link_color
+    if view.get_selection().iter_is_selected(row):
+        return None
+    if _link_color is None:
+        found, rgba = view.get_style_context().lookup_color('link_color')
+        _link_color = ('#%02x%02x%02x' % tuple(round(255 * c) for c in (rgba.red, rgba.green, rgba.blue))
+                       if found else '#1a5fb4')
+    return _link_color
+
+def link_markup(text, color=None, monospace=False):
+    """Markup for text shown as a link: underlined, in color (None: the
+    colour of the text around it)."""
+    attributes = ' underline="single"'
+    if monospace:
+        attributes += ' font_family="monospace"'
+    if color:
+        attributes += f' foreground="{color}"'
+    return f'<span{attributes}>{GLib.markup_escape_text(text)}</span>'
+
+class WrappingRow(Gtk.FlowBox):
+    """Widgets in a row that wraps onto more lines when there is not room
+    for it. It asks for room for one line (its natural width: the widgets
+    side by side), but needs only the widest of them (its minimum), so it
+    does not keep a pane from being made narrow. A plain Gtk.FlowBox asks
+    for one widget's width, so where it is given only what it asks for (as
+    a Gtk.SearchBar does), it is a column even when there is room."""
+
+    def __init__(self, widgets=(), spacing=6):
+        super().__init__(selection_mode=Gtk.SelectionMode.NONE, homogeneous=False,
+                         min_children_per_line=1, max_children_per_line=len(widgets) or 1,
+                         column_spacing=spacing, row_spacing=4)
+        for widget in widgets:
+            self.add(widget)
+            widget.get_parent().set_can_focus(False)   # Tab goes to the widgets
+
+    def _one_line(self):
+        shown = [child for child in self.get_children() if child.get_visible()]
+        return (sum(child.get_preferred_width()[1] for child in shown)
+                + self.get_column_spacing() * max(len(shown) - 1, 0))
+
+    def do_get_preferred_width(self):
+        minimum, natural = Gtk.FlowBox.do_get_preferred_width(self)
+        return minimum, max(natural, self._one_line())
+
+    def do_get_preferred_width_for_height(self, height):
+        # what a horizontal Gtk.Box (like a Gtk.SearchBar's) asks
+        minimum, natural = Gtk.FlowBox.do_get_preferred_width_for_height(self, height)
+        return minimum, max(natural, self._one_line())
 
 # A search function that searches over all columns for matches.
 def all_columns_search_func(model, column, key, iter_, data):
@@ -85,6 +194,13 @@ def all_columns_search_func(model, column, key, iter_, data):
 
 # A sheet is an editable spreadsheet which has Add and Delete buttons
 # to add or remove rows. With editable=False it only shows the rows.
+#
+# Clicking a column header sorts the rows by it once (again: the other
+# way), reordering the store; the rows then stay where they are while they
+# are edited, instead of jumping to wherever the edit sorts them.
+#
+# Ctrl-N (Cmd-N) adds a row and Ctrl-D (Cmd-D) duplicates the selected one
+# (see duplicate).
 class Sheet(Gtk.Box):
     def __init__(self, column_names, store, name,
                  on_change: lambda: None,
@@ -97,19 +213,19 @@ class Sheet(Gtk.Box):
         view.set_search_column(0)
         self.on_change = on_change
         def store_edit_text(i):
-            def f(widget, path, text):
+            def f(path, text):
                 if store[path][i] != text:
                     self.on_change()
                     store[path][i] = text
             return f
         for i, column_title in enumerate(column_names):
-            cell = Gtk.CellRendererText()
-            cell.set_property('editable', editable)
-            cell.connect('edited', store_edit_text(i))
+            cell = editable_text_cell(store_edit_text(i), editable)
             column = Gtk.TreeViewColumn(column_title, cell, text=i)
             column.set_resizable(True)
-            column.set_sort_column_id(i)
+            column.set_clickable(True)
+            column.connect('clicked', self.sort_by, i)
             view.append_column(column)
+        self.sorted_by = None    # (column, descending) of the last sort
         pane = Pane(vexpand=True)
         pane.add(view)
         self.buttons_box = Gtk.Box(spacing=0)
@@ -121,9 +237,38 @@ class Sheet(Gtk.Box):
         hscroll.add(self.buttons_box)
         if editable:
             self.add(hscroll)
+            view.connect('key-press-event', self._on_key_press)
         self.store = store
         self.view = view
         self.pane = pane
+        # duplicate(path) copies the row at path (Ctrl-D); a sheet whose
+        # rows have ids sets it to number the copy (see duplicate_row)
+        self.duplicate = self.duplicate_row
+
+    def _on_key_press(self, view, event):
+        if not primary_modifier(event):
+            return False
+        if event.keyval in (Gdk.KEY_n, Gdk.KEY_N):
+            self.add_button_clicked(None)
+            return True
+        if event.keyval in (Gdk.KEY_d, Gdk.KEY_D):
+            self.duplicate_selected_row()
+            return True
+        return False
+
+    def sort_by(self, column, i):
+        """Sort the rows by column i (natural order: c2 before c10), the
+        other way if they are sorted by it already."""
+        descending = self.sorted_by == (i, False)
+        self.sorted_by = (i, descending)
+        keys = [natural_sort_key(str(row[i] or '')) for row in self.store]
+        order = sorted(range(len(keys)), key=keys.__getitem__, reverse=descending)
+        if order != list(range(len(order))):
+            self.store.reorder(order)
+        sort_indicators(self.view, column, descending)
+        path = self.view.get_cursor()[0]
+        if path is not None:
+            self.view.scroll_to_cell(path, None, False, 0, 0)
 
     def add_button_clicked(self, widget):
         columns = self.view.get_columns()
@@ -139,10 +284,16 @@ class Sheet(Gtk.Box):
         self.store.remove(self.store.get_iter(path))
         self.on_change()
 
-    def duplicate_row(self, path, id_column=None):
+    def duplicate_selected_row(self):
+        path = self.view.get_cursor()[0]
+        if path is not None:
+            self.duplicate(path)
+
+    def duplicate_row(self, path, id_column=None, cleared=()):
         """Put a copy of the row at path right after it and select the copy.
         With id_column, the copy gets an unused id in that column, numbered
-        after the original's: c12 (or c12.1) -> c12.1, c12.2, ..."""
+        after the original's: c12 (or c12.1) -> c12.1, c12.2, ...; the
+        columns in cleared are left empty in the copy."""
         original = self.store[path]
         values = list(original)
         if id_column is not None and values[id_column]:
@@ -152,6 +303,8 @@ class Sheet(Gtk.Box):
             while f'{base}.{n}' in ids:
                 n += 1
             values[id_column] = f'{base}.{n}'
+        for i in cleared:
+            values[i] = ''
         copy = self.store.insert_after(original.iter, values)
         copy_path = self.store.get_path(copy)
         self.view.set_cursor(copy_path)
@@ -183,3 +336,121 @@ def problem_markup(problem):
     if not problem:
         return ''
     return f'<span foreground="#c01c28">{GLib.markup_escape_text(problem)}</span>'
+
+def ask_text(parent, title, prompt, text=''):
+    """Ask for a line of text; what was typed (stripped), or None."""
+    dialog = Gtk.Dialog(title=title, transient_for=parent, modal=True)
+    dialog.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                       Gtk.STOCK_OK, Gtk.ResponseType.OK)
+    dialog.set_default_response(Gtk.ResponseType.OK)
+    entry = Gtk.Entry(text=text, activates_default=True, width_chars=40)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+    box.pack_start(wrapped_label(prompt), False, False, 0)
+    box.pack_start(entry, False, False, 0)
+    dialog.get_content_area().add(box)
+    dialog.show_all()
+    answer = entry.get_text().strip() if dialog.run() == Gtk.ResponseType.OK else None
+    dialog.destroy()
+    return answer or None
+
+
+# Characters a linguist types often and keyboards lack, in groups.
+# (A combining mark is shown on a dotted circle: ◌̃.)
+PHONETIC_CHARACTERS = [
+    ('Zero and boundaries', '∅ # $ _ - = · ˈ ˌ ː ˑ'),
+    ('Vowels', 'ə ɛ ɔ æ ɑ ɒ ɐ ɨ ʉ ɯ ɪ ʏ ʊ ø œ ɶ ɤ ʌ ɵ ɘ ɜ ɞ'),
+    ('Consonants', 'ŋ ɲ ɳ ɴ ɱ ʃ ʒ ʂ ʐ ɕ ʑ θ ð ç ʝ ɣ χ ʁ ħ ʕ ʔ ɦ ɸ β ʋ ɹ ɻ ɾ ɽ ʀ '
+                   'ʎ ɭ ɬ ɮ ʟ ɰ ʈ ɖ ɟ ɡ ɢ ʡ ɓ ɗ ʄ ɠ ʛ ʘ ǀ ǃ ǂ ǁ'),
+    ('Affricates', 't͡s d͡z t͡ʃ d͡ʒ t͡ɕ d͡ʑ ʈ͡ʂ ɖ͡ʐ p͡f k͡x'),
+    ('Modifiers', 'ʰ ʱ ʲ ʷ ˠ ˤ ⁿ ˡ ʼ ˀ ̃ ̥ ̊ ̩ ̯ ̚ ̤ ̰ '
+                  '̆ ̈ ̽ ͡'),
+    ('Tones', '¹ ² ³ ⁴ ⁵ ⁰ ˥ ˦ ˧ ˨ ˩ ́ ̀ ̂ ̌ ̄ ̋ ̏'),
+]
+
+def _shown_character(text):
+    """How a character is labelled on a button: a combining mark on ◌."""
+    return '◌' + text if unicodedata.combining(text[0]) else text
+
+def project_characters(texts, limit=60):
+    """The characters of texts that a keyboard lacks (not ASCII), the
+    commonest first, at most limit of them."""
+    counts = collections.Counter(ch for text in texts
+                                 for ch in unicodedata.normalize('NFC', text or '')
+                                 if ord(ch) > 127 and not ch.isspace())
+    return [ch for ch, _ in counts.most_common(limit)]
+
+class CharacterPicker(Gtk.MenuButton):
+    """A small button (ə) that pops up characters to type: clicking one
+    types it where the cursor is in the window -- a table cell being edited,
+    a filter, any text field -- or, if no text field has the focus, copies
+    it. The popup stays open while you type; the button closes it.
+
+    project_characters(): more characters to offer, under "In this
+    project" (e.g. those of the project's tables and lexicons)."""
+
+    CSS = b'''button.phonetic-key { padding: 0 2px; min-width: 28px; min-height: 26px;
+                                 font-size: 15px; }'''
+    _styled = False
+
+    def __init__(self, project_characters=None):
+        super().__init__(label='ə', focus_on_click=False, relief=Gtk.ReliefStyle.NONE)
+        if not CharacterPicker._styled:   # compact keys, once for the screen
+            provider = Gtk.CssProvider()
+            provider.load_from_data(self.CSS)
+            Gtk.StyleContext.add_provider_for_screen(
+                Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            CharacterPicker._styled = True
+        self.set_tooltip_text('Phonetic characters: click one to type it')
+        self.project_characters = project_characters
+        self.popover = Gtk.Popover(relative_to=self, modal=False)
+        self.set_popover(self.popover)
+        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=8)
+        scrolled = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                      propagate_natural_height=True,
+                                      max_content_height=420)
+        scrolled.add(self.box)
+        self.popover.add(scrolled)
+        scrolled.show_all()     # a popover does not show what it holds
+        self.status = Gtk.Label(xalign=0)
+        self.status.get_style_context().add_class('dim-label')
+        self.popover.connect('show', lambda _: self._fill())
+
+    def _fill(self):
+        for child in self.box.get_children():
+            self.box.remove(child)
+        groups = list(PHONETIC_CHARACTERS)
+        extra = self.project_characters() if self.project_characters else []
+        if extra:
+            groups.insert(0, ('In this project', ' '.join(extra)))
+        for title, characters in groups:
+            label = Gtk.Label(xalign=0)
+            label.set_markup(f'<small><b>{GLib.markup_escape_text(title)}</b></small>')
+            self.box.pack_start(label, False, False, 0)
+            flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE,
+                               max_children_per_line=16, min_children_per_line=16,
+                               homogeneous=True, column_spacing=0, row_spacing=0)
+            for text in characters.split(' '):
+                button = Gtk.Button(label=_shown_character(text), can_focus=False,
+                                    relief=Gtk.ReliefStyle.NONE)
+                button.get_style_context().add_class('phonetic-key')
+                button.set_tooltip_text(' '.join(f'U+{ord(c):04X} {unicodedata.name(c, "")}'
+                                                 for c in text))
+                button.connect('clicked', lambda _, text=text: self.type(text))
+                flow.add(button)
+            self.box.pack_start(flow, False, False, 0)
+        self.status.set_text('Click a character to type it where the cursor is.')
+        self.box.pack_start(self.status, False, False, 0)
+        self.box.show_all()
+
+    def type(self, text):
+        """Type text where the cursor is in this window (else copy it)."""
+        focus = self.get_toplevel().get_focus()
+        if isinstance(focus, Gtk.Editable) and focus.get_editable():
+            start, end = focus.get_selection_bounds() or (focus.get_position(),) * 2
+            focus.delete_text(start, end)
+            focus.insert_text(text, start)
+            focus.set_position(start + len(text))
+            self.status.set_text(f'Typed {_shown_character(text)}.')
+        else:
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+            self.status.set_text(f'Copied {_shown_character(text)} (no text field has the cursor).')

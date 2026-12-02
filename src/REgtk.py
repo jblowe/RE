@@ -4,7 +4,7 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 import RE
 import read
 import mel
-from utils import parse_spec_value, spec_for_storage, all_glosses
+from utils import parse_spec_value, spec_for_storage, all_glosses, nfc, nfd
 import threading
 import time
 import unicodedata
@@ -19,12 +19,19 @@ from datetime import datetime
 import traceback
 import collections
 import itertools
+import re
 from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
-                        show_message, ALL_FILES)
+                        show_message, ALL_FILES, editable_text_cell, primary_modifier,
+                        sort_indicators, CharacterPicker, WrappingRow, link_color,
+                        link_markup,
+                        project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
+from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
+from gtk_compare import CompareTablesWindow
+import mel_edit
 
 class WrappedTextBuffer():
     def __init__(self, buffer):
@@ -114,6 +121,17 @@ class ContextMatchTypeEntry(EnumerationWidget):
         super().__init__(['constituent', 'glyphs'], initial_state,
                          on_toggle = lambda: status_bar.add_dirty('context_match'))
 
+def normalizer(context_match_type):
+    """How text is normalized for a table that matches contexts so, as
+    read.py reads files: decomposed (NFD) to match glyphs, else composed
+    (NFC). What is typed is normalized the same way, or a typed ẽ (one
+    character) would never match a decomposed e + ◌̃ in the forms."""
+    return nfd if context_match_type == 'glyphs' else nfc
+
+def normalized_row(row, norm=None):
+    """The values of a table's row, its text normalized with norm (if any)."""
+    return [norm(value) if norm and isinstance(value, str) else value for value in row]
+
 class SyllableCanonWidget(Gtk.Expander):
     def __init__(self, syllable_canon, status_bar):
         super().__init__(label='Syllable Canon')
@@ -129,41 +147,77 @@ class SyllableCanonWidget(Gtk.Expander):
         box.add(self.sound_class_widget)
 
     def syllable_canon(self):
+        """The canon, normalized as read.read_syllable_canon reads it."""
         raw = self.supra_segmental_entry.get_text()
+        match_type = self.context_match_type_entry.get_state()
+        norm = normalizer(match_type)
         return RE.SyllableCanon(
-            self.sound_class_widget.sound_classes(),
-            self.regex_entry.get_text(),
-            parse_spec_value(raw),
-            self.context_match_type_entry.get_state(),
+            {name: [norm(x) for x in members]
+             for name, members in self.sound_class_widget.sound_classes().items()},
+            norm(self.regex_entry.get_text()),
+            [norm(x) for x in parse_spec_value(raw)],
+            match_type,
             raw_spec=raw,
         )
+
+def text_matcher(text, match='word'):
+    """A test of whether a (folded: see fold) form or gloss matches text:
+    match 'word' -- as a whole word or words ('go' matches "to go" but not
+    "good"); 'exact' -- the whole of it; 'part' -- anywhere in it."""
+    text = fold(text).strip()
+    if match == 'exact':
+        return lambda value: value.strip() == text
+    if match == 'part':
+        return lambda value: text in value
+    pattern = re.compile(r'(?<!\w)' + re.escape(text) + r'(?!\w)')
+    return lambda value: pattern.search(value) is not None
+
+def fold(text):
+    """text as filters compare it: NFC, ignoring case."""
+    return unicodedata.normalize('NFC', text or '').casefold()
 
 class LexiconWidget(Pane):
     # on_change() is called when a Form or Gloss cell is edited. Right-click
     # and Ctrl-E (Cmd-E on macOS) come from form_actions (see FormActions).
+    #
+    # Rows stay where they are while they are edited: clicking a column
+    # header sorts the rows by it as they are then (see sort_by), and the
+    # filter shows the entries that matched it when it was set (see
+    # set_filter), so an edit neither moves a row nor hides it. An entry
+    # added since is shown, at the end (a copy: after the original).
+    #
+    # Rows are told apart by their store iters' user_data, which a
+    # Gtk.ListStore keeps for as long as the row exists (ids repeat).
+    #
+    # Ctrl-N (Cmd-N) adds an entry and Ctrl-D (Cmd-D) duplicates the
+    # selected one; Ctrl-F (Cmd-F) opens the window's search bar (see
+    # LexiconSearchBar), if it has one.
     def __init__(self, lexicon, form_actions=None, on_change=lambda: None):
         super().__init__(vexpand=True)
         self.store = Gtk.ListStore(str, str, str)
         self.language = lexicon.language
+        self.on_change = on_change
         for form in lexicon.forms:
             self.store.append([form.glyphs, form.gloss, form.id])
         # The view shows the store filtered (see set_filter) and sorted
         # (by clicking a column header), leaving the store, which is what
         # gets saved, in the file's order.
-        self.filter_text, self.filter_field = '', 'both'
+        self.shown = None        # rows the filter shows (see _row); None: all
+        self.rank = {}           # row -> place, from the last sort
+        self.sorted_by = None    # (column, descending) of the last sort
         self.filtered = self.store.filter_new()
         self.filtered.set_visible_func(self._visible)
         self.sorted = Gtk.TreeModelSort(model=self.filtered)
+        self.sorted.set_sort_func(0, self._by_rank)
+        self.store.connect('row-inserted', self._on_row_inserted)
         view = Gtk.TreeView.new_with_model(self.sorted)
         self.view = view
 
         view.set_search_equal_func(all_columns_search_func, None)
         view.set_search_column(0)
 
-        # without an 'edited' handler GTK discards the edit when the cell
-        # loses focus, so write the new text back to the store
         def store_edit_text(i):
-            def f(cell, path, text):
+            def f(path, text):
                 row = self.store_iter(path)
                 if self.store[row][i] != text:
                     self.store[row][i] = text
@@ -171,13 +225,13 @@ class LexiconWidget(Pane):
             return f
 
         for i, column_title in enumerate(['Form', 'Gloss']):
-            cell = Gtk.CellRendererText()
-            cell.set_property('editable', True)
-            cell.connect('edited', store_edit_text(i))
+            cell = editable_text_cell(store_edit_text(i))
             column = Gtk.TreeViewColumn(column_title, cell, text=i)
             column.set_resizable(True)
-            column.set_sort_column_id(i)
+            column.set_clickable(True)
+            column.connect('clicked', self.sort_by, i)
             view.append_column(column)
+        view.connect('key-press-event', self._on_key_press)
         self.add(view)
 
         if form_actions:
@@ -188,30 +242,112 @@ class LexiconWidget(Pane):
         row = self.sorted.convert_iter_to_child_iter(self.sorted.get_iter(path))
         return self.filtered.convert_iter_to_child_iter(row)
 
+    def view_path(self, store_iter):
+        """Where the view shows the store's row (None if filtered out)."""
+        ok, row = self.filtered.convert_child_iter_to_iter(store_iter)
+        if not ok:
+            return None
+        ok, row = self.sorted.convert_child_iter_to_iter(row)
+        return self.sorted.get_path(row) if ok else None
+
     @staticmethod
-    def _fold(text):
-        return unicodedata.normalize('NFC', text or '').casefold()
+    def _row(store_iter):
+        return store_iter.user_data
 
     def _visible(self, model, row, data=None):
-        if not self.filter_text:
-            return True
-        fields = {'form': (0,), 'gloss': (1,), 'both': (0, 1)}[self.filter_field]
-        return any(self.filter_text in self._fold(model[row][i]) for i in fields)
+        return self.shown is None or self._row(row) in self.shown
 
-    def set_filter(self, text, field='both'):
+    def _on_row_inserted(self, store, path, row):
+        """A new entry is shown (with a filter set) and goes last (if sorted)."""
+        key = self._row(row)
+        self.rank.pop(key, None)    # a deleted row's, if GTK reused it
+        if self.shown is not None and key not in self.shown:
+            self.shown.add(key)
+            store.row_changed(path, row)   # the filter shows it now
+
+    def set_filter(self, text, field='both', match='word'):
         """Show only the entries whose form and/or gloss (field: 'form',
-        'gloss' or 'both') contain text, ignoring case; '' shows all."""
-        self.filter_text, self.filter_field = self._fold(text), field
+        'gloss' or 'both') match text (see text_matcher), ignoring case;
+        '' shows all."""
+        if not text.strip():
+            self.shown = None
+        else:
+            matches = text_matcher(text, match)
+            columns = {'form': (0,), 'gloss': (1,), 'both': (0, 1)}[field]
+            self.shown = {self._row(row.iter) for row in self.store
+                          if any(matches(fold(row[i])) for i in columns)}
         self.filtered.refilter()
+
+    def matching_entries(self):
+        """The (store row, form, gloss) of the entries shown, as sorted."""
+        return [(self.store_iter(row.path), row[0], row[1]) for row in self.sorted]
+
+    def _by_rank(self, model, a, b, data=None):
+        last = len(self.rank)
+        x, y = (self.rank.get(self._row(model.convert_iter_to_child_iter(row)), last)
+                for row in (a, b))
+        return (x > y) - (x < y)
+
+    def sort_by(self, column, i):
+        """Sort the entries by column i (the other way if they are sorted by
+        it already) as they are now; edits leave them where they are."""
+        descending = self.sorted_by == (i, False)
+        self.sorted_by = (i, descending)
+        keys = sorted(((natural_sort_key(row[i] or ''), self._row(row.iter)) for row in self.store),
+                      key=lambda key_row: key_row[0], reverse=descending)
+        self.rank = {row: place for place, (_, row) in enumerate(keys)}
+        self.sorted.set_sort_func(0, self._by_rank)   # sorts again if sorted by it
+        self.sorted.set_sort_column_id(0, Gtk.SortType.ASCENDING)
+        sort_indicators(self.view, column, descending)
+        path = self.view.get_cursor()[0]
+        if path is not None:
+            self.view.scroll_to_cell(path, None, False, 0, 0)
+
+    def _on_key_press(self, view, event):
+        if not primary_modifier(event):
+            return False
+        if event.keyval in (Gdk.KEY_n, Gdk.KEY_N):
+            self.add_entry()
+        elif event.keyval in (Gdk.KEY_d, Gdk.KEY_D):
+            path = view.get_cursor()[0]
+            if path is not None:
+                row = self.store_iter(path)
+                self.add_entry(list(self.store[row])[:2], after=row)
+        elif event.keyval in (Gdk.KEY_f, Gdk.KEY_F):   # the window's search bar
+            find = getattr(self.get_toplevel(), 'find_in_lexicons', None)
+            if find is None:
+                return False
+            find()
+        else:
+            return False
+        return True
+
+    def add_entry(self, values=('', ''), after=None):
+        """Add an entry (after the store row after, else at the end) and
+        start editing its form; it gets an id when the project is saved."""
+        values = list(values) + ['']
+        row = (self.store.insert_after(after, values) if after is not None
+               else self.store.append(values))
+        if after is not None and self._row(after) in self.rank:   # sorted: after it
+            self.rank[self._row(row)] = self.rank[self._row(after)] + 0.5
+            self.store.row_changed(self.store.get_path(row), row)
+        self.on_change()
+        path = self.view_path(row)
+        if path is not None:
+            self.view.set_cursor(path, self.view.get_column(0), True)
+        return row
 
     def counts(self):
         """(entries shown, entries)"""
         return self.filtered.iter_n_children(None), len(self.store)
 
-    def lexicon(self):
+    def lexicon(self, norm=None):
+        """The entries as a lexicon; with norm, its forms normalized (see
+        normalizer)."""
         language = self.language
         return RE.Lexicon(language,
-                          [RE.ModernForm(language, row[0], row[1], row[2])
+                          [RE.ModernForm(language, norm(row[0]) if norm else row[0],
+                                         row[1], row[2])
                            for row in self.store],
                           None)
 
@@ -222,16 +358,19 @@ class LexiconWidget(Pane):
                 row[2] = form.id
 
 class LexiconsWidget(Gtk.Notebook):
-    def __init__(self, lexicons, form_actions=None, on_change=lambda: None):
+    def __init__(self, lexicons, form_actions=None, on_change=lambda: None, norm=None):
         super().__init__()
+        self.norm = norm
         for lexicon in lexicons:
             self.append_page(LexiconWidget(lexicon, form_actions, on_change),
                              Gtk.Label(label=lexicon.language))
         make_tabs_scrollable(self)
 
     def lexicons(self):
+        """The lexicons, their forms normalized as the project reads them
+        (norm: see normalizer; set by the window), so a typed form matches."""
         return {lexicon_widget.language:
-                lexicon_widget.lexicon()
+                lexicon_widget.lexicon(self.norm)
                 for lexicon_widget in self}
 
     def set_ids(self, lexicon):
@@ -239,54 +378,136 @@ class LexiconsWidget(Gtk.Notebook):
             if lexicon_widget.language == lexicon.language:
                 lexicon_widget.set_ids(lexicon)
 
-    def set_filter(self, text, field='both'):
+    def set_filter(self, text, field='both', match='word'):
         for lexicon_widget in self:
-            lexicon_widget.set_filter(text, field)
+            lexicon_widget.set_filter(text, field, match)
 
 class LexiconSearchBar(Gtk.SearchBar):
-    """Ctrl-F (Cmd-F): a search bar over the lexicons that stays open, and
-    filters every lexicon as you type. Escape or its close button closes
-    it and shows all the entries again."""
-    FIELDS = [('both', 'Form or gloss'), ('form', 'Form'), ('gloss', 'Gloss')]
+    """Ctrl-F (Cmd-F) in the lexicons: a search bar over the lexicons that
+    stays open, and filters every lexicon as you type. Escape or its close
+    button closes it and shows all the entries again.
 
-    def __init__(self, lexicons_widget):
+    Match: whole words (the default: 'go' finds "to go" but not "good"),
+    the whole form or gloss, or any part of it. All Languages lists the
+    entries found in every lexicon at once -- e.g. every form glossed
+    "water" -- and clicking one shows it in its lexicon. The list has the
+    form menu (right-click) and Ctrl-E (Cmd-E) of form_actions, like every
+    pane that shows forms."""
+    FIELDS = [('both', 'Form or gloss'), ('form', 'Form'), ('gloss', 'Gloss')]
+    MATCHES = [('word', 'Whole words'), ('exact', 'Whole form or gloss'),
+               ('part', 'Part of a word')]
+
+    def __init__(self, lexicons_widget, form_actions=None):
         super().__init__(show_close_button=True)
         self.lexicons_widget = lexicons_widget
-        self.entry = Gtk.SearchEntry(width_chars=24,
-                                     placeholder_text='Filter the lexicons')
+        self.entry = Gtk.SearchEntry(width_chars=12, placeholder_text='Filter the lexicons')
         self.field = Gtk.ComboBoxText()
         for field_id, label in self.FIELDS:
             self.field.append(field_id, label)
         self.field.set_active_id('both')
-        self.count = Gtk.Label()
+        self.match = Gtk.ComboBoxText()
+        for match_id, label in self.MATCHES:
+            self.match.append(match_id, label)
+        self.match.set_active_id('word')
+        self.all_languages = Gtk.ToggleButton(label='All Languages')
+        self.all_languages.set_tooltip_text('List what is found in every lexicon at once')
+        self.count = Gtk.Label(ellipsize=Pango.EllipsizeMode.END, xalign=0)
         self.count.get_style_context().add_class('dim-label')
-        box = Gtk.Box(spacing=6)
-        box.pack_start(self.entry, False, False, 0)
-        box.pack_start(self.field, False, False, 0)
-        box.pack_start(self.count, False, False, 0)
+        # The controls wrap onto more lines rather than keep the lexicons
+        # pane from being made narrow (hidden, the bar is as wide as ever).
+        controls = WrappingRow([self.entry, self.field, self.match,
+                                self.all_languages, self.count])
+
+        # what is found in every lexicon: language, form, gloss
+        self.found = Gtk.ListStore(str, str, str)
+        self.found_rows = []     # the (lexicon widget, store row reference) of each
+        found_view = Gtk.TreeView(model=self.found)
+        for i, title in enumerate(['Language', 'Form', 'Gloss']):
+            column = Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=i)
+            column.set_resizable(True)
+            found_view.append_column(column)
+        found_view.connect('row-activated', self._show_found)
+        found_view.get_selection().connect('changed', self._on_found_selected)
+        if form_actions:   # its rows are (language, form, gloss): a form's key
+            form_actions.attach(found_view, lambda model, row: tuple(model[row][:3]))
+        self.found_view = found_view
+        self.found_pane = Gtk.ScrolledWindow(min_content_height=150, max_content_height=250,
+                                             propagate_natural_height=True)
+        self.found_pane.add(found_view)
+        found_view.show()                    # show_all skips the pane: it is
+        self.found_pane.set_no_show_all(True)   # shown with All Languages
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.pack_start(controls, False, False, 0)
+        box.pack_start(self.found_pane, True, True, 0)
         self.add(box)
         self.connect_entry(self.entry)   # Escape in the entry closes the bar
         # 'changed', not 'search-changed' (which waits), to filter at once
         self.entry.connect('changed', lambda _: self.apply())
         self.field.connect('changed', lambda _: self.apply())
+        self.match.connect('changed', lambda _: self.apply())
+        self.all_languages.connect('toggled', lambda _: self.apply())
         self.connect('notify::search-mode-enabled', self._on_search_mode)
         lexicons_widget.connect('switch-page',
                                 lambda *_: GLib.idle_add(self.update_count))
 
-    def open(self):
+    def open(self, text=None, field=None, all_languages=None):
+        """Open the bar (with text to find in field, if given)."""
         self.set_search_mode(True)
+        if field is not None:
+            self.field.set_active_id(field)
+        if all_languages is not None:
+            self.all_languages.set_active(all_languages)
+        if text is not None:
+            self.entry.set_text(text)
         self.entry.grab_focus()
         self.entry.select_region(0, -1)
 
     def apply(self):
         self.lexicons_widget.set_filter(self.entry.get_text(),
-                                        self.field.get_active_id())
+                                        self.field.get_active_id(),
+                                        self.match.get_active_id())
+        self._list_found()
         self.update_count()
+
+    def _list_found(self):
+        self.found.clear()
+        self.found_rows = []
+        shown = self.all_languages.get_active() and bool(self.entry.get_text().strip())
+        if shown:
+            for page in self.lexicons_widget:
+                for row, form, gloss in page.matching_entries():
+                    self.found.append([page.language, form, gloss])
+                    self.found_rows.append(
+                        (page, Gtk.TreeRowReference.new(page.store, page.store.get_path(row))))
+        self.found_pane.set_visible(shown)
+
+    def _on_found_selected(self, selection):
+        model, row = selection.get_selected()
+        if row is not None:
+            self._show_found(None, model.get_path(row), None, grab=False)
+
+    def _show_found(self, _view, path, _column, grab=True):
+        """Show an entry found in its lexicon: its tab, selected."""
+        page, reference = self.found_rows[path.get_indices()[0]]
+        if not reference.valid():
+            return
+        self.lexicons_widget.set_current_page(self.lexicons_widget.page_num(page))
+        view_path = page.view_path(page.store.get_iter(reference.get_path()))
+        if view_path is not None:
+            page.view.set_cursor(view_path)
+            page.view.scroll_to_cell(view_path, None, True, 0.5, 0)
+            if grab:
+                page.view.grab_focus()
 
     def update_count(self):
         page = self.lexicons_widget.get_nth_page(self.lexicons_widget.get_current_page())
-        if page is None or not self.entry.get_text():
+        if page is None or not self.entry.get_text().strip():
             self.count.set_text('')
+        elif self.all_languages.get_active():
+            languages = len({language for language, _, _ in self.found})
+            self.count.set_text(f'{plural(len(self.found), "entry", "entries")} '
+                                f'in {plural(languages, "language")}')
         else:
             shown, total = page.counts()
             self.count.set_text(f'{shown} of {total} in {page.language}')
@@ -439,6 +660,17 @@ class DisableableRowsMixin:
 
         view.connect("button-press-event", on_right_click)
 
+    def setup_duplicate_rows(self):
+        """Duplicate Row: a button (next to Add), an item in the right-click
+        menu, and Ctrl-D (Cmd-D). The copy's id (the first column) is
+        numbered after the original's (see Sheet.duplicate_row)."""
+        self.sheet.duplicate = lambda path: self.sheet.duplicate_row(path, id_column=0)
+        self.row_actions = [('Duplicate row', self.sheet.duplicate)]
+        duplicate_button = make_clickable_button(
+            'Duplicate Row', lambda _: self.sheet.duplicate_selected_row())
+        self.sheet.buttons_box.add(duplicate_button)
+        self.sheet.buttons_box.reorder_child(duplicate_button, 1)
+
     def _style_row(self, column, cell, model, iter_, col_index):
         """Render rows grayed out when disabled."""
         value = model.get_value(iter_, col_index)
@@ -455,6 +687,33 @@ class DisableableRowsMixin:
             cell.set_property("style", Pango.Style.NORMAL)
             cell.set_property("cell-background", None)
 
+# How often the last run's cognate sets used a part of a table, shown as
+# the web interface shows it: on a red ground if no reflex in the sets used
+# it, a light red one if a single reflex did, else with its count after it,
+# small and grey. Each comma-separated constituent of a cell counts apart.
+USED_NEVER = '#f2b8b5'
+USED_ONCE = '#fbe3e1'
+
+def used_markup(text, count):
+    """Markup for text used by count reflexes in the sets (None: not known)."""
+    text = GLib.markup_escape_text(text)
+    if count is None:
+        return text
+    if count == 0:
+        return f'<span background="{USED_NEVER}">{text}</span>'
+    if count == 1:
+        return f'<span background="{USED_ONCE}">{text}</span>'
+    return f'{text}<span size="smaller" foreground="#767676" rise="-1500"> {count}</span>'
+
+def constituents_markup(text, count_of):
+    """used_markup for each comma-separated constituent of text."""
+    return ', '.join(used_markup(part, count_of(part)) for part in (p.strip() for p in text.split(',')))
+
+USAGE_LEGEND = (f'<small>Coloured by the last run: <span background="{USED_NEVER}"> used in no set </span>'
+                f'  <span background="{USED_ONCE}"> in one set </span>'
+                f'  in more: their count<span size="smaller" foreground="#767676" rise="-1500"> 2</span>'
+                f'   Hover over a cell for its counts.</small>')
+
 def set_context_tooltip(sheet):
     """Explain the notation of contexts on the Context column's header."""
     for column in sheet.view.get_columns():
@@ -466,7 +725,6 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         store = Gtk.ListStore(*([str, str, str, str] +
                                 len(table.daughter_languages) * [str]
                                 + [bool]))
-        store.set_sort_func(0, natural_compare, store)
         for c in table.correspondences:
             store.append(c.as_row(table.daughter_languages) + [True])
         self.names = table.daughter_languages
@@ -477,26 +735,87 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
         set_context_tooltip(self.sheet)
+        self.setup_duplicate_rows()
 
-        # Duplicate: a button (next to Add) and an item in the right-click menu
-        self.row_actions = [('Duplicate row', self.duplicate_row)]
-        duplicate_button = make_clickable_button(
-            'Duplicate Row', lambda _: self.duplicate_selected_row())
-        self.sheet.buttons_box.add(duplicate_button)
-        self.sheet.buttons_box.reorder_child(duplicate_button, 1)
+        # how often the last run's sets used each row and variant (set_usage)
+        self.uses, self.usage_norm = None, None
+        self.usage_legend = Gtk.Label(xalign=0, margin_start=4)
+        self.usage_legend.set_markup(USAGE_LEGEND)
+        self.usage_legend.set_no_show_all(True)
+        self.sheet.pack_start(self.usage_legend, False, False, 2)
+        self.sheet.reorder_child(self.usage_legend, 0)
+        self.sheet.view.set_has_tooltip(True)
+        self.sheet.view.connect('query-tooltip', self._usage_tooltip)
 
-    def duplicate_row(self, path):
-        self.sheet.duplicate_row(path, id_column=0)
+    # After a run the table shows, as the web interface does, what the sets
+    # used (see used_markup): each variant in a cell, and on its ID each row.
+    # Rows and variants are looked up by their ID and text, so what was
+    # edited or added since the run is simply not coloured.
+    USED_NEVER, USED_ONCE = USED_NEVER, USED_ONCE
 
-    def duplicate_selected_row(self):
-        path = self.sheet.view.get_cursor()[0]
-        if path is not None:
-            self.duplicate_row(path)
+    def set_usage(self, uses, norm):
+        """uses: (id,) -> how many reflexes in the sets used the row, and
+        (id, language, variant) -> how many used that variant; norm: how the
+        table's text is normalized (see normalizer). None: no colours."""
+        self.uses, self.usage_norm = uses, norm
+        self.usage_legend.set_visible(uses is not None)
+        self.sheet.view.queue_draw()
 
-    def fill(self, table, serialize=False):
+    _used_markup = staticmethod(used_markup)
+
+    def _language_at(self, col_index):
+        offset = col_index - 4   # ID, Context, Slot, * come first
+        return self.names[offset] if 0 <= offset < len(self.names) else None
+
+    def _style_row(self, column, cell, model, iter_, col_index):
+        DisableableRowsMixin._style_row(self, column, cell, model, iter_, col_index)
+        if self.uses is None or not model.get_value(iter_, self.enabled_index):
+            return
+        row_id = self.usage_norm(model.get_value(iter_, 0) or '')
+        language = self._language_at(col_index)
+        if col_index == 0:
+            cell.set_property('markup', self._used_markup(model.get_value(iter_, 0) or '',
+                                                          self.uses.get((row_id,))))
+        elif language is not None:
+            text = model.get_value(iter_, col_index) or ''
+            if text.strip():
+                cell.set_property('markup', constituents_markup(
+                    text, lambda variant: self.uses.get((row_id, language, self.usage_norm(variant)))))
+
+    def _usage_tooltip(self, view, x, y, keyboard, tooltip):
+        if self.uses is None:
+            return False
+        is_row, bx, by, model, path, row = view.get_tooltip_context(x, y, keyboard)
+        info = view.get_path_at_pos(bx, by) if is_row else None
+        if info is None:
+            return False
+        column = info[1]
+        col_index = view.get_columns().index(column)
+        language = self._language_at(col_index)
+        if col_index != 0 and language is None:
+            return False
+        row_id = model[row][0] or ''
+        total = self.uses.get((self.usage_norm(row_id),))
+        if total is None:
+            text = f'{row_id}: not in the last run (disabled, added or changed since)'
+        else:
+            text = f'{row_id}: used by {plural(total, "reflex", "reflexes")} in the last run’s sets'
+            cell = (model[row][col_index] or '') if language else ''
+            if cell.strip():
+                counts = []
+                for variant in (v.strip() for v in cell.split(',')):
+                    n = self.uses.get((self.usage_norm(row_id), language, self.usage_norm(variant)))
+                    counts.append(f'{variant} {n if n is not None else "(changed since)"}')
+                text += f'\n{language}: ' + ', '.join(counts)
+        tooltip.set_text(text)
+        view.set_tooltip_cell(tooltip, path, column, None)
+        return True
+
+    def fill(self, table, serialize=False, norm=None):
         for row in self.store:
             if serialize or row[self.enabled_index]:
-                table.add_correspondence(RE.Correspondence.from_row(row, self.names))
+                table.add_correspondence(
+                    RE.Correspondence.from_row(normalized_row(row, norm), self.names))
 
     def scroll_to_correspondence(self, correspondence):
         return self.scroll_to_row_matching(lambda row: (row[0] == correspondence.id))
@@ -504,18 +823,18 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 class RuleSheet(ExpandableSheet, DisableableRowsMixin):
     def __init__(self, table, status_bar):
         store = Gtk.ListStore(*([str, str, str, str, str, str, bool]))
-        store.set_sort_func(0, natural_compare, store)
         for rule in table.rules:
             store.append(rule.as_row() + [True])
         super().__init__(table.rule_header_row(),
                          store, 'Rules', lambda: status_bar.add_dirty('rules'))
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
         set_context_tooltip(self.sheet)
+        self.setup_duplicate_rows()
 
-    def fill(self, table, serialize=False):
+    def fill(self, table, serialize=False, norm=None):
         for row in self.store:
             if row[self.enabled_index] or serialize:
-                table.add_rule(RE.Rule.from_row(row))
+                table.add_rule(RE.Rule.from_row(normalized_row(row, norm)))
 
     def scroll_to_rule(self, rule):
         return self.scroll_to_row_matching(lambda row: (row[0] == rule.id))
@@ -530,6 +849,25 @@ class SoundClassSheet(ExpandableSheet):
                           ', '.join(constituents)])
         super().__init__(['Class', 'Constituents'],
                          store, 'Sound Classes', lambda: status_bar.add_dirty('sound_classes'))
+        # after a run, each member coloured by how often its rows were used
+        self.uses, self.usage_norm = None, None
+        column = self.sheet.view.get_columns()[1]
+        column.set_cell_data_func(column.get_cells()[0], self._render_members)
+
+    def set_usage(self, uses, norm):
+        """uses: proto-segment -> how many reflexes in the sets used the rows
+        for it (as the web interface counts a class's members); None: no
+        colours."""
+        self.uses, self.usage_norm = uses, norm
+        self.sheet.view.queue_draw()
+
+    def _render_members(self, column, cell, model, row, data=None):
+        text = model[row][1] or ''
+        if self.uses is None or not text.strip():
+            cell.set_property('text', text)
+            return
+        cell.set_property('markup', constituents_markup(
+            text, lambda member: self.uses.get(self.usage_norm(member), 0)))
 
     def sound_classes(self):
         return {row[0]: [x.strip() for x in row[1].split(',')]
@@ -546,10 +884,10 @@ class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
                          store, 'Exceptions', lambda: status_bar.add_dirty('exceptions'))
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
 
-    def fill(self, table, serialize=False):
+    def fill(self, table, serialize=False, norm=None):
         for row in self.store:
             if serialize or row[self.enabled_index]:
-                table.add_quirk(RE.Quirk.from_row(row))
+                table.add_quirk(RE.Quirk.from_row(normalized_row(row, norm)))
 
     ALTERNATIVE_COLUMN = 3  # 'Alternative' in quirks_header_row()
 
@@ -608,17 +946,58 @@ class ParameterWidget(Gtk.Box):
         self.add(self.quirks_sheet)
 
     def parameters(self, serialize=False):
+        """The parameters of the tables, with what was typed in them
+        normalized as the file is read (see normalizer)."""
+        canon = self.canon_widget.syllable_canon()
+        norm = normalizer(canon.context_match_type)
         names = self.correspondence_sheet.names
         table = RE.TableOfCorrespondences(names)
-        self.correspondence_sheet.fill(table, serialize=serialize)
-        self.rule_sheet.fill(table, serialize=serialize)
-        self.quirks_sheet.fill(table, serialize=serialize)
+        self.correspondence_sheet.fill(table, serialize=serialize, norm=norm)
+        self.rule_sheet.fill(table, serialize=serialize, norm=norm)
+        self.quirks_sheet.fill(table, serialize=serialize, norm=norm)
         return RE.Parameters(
             table,
-            self.canon_widget.syllable_canon(),
+            canon,
             self.proto_language_name,
             self.mels,
             self.fuzzy)
+
+    def show_usage(self, parameters, toc_usage):
+        """Colour the correspondences by how often the cognate sets of a run
+        with parameters (this table as the run had it) used them; toc_usage
+        is the run's statistics.toc_usage (see RE.tally_set_usage)."""
+        usage = (toc_usage or {}).get(self.proto_language_name)
+        classes = self.canon_widget.sound_class_widget
+        if parameters is None or usage is None:
+            self.correspondence_sheet.set_usage(None, None)
+            classes.set_usage(None, None)
+            return
+        uses = {}
+        by_proto = collections.Counter()   # a class member's count: its rows'
+        for c in parameters.table.correspondences:
+            uses[(c.id,)] = usage['rows'][c.id]
+            by_proto[c.proto_form] += usage['rows'][c.id]
+            for language, variants in c.daughter_forms.items():
+                for index, variant in enumerate(variants or ()):
+                    if variant:
+                        uses[(c.id, language, variant)] = usage['segs'][(c.id, language, index)]
+        norm = normalizer(self.canon_widget.syllable_canon().context_match_type)
+        self.correspondence_sheet.set_usage(uses, norm)
+        classes.set_usage(dict(by_proto), norm)
+
+    def replace_rows(self, kind, table):
+        """Replace the rows of the correspondences, rules or exceptions
+        (kind) with those of table (all enabled); returns how many."""
+        sheet, rows = {
+            'correspondences': (self.correspondence_sheet,
+                                [c.as_row(table.daughter_languages) for c in table.correspondences]),
+            'rules': (self.rule_sheet, [rule.as_row() for rule in table.rules]),
+            'exceptions': (self.quirks_sheet, [quirk.as_row() for quirk in table.quirks.values()]),
+        }[kind]
+        sheet.store.clear()
+        for row in rows:
+            sheet.store.append(row + [True])
+        return len(rows)
 
     def scroll_to(self, obj):
         if isinstance(obj, RE.Correspondence):
@@ -650,6 +1029,12 @@ class ParameterTreeWidget(Gtk.Notebook):
                 parameter_widget.parameters(serialize=serialize)
                 for parameter_widget in self}
 
+    def show_usage(self, parameter_tree, toc_usage):
+        """Colour each table by what a run with parameter_tree used."""
+        for parameter_widget in self:
+            parameter_widget.show_usage(parameter_tree.get(parameter_widget.proto_language_name),
+                                        toc_usage)
+
     def scroll_to(self, language, obj):
         for i in range(self.get_n_pages()):
             widget = self.get_nth_page(i)
@@ -671,10 +1056,21 @@ class ParameterTreeWidget(Gtk.Notebook):
                 return widget.proto_language_name
         return None
 
+def mel_text(m):
+    """A MEL as the panes show it: its id and its glosses."""
+    if m is None or not m.glosses:
+        return 'No mel'
+    return f'{m.id}  {", ".join(m.glosses)}'
+
+def _has_mel(form):
+    return isinstance(form, RE.ProtoForm) and form.mel is not None and bool(form.mel.glosses)
+
 class SetsWidget(Gtk.Box):
+    # on_mel_clicked(mel): a click on a set's MEL
     def __init__(self,
                  on_id_clicked=lambda l, id: None,
-                 form_actions=None):
+                 form_actions=None,
+                 on_mel_clicked=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
 
@@ -741,14 +1137,21 @@ class SetsWidget(Gtk.Box):
             text = model.get_value(iter_, 1)
             # highlight children as a link
             if ids:
-                true_text = text.split()
-                markup = ' '.join(
-                    f'<span font_family="monospace" foreground="blue" underline="single">{c_str}</span>'
-                    for c_str in true_text
-                )
-                cell.set_property("markup", markup)
+                color = link_color(view, iter_)   # readable on a selected row
+                cell.set_property("markup", ' '.join(
+                    link_markup(c_str, color, monospace=True) for c_str in text.split()))
             else:
                 cell.set_property("text", text)
+
+        # a set's MEL: its id, a link to it in the MEL window, then its glosses
+        def mel_cell_fun(column, cell, model, iter_, data=None):
+            form = model.get_value(iter_, 6)
+            if on_mel_clicked and _has_mel(form):
+                cell.set_property("markup",
+                    link_markup(form.mel.id, link_color(view, iter_)) + '  '
+                    + GLib.markup_escape_text(', '.join(form.mel.glosses)))
+            else:
+                cell.set_property("text", model.get_value(iter_, 3))
 
         for (i, column_name) in enumerate(['Reconstructions', 'IDs', '# attestations', 'mel']):
             renderer = Gtk.CellRendererText()
@@ -758,6 +1161,8 @@ class SetsWidget(Gtk.Box):
             column.renderer = renderer
             if column_name == 'IDs':
                 column.set_cell_data_func(renderer, id_cell_fun)
+            elif column_name == 'mel':
+                column.set_cell_data_func(renderer, mel_cell_fun)
             elif column_name == '# attestations':
                 column.set_alignment(1.0)
                 renderer.set_alignment(1.0, 1.0)
@@ -778,6 +1183,11 @@ class SetsWidget(Gtk.Box):
                 pthinfo = view.get_path_at_pos(x, y)
                 if pthinfo is not None:
                     path, col, cellx, celly = pthinfo
+                    if col.get_title() == "mel" and on_mel_clicked:
+                        form = view.get_model()[path][6]
+                        if _has_mel(form):
+                            on_mel_clicked(form.mel)
+                            return True
                     if col.get_title() != "IDs":
                         return False
                     model = view.get_model()
@@ -789,11 +1199,8 @@ class SetsWidget(Gtk.Box):
 
                     # FIXME: This code is such a giant hack.
 
-                    true_text = text.split()
-                    markup = ' '.join(
-                        f'<span font_family="monospace" foreground="blue" underline="single">{c_str}</span>'
-                        for c_str in true_text
-                    )
+                    markup = ' '.join(link_markup(c_str, monospace=True)   # as drawn
+                                      for c_str in text.split())
 
                     # Create a Pango layout that understands the markup
                     layout = view.create_pango_layout("")
@@ -829,10 +1236,11 @@ class SetsWidget(Gtk.Box):
                 model = view.get_model()
                 iter_ = model.get_iter(path)
                 target = model.get_value(iter_, 4)
-                if col.get_title() == "IDs":
-                    if target is not None:  # child row
-                        window.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND2))
-                        return False
+                if (col.get_title() == "IDs" and target is not None) or (
+                        col.get_title() == "mel" and on_mel_clicked
+                        and _has_mel(model.get_value(iter_, 6))):
+                    window.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND2))
+                    return False
                 window.set_cursor(None)  # reset
             return False
 
@@ -881,7 +1289,7 @@ class SetsWidget(Gtk.Box):
                     row=['*' + form.glyphs if parent is None else str(form),
                          ' '.join(RE.correspondences_as_ids(form.correspondences).split()),
                          len(form.attested_support),
-                         str(form.mel),
+                         mel_text(form.mel),
                          form.correspondences,
                          language,
                          form])
@@ -986,7 +1394,7 @@ class IsolatesWidget(Gtk.Box):
             if isinstance(form, RE.ProtoForm):
                 row = self.store.append(
                     parent=parent,
-                    row=[str(form) + ' ' + str(form.mel), '', '', isolate])
+                    row=[f'{form}   {mel_text(form.mel)}', '', '', isolate])
                 for supporting_form in form.supporting_forms:
                     store_row(row, supporting_form, isolate)
             elif isinstance(form, RE.Stage0Form):
@@ -1068,7 +1476,7 @@ class HyperLinkMixin:
             text = model.get_value(iter_, text_column)
             # highlight children as a link
             if target:
-                cell.set_property("markup", f'<span foreground="blue" underline="single">{text}</span>')
+                cell.set_property("markup", link_markup(text, link_color(view, iter_)))
             else:
                 cell.set_property("text", text)
 
@@ -1267,6 +1675,12 @@ def accel_str(label):
 
 MAKE_EXCEPTION_LABEL = 'Make new/find existing exception'
 SHOW_SETS_LABEL = 'Show sets containing this form'
+SHOW_MEL_LABEL = 'Show the MEL of this gloss'
+NEW_MEL_LABEL = 'New MEL of this gloss'
+FIND_GLOSS_LABEL = 'Find this gloss in every lexicon'
+FORM_ITEMS = [(MAKE_EXCEPTION_LABEL, 'shortcut'), (SHOW_SETS_LABEL, None),
+              (FIND_GLOSS_LABEL, None),
+              (SHOW_MEL_LABEL, None), (NEW_MEL_LABEL, None)]   # the form menu
 FORM_SHORTCUT = accel_str('<Ctrl>e')
 FORM_HINT = ('Right-click a form for actions, or select it and press '
              + ('⌘E' if sys.platform == 'darwin' else 'Ctrl+E')
@@ -1367,15 +1781,23 @@ class FormActions:
             return None
         return self._selected_key(view, row_key)
 
-    def make_exception_for_focused(self, _item=None):
-        key = self.focused_key()
-        if key:
-            self.make_exception(key)
+    def actions(self, key, sets_widget=None):
+        """What each item of the form menu (FORM_ITEMS) does for the form
+        key: label -> action, or None where the item does not apply."""
+        if key is None:
+            return {}
+        gloss = key[2]
+        mel = bool(gloss) and getattr(self.window, 'mel_document', None) is not None
+        return {MAKE_EXCEPTION_LABEL: lambda: self.make_exception(key),
+                SHOW_SETS_LABEL: lambda: self.show_sets(key, sets_widget),
+                FIND_GLOSS_LABEL: bool(gloss) and (lambda: self.window.find_gloss(gloss)),
+                SHOW_MEL_LABEL: mel and (lambda: self.window.show_mel_of_gloss(gloss)),
+                NEW_MEL_LABEL: mel and (lambda: self.window.new_mel_of_gloss(gloss))}
 
-    def show_sets_for_focused(self, _item=None):
+    def focused_actions(self):
+        """actions() for the form selected in the form pane last focused."""
         key = self.focused_key()
-        if key:
-            self.show_sets(key, self.focused[1][1])
+        return self.actions(key, self.focused[1][1] if key else None)
 
     # -- the context menu -------------------------------------------------
 
@@ -1391,20 +1813,17 @@ class FormActions:
         menu.append(header)
         menu.append(Gtk.SeparatorMenuItem())
 
-        item = Gtk.MenuItem(label=MAKE_EXCEPTION_LABEL)
-        _set_shown_shortcut(item, FORM_SHORTCUT)
-        if key is not None:
-            item.connect('activate', lambda _: self.make_exception(key))
-        else:
-            item.set_sensitive(False)
-        menu.append(item)
-
-        item = Gtk.MenuItem(label=SHOW_SETS_LABEL)
-        if key is not None:
-            item.connect('activate', lambda _: self.show_sets(key, sets_widget))
-        else:
-            item.set_sensitive(False)
-        menu.append(item)
+        actions = self.actions(key, sets_widget)
+        for label, shortcut in FORM_ITEMS:
+            item = Gtk.MenuItem(label=label)
+            if shortcut:
+                _set_shown_shortcut(item, FORM_SHORTCUT)
+            action = actions.get(label)
+            if action:
+                item.connect('activate', lambda _, action=action: action())
+            else:
+                item.set_sensitive(False)
+            menu.append(item)
 
         menu.show_all()
         return menu
@@ -1528,7 +1947,9 @@ class REMenuBar(Gtk.MenuBar):
             ],
             "Edit": [
                 ("Edit lexical data...", self.window.open_lexicon_editor, None),
-                ("Find in Lexicons…", self.window.find_in_lexicons, "<Ctrl>f"),
+                ("MELs…", self.window.show_mels, None),
+                # ~: shown, not bound -- Ctrl-F works in the lexicons only
+                ("Find in Lexicons…", self.window.find_in_lexicons, "~<Ctrl>f"),
             ],
             "Import": [
                 (f"Import {label} from CSV...",
@@ -1540,6 +1961,7 @@ class REMenuBar(Gtk.MenuBar):
                 for label, kind, _, write in csv_kinds],
             "View": [
                 ("Show quick compare...", self.window.show_quick_compare, None),
+                ("Compare Tables…", self.window.show_compare_tables, None),
                 ("Show sets indexed by lexicons...", self.window.show_lexicon_index, None),
                 ("—", None, None),
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
@@ -1562,7 +1984,11 @@ class REMenuBar(Gtk.MenuBar):
                 if label == "—":
                     menu.append(Gtk.SeparatorMenuItem())
                     continue
-                self._add_item(menu, label, callback, accel_str(accel))
+                if accel and accel.startswith('~'):
+                    item = self._add_item(menu, label, callback)
+                    _set_shown_shortcut(item, accel_str(accel[1:]))
+                else:
+                    self._add_item(menu, label, callback, accel_str(accel))
 
             if menu_name == "Edit":
                 self.insert(self._build_form_menu(), len(self.get_children()))
@@ -1574,25 +2000,32 @@ class REMenuBar(Gtk.MenuBar):
         menu_item = Gtk.MenuItem(label="Form")
         menu_item.set_submenu(menu)
 
-        def actions():
-            return getattr(self.window, 'form_actions', None)
+        def focused_actions():
+            form_actions = getattr(self.window, 'form_actions', None)
+            return form_actions.focused_actions() if form_actions else {}
 
-        make = Gtk.MenuItem(label=MAKE_EXCEPTION_LABEL)
-        _set_shown_shortcut(make, FORM_SHORTCUT)
-        make.connect("activate", lambda _: actions().make_exception_for_focused())
-        menu.append(make)
-        show = Gtk.MenuItem(label=SHOW_SETS_LABEL)
-        show.connect("activate", lambda _: actions().show_sets_for_focused())
-        menu.append(show)
+        def run(_item, label):
+            action = focused_actions().get(label)
+            if action:
+                action()
+
+        items = []
+        for label, shortcut in FORM_ITEMS:
+            item = Gtk.MenuItem(label=label)
+            if shortcut:
+                _set_shown_shortcut(item, FORM_SHORTCUT)
+            item.connect("activate", run, label)
+            menu.append(item)
+            items.append((label, item))
         menu.append(Gtk.SeparatorMenuItem())
         tip = Gtk.MenuItem(label="Tip: right-click a form in any pane for these actions")
         tip.set_sensitive(False)
         menu.append(tip)
 
         def update(_menu):
-            key = actions().focused_key() if actions() else None
-            make.set_sensitive(key is not None)
-            show.set_sensitive(key is not None)
+            actions = focused_actions()
+            for label, item in items:
+                item.set_sensitive(bool(actions.get(label)))
         menu.connect("show", update)
         return menu_item
 
@@ -1615,6 +2048,11 @@ class StatusBar(Gtk.Box):
         self.project_label.set_halign(Gtk.Align.START)
         self.project_label.set_hexpand(True)
         self.pack_start(self.project_label, True, True, 0)
+
+        # Phonetic characters to type, rightmost (the window sets its
+        # project_characters)
+        self.character_picker = CharacterPicker()
+        self.pack_end(self.character_picker, False, False, 0)
 
         # Right-aligned version (tag, or tag+commits.hash in development)
         self.version_label = Gtk.Label(label=f"RE {get_version()}")
@@ -1673,16 +2111,19 @@ class StatusBar(Gtk.Box):
         return bool(self.dirtied - {'lexicons'})
 
 class DiffWidget(Gtk.Box):
-    def __init__(self, on_id_clicked=lambda l, id: None, form_actions=None):
+    def __init__(self, on_id_clicked=lambda l, id: None, form_actions=None,
+                 on_mel_clicked=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
 
         paned = Gtk.Paned.new(Gtk.Orientation.HORIZONTAL)
         self.pack_start(paned, True, True, 0)
 
         self.sets_lost_widget = SetsWidget(on_id_clicked=on_id_clicked,
-                                           form_actions=form_actions)
+                                           form_actions=form_actions,
+                                           on_mel_clicked=on_mel_clicked)
         self.sets_gained_widget = SetsWidget(on_id_clicked=on_id_clicked,
-                                             form_actions=form_actions)
+                                             form_actions=form_actions,
+                                             on_mel_clicked=on_mel_clicked)
 
         left_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.left_label = Gtk.Label()
@@ -1732,11 +2173,22 @@ class LexiconEditorWindow(Gtk.Window):
             sheet = Sheet(["Form", "Gloss"], orig_page.store,
                           name=orig_page.language,
                           on_change=lambda: status_bar.add_dirty('lexicons'))
+            # a copy is a new entry: it gets an id when the project is saved
+            sheet.duplicate = lambda path, sheet=sheet: sheet.duplicate_row(path, cleared=(2,))
             if form_actions:
                 form_actions.attach(sheet.view, lexicon_row_key(orig_page.language))
             scrolled = Gtk.ScrolledWindow()
             scrolled.add(sheet)
             shared_notebook.append_page(scrolled, Gtk.Label(label=orig_page.language))
+
+        picker_row = Gtk.Box(margin=4)
+        picker_row.pack_end(CharacterPicker(parent.project_characters), False, False, 0)
+        hint = Gtk.Label(label='Ctrl-N adds an entry, Ctrl-D duplicates the selected one'
+                         .replace('Ctrl-', '⌘' if sys.platform == 'darwin' else 'Ctrl-'),
+                         xalign=0)
+        hint.get_style_context().add_class('dim-label')
+        picker_row.pack_start(hint, True, True, 0)
+        vbox.pack_start(picker_row, False, False, 0)
 
         self.show_all()
 
@@ -1756,6 +2208,8 @@ class REWindow(Gtk.Window):
         # Cache the last proto-lexicon generated for quick compare.
         self.last_proto_lexicon = None
         self.running = False   # a batch run is under way
+        self.mel_document = None   # the project's MEL file, being edited
+        self.mel_window = None
         self.loads = 0         # projects (and checkpoints) loaded so far
         self.connect('focus-in-event', lambda *_: self.set_urgency_hint(False))
 
@@ -1772,6 +2226,7 @@ class REWindow(Gtk.Window):
 
         # status bar
         self.status_bar = StatusBar()
+        self.status_bar.character_picker.project_characters = self.project_characters
 
         # windows that closing hides, to show again
         self.diff_window = self._tool_window("Diff Viewer")
@@ -1802,7 +2257,9 @@ class REWindow(Gtk.Window):
             return
         # read the widgets here: GTK may only be used from its own thread
         lexicons = self.lexicons_widget.lexicons()
-        parameter_tree = self.parameters_widget.parameter_tree()
+        parameter_tree = self.read_tables()
+        if parameter_tree is None:
+            return
         self.running = True
         self._show_running()
         thread = threading.Thread(target=self._batch_upstream, daemon=True,
@@ -1816,8 +2273,9 @@ class REWindow(Gtk.Window):
         try:
             # Rebuilt each run (not cached) since glosses may have been
             # edited in the lexicon widgets since the last run.
-            associated_mels_table = mel.compile_associated_mels(
-                self.mels, all_glosses(lexicons))
+            with NORMALIZE_LOCK:   # the MEL window may be matching glosses
+                associated_mels_table = mel.compile_associated_mels(
+                    self.mels, all_glosses(lexicons))
             proto_lexicon = RE.upstream_tree(
                 self.settings.upstream_target,
                 self.settings.upstream,
@@ -1831,9 +2289,10 @@ class REWindow(Gtk.Window):
             return
         finally:
             sys.stdout = out
-        GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads)
+        GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads,
+                      parameter_tree)
 
-    def _run_done(self, proto_lexicon, seconds, loads):
+    def _run_done(self, proto_lexicon, seconds, loads, parameter_tree=None):
         self.running = False
         if loads != self.loads:   # another project was opened during the run
             self._show_run_status('')
@@ -1844,6 +2303,8 @@ class REWindow(Gtk.Window):
         self.failed_parses_widget.populate(statistics.failed_parses)
         self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index)
         self.lexicon_index_widget.populate(proto_lexicon)
+        if parameter_tree is not None:   # colour the tables by what the sets used
+            self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None))
         compared = ''
         if (self.last_proto_lexicon and
                 self.last_proto_lexicon.language == proto_lexicon.language):
@@ -1919,21 +2380,30 @@ class REWindow(Gtk.Window):
         # Clear old widgets.
         self.loads += 1
         self.clear_widgets()
+        if self.mel_window is not None:   # it shows the lexicons replaced here
+            self.mel_window.destroy()
+            self.mel_window = None
         self.status_bar.clear_dirty()
 
         # Right-click menu and Ctrl-E for every pane that shows forms
         self.form_actions = FormActions(self)
 
         # Input widgets
+        # forms are normalized as read_attested_lexicons read them
+        settings = getattr(self, 'settings', None)
+        match_type = (settings.context_match_type if settings is not None
+                      else next(iter(initial_parameter_tree.values())).syllable_canon.context_match_type)
         self.lexicons_widget = LexiconsWidget(
             attested_lexicons.values(),
             form_actions=self.form_actions,
-            on_change=lambda: self.status_bar.add_dirty('lexicons'))
+            on_change=lambda: self.status_bar.add_dirty('lexicons'),
+            norm=normalizer(match_type))
         self.parameters_widget = ParameterTreeWidget(initial_parameter_tree, self.status_bar)
 
         # Output widgets
         self.sets_widget = SetsWidget(on_id_clicked=self.parameters_widget.scroll_to,
-                                      form_actions=self.form_actions)
+                                      form_actions=self.form_actions,
+                                      on_mel_clicked=self.show_mel)
         self.log_widget = LogWidget()
         self.isolates_widget = IsolatesWidget(self.form_actions)
         self.failed_parses_widget = FailedParsesWidget(self.form_actions)
@@ -1944,7 +2414,8 @@ class REWindow(Gtk.Window):
 
         # Diff widgets
         self.diff_widget = DiffWidget(on_id_clicked=self.parameters_widget.scroll_to,
-                                      form_actions=self.form_actions)
+                                      form_actions=self.form_actions,
+                                      on_mel_clicked=self.show_mel)
         self.diff_window.add(self.diff_widget)
 
         # Lexicon index widget
@@ -1984,7 +2455,7 @@ class REWindow(Gtk.Window):
         stack_switcher.set_stack(self.statistics_stack)
 
         # Add new widgets to layout
-        self.lexicon_search = LexiconSearchBar(self.lexicons_widget)
+        self.lexicon_search = LexiconSearchBar(self.lexicons_widget, self.form_actions)
         lexicons_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         lexicons_box.pack_start(self.lexicon_search, False, False, 0)
         lexicons_box.pack_start(self.lexicons_widget, True, True, 0)
@@ -2011,9 +2482,16 @@ class REWindow(Gtk.Window):
         self.on_disk_lexicons = read.read_attested_lexicons(settings)
         self.settings = settings
         # Read once and share across every proto-language node, rather than
-        # re-reading the same MEL file per node.
-        self.mels = (read.read_mel_file(settings.mel_filename)
-                    if settings.mel_filename else None)
+        # re-reading the same MEL file per node. The MEL window edits these
+        # Mel objects, so a run uses the MELs as edited.
+        self.mel_document, self.mels = None, None
+        if settings.mel_filename:
+            try:
+                self.mel_document = mel_edit.MelDocument(settings.mel_filename)
+                self.mels = self.mel_document.mels
+            except Exception as e:   # read as before, and not editable
+                print(f'The MEL file cannot be edited: {e}')
+                self.mels = read.read_mel_file(settings.mel_filename)
         parameter_tree = RE.parameter_tree_from_settings(settings, self.mels)
         # A table's languages are those its correspondences mention, so an
         # empty table (as in a new project) has none, and the Correspondences
@@ -2039,6 +2517,7 @@ class REWindow(Gtk.Window):
 
         project = selection['project']
         self.project = project
+        self.selection = selection
         # Persist the chosen settings so they are pre-filled next time
         save_project_ui_settings(project,
                                  recon=selection['recon'],
@@ -2067,9 +2546,12 @@ class REWindow(Gtk.Window):
                                       _default_project_folder(self), CHECKPOINT_FILES,
                                       name=f'{self.project}.{_timestamp()}.rechk')
         if checkpoint_path:
+            parameter_tree = self.read_tables(serialize=True)
+            if parameter_tree is None:
+                return
             print(f"Creating checkpoint at: {checkpoint_path}")
             checkpoint_data = checkpoint.CheckpointData(self.lexicons_widget.lexicons(),
-                                                        self.parameters_widget.parameter_tree(serialize=True))
+                                                        parameter_tree)
             checkpoint.save_checkpoint_to_path(checkpoint_path, checkpoint_data)
             self.status_bar.clear_dirty()
 
@@ -2089,9 +2571,117 @@ class REWindow(Gtk.Window):
     def show_quick_compare(self, widget):
         self.diff_window.show_all()
 
+    def show_compare_tables(self, widget=None):
+        """View > Compare Tables...: see gtk_compare."""
+        if getattr(self, 'compare_window', None) is None:
+            self.compare_window = CompareTablesWindow(self, self.open_tables, self.show_correspondence)
+        else:   # another project may be open now, or its tables edited
+            self.compare_window.fill_sources()
+            self.compare_window.refresh()
+        self.compare_window.show_all()
+        self.compare_window.present()
+
+    def open_tables(self):
+        """The open project's tables of correspondences, as edited (all their
+        rows, disabled ones too), by proto-language."""
+        tables = {}
+        for page in getattr(self, 'parameters_widget', None) or []:
+            try:
+                tables[page.proto_language_name] = page.parameters(serialize=True).table
+            except ValueError:   # a row cannot be read (see read_tables)
+                pass
+        return tables
+
+    def show_correspondence(self, proto_language, correspondence):
+        """Show a row of the open project's table of proto_language."""
+        self.parameters_widget.scroll_to(proto_language, correspondence)
+        self.present()
+
     def find_in_lexicons(self, widget=None):
         if getattr(self, 'lexicon_search', None) is not None:
             self.lexicon_search.open()
+
+    def project_characters(self):
+        """The characters of the lexicons and tables a keyboard lacks, the
+        commonest first (for the character picker)."""
+        texts = []
+        lexicons = getattr(self, 'lexicons_widget', None)
+        for page in (lexicons or []):
+            texts.extend(row[0] for row in page.store)
+        parameters = getattr(self, 'parameters_widget', None)
+        for i in range(parameters.get_n_pages() if parameters else 0):
+            sheet = parameters.get_nth_page(i).correspondence_sheet
+            texts.extend(str(value) for row in sheet.store for value in list(row)[:-1])
+        return characters_in(texts)
+
+    def find_gloss(self, gloss):
+        """List the entries of every lexicon with gloss (as a whole word)."""
+        if getattr(self, 'lexicon_search', None) is not None:
+            self.lexicon_search.match.set_active_id('word')
+            self.lexicon_search.open(gloss, field='gloss', all_languages=True)
+
+    # -- the MEL window --------------------------------------------------------
+
+    def mel_window_shown(self):
+        """The MEL window, made if need be; None if the project has no MEL
+        to edit (and none was started)."""
+        if self.mel_document is None and not self.start_mel_file():
+            return None
+        if self.mel_window is None:
+            self.mel_window = MelWindow(
+                self, self.mel_document, list(self.lexicons_widget.lexicons().values()),
+                attach_forms=lambda view: self.form_actions.attach(view, object_row_key(3)),
+                on_change=lambda: self.status_bar.add_dirty('mel'),
+                on_save=lambda: self.save_project(None))
+            self.mel_window.show_all()
+        self.mel_window.present()
+        return self.mel_window
+
+    def start_mel_file(self):
+        """Offer to start a MEL file for a project opened without one, and
+        use it from now on; whether one was started."""
+        if self.settings.mel_filename:   # it has one, which could not be read for editing
+            show_message(self, 'The MEL file cannot be edited.',
+                         f'{os.path.basename(self.settings.mel_filename)} could not be '
+                         f'read as a MEL file (see the terminal).')
+            return False
+        answer = ask_new_mel_file(self, self.project, self.settings.directory_path,
+                                  all_glosses(self.lexicons_widget.lexicons()))
+        if answer is None:
+            return False
+        filename, groups = answer
+        self.mel_document = mel_edit.create_mel_file(filename, groups)
+        self.mels = self.mel_document.mels
+        self.settings.mel_filename = filename
+        # the project list offers it next time (and the status bar shows it)
+        selection = getattr(self, 'selection', None)
+        if selection and selection.get('project') == self.project:
+            selection['mel'] = os.path.basename(filename)[len(self.project) + 1:-len('.mel.xml')]
+            save_project_ui_settings(self.project, recon=selection['recon'],
+                                     mel=selection['mel'], fuzzy=selection['fuzzy'],
+                                     upstream=selection['upstream'])
+            self.status_bar.set_project_context(self.project, selection['recon'],
+                                                selection['mel'], selection['fuzzy'],
+                                                selection['upstream'])
+        return True
+
+    def show_mels(self, widget=None):
+        self.mel_window_shown()
+
+    def show_mel(self, m):
+        window = self.mel_window_shown()
+        if window:
+            window.show_mel(m)
+
+    def show_mel_of_gloss(self, gloss):
+        window = self.mel_window_shown()
+        if window:
+            window.show_gloss(gloss)
+
+    def new_mel_of_gloss(self, gloss):
+        window = self.mel_window_shown()
+        if window:
+            window.new_mel([gloss])
 
     def show_help(self, widget=None, topic=None):
         if getattr(self, 'help_window', None) is None:
@@ -2101,31 +2691,37 @@ class REWindow(Gtk.Window):
     def show_lexicon_index(self, widget):
         self.lexicon_index_window.show_all()
 
-    # answers to the dialog of lexicon_deletions_dialog
+    # answers to the dialog of deletions_dialog
     KEEP_DELETED = 1
     REMOVE_DELETED = 2
 
-    def lexicon_deletions_dialog(self, deleted):
-        """A dialog asking whether to remove from the lexicon files the
-        entries deleted in the lexicon editor. deleted: language -> forms."""
-        count = sum(len(forms) for forms in deleted.values())
+    def deletions_dialog(self, deleted, deleted_mels=()):
+        """A dialog asking whether to remove from the files what was deleted:
+        lexicon entries in the lexicon editor (deleted: language -> forms),
+        and MELs in the MEL window."""
+        entries = sum(len(forms) for forms in deleted.values())
+        count = entries + len(deleted_mels)
+        what = ' and '.join(x for x in [
+            entries and plural(entries, 'lexicon entry', 'lexicon entries'),
+            deleted_mels and plural(len(deleted_mels), 'MEL')] if x)
+        where = ' and '.join(x for x in [entries and 'the lexicon editor',
+                                         deleted_mels and 'the MEL window'] if x)
         dialog = Gtk.MessageDialog(
             transient_for=self, flags=0, message_type=Gtk.MessageType.WARNING,
-            buttons=Gtk.ButtonsType.NONE,
-            text=f'Remove {plural(count, "lexicon entry", "lexicon entries")} '
-                 f'from the data files?')
+            buttons=Gtk.ButtonsType.NONE, text=f'Remove {what} from the data files?')
         lines = [f'{form.language}   {form.glyphs}   ‘{form.gloss or ""}’   ({form.id})'
                  for forms in deleted.values() for form in forms]
+        lines += [f'MEL {m.id}   {", ".join(m.glosses)}' for m in deleted_mels]
         shown = 15
         if len(lines) > shown:
             lines = lines[:shown] + [f'… and {len(lines) - shown} more']
+        it = 'it' if count == 1 else 'them'
         dialog.format_secondary_text(
-            f'{"This entry was" if count == 1 else "These entries were"} deleted '
-            f'in the lexicon editor. Saving removes {"it" if count == 1 else "them"} '
-            f'from the lexicon files for good:\n\n' + '\n'.join(lines)
-            + f'\n\nKeep Them in the Files saves everything else and leaves '
-            f'these entries in the files (they come back when the project is '
-            f'opened again).')
+            f'{"This was" if count == 1 else "These were"} deleted in {where}. '
+            f'Saving removes {it} from the files for good:\n\n' + '\n'.join(lines)
+            + f'\n\nKeep Them in the Files saves everything else and leaves {it} '
+            f'in the files ({"it comes" if count == 1 else "they come"} back when '
+            f'the project is opened again).')
         dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
         dialog.add_button('Keep Them in the Files', self.KEEP_DELETED)
         remove = dialog.add_button('Remove and Save', self.REMOVE_DELETED)
@@ -2133,30 +2729,36 @@ class REWindow(Gtk.Window):
         dialog.set_default_response(Gtk.ResponseType.CANCEL)
         return dialog
 
-    def confirm_lexicon_deletions(self, deleted):
-        """Ask about the deleted entries: KEEP_DELETED, REMOVE_DELETED, or
+    def confirm_deletions(self, deleted, deleted_mels=()):
+        """Ask about what was deleted: KEEP_DELETED, REMOVE_DELETED, or
         anything else (cancel)."""
-        dialog = self.lexicon_deletions_dialog(deleted)
+        dialog = self.deletions_dialog(deleted, deleted_mels)
         answer = dialog.run()
         dialog.destroy()
         return answer
 
     def save_project(self, widget):
+        parameter_tree = self.read_tables(serialize=True)
+        if parameter_tree is None:
+            return   # a row of a table cannot be read: nothing is saved
         widget_lexicons = self.lexicons_widget.lexicons()
-        # Entries deleted in the lexicon editor are removed from the files
-        # only if the user says so; ask before writing anything.
+        # Entries deleted in the lexicon editor, and MELs deleted in the MEL
+        # window, are removed from the files only if the user says so; ask
+        # before writing anything.
         deleted = {language: serialize.deleted_forms(self.on_disk_lexicons[language],
                                                      lexicon)
                    for (language, lexicon) in widget_lexicons.items()}
         deleted = {language: forms for (language, forms) in deleted.items() if forms}
+        deleted_mels = ([m for m, _ in self.mel_document.deleted]
+                        if self.mel_document is not None else [])
         remove_deleted = False
-        if deleted:
-            answer = self.confirm_lexicon_deletions(deleted)
+        if deleted or deleted_mels:
+            answer = self.confirm_deletions(deleted, deleted_mels)
             if answer not in (self.KEEP_DELETED, self.REMOVE_DELETED):
                 return   # cancelled: nothing is saved
             remove_deleted = answer == self.REMOVE_DELETED
 
-        for (proto_language_name, parameters) in self.parameters_widget.parameter_tree(serialize=True).items():
+        for (proto_language_name, parameters) in parameter_tree.items():
             serialize.serialize_correspondence_file(
                 os.path.join(
                     self.settings.directory_path,
@@ -2178,6 +2780,8 @@ class REWindow(Gtk.Window):
                 # new entries now have ids in the file
                 self.lexicons_widget.set_ids(widget_lexicon)
         self.on_disk_lexicons = widget_lexicons
+        if self.mel_document is not None and self.mel_document.changed:
+            self.mel_document.save(remove_deleted=remove_deleted)
         self.status_bar.clear_dirty()
 
     def open_lexicon_editor(self, widget):
@@ -2185,29 +2789,76 @@ class REWindow(Gtk.Window):
                                      self.form_actions)
         editor.show_all()
 
-    # Import and export of the first table only. HACK: let the user choose
-    # the proto-language.
+    # File > Import and Export: the tables of the proto-language whose tab
+    # is shown in the parameters pane.
+
+    def read_tables(self, serialize=False):
+        """The parameter tree, read from the tables; None (after saying why)
+        if a row cannot be read, e.g. a rule whose stage is not a number.
+        With serialize, the rows disabled are included too."""
+        try:
+            return self.parameters_widget.parameter_tree(serialize=serialize)
+        except ValueError as e:
+            show_message(self, 'A row of the tables cannot be read.', str(e),
+                         Gtk.MessageType.ERROR)
+            return None
+
+    def _shown_parameters(self):
+        widget = self.parameters_widget
+        return widget.get_nth_page(max(widget.get_current_page(), 0))
 
     def import_csv(self, kind, importer):
         """Read kind ('correspondences', 'rules' or 'exceptions') from a CSV
-        file into the table, with importer(table, path)."""
+        file with importer(table, path), replacing the rows of that table
+        (only) of the proto-language shown."""
         csv_path = choose_file(self, 'Import CSV', Gtk.FileChooserAction.OPEN,
                                _default_project_folder(self), CSV_FILES)
-        if csv_path:
-            print(f"Loading {kind} from: {csv_path}")
-            parameter_tree = self.parameters_widget.parameter_tree()
-            importer(next(iter(parameter_tree.values())).table, csv_path)
+        if not csv_path:
+            return
+        page = self._shown_parameters()
+        table = RE.TableOfCorrespondences(list(page.correspondence_sheet.names))
+        try:
+            importer(table, csv_path)
+        except Exception as e:   # say what is wrong with the file
+            show_message(self, f'{os.path.basename(csv_path)} could not be imported.',
+                         f'{type(e).__name__}: {e}' if not isinstance(e, ValueError) else str(e),
+                         Gtk.MessageType.ERROR)
+            return
+        print(f"Loaded {kind} from: {csv_path}")
+        if kind == 'correspondences' and table.daughter_languages != page.correspondence_sheet.names:
+            # other languages: the page is made again, with their columns
+            parameter_tree = self.read_tables(serialize=True)
+            if parameter_tree is None:
+                return
+            parameters = parameter_tree[page.proto_language_name]
+            parameters.table.daughter_languages = table.daughter_languages
+            parameters.table.correspondences = table.correspondences
+            dirtied = set(self.status_bar.dirtied)
             self.load(self.lexicons_widget.lexicons(), parameter_tree)
-            self.status_bar.add_dirty(kind)
+            for thing in dirtied:
+                self.status_bar.add_dirty(thing)
+            count = len(table.correspondences)
+        else:
+            count = page.replace_rows(kind, table)
+        self.status_bar.add_dirty(kind)
+        self.status_bar.set_hint(f'Imported {plural(count, kind.rstrip("s"))} '
+                                 f'from {os.path.basename(csv_path)}')
 
     def export_csv(self, kind, serializer):
-        """Write kind from the table to a CSV file, with serializer(table, path)."""
+        """Write kind from the table of the proto-language shown to a CSV
+        file, with serializer(table, path)."""
+        page = self._shown_parameters()
+        parameters = self.read_tables(serialize=True)
+        if parameters is None:
+            return
+        proto = (f'.{page.proto_language_name}'
+                 if self.parameters_widget.get_n_pages() > 1 else '')
         csv_path = choose_file(self, 'Export as CSV', Gtk.FileChooserAction.SAVE,
                                _default_project_folder(self), CSV_FILES,
-                               name=f'{self.project}.{kind}.{_timestamp()}.csv')
+                               name=f'{self.project}{proto}.{kind}.{_timestamp()}.csv')
         if csv_path:
-            parameter_tree = self.parameters_widget.parameter_tree(serialize=True)
-            serializer(next(iter(parameter_tree.values())).table, csv_path)
+            serializer(parameters[page.proto_language_name].table, csv_path)
+            self.status_bar.set_hint(f'Exported {kind} to {os.path.basename(csv_path)}')
 
     def dialog_excepthook(self, exc_type, exc_value, exc_traceback):
         """Display an error message."""
@@ -2223,7 +2874,7 @@ class REWindow(Gtk.Window):
             text = ''.join(traceback.format_exception(exc_type,
                                                       exc_value,
                                                       exc_value.__traceback__))
-            markup = f'<span font_family="monospace">{text}</span>'
+            markup = f'<span font_family="monospace">{GLib.markup_escape_text(text)}</span>'
 
             # TextView for traceback
             textview = Gtk.TextView(editable=False, cursor_visible=False)

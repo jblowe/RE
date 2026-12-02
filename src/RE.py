@@ -1,7 +1,6 @@
 import itertools
 import read
 import regex as re
-import csv
 import os
 import sys
 import serialize
@@ -107,13 +106,21 @@ class Rule:
                 str(self.stage)]
 
     def from_row(row):
+        """A rule from a row of the Rules table (see as_row). A blank
+        stage is stage 1."""
+        stage = row[5].strip()
+        try:
+            stage = int(stage) if stage else 1
+        except ValueError:
+            raise ValueError(f'Rule {row[0] or "(no RID)"}: the stage must be a '
+                             f'whole number, not "{stage}".') from None
         return Rule(
             row[0],
             read_context_from_string(row[1]),
             row[2].strip(),
             [x.strip() for x in row[3].split(',')],
             [x.strip() for x in row[4].split(',')],
-            int(row[5]))
+            stage)
 
 class Lexicon:
     def __init__(self, language, forms, statistics=None):
@@ -328,31 +335,27 @@ class TableOfCorrespondences:
     def quirks_header_row(self):
         return ['Language', 'Form', 'Gloss', 'Alternative', 'Notes']
 
+    # The CSV files File > Export writes (tab-separated); the import also
+    # reads comma- or semicolon-separated ones, as spreadsheets save them.
     def correspondences_from_csv(self, filename):
         self.correspondences = []
-        with open(filename, 'r', encoding='utf-8') as csvfile:
-            reader = csv.reader(csvfile, delimiter='\t')
-            # element of redundancy here, but we can't assume order
-            n1 = list(read.skip_comments(reader))
-            self.daughter_languages = [x.strip() for x in n1[0][4:]]
-            for row in n1[1:]:
-                self.add_correspondence(Correspondence.from_row(row, self.daughter_languages))
+        header, rows = read.read_csv_table(filename)
+        # element of redundancy here, but we can't assume order
+        self.daughter_languages = [x.strip() for x in header[4:]]
+        for row in rows:
+            self.add_correspondence(Correspondence.from_row(row, self.daughter_languages))
 
     def rules_from_csv(self, filename):
         self.rules = []
-        with open(filename, 'r', encoding='utf-8') as csvfile:
-            reader = csv.reader(csvfile, delimiter='\t')
-            n1 = list(read.skip_comments(reader))
-            for row in n1[1:]:
-                self.add_rule(Rule.from_row(row))
+        _, rows = read.read_csv_table(filename, columns=len(self.rule_header_row()))
+        for row in rows:
+            self.add_rule(Rule.from_row(row))
 
     def quirks_from_csv(self, filename):
         self.quirks = dict()
-        with open(filename, 'r', encoding='utf-8') as csvfile:
-            reader = csv.reader(csvfile, delimiter='\t')
-            n1 = list(read.skip_comments(reader))
-            for row in n1[1:]:
-                self.add_quirk(Quirk.from_row(row))
+        _, rows = read.read_csv_table(filename, columns=len(self.quirks_header_row()))
+        for row in rows:
+            self.add_quirk(Quirk.from_row(row))
 
     def rule_view(self):
         # make a rule view of the form
@@ -766,8 +769,18 @@ def next_correspondence_map(parameters):
 
     return next_map, blocked_given_map
 
+ZERO = '∅'   # in a rule: a segment that is not there (lost, or not yet there)
+
+def rule_segment(text):
+    """A rule's input or outcome as it is matched and built: ∅ (or a blank)
+    is nothing."""
+    text = (text or '').strip()
+    return '' if text == ZERO else text
+
 # build a map from tokens to lists of rules containing the token key.
-# also return all possible token lengths, sorted
+# also return all possible token lengths, sorted. A rule whose outcome is
+# nothing (∅ or blank: the segment was lost) is under '' (see
+# make_apply_rules).
 def partition_rules(rules, language):
     partitions = collections.defaultdict(list)
     token_lengths = set()
@@ -777,8 +790,10 @@ def partition_rules(rules, language):
             if rule.stage < 1:
                 raise Exception('Stage must be greater than or equal to 1')
             for outcome in rule.outcome:
+                outcome = rule_segment(outcome)
                 partitions[outcome].append(rule)
-                token_lengths.add(len(outcome))
+                if outcome:
+                    token_lengths.add(len(outcome))
             max_stage = max(max_stage, rule.stage)
     return partitions, sorted(list(token_lengths)), max_stage
 
@@ -843,6 +858,7 @@ def make_apply_rules(parameters, language):
     rules = parameters.table.rules
     sound_classes = parameters.syllable_canon.sound_classes
     rule_map, token_lengths, max_stage = partition_rules(rules, language)
+    lost = rule_map.get('', [])   # outcome ∅: the form has nothing where the input was
 
     # expand out the cover class abbreviations
     for rule in rules:
@@ -864,10 +880,24 @@ def make_apply_rules(parameters, language):
         for stage in reversed(range(max_stage + 1)):
             def gen_next_candidates(form, history):
                 form_length = len(form)
+                def apply(rule, next_position, input, rqueue, applied_rules, restored):
+                    segment = rule_segment(rule.input)
+                    rmatch = rqueue.match_consume(segment)
+                    if rmatch and matches_this_left_context(rule, input):
+                        gen(next_position, input + segment,
+                            rmatch.add_rule_right_contexts(rule),
+                            applied_rules + [rule], restored)
                 # consume tokens from the output form, applying all
                 # possible applicable rules to build input, and also
                 # generate a form where nothing changed.
-                def gen(position, input, rqueue, applied_rules):
+                def gen(position, input, rqueue, applied_rules, restored=False):
+                    # Undo a loss: a rule whose outcome is nothing puts its
+                    # input back here, before the next token (or at the end).
+                    # Once per place (restored), or it would go on forever.
+                    if not restored:
+                        for rule in lost:
+                            if rule.stage == stage:
+                                apply(rule, position, input, rqueue, applied_rules, True)
                     if position >= form_length:
                         if rqueue.end():
                             next_candidates.append((input,
@@ -879,15 +909,9 @@ def make_apply_rules(parameters, language):
                         next_position = position + token_length
                         if next_position > form_length:
                             break
-                        for rule in rule_map[form[position:next_position]]:
+                        for rule in rule_map.get(form[position:next_position], ()):
                             if rule.stage == stage:
-                                rmatch = rqueue.match_consume(rule.input)
-                                if (rmatch
-                                    and matches_this_left_context(rule, input)):
-                                    gen(next_position,
-                                        input + rule.input,
-                                        rmatch.add_rule_right_contexts(rule),
-                                        applied_rules + [rule])
+                                apply(rule, next_position, input, rqueue, applied_rules, False)
                     next_token = form[position]
                     rmatch = rqueue.match_consume(next_token)
                     if rmatch:

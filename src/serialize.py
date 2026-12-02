@@ -90,7 +90,8 @@ def serialize_correspondence_file(filename, parameters):
 
 
 def serialize_csv_correspondences(table, filename):
-    with open(filename, 'w', encoding='utf-8') as csvfile:
+    # newline='': csv writes its own line ends (else Windows doubles them)
+    with open(filename, 'w', encoding='utf-8', newline='') as csvfile:
         writer = csv.writer(csvfile, delimiter='\t')
         writer.writerow(table.correspondence_header_row())
         for c in table.correspondences:
@@ -98,7 +99,8 @@ def serialize_csv_correspondences(table, filename):
 
 
 def serialize_csv_rules(table, filename):
-    with open(filename, 'w', encoding='utf-8') as csvfile:
+    # newline='': csv writes its own line ends (else Windows doubles them)
+    with open(filename, 'w', encoding='utf-8', newline='') as csvfile:
         writer = csv.writer(csvfile, delimiter='\t')
         writer.writerow(table.rule_header_row())
         for rule in table.rules:
@@ -106,7 +108,8 @@ def serialize_csv_rules(table, filename):
 
 
 def serialize_csv_quirks(table, filename):
-    with open(filename, 'w', encoding='utf-8') as csvfile:
+    # newline='': csv writes its own line ends (else Windows doubles them)
+    with open(filename, 'w', encoding='utf-8', newline='') as csvfile:
         writer = csv.writer(csvfile, delimiter='\t')
         writer.writerow(table.quirks_header_row())
         for quirk in table.quirks.values():

@@ -18,7 +18,7 @@ import import_project
 import new_project
 import projects
 from utils import find_candidates
-from gtk_common import (Pane, Sheet, choose_file, make_clickable_button,
+from gtk_common import (Pane, Sheet, choose_file, commit_on_focus_out, make_clickable_button,
                         make_labeled_entry, plural, problem_markup, show_message,
                         wrapped_label, ALL_FILES)
 from gtk_reconstruction_tree import ReconstructionTreeDialog
@@ -358,6 +358,7 @@ class NewProjectAssistant(Gtk.Assistant):
         self.languages_view = Gtk.TreeView(model=self.languages)
         code_cell = Gtk.CellRendererText(editable=True)
         code_cell.connect('edited', self._on_code_edited)
+        commit_on_focus_out(code_cell, lambda path, text: self._on_code_edited(code_cell, path, text))
         self.code_column = Gtk.TreeViewColumn('Language', code_cell, text=self.CODE)
         self.languages_view.append_column(self.code_column)
         count_cell = Gtk.CellRendererText(xalign=1.0)
@@ -594,6 +595,7 @@ class ImportProjectDialog(Gtk.Dialog):
             sensitive=self.AVAILABLE))
         name = Gtk.CellRendererText()
         name.connect('edited', self.on_name_edited)
+        commit_on_focus_out(name, lambda path, text: self.on_name_edited(name, path, text))
         self.view.append_column(Gtk.TreeViewColumn(
             'Name', name, text=self.NAME, editable=self.AVAILABLE,
             sensitive=self.AVAILABLE))

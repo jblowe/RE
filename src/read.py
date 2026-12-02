@@ -1,5 +1,6 @@
 import xml.etree.ElementTree as ET
 import csv
+import io
 import os
 import RE
 import mel
@@ -69,6 +70,14 @@ def all_daughter_languages(tree):
             daughter_languages[dialect.attrib.get('dialecte')] = True
     return list(daughter_languages.keys())
 
+def read_context(contextL, contextR, norm=nfc):
+    """(left, right) context of a row from its contextL and contextR
+    attributes (comma-separated; None where absent), normalized like the
+    rest of the table, so that a context matches the forms."""
+    def side(text):
+        return [norm(x.strip()) for x in text.split(',')] if text else None
+    return side(contextL), side(contextR)
+
 def read_correspondences(tree, norm=nfc):
     daughter_languages = all_daughter_languages(tree)
     table = RE.TableOfCorrespondences(daughter_languages)
@@ -81,10 +90,7 @@ def read_correspondences(tree, norm=nfc):
         proto_form_info = correspondence.find('proto')
         contextL = proto_form_info.attrib.get('contextL')
         contextR = proto_form_info.attrib.get('contextR')
-        context = ([x.strip() for x in contextL.split(',')]
-                   if contextL else None,
-                   [x.strip() for x in contextR.split(',')]
-                   if contextR else None)
+        context = read_context(contextL, contextR, norm)
         table.add_correspondence(
             RE.Correspondence(
                 correspondence.attrib.get('num'),
@@ -98,19 +104,17 @@ def read_correspondences(tree, norm=nfc):
         input_info = rule.find('input')
         contextL = input_info.attrib.get('contextL')
         contextR = input_info.attrib.get('contextR')
-        context = ([x.strip() for x in contextL.split(',')]
-                   if contextL else None,
-                   [x.strip() for x in contextR.split(',')]
-                   if contextR else None)
+        context = read_context(contextL, contextR, norm)
         outcome_info = rule.find('outcome')
         languages = [x.strip() for x in outcome_info.attrib.get('languages').split(',')]
         table.add_rule(
             RE.Rule(
                 rule.attrib.get('num'),
                 context,
-                norm(input_info.text),
+                # a lost segment may be written as an empty <outcome/>
+                norm(input_info.text or ''),
                 [x.strip() for x
-                 in norm(outcome_info.text).split(',')],
+                 in norm(outcome_info.text or '').split(',')],
                 languages,
                 int(rule.attrib.get('stage'))))
     for quirk in tree.iterfind('quirk'):
@@ -127,11 +131,35 @@ def read_correspondences(tree, norm=nfc):
     return table
 
 def skip_comments(reader):
+    """The rows of a CSV reader but blank ones and comments (a # in the
+    first cell)."""
     for row in reader:
-        if '#' in row[0]:
+        if not any(cell.strip() for cell in row) or '#' in row[0]:
             continue
-        else:
-            yield row
+        yield row
+
+
+def read_csv_table(filename, columns=0):
+    """(header, rows) of a CSV file, separated by tabs (as File > Export
+    writes them), commas or semicolons (as spreadsheets save them),
+    whichever its first line has most of. Blank rows and comments are
+    skipped (see skip_comments), and each row is padded with empty cells to
+    the header's width (at least columns), since a spreadsheet may leave out
+    empty cells at the end of a row."""
+    try:
+        with open(filename, 'r', encoding='utf-8-sig', newline='') as csvfile:
+            text = csvfile.read()
+    except UnicodeDecodeError:
+        raise ValueError(f'{os.path.basename(filename)} is not UTF-8 text. Save it as '
+                         f'UTF-8 (in Excel: CSV UTF-8) and import it again.') from None
+    first_line = next((line for line in text.splitlines() if line.strip()), '')
+    delimiter = max('\t,;', key=first_line.count)
+    rows = list(skip_comments(csv.reader(io.StringIO(text), delimiter=delimiter)))
+    if not rows:
+        raise ValueError(f'{os.path.basename(filename)} has no header row.')
+    header, rows = rows[0], rows[1:]
+    width = max(len(header), columns)
+    return header, [row + [''] * (width - len(row)) for row in rows]
 
 
 def read_csv_correspondences(filename, daughter_languages):

@@ -18,9 +18,17 @@ Modules:
 
 ```pip3 install -r requirements.txt```
 
-`mel.py` uses NLTK for gloss normalization (stopword removal and
-phrasal-verb detection). `pip install` only gets the `nltk` package itself
-— its corpora are a separate download:
+`mel.py` normalizes glosses with data taken from NLTK: its English and
+French stopword lists, and which "verb_particle" strings (`give_up`) are
+WordNet entries, for phrasal-verb detection. That data is bundled in
+`src/gloss_data.json`, so runs need neither NLTK nor its corpora.
+
+NLTK is needed only to remake that file (after updating NLTK's data, or
+changing the particle list in `mel.py`: run `python3 make_gloss_data.py` in
+`src`), and by a few scripts that use WordNet directly
+(`check_gloss_language.py`, the TGTM proposal scripts in `docs/`).
+`pip install` only gets the `nltk` package itself — its corpora are a
+separate download:
 
 ```bash
 python3 -m nltk.downloader stopwords wordnet omw-1.4
@@ -50,7 +58,7 @@ consequences seen in practice:
 * Subprocesses the app shells out to (pipeline scripts, `xsltproc.py`, etc.)
   may not find the venv's `python3` unless `PATH` is set explicitly.
 * NLTK's default `~/nltk_data` lookup can miss the corpora above for the
-  same reason.
+  same reason. (Runs no longer read NLTK's corpora; see above.)
 
 `REwww/app.wsgi` sets both explicitly near the top, before anything else is
 imported:

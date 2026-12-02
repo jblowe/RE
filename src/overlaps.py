@@ -52,6 +52,11 @@ CAUSE_LABELS = {
 MOSTLY_SHARED = 0.5
 HUBS_REPORTED = 10
 
+# Above this many steps (pairs of sets counted per shared reflex), the pair
+# figures are computed with numpy rather than pair by pair in Python: about a
+# second of Python, against the cost of importing numpy.
+ARRAY_COUNTING_ABOVE = 1_000_000
+
 
 def reflex_key(language, glyphs, gloss):
     """The identity of a reflex: its language, form and gloss."""
@@ -224,7 +229,7 @@ class Overlaps:
         """(a, b, number of shared reflexes) for every pair of sets sharing a
         reflex, as pairs does, but one set a at a time, keeping nothing: the
         pairs grow as the square of the number of sets a reflex is in (a run
-        with no MELs can have hundreds of millions of them)."""
+        with no MELs can have tens of millions of them)."""
         for a, cogset in enumerate(self.sets):
             shared = collections.Counter()
             for key in cogset.reflexes:
@@ -234,6 +239,133 @@ class Overlaps:
                         shared[b] += 1
             for b in sorted(shared):
                 yield a, b, shared[b]
+
+    def _pair_figures(self):
+        """(number of pairs, number mostly sharing their reflexes, Counter of
+        causes), over every pair of sets sharing a reflex."""
+        if self._pairs is not None:
+            pair_counts = ((p.a, p.b, len(p.shared)) for p in self._pairs)
+        else:
+            # one step per pair of sets sharing a reflex, counted per reflex
+            work = sum(len(owners) * (len(owners) - 1) // 2
+                       for owners in self.sets_of.values())
+            if work > ARRAY_COUNTING_ABOVE:
+                try:
+                    return self._pair_figures_arrays()
+                except ImportError:
+                    pass
+            pair_counts = self._pair_counts()
+        causes = collections.Counter()
+        n_pairs = mostly_shared = 0
+        for a, b, shared in pair_counts:
+            n_pairs += 1
+            if self._fraction(a, b, shared) >= MOSTLY_SHARED:
+                mostly_shared += 1
+            causes[self._cause(a, b)] += 1
+        return n_pairs, mostly_shared, causes
+
+    def _pair_figures_arrays(self, block=1_000_000):
+        """_pair_figures computed with numpy, a block of sets at a time (about
+        `block` shared reflexes per block), for when there are too many pairs
+        to visit one by one in Python."""
+        import numpy as np
+
+        n = len(self.sets)
+        # the sets of each reflex in more than one set, one after another
+        # (each run ascending), and where each reflex's run ends
+        owners = [self.sets_of[key] for key in self.multi]
+        lengths = np.fromiter((len(o) for o in owners), dtype=np.int64, count=len(owners))
+        ends = np.cumsum(lengths)
+        flat = np.fromiter(itertools.chain.from_iterable(owners), dtype=np.int64,
+                           count=int(ends[-1]) if len(ends) else 0)
+        # (reflex, set) as one ascending number, to find where the sets after
+        # a given set begin in a reflex's run
+        flat_codes = np.repeat(np.arange(len(owners), dtype=np.int64), lengths) * n + flat
+        # every (set, reflex in more than one set), in set order
+        multi_index = {key: j for j, key in enumerate(self.multi)}
+        inc_set, inc_reflex = [], []
+        for a, cogset in enumerate(self.sets):
+            for key in cogset.reflexes:
+                j = multi_index.get(key)
+                if j is not None:
+                    inc_set.append(a)
+                    inc_reflex.append(j)
+        inc_set = np.array(inc_set, dtype=np.int64)
+        inc_reflex = np.array(inc_reflex, dtype=np.int64)
+        starts = np.searchsorted(flat_codes, inc_reflex * n + inc_set, side='right')
+        later = ends[inc_reflex] - starts             # sets after a sharing this reflex
+
+        sizes = np.array([len(cogset.reflexes) for cogset in self.sets], dtype=np.int64)
+        mel_ids = {}
+        mel = np.array([mel_ids.setdefault(cogset.mel, len(mel_ids)) for cogset in self.sets],
+                       dtype=np.int64)
+        # each set's reconstructions, as (set, reconstruction) numbers
+        recon_ids = {}
+        set_recons = [[recon_ids.setdefault(r, len(recon_ids)) for r in sorted(recons)]
+                      for recons in self._recons]
+        n_recons = max(len(recon_ids), 1)
+        recon_counts = np.fromiter((len(r) for r in set_recons), dtype=np.int64, count=n)
+        recon_ends = np.cumsum(recon_counts)
+        recon_flat = np.fromiter(itertools.chain.from_iterable(set_recons), dtype=np.int64,
+                                 count=int(recon_ends[-1]) if n else 0)
+        set_recon_codes = np.sort(np.repeat(np.arange(n, dtype=np.int64), recon_counts)
+                                  * n_recons + recon_flat)
+        # a set's reconstruction when it has just one, else -1
+        only_recon = np.full(n, -1, dtype=np.int64)
+        single = recon_counts == 1
+        only_recon[single] = recon_flat[(recon_ends - 1)[single]]
+
+        def ragged(starts, counts):
+            """The positions starts[i], starts[i] + 1, ... (counts[i] of them), for every i."""
+            total = int(counts.sum())
+            offsets = np.cumsum(counts) - counts
+            return np.repeat(starts - offsets, counts) + np.arange(total, dtype=np.int64)
+
+        n_pairs = mostly_shared = 0
+        causes = collections.Counter()
+        # Blocks of whole sets (all of a set's pairs are in its block), each
+        # taking sets until they would pass `block` steps.
+        set_ends = np.searchsorted(inc_set, np.arange(n, dtype=np.int64), side='right')
+        work_through = np.concatenate(([0], np.cumsum(later)))[set_ends]  # sets 0..a
+        first = 0
+        while first < n:
+            done = int(work_through[first - 1]) if first else 0
+            last = max(int(np.searchsorted(work_through, done + block, side='right')), first + 1)
+            lo = int(set_ends[first - 1]) if first else 0
+            hi = int(set_ends[last - 1])
+            first = last
+            if hi == lo:
+                continue
+            counts = later[lo:hi]
+            a = np.repeat(inc_set[lo:hi], counts)
+            b = flat[ragged(starts[lo:hi], counts)]
+            a0 = int(inc_set[lo])
+            codes, shared = np.unique((a - a0) * n + b, return_counts=True)
+            a, b = codes // n + a0, codes % n
+            n_pairs += len(codes)
+            smaller = np.minimum(sizes[a], sizes[b])
+            smaller[smaller == 0] = 1
+            mostly_shared += int(np.count_nonzero(shared / smaller >= MOSTLY_SHARED))
+            same_mel = mel[a] == mel[b]
+            # same reconstruction: one of a's reconstructions is b's too. When
+            # both have just one (most sets), compare them; otherwise look
+            # a's up among b's.
+            same_recon = (only_recon[a] == only_recon[b]) & (only_recon[a] >= 0)
+            other = np.flatnonzero((recon_counts[a] != 1) | (recon_counts[b] != 1))
+            if len(other):
+                oa, ob = a[other], b[other]
+                a_starts = recon_ends[oa] - recon_counts[oa]
+                pair_of = np.repeat(np.arange(len(other), dtype=np.int64), recon_counts[oa])
+                wanted = ob[pair_of] * n_recons + recon_flat[ragged(a_starts, recon_counts[oa])]
+                found = np.searchsorted(set_recon_codes, wanted)
+                found[found == len(set_recon_codes)] = 0
+                hit = set_recon_codes[found] == wanted
+                same_recon[other] = np.bincount(pair_of[hit], minlength=len(other)) > 0
+            causes[CAUSE_SAME] += int(np.count_nonzero(same_mel & same_recon))
+            causes[CAUSE_RECON] += int(np.count_nonzero(same_mel & ~same_recon))
+            causes[CAUSE_MEL] += int(np.count_nonzero(~same_mel & same_recon))
+            causes[CAUSE_BOTH] += int(np.count_nonzero(~same_mel & ~same_recon))
+        return n_pairs, mostly_shared, causes
 
     def _clusters(self):
         # Two sets are in a pair exactly when they share a reflex, so the
@@ -315,17 +447,7 @@ class Overlaps:
         overlapping = self.overlapping_sets()
         per_set_count = collections.Counter(len(self.sets_of[k]) for k in self.multi)
         cluster_sizes = collections.Counter(len(c) for c in self.clusters)
-        causes = collections.Counter()
-        n_pairs = mostly_shared = 0
-        if self._pairs is not None:
-            pair_counts = ((p.a, p.b, len(p.shared)) for p in self._pairs)
-        else:
-            pair_counts = self._pair_counts()
-        for a, b, shared in pair_counts:
-            n_pairs += 1
-            if self._fraction(a, b, shared) >= MOSTLY_SHARED:
-                mostly_shared += 1
-            causes[self._cause(a, b)] += 1
+        n_pairs, mostly_shared, causes = self._pair_figures()
 
         languages = {}
         for key, owners in self.sets_of.items():
