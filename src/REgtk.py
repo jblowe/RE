@@ -24,7 +24,8 @@ from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
-                        sort_indicators, CharacterPicker, WrappingRow,
+                        sort_indicators, CharacterPicker, WrappingRow, link_color,
+                        link_markup,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
@@ -986,12 +987,9 @@ class SetsWidget(Gtk.Box):
             text = model.get_value(iter_, 1)
             # highlight children as a link
             if ids:
-                true_text = text.split()
-                markup = ' '.join(
-                    f'<span font_family="monospace" foreground="blue" underline="single">{c_str}</span>'
-                    for c_str in true_text
-                )
-                cell.set_property("markup", markup)
+                color = link_color(view, iter_)   # readable on a selected row
+                cell.set_property("markup", ' '.join(
+                    link_markup(c_str, color, monospace=True) for c_str in text.split()))
             else:
                 cell.set_property("text", text)
 
@@ -1000,7 +998,7 @@ class SetsWidget(Gtk.Box):
             form = model.get_value(iter_, 6)
             if on_mel_clicked and _has_mel(form):
                 cell.set_property("markup",
-                    f'<span foreground="blue" underline="single">{GLib.markup_escape_text(form.mel.id)}</span>  '
+                    link_markup(form.mel.id, link_color(view, iter_)) + '  '
                     + GLib.markup_escape_text(', '.join(form.mel.glosses)))
             else:
                 cell.set_property("text", model.get_value(iter_, 3))
@@ -1051,11 +1049,8 @@ class SetsWidget(Gtk.Box):
 
                     # FIXME: This code is such a giant hack.
 
-                    true_text = text.split()
-                    markup = ' '.join(
-                        f'<span font_family="monospace" foreground="blue" underline="single">{c_str}</span>'
-                        for c_str in true_text
-                    )
+                    markup = ' '.join(link_markup(c_str, monospace=True)   # as drawn
+                                      for c_str in text.split())
 
                     # Create a Pango layout that understands the markup
                     layout = view.create_pango_layout("")
@@ -1331,7 +1326,7 @@ class HyperLinkMixin:
             text = model.get_value(iter_, text_column)
             # highlight children as a link
             if target:
-                cell.set_property("markup", f'<span foreground="blue" underline="single">{text}</span>')
+                cell.set_property("markup", link_markup(text, link_color(view, iter_)))
             else:
                 cell.set_property("text", text)
 

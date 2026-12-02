@@ -130,6 +130,31 @@ def sort_indicators(view, column, descending):
     column.set_sort_order(Gtk.SortType.DESCENDING if descending
                           else Gtk.SortType.ASCENDING)
 
+_link_color = None
+
+def link_color(view, row):
+    """The colour of a link in view's row: the theme's link colour -- but
+    None on a selected row, so the link takes the selection's own text
+    colour, since a blue link on the blue highlight cannot be read."""
+    global _link_color
+    if view.get_selection().iter_is_selected(row):
+        return None
+    if _link_color is None:
+        found, rgba = view.get_style_context().lookup_color('link_color')
+        _link_color = ('#%02x%02x%02x' % tuple(round(255 * c) for c in (rgba.red, rgba.green, rgba.blue))
+                       if found else '#1a5fb4')
+    return _link_color
+
+def link_markup(text, color=None, monospace=False):
+    """Markup for text shown as a link: underlined, in color (None: the
+    colour of the text around it)."""
+    attributes = ' underline="single"'
+    if monospace:
+        attributes += ' font_family="monospace"'
+    if color:
+        attributes += f' foreground="{color}"'
+    return f'<span{attributes}>{GLib.markup_escape_text(text)}</span>'
+
 class WrappingRow(Gtk.FlowBox):
     """Widgets in a row that wraps onto more lines when there is not room
     for it. It asks for room for one line (its natural width: the widgets
