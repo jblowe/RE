@@ -5,10 +5,14 @@
 # =============================================================================
 set -e
 
-echo "=== Synchronising MSYS2 package database ==="
+# Each section header carries the time and the seconds since the script began,
+# so C:\msys64\tmp\re-setup.log shows which step is the slow one.
+stamp() { echo "=== [$(date +%T), +${SECONDS}s] $* ==="; }
+
+stamp "Synchronising MSYS2 package database"
 pacman -Sy --noconfirm
 
-echo "=== Installing GTK3, Python and core dependencies ==="
+stamp "Installing GTK3, Python and core dependencies"
 # --overwrite '*' forces file restoration even when packages appear up to date,
 # repairing any files that pip or other tools may have corrupted.
 pacman -S --noconfirm --overwrite '*' \
@@ -29,7 +33,7 @@ pacman -S --noconfirm --overwrite '*' \
   mingw-w64-ucrt-x86_64-openssl \
   mingw-w64-ucrt-x86_64-expat
 
-echo "=== Installing NLTK ==="
+stamp "Installing NLTK"
 # Use the full path so this works regardless of MSYSTEM setting.
 # Running Python from within bash uses MSYS2's process environment, which
 # properly sets up DLL search paths for UCRT64 C-extension modules.
@@ -41,7 +45,7 @@ else
   /ucrt64/bin/python -m pip install --break-system-packages nltk
 fi
 
-echo "=== NLTK corpora (stopwords, wordnet, omw-1.4) ==="
+stamp "NLTK corpora (stopwords, wordnet, omw-1.4)"
 # Download only what is missing or out of date. The Downloader's status() compares
 # the local copy with the version the NLTK server lists now: 'installed' (current),
 # 'out of date', 'partial' or 'not installed'. If the server can't be reached the
@@ -91,4 +95,4 @@ if failed:
           ". Re-run: python -m nltk.downloader " + " ".join(failed))
 PYEOF
 
-echo "=== Done ==="
+stamp "Done"
