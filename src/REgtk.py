@@ -25,7 +25,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         show_message, ALL_FILES)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
-from gtk_mel import MelWindow, NORMALIZE_LOCK
+from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 import mel_edit
 
 class WrappedTextBuffer():
@@ -2104,6 +2104,7 @@ class REWindow(Gtk.Window):
 
         project = selection['project']
         self.project = project
+        self.selection = selection
         # Persist the chosen settings so they are pre-filled next time
         save_project_ui_settings(project,
                                  recon=selection['recon'],
@@ -2161,11 +2162,9 @@ class REWindow(Gtk.Window):
     # -- the MEL window --------------------------------------------------------
 
     def mel_window_shown(self):
-        """The MEL window, made if need be; None (and a message) if the
-        project was opened without a MEL."""
-        if self.mel_document is None:
-            show_message(self, 'This project was opened without a MEL.',
-                         'Choose one (MEL:) in File ▸ Open Project to see and edit it here.')
+        """The MEL window, made if need be; None if the project has no MEL
+        to edit (and none was started)."""
+        if self.mel_document is None and not self.start_mel_file():
             return None
         if self.mel_window is None:
             self.mel_window = MelWindow(
@@ -2176,6 +2175,34 @@ class REWindow(Gtk.Window):
             self.mel_window.show_all()
         self.mel_window.present()
         return self.mel_window
+
+    def start_mel_file(self):
+        """Offer to start a MEL file for a project opened without one, and
+        use it from now on; whether one was started."""
+        if self.settings.mel_filename:   # it has one, which could not be read for editing
+            show_message(self, 'The MEL file cannot be edited.',
+                         f'{os.path.basename(self.settings.mel_filename)} could not be '
+                         f'read as a MEL file (see the terminal).')
+            return False
+        answer = ask_new_mel_file(self, self.project, self.settings.directory_path,
+                                  all_glosses(self.lexicons_widget.lexicons()))
+        if answer is None:
+            return False
+        filename, groups = answer
+        self.mel_document = mel_edit.create_mel_file(filename, groups)
+        self.mels = self.mel_document.mels
+        self.settings.mel_filename = filename
+        # the project list offers it next time (and the status bar shows it)
+        selection = getattr(self, 'selection', None)
+        if selection and selection.get('project') == self.project:
+            selection['mel'] = os.path.basename(filename)[len(self.project) + 1:-len('.mel.xml')]
+            save_project_ui_settings(self.project, recon=selection['recon'],
+                                     mel=selection['mel'], fuzzy=selection['fuzzy'],
+                                     upstream=selection['upstream'])
+            self.status_bar.set_project_context(self.project, selection['recon'],
+                                                selection['mel'], selection['fuzzy'],
+                                                selection['upstream'])
+        return True
 
     def show_mels(self, widget=None):
         self.mel_window_shown()

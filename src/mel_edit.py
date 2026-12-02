@@ -190,6 +190,28 @@ class MelDocument:
         self.changed = False
 
 
+def create_mel_file(filename, groups=()):
+    """Write a new MEL file, with a MEL (mel1, mel2, ...) for each list of
+    glosses in groups, and return it as a MelDocument. An existing file is
+    not overwritten (FileExistsError)."""
+    root = ET.Element('semantics')
+    root.text = '\n  ' if groups else '\n'
+    for i, glosses in enumerate(groups, 1):
+        element = ET.SubElement(root, 'mel', id=f'mel{i}')
+        element.text, element.tail = '\n    ' if glosses else '\n  ', '\n  '
+        for gloss in glosses:
+            ET.SubElement(element, 'gl').text = gloss
+            element[-1].tail = '\n    '
+        if glosses:
+            element[-1].tail = '\n  '
+    if groups:
+        root[-1].tail = '\n'
+    with open(filename, 'xb') as f:
+        f.write(b'<?xml version="1.0" encoding="utf-8"?>\n'
+                + ET.tostring(root, encoding='utf-8') + b'\n')
+    return MelDocument(filename)
+
+
 def _insert_after(sibling, element):
     """Put element after sibling, laid out like the siblings: the whitespace
     between two of them before it, and, if sibling was the last, the

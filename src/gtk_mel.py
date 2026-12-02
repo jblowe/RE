@@ -11,7 +11,9 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 
 import mel_edit
-from gtk_common import Pane, ask_text, make_clickable_button, plural, wrapped_label
+import new_project
+from gtk_common import (Pane, ask_text, make_clickable_button, plural, problem_markup,
+                        wrapped_label)
 
 # Normalizing glosses may load WordNet, which two threads must not do at
 # once: the MEL window's matching and a batch run's both take this lock.
@@ -490,6 +492,63 @@ class MelWindow(Gtk.Window):
             self.remove_selected()
             return True
         return False
+
+
+def ask_new_mel_file(parent, project, directory, glosses):
+    """Offer to start a MEL file for a project opened without one: with a
+    MEL for each of glosses (the lexicons'), or none. Returns (filename,
+    groups), groups being the glosses of each MEL, or None."""
+    dialog = Gtk.Dialog(title='Start a MEL File', transient_for=parent, modal=True)
+    dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+    dialog.add_button('Start the MEL File', Gtk.ResponseType.OK)
+    dialog.set_default_response(Gtk.ResponseType.OK)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+    dialog.get_content_area().add(box)
+    box.pack_start(wrapped_label(
+        'This project was opened without a MEL. Start a MEL file for it?\n'
+        '(To use a MEL file the project has already, choose it under <b>MEL:</b> '
+        'in <b>File ▸ Open Project</b>.)'), False, False, 0)
+    row = Gtk.Box(spacing=8)
+    row.pack_start(Gtk.Label(label='Name:'), False, False, 0)
+    entry = Gtk.Entry(activates_default=True)
+    row.pack_start(entry, True, True, 0)
+    box.pack_start(row, False, False, 0)
+    file_label, problem = wrapped_label(), wrapped_label()
+    box.pack_start(file_label, False, False, 0)
+    box.pack_start(problem, False, False, 0)
+    one_each = Gtk.RadioButton.new_with_label(
+        None, f'A MEL for each gloss in the lexicons ({plural(len(glosses), "MEL")}): '
+              f'then drag the glosses that mean the same into one MEL')
+    none_yet = Gtk.RadioButton.new_with_label_from_widget(
+        one_each, 'No MELs yet: until you add some, no forms go into sets')
+    box.pack_start(one_each, False, False, 0)
+    box.pack_start(none_yet, False, False, 0)
+
+    def filename():
+        return os.path.join(directory, f'{project}.{entry.get_text().strip()}.mel.xml')
+
+    def check(_entry=None):
+        reason = new_project.check_name(entry.get_text().strip(), 'Name')
+        if not reason and os.path.exists(filename()):
+            reason = (f'{os.path.basename(filename())} exists already: choose it under '
+                      f'MEL: in File ▸ Open Project, or give another name.')
+        file_label.set_markup('' if reason else
+                              f'It will be <tt>{GLib.markup_escape_text(filename())}</tt>')
+        problem.set_markup(problem_markup(reason))
+        dialog.set_response_sensitive(Gtk.ResponseType.OK, reason is None)
+    entry.connect('changed', check)
+    name, n = 'hand', 2
+    while os.path.exists(os.path.join(directory, f'{project}.{name}.mel.xml')):
+        name, n = f'hand{n}', n + 1
+    entry.set_text(name)
+    dialog.show_all()
+    answer = None
+    if dialog.run() == Gtk.ResponseType.OK:
+        groups = ([[gloss] for gloss in sorted(glosses, key=str.casefold)]
+                  if one_each.get_active() else [])
+        answer = (filename(), groups)
+    dialog.destroy()
+    return answer
 
 
 def _titled(label, view):

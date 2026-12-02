@@ -146,6 +146,33 @@ def test_an_empty_or_merged_mel_goes_at_once(tmp_path):
     assert d.deleted == [] and 'rom-wn10' not in saved(d, path)
 
 
+def test_a_new_mel_file(tmp_path):
+    path = tmp_path / 'X.hand.mel.xml'
+    d = mel_edit.create_mel_file(str(path), [['all'], ['and', 'with']])
+    assert path.read_text(encoding='utf-8') == (
+        '<?xml version="1.0" encoding="utf-8"?>\n<semantics>\n'
+        '  <mel id="mel1">\n    <gl>all</gl>\n  </mel>\n'
+        '  <mel id="mel2">\n    <gl>and</gl>\n    <gl>with</gl>\n  </mel>\n'
+        '</semantics>\n')
+    assert [(m.id, m.glosses) for m in read.read_mel_file(str(path))] == [
+        ('mel1', ['all']), ('mel2', ['and', 'with'])]
+    assert d.new_mel(['bone']).id == 'mel3'
+    try:
+        mel_edit.create_mel_file(str(path))
+        assert False, 'overwrote the file'
+    except FileExistsError:
+        pass
+
+
+def test_a_new_empty_mel_file(tmp_path):
+    path = tmp_path / 'X.new.mel.xml'
+    d = mel_edit.create_mel_file(str(path))
+    assert d.mels == []
+    d.new_mel(['water'])
+    assert saved(d, path) == ('<?xml version="1.0" encoding="utf-8"?>\n<semantics>\n'
+                              '  <mel id="mel1">\n    <gl>water</gl>\n  </mel>\n</semantics>\n')
+
+
 def test_matching_agrees_with_a_run():
     settings = read.read_settings(os.path.abspath(os.path.join(PROJECTS, 'ROMANCE')),
                                   'ROMANCE', 'standard', mel_token='hand')

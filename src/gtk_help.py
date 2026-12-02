@@ -118,7 +118,7 @@ An exception has a form parsed as if it were another one: the <b>Alternative</b>
 
 A MEL (in the project's <tt>PROJECT.<i>name</i>.mel.xml</tt>) is a meaning: a list of glosses that count as the same. When a project is opened with a MEL, only forms whose glosses match the same MEL go into a set together; a gloss matches a MEL if, once normalized (asides in brackets, leading <i>to</i> and the like taken off, split at commas, …), it shares a word or phrase with one of the MEL's glosses. Forms whose glosses match no MEL go into no set.
 
-<b>Edit ▸ MELs…</b> opens the MELs in a window of their own:
+<b>Edit ▸ MELs…</b> opens the MELs in a window of their own. (For a project opened without a MEL, it offers to start a MEL file, <tt>PROJECT.<i>name</i>.mel.xml</tt>: with a MEL for each gloss of the lexicons, to drag the glosses that mean the same into one MEL, or with none. The project list offers it from then on.) In the window:
 • The MELs, each above its glosses, with the number of forms each matches. Type in <b>Filter</b> to find a MEL or a gloss.
 • Select a MEL or a gloss to see the forms it matches; right-click a form there for the form menu.
 • <b>Glosses in no MEL</b>: the glosses of the lexicons that no MEL matches, the commonest first. Their forms go into no set.
