@@ -44,6 +44,12 @@ jobs:
       - name: Download NLTK data (stopwords, WordNet)
         run: python -m nltk.downloader -d "$NLTK_DATA" stopwords wordnet omw-1.4
 
+      # DIS, POLYNESIAN and HMONGMIEN ship their lexicons as source files
+      # (Lexware / CSV); each pipeline.sh generates the *.data.xml the engine
+      # reads. Same as: cd projects/DIS && ./pipeline.sh <repo>/src
+      - name: Prepare example projects (pipeline.sh)
+        run: .github/scripts/run-pipelines.sh
+
       - name: Run pytest (excluding slow integration tests)
         run: pytest -m "not slow"
 
@@ -67,6 +73,12 @@ jobs:
 
       - name: Download NLTK data (stopwords, WordNet)
         run: python -m nltk.downloader -d "$NLTK_DATA" stopwords wordnet omw-1.4
+
+      # DIS, POLYNESIAN and HMONGMIEN ship their lexicons as source files
+      # (Lexware / CSV); each pipeline.sh generates the *.data.xml the engine
+      # reads. Same as: cd projects/DIS && ./pipeline.sh <repo>/src
+      - name: Prepare example projects (pipeline.sh)
+        run: .github/scripts/run-pipelines.sh
 
       - name: DIS – no MEL
         working-directory: src
@@ -115,6 +127,12 @@ jobs:
 
       - name: Download NLTK data (stopwords, WordNet)
         run: python -m nltk.downloader -d "$NLTK_DATA" stopwords wordnet omw-1.4
+
+      # DIS, POLYNESIAN and HMONGMIEN ship their lexicons as source files
+      # (Lexware / CSV); each pipeline.sh generates the *.data.xml the engine
+      # reads. Same as: cd projects/DIS && ./pipeline.sh <repo>/src
+      - name: Prepare example projects (pipeline.sh)
+        run: .github/scripts/run-pipelines.sh
 
       - name: Run slow integration tests
         run: pytest -m slow -v
