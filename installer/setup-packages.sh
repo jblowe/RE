@@ -34,9 +34,61 @@ echo "=== Installing NLTK ==="
 # Running Python from within bash uses MSYS2's process environment, which
 # properly sets up DLL search paths for UCRT64 C-extension modules.
 export PATH="/ucrt64/bin:/usr/bin:$PATH"
-/ucrt64/bin/python -m pip install --break-system-packages nltk
+# A reinstall or upgrade finds NLTK already there: don't touch it.
+if /ucrt64/bin/python -c "import nltk" 2>/dev/null; then
+  echo "NLTK is already installed; skipping pip install."
+else
+  /ucrt64/bin/python -m pip install --break-system-packages nltk
+fi
 
-echo "=== Downloading NLTK corpora ==="
-/ucrt64/bin/python -m nltk.downloader stopwords wordnet omw-1.4
+echo "=== NLTK corpora (stopwords, wordnet, omw-1.4) ==="
+# Download only what is missing or out of date. The Downloader's status() compares
+# the local copy with the version the NLTK server lists now: 'installed' (current),
+# 'out of date', 'partial' or 'not installed'. If the server can't be reached the
+# comparison is impossible, so a corpus that is already present is accepted as is.
+/ucrt64/bin/python - <<'PYEOF'
+import sys
+import nltk
+from nltk.downloader import Downloader
+
+CORPORA = ["stopwords", "wordnet", "omw-1.4"]
+
+def found_locally(pkg):
+    """Already on this machine, as an unpacked folder or as the downloaded .zip."""
+    for name in (f"corpora/{pkg}", f"corpora/{pkg}.zip"):
+        try:
+            nltk.data.find(name)
+            return True
+        except LookupError:
+            pass
+    return False
+
+d = Downloader()
+todo = []
+for pkg in CORPORA:
+    try:
+        status = d.status(pkg)
+    except Exception as exc:            # offline, server down, bad index...
+        if found_locally(pkg):
+            print(f"[nltk] {pkg}: cannot check the version "
+                  f"({exc.__class__.__name__}); found locally, keeping it")
+            continue
+        status = d.NOT_INSTALLED
+    if status == d.INSTALLED:
+        print(f"[nltk] {pkg}: already installed and up to date, skipping")
+    else:
+        print(f"[nltk] {pkg}: {status}, will download")
+        todo.append(pkg)
+
+if not todo:
+    print("[nltk] nothing to download")
+    sys.exit(0)
+
+failed = [pkg for pkg in todo if not d.download(pkg, quiet=False)]
+if failed:
+    # Don't abort the whole installation (set -e) over this; say so in the log.
+    print("[nltk] WARNING: could not download: " + ", ".join(failed) +
+          ". Re-run: python -m nltk.downloader " + " ".join(failed))
+PYEOF
 
 echo "=== Done ==="
