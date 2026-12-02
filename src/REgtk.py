@@ -4,7 +4,7 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 import RE
 import read
 import mel
-from utils import parse_spec_value, spec_for_storage, all_glosses
+from utils import parse_spec_value, spec_for_storage, all_glosses, nfc, nfd
 import threading
 import time
 import unicodedata
@@ -119,6 +119,17 @@ class ContextMatchTypeEntry(EnumerationWidget):
         super().__init__(['constituent', 'glyphs'], initial_state,
                          on_toggle = lambda: status_bar.add_dirty('context_match'))
 
+def normalizer(context_match_type):
+    """How text is normalized for a table that matches contexts so, as
+    read.py reads files: decomposed (NFD) to match glyphs, else composed
+    (NFC). What is typed is normalized the same way, or a typed ẽ (one
+    character) would never match a decomposed e + ◌̃ in the forms."""
+    return nfd if context_match_type == 'glyphs' else nfc
+
+def normalized_row(row, norm=None):
+    """The values of a table's row, its text normalized with norm (if any)."""
+    return [norm(value) if norm and isinstance(value, str) else value for value in row]
+
 class SyllableCanonWidget(Gtk.Expander):
     def __init__(self, syllable_canon, status_bar):
         super().__init__(label='Syllable Canon')
@@ -134,12 +145,16 @@ class SyllableCanonWidget(Gtk.Expander):
         box.add(self.sound_class_widget)
 
     def syllable_canon(self):
+        """The canon, normalized as read.read_syllable_canon reads it."""
         raw = self.supra_segmental_entry.get_text()
+        match_type = self.context_match_type_entry.get_state()
+        norm = normalizer(match_type)
         return RE.SyllableCanon(
-            self.sound_class_widget.sound_classes(),
-            self.regex_entry.get_text(),
-            parse_spec_value(raw),
-            self.context_match_type_entry.get_state(),
+            {name: [norm(x) for x in members]
+             for name, members in self.sound_class_widget.sound_classes().items()},
+            norm(self.regex_entry.get_text()),
+            [norm(x) for x in parse_spec_value(raw)],
+            match_type,
             raw_spec=raw,
         )
 
@@ -324,10 +339,13 @@ class LexiconWidget(Pane):
         """(entries shown, entries)"""
         return self.filtered.iter_n_children(None), len(self.store)
 
-    def lexicon(self):
+    def lexicon(self, norm=None):
+        """The entries as a lexicon; with norm, its forms normalized (see
+        normalizer)."""
         language = self.language
         return RE.Lexicon(language,
-                          [RE.ModernForm(language, row[0], row[1], row[2])
+                          [RE.ModernForm(language, norm(row[0]) if norm else row[0],
+                                         row[1], row[2])
                            for row in self.store],
                           None)
 
@@ -338,16 +356,19 @@ class LexiconWidget(Pane):
                 row[2] = form.id
 
 class LexiconsWidget(Gtk.Notebook):
-    def __init__(self, lexicons, form_actions=None, on_change=lambda: None):
+    def __init__(self, lexicons, form_actions=None, on_change=lambda: None, norm=None):
         super().__init__()
+        self.norm = norm
         for lexicon in lexicons:
             self.append_page(LexiconWidget(lexicon, form_actions, on_change),
                              Gtk.Label(label=lexicon.language))
         make_tabs_scrollable(self)
 
     def lexicons(self):
+        """The lexicons, their forms normalized as the project reads them
+        (norm: see normalizer; set by the window), so a typed form matches."""
         return {lexicon_widget.language:
-                lexicon_widget.lexicon()
+                lexicon_widget.lexicon(self.norm)
                 for lexicon_widget in self}
 
     def set_ids(self, lexicon):
@@ -682,10 +703,11 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         set_context_tooltip(self.sheet)
         self.setup_duplicate_rows()
 
-    def fill(self, table, serialize=False):
+    def fill(self, table, serialize=False, norm=None):
         for row in self.store:
             if serialize or row[self.enabled_index]:
-                table.add_correspondence(RE.Correspondence.from_row(row, self.names))
+                table.add_correspondence(
+                    RE.Correspondence.from_row(normalized_row(row, norm), self.names))
 
     def scroll_to_correspondence(self, correspondence):
         return self.scroll_to_row_matching(lambda row: (row[0] == correspondence.id))
@@ -701,10 +723,10 @@ class RuleSheet(ExpandableSheet, DisableableRowsMixin):
         set_context_tooltip(self.sheet)
         self.setup_duplicate_rows()
 
-    def fill(self, table, serialize=False):
+    def fill(self, table, serialize=False, norm=None):
         for row in self.store:
             if row[self.enabled_index] or serialize:
-                table.add_rule(RE.Rule.from_row(row))
+                table.add_rule(RE.Rule.from_row(normalized_row(row, norm)))
 
     def scroll_to_rule(self, rule):
         return self.scroll_to_row_matching(lambda row: (row[0] == rule.id))
@@ -735,10 +757,10 @@ class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
                          store, 'Exceptions', lambda: status_bar.add_dirty('exceptions'))
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
 
-    def fill(self, table, serialize=False):
+    def fill(self, table, serialize=False, norm=None):
         for row in self.store:
             if serialize or row[self.enabled_index]:
-                table.add_quirk(RE.Quirk.from_row(row))
+                table.add_quirk(RE.Quirk.from_row(normalized_row(row, norm)))
 
     ALTERNATIVE_COLUMN = 3  # 'Alternative' in quirks_header_row()
 
@@ -797,14 +819,18 @@ class ParameterWidget(Gtk.Box):
         self.add(self.quirks_sheet)
 
     def parameters(self, serialize=False):
+        """The parameters of the tables, with what was typed in them
+        normalized as the file is read (see normalizer)."""
+        canon = self.canon_widget.syllable_canon()
+        norm = normalizer(canon.context_match_type)
         names = self.correspondence_sheet.names
         table = RE.TableOfCorrespondences(names)
-        self.correspondence_sheet.fill(table, serialize=serialize)
-        self.rule_sheet.fill(table, serialize=serialize)
-        self.quirks_sheet.fill(table, serialize=serialize)
+        self.correspondence_sheet.fill(table, serialize=serialize, norm=norm)
+        self.rule_sheet.fill(table, serialize=serialize, norm=norm)
+        self.quirks_sheet.fill(table, serialize=serialize, norm=norm)
         return RE.Parameters(
             table,
-            self.canon_widget.syllable_canon(),
+            canon,
             self.proto_language_name,
             self.mels,
             self.fuzzy)
@@ -2209,10 +2235,15 @@ class REWindow(Gtk.Window):
         self.form_actions = FormActions(self)
 
         # Input widgets
+        # forms are normalized as read_attested_lexicons read them
+        settings = getattr(self, 'settings', None)
+        match_type = (settings.context_match_type if settings is not None
+                      else next(iter(initial_parameter_tree.values())).syllable_canon.context_match_type)
         self.lexicons_widget = LexiconsWidget(
             attested_lexicons.values(),
             form_actions=self.form_actions,
-            on_change=lambda: self.status_bar.add_dirty('lexicons'))
+            on_change=lambda: self.status_bar.add_dirty('lexicons'),
+            norm=normalizer(match_type))
         self.parameters_widget = ParameterTreeWidget(initial_parameter_tree, self.status_bar)
 
         # Output widgets

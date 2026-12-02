@@ -2,7 +2,9 @@
 where a form has a rule's outcome, it is read as the rule's input.
 
 Losses: an outcome of ∅ (or a blank) means the segment was lost, so the
-rule puts its input back; an input of ∅ takes out a segment that was added."""
+rule puts its input back; an input of ∅ takes out a segment that was added.
+Contexts and typed text are normalized like the rest of the table."""
+import unicodedata
 
 import RE
 import read
@@ -89,3 +91,18 @@ def test_a_rule_with_a_blank_outcome_survives_saving(tmp_path):
     rule, = read.read_correspondence_file(path, 'P', None, None).table.rules
     assert (rule.input, rule.outcome, rule.context) == ('r', [''], (['b'], ['a']))
 
+
+def test_contexts_are_read_normalized_like_the_forms(tmp_path):
+    # a table matching glyphs keeps its text decomposed (NFD), like its
+    # lexicons; a context typed with a composed ẽ must be too, to match
+    composed = unicodedata.normalize('NFC', 'aẽ')
+    params = parameters([('r-loss', '_' + composed, 'br', 'b', LANGUAGE, '1')], match='glyphs')
+    params.table.correspondences[0].context = (None, [composed])
+    path = str(tmp_path / 'X.t.correspondences.xml')
+    serialize.serialize_correspondence_file(path, params)
+    table = read.read_correspondence_file(path, 'P', None, None).table
+    decomposed = unicodedata.normalize('NFD', 'aẽ')
+    assert table.rules[0].context == (None, [decomposed])
+    assert table.correspondences[0].context == (None, [decomposed])
+    assert rebuilt([('r-loss', '_' + decomposed, 'br', 'b', LANGUAGE, '1')],
+                   'b' + decomposed, match='glyphs') == ['br' + decomposed]

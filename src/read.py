@@ -70,6 +70,14 @@ def all_daughter_languages(tree):
             daughter_languages[dialect.attrib.get('dialecte')] = True
     return list(daughter_languages.keys())
 
+def read_context(contextL, contextR, norm=nfc):
+    """(left, right) context of a row from its contextL and contextR
+    attributes (comma-separated; None where absent), normalized like the
+    rest of the table, so that a context matches the forms."""
+    def side(text):
+        return [norm(x.strip()) for x in text.split(',')] if text else None
+    return side(contextL), side(contextR)
+
 def read_correspondences(tree, norm=nfc):
     daughter_languages = all_daughter_languages(tree)
     table = RE.TableOfCorrespondences(daughter_languages)
@@ -82,10 +90,7 @@ def read_correspondences(tree, norm=nfc):
         proto_form_info = correspondence.find('proto')
         contextL = proto_form_info.attrib.get('contextL')
         contextR = proto_form_info.attrib.get('contextR')
-        context = ([x.strip() for x in contextL.split(',')]
-                   if contextL else None,
-                   [x.strip() for x in contextR.split(',')]
-                   if contextR else None)
+        context = read_context(contextL, contextR, norm)
         table.add_correspondence(
             RE.Correspondence(
                 correspondence.attrib.get('num'),
@@ -99,10 +104,7 @@ def read_correspondences(tree, norm=nfc):
         input_info = rule.find('input')
         contextL = input_info.attrib.get('contextL')
         contextR = input_info.attrib.get('contextR')
-        context = ([x.strip() for x in contextL.split(',')]
-                   if contextL else None,
-                   [x.strip() for x in contextR.split(',')]
-                   if contextR else None)
+        context = read_context(contextL, contextR, norm)
         outcome_info = rule.find('outcome')
         languages = [x.strip() for x in outcome_info.attrib.get('languages').split(',')]
         table.add_rule(
