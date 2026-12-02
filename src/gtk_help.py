@@ -100,7 +100,7 @@ Rules undo sound changes that happened in some daughters only, before their form
 • <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest. A blank stage is stage 1.
 • <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…). It is matched against the form as the rule rebuilds it, so it uses the form’s own characters (a tone as it is written, e.g. <tt>⁴</tt>, not a proto-tone of the table). Each comma-separated item is a sound class or characters, not both: <tt>P</tt> or <tt>ba</tt>, but not <tt>Pa</tt>.
 • A segment that was <b>lost</b>: write its Outcome as <tt>∅</tt> (or leave it blank). <tt>r</tt> → <tt>∅</tt> / <tt>b_aẽ</tt> puts the r back between b and aẽ. Likewise an Input of <tt>∅</tt> takes out a segment that was added.
-• With a fuzzy file, the rules apply to the forms as fuzzied, so write their contexts that way.
+• With a fuzzy file, each form is tried both as it is and as fuzzied (whichever parses is kept), and the rules apply to both, so a context written for the form as it is in the lexicon works.
 
 The Sets pane shows each stage of such a form (lines starting with <tt>&gt;</tt>), with the rules applied.
 

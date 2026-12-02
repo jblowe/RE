@@ -1374,25 +1374,38 @@ def project_back(lexicons, parameters, statistics):
             if not form.glyphs or form.glyphs.strip() in ('', '?'):
                 continue
             statistics.add_debug_note(f'!Parsing {form}...')
+            orig_parses = get_parses(form.glyphs)
 
+            # A form fuzzying changed is parsed both as it is and fuzzied
+            # (fuzzying only adds a way to read a form; it never takes away
+            # one the table already allows), and whichever parses is kept.
             fuzzied = fuzzied_map.get(id(form))
             if fuzzied is not None:
-                # Form was changed by fuzzying: use only the fuzzied form.
-                # The FuzzyForm retains a reference to the original for rendering.
                 fuzz_parses = get_parses(fuzzied.glyphs)
-                if fuzz_parses:
+                if orig_parses and fuzz_parses:
+                    # Both succeed: keep both.
+                    commit_parses(form, orig_parses)
+                    # but a reconstruction the form gives as it is does not
+                    # get it again fuzzied, which would list it twice in a set
+                    own = {cs for cs, _ in orig_parses}
+                    commit_parses(fuzzied, [(cs, history) for cs, history in fuzz_parses
+                                            if cs not in own])
+                elif orig_parses:
+                    # Only original parsed; fuzzied silently discarded.
+                    commit_parses(form, orig_parses)
+                elif fuzz_parses:
+                    # Only fuzzied parsed; original silently discarded (not a failure).
                     commit_parses(fuzzied, fuzz_parses)
                 else:
-                    # Fuzzied form failed to parse; attach it so rendering can
-                    # show both the original and fuzzied glyphs.
+                    # Neither parsed: original is a failure; attach the fuzzied
+                    # form so serialization can show both.
                     count_of_no_parses += 1
                     form.fuzzied = fuzzied
-                    form.failure_reasons     = failure_memo.get(fuzzied.glyphs)
-                    form.all_failure_reasons = all_failure_memo.get(fuzzied.glyphs)
+                    form.failure_reasons     = failure_memo.get(form.glyphs)
+                    form.all_failure_reasons = all_failure_memo.get(form.glyphs)
                     statistics.failed_parses.append(form)
             else:
                 # No fuzzied version: original behaviour.
-                orig_parses = get_parses(form.glyphs)
                 # Only a QuirkyForm's alternative glyphs are counted here;
                 # the raw attested original (a separate ModernForm, processed
                 # in its own iteration of this loop) never touches quirk_usage.
