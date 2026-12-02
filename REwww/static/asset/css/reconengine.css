@@ -626,6 +626,31 @@ table.ov-matrix { border-collapse: separate; border-spacing: 0; font-size: .85re
 .ov-node-id { fill: currentColor; font-size: 11px; font-weight: 700; }
 .ov-node-pfm { fill: var(--ov-muted); font-size: 11px; }
 .ov-graph-hint { margin: .25rem .5rem; font-size: .8rem; }
+.ov-venn-wrap { display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box;
+                border: 1px solid var(--ov-line); border-radius: .25rem; padding: .25rem .5rem; }
+.ov-venn-pick { flex: none; display: flex; flex-wrap: wrap; gap: .1rem 1rem; max-height: 6.5em; overflow: auto; margin-bottom: .25rem; }
+.ov-venn-pick .ov-check { cursor: pointer; }
+.ov-venn-swatch { margin-right: .25em; }
+.ov-venn { display: block; flex: 1 1 0; width: 100%; min-height: 260px; }   /* the viewBox keeps its shape */
+.ov-venn.ov-venn-over { cursor: pointer; }
+.ov-venn-fill { fill-opacity: .13; }
+.ov-venn-hl { fill: var(--ov-selected); }
+.ov-venn-edge { fill: none; stroke-width: 2; stroke-opacity: .9; }
+.ov-venn-name { fill: currentColor; font-weight: 700; cursor: pointer; }
+.ov-venn-name:hover, .ov-venn-name:focus { text-decoration: underline; outline: none; }
+.ov-venn-gloss { fill: var(--ov-muted); }
+.ov-venn-words { fill: currentColor; outline: none; }
+.ov-venn-words text { white-space: pre; }
+.ov-venn-words:focus text { text-decoration: underline; }
+.ov-venn-lg { fill: var(--ov-muted); }
+.ov-venn-line.mine { font-weight: 700; }
+.ov-venn-more { fill: var(--ov-muted); font-style: italic; }
+.ov-venn-count { font-weight: 700; }
+.ov-venn-status { flex: none; margin: .1rem 0 0; font-size: .8rem; text-align: center; }
+.ov-venn-gl { font-style: italic; fill: var(--ov-muted); }
+.ov-venn-missing { flex: none; margin: .4rem .5rem 0; font-size: .85rem; }
+.ov-venn-missing p { margin: 0 0 .15rem; }
+.ov-members tr.ov-mine td { font-weight: 700; }
 .ov-canvas { flex: 1.2 1 0; min-height: 80px; overflow: auto; }
 .ov-detail { flex: 1 1 0; min-height: 80px; overflow: auto; }
 .ov-card { padding: .5rem .75rem; border: 1px solid var(--ov-line); border-radius: .25rem; }
