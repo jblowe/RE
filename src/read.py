@@ -76,7 +76,8 @@ def read_correspondences(tree, norm=nfc):
         daughter_forms = {name: '' for name in daughter_languages}
         for dialect in correspondence.iterfind('modern'):
             daughter_forms[dialect.attrib.get('dialecte')] = \
-                list(map(lambda seg: norm(seg.text), dialect.iterfind('seg')))
+                [norm(seg.text) for seg in dialect.iterfind('seg')
+                 if seg.text is not None]
         proto_form_info = correspondence.find('proto')
         contextL = proto_form_info.attrib.get('contextL')
         contextR = proto_form_info.attrib.get('contextR')
