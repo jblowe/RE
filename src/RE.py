@@ -920,15 +920,32 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     def partial_regex_match(syllable_parse):
         return regex.fullmatch(syllable_parse, partial=True)
 
-    def constantly_false(x):
-        return False
+    # gen looks these up at every step of every parse, so they are worked
+    # out once here.
+    supra = frozenset(supra_segmentals)
+    epenthesis = rule_map.get('∅', ())
+    no_successors = frozenset()
+    # blocked_given_map as last -> {next correspondence or WORD_END -> blocked_given}
+    blocked_after = {}
+    for (c, nextc), blocked_given in blocked_given_map.items():
+        blocked_after.setdefault(c, {})[nextc] = blocked_given
+    no_blocks = {}
+    # correspondences whose right context is only the end of the word
+    word_final_only = frozenset(c for c in correspondences
+                                if c.context[1] and c.expanded_context[1] == {'#'})
 
     def tokenize(form, statistics):
         parses = set()
         attempts = set()
         form_length = len(form)
 
-        # ── Failure tracking (always on; only consumed when parses is empty) ──
+        # ── Failure tracking (only consumed when parses is empty) ─────────────
+        # Recording why each path dies costs far more than the search itself,
+        # and most forms parse, so the first search runs with track False; if
+        # it finds no parse, the same search is run again with track True.
+        # Tracking never changes which paths are explored or which parses are
+        # found.
+        track = False
         _fail_max_pos = [-1]   # deepest position reached at a dead-end
         _fail_reasons = []     # distinct reason strings at that depth (capped)
         _fail_total   = [0]    # total dead-ends at that depth (for "and N more")
@@ -1050,7 +1067,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             match = partial_regex_match(syllable_parse)
             if match is None:
                 # Track the deepest pruning point for the fallback message.
-                if position > _prune_max_pos[0]:
+                if track and position > _prune_max_pos[0]:
                     _prune_max_pos[0]  = position
                     _prune_max_syll[0] = syllable_parse
                 return
@@ -1058,28 +1075,30 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 pass
                 #filler = '. ' * len(parse)
                 #statistics.add_debug_note(f'{filler}{len(parse)}, {form}, *{correspondences_as_proto_form_string(parse)}, {correspondences_as_ids(parse)}, {syllable_parse}')
+            blocked = blocked_after.get(last, no_blocks)
             if position >= form_length:
                 # check whether the last token's right context had a word final
                 # marker or a catch all environment, and that no more
                 # specific correspondence blocks it there (Panini)
                 may_end = (last.context[1] is None or
                            '#' in last.expanded_context[1])
-                if may_end and blocked_given_map.get(
-                        (last, WORD_END), constantly_false)(lastlast):
-                    left_ann = _format_left(parse)
-                    _note_dead_end(position,
-                        f"{left_ann if left_ann else repr('')} : {last.id} blocked by "
-                        f"Panini's principle at word-final")
+                blocked_given = blocked.get(WORD_END)
+                if may_end and blocked_given is not None and blocked_given(lastlast):
+                    if track:
+                        left_ann = _format_left(parse)
+                        _note_dead_end(position,
+                            f"{left_ann if left_ann else repr('')} : {last.id} blocked by "
+                            f"Panini's principle at word-final")
                 elif may_end:
                     if match.partial is False:
                         parses.add(tuple(parse))
-                    else:
+                    elif track:
                         # Reason 3: syllable structure complete but doesn't match
                         _note_dead_end(position,
                             f'Syllable structure not satisfied: {syllable_parse}')
                     if Debug.debug:
                         attempts.add(tuple(parse))
-                else:
+                elif track:
                     # Reason 4: last correspondence forbids word-final position.
                     last_label = last.id if last.id else 'word-initial'
                     ctx_vals   = ', '.join(last.context[1]) if last.context[1] else ''
@@ -1088,22 +1107,28 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                     _note_dead_end(position,
                         f"{left_q} + '' : right context {last_label} '{ctx_vals}' fails at word-final")
             # if the last token was marked as only word final then stop
-            if last.context[1] and last.expanded_context[1] == {'#'}:
+            if last in word_final_only:
                 return
             # otherwise keep building parses from epenthesis rules
             # text_progress tracks only text-consuming transitions so that a
             # context or constituent failure on the text is always reported,
             # even when epenthesis rules fired earlier in this same call.
+            # A suprasegmental is skipped over when matching contexts, so it
+            # does not become last.
             text_progress = False
-            for c in rule_map['∅']:
-                if (c in next_map[last] and
-                    not blocked_given_map.get((last, c), constantly_false)(lastlast)):
-                    for syllable_type in c.syllable_types:
-                        gen(position,
-                            parse + [c],
-                            last if c.proto_form in supra_segmentals else c,
-                            lastlast if c.proto_form in supra_segmentals else last,
-                            syllable_parse + syllable_type)
+            successors = next_map.get(last, no_successors)
+            for c in epenthesis:
+                if c in successors:
+                    blocked_given = blocked.get(c)
+                    if blocked_given is None or not blocked_given(lastlast):
+                        next_parse = parse + [c]
+                        if c.proto_form in supra:
+                            next_last, next_lastlast = last, lastlast
+                        else:
+                            next_last, next_lastlast = c, last
+                        for syllable_type in c.syllable_types:
+                            gen(position, next_parse, next_last, next_lastlast,
+                                syllable_parse + syllable_type)
             if position >= form_length:
                 return
             text_matched_corrs = []   # (c, next_pos) pairs whose daughter form matches here
@@ -1111,18 +1136,22 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 next_position = position + token_length
                 if next_position > form_length:
                     break
-                for c in rule_map[form[position:next_position]]:
-                    text_matched_corrs.append((c, next_position))
-                    if (c in next_map[last] and
-                        not blocked_given_map.get((last, c), constantly_false)(lastlast)):
-                        text_progress = True
-                        for syllable_type in c.syllable_types:
-                            gen(next_position,
-                                parse + [c],
-                                last if c.proto_form in supra_segmentals else c,
-                                lastlast if c.proto_form in supra_segmentals else last,
-                                syllable_parse + syllable_type)
-            if not text_progress:
+                for c in rule_map.get(form[position:next_position], ()):
+                    if track:
+                        text_matched_corrs.append((c, next_position))
+                    if c in successors:
+                        blocked_given = blocked.get(c)
+                        if blocked_given is None or not blocked_given(lastlast):
+                            text_progress = True
+                            next_parse = parse + [c]
+                            if c.proto_form in supra:
+                                next_last, next_lastlast = last, lastlast
+                            else:
+                                next_last, next_lastlast = c, last
+                            for syllable_type in c.syllable_types:
+                                gen(next_position, next_parse, next_last, next_lastlast,
+                                    syllable_parse + syllable_type)
+            if track and not text_progress:
                 if text_matched_corrs:
                     # Reason 2: constituent exists but every candidate was context-blocked.
                     # Group by (left, actual_char, right, context_description) so that
@@ -1161,6 +1190,10 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         + (f' after {left_ann}' if left_ann else ''))
 
         gen(0, [], parameters.table.initial_marker, None, '')
+        if not parses:
+            # No parse: search again, this time recording the dead ends.
+            track = True
+            gen(0, [], parameters.table.initial_marker, None, '')
         if Debug.debug:
             statistics.add_debug_note(f'{len(parses)} reconstructions generated')
             for p in attempts:
@@ -1482,30 +1515,31 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
 
 # given a collection of sets, we want to find all maximal sets,
 # i.e. ones which are not proper subsets of any other set in the
-# collection. we do this by partitioning the collection of sets by
-# each set's length to reduce unnecessary comparison
+# collection. A support that is a proper subset of another is also a
+# proper subset of a maximal one (one in no larger support), so it loses
+# exactly when some larger support contains it. Every support containing
+# it contains each of its members, so only the supports containing its
+# least shared member need to be compared with it.
 def filter_subsets(cognate_sets, statistics, root=True):
-    partitions = collections.defaultdict(list)
     index = 2 if root else 1
     support_class = collections.defaultdict(list)
     # collect all sets with the same support. if one loses, they all lose.
     for cognate_set in cognate_sets:
         support_class[cognate_set[index]].append(cognate_set)
-    for support in support_class.keys():
-        partitions[len(support)].append(support)
+    containing = collections.defaultdict(list)   # member -> supports with it
+    for support in support_class:
+        for member in support:
+            containing[member].append(support)
     losers = set()
-    # the largest sets are never losers
-    for key1, sets1 in sorted(partitions.items(), reverse=True)[1:]:
-        larger_sets = [set for key2, sets2 in partitions.items()
-                       if key2 > key1
-                       for set in sets2
-                       if support_class[set][0] not in losers]
-        for support_set in sets1:
-            for support_set2 in larger_sets:
-                if support_set < support_set2:
-                    for cognate_set in support_class[support_set]:
-                        losers.add(cognate_set)
-                    break
+    for support in support_class:
+        if support:
+            rarest = min(support, key=lambda member: len(containing[member]))
+            candidates = containing[rarest]
+        else:
+            candidates = support_class   # the empty support is in every other
+        size = len(support)
+        if any(len(other) > size and support < other for other in candidates):
+            losers.update(support_class[support])
     statistics.subsets = losers
     statistics.add_note(f'threw away {len(losers)} subsets')
     statistics.add_stat('subsets_tossed', len(losers))

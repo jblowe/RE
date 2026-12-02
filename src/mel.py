@@ -1,9 +1,37 @@
 import re
 import collections
 import time
-from nltk.corpus import stopwords as _nltk_stopwords
-from nltk.corpus import wordnet as _wordnet
 import pos as _pos
+
+# NLTK (stopwords, WordNet) is imported on first use, not here: importing it
+# takes about a second (it pulls in scipy), and a run without a MEL never
+# normalizes a gloss.
+_wordnet = None
+
+def _load_wordnet():
+    '''The English WordNet, as nltk.corpus.wordnet but without the map between
+    WordNet versions that NLTK builds when it loads the corpus. That map is
+    only read when loading Open Multilingual WordNet data (other languages);
+    English lookups such as synsets() never use it, and building it (from
+    WordNet 3.0 to itself: NLTK's map_wn compares the version number with the
+    corpus name, so they never match) more than doubles the load time.'''
+    from nltk.corpus.reader import CorpusReader
+    from nltk.corpus.reader.wordnet import WordNetCorpusReader
+    from nltk.corpus.util import LazyCorpusLoader
+
+    class EnglishWordNetCorpusReader(WordNetCorpusReader):
+        def map_wn(self, version='wordnet'):
+            return None
+
+    return LazyCorpusLoader(
+        'wordnet', EnglishWordNetCorpusReader,
+        LazyCorpusLoader('omw-2.0', CorpusReader, r'.*/wn-data-.*\.tab', encoding='utf8'))
+
+def _wordnet_synsets(lemma):
+    global _wordnet
+    if _wordnet is None:
+        _wordnet = _load_wordnet()
+    return _wordnet.synsets(lemma)
 
 class Mel:
     def __init__(self, glosses, id, gloss_langs=None, gloss_sources=None):
@@ -51,19 +79,23 @@ def _strip_particles(phrase):
     return phrase.strip()
 
 # Stopwords, keyed by the same xml:lang codes MEL/reflex <gl> elements use.
-# Loaded once at import time (not memoized per-call -- there's nothing to
-# memoize, this is a fixed linguistic resource, read once like the MEL file
-# itself). Union used whenever a gloss's language is unknown -- see
-# _stopwords_for.
-_STOPWORDS_EN = frozenset(_nltk_stopwords.words('english'))
-_STOPWORDS_FR = frozenset(_nltk_stopwords.words('french')) | frozenset(['avoir', 'être'])
-_STOPWORDS_BY_LANG = {'en': _STOPWORDS_EN, 'fr': _STOPWORDS_FR}
-_STOPWORDS_UNION = _STOPWORDS_EN | _STOPWORDS_FR
+# Loaded once, the first time a gloss is normalized (a fixed linguistic
+# resource, read once like the MEL file itself). Union used whenever a
+# gloss's language is unknown -- see _stopwords_for.
+_STOPWORDS_BY_LANG = None
+_STOPWORDS_UNION = None
 
 def _stopwords_for(lang):
     '''Stopword set for xml:lang code *lang*; the union of all known
     languages when *lang* is None/unrecognized (e.g. the "xx" placeholder
     code, or no xml:lang at all).'''
+    global _STOPWORDS_BY_LANG, _STOPWORDS_UNION
+    if _STOPWORDS_BY_LANG is None:
+        from nltk.corpus import stopwords
+        english = frozenset(stopwords.words('english'))
+        french = frozenset(stopwords.words('french')) | frozenset(['avoir', 'être'])
+        _STOPWORDS_BY_LANG = {'en': english, 'fr': french}
+        _STOPWORDS_UNION = english | french
     return _STOPWORDS_BY_LANG.get(lang, _STOPWORDS_UNION)
 
 # Particles that combine with a leading verb to form an English phrasal verb,
@@ -98,7 +130,7 @@ def _find_phrasal_verb(phrase, lang):
     verb = words[0].lower()
     for w in words[1:]:
         particle = w.strip('.,;:!?').lower()
-        if particle in particles and _wordnet.synsets(f'{verb}_{particle}'):
+        if particle in particles and _wordnet_synsets(f'{verb}_{particle}'):
             return verb, particle
     return None
 
@@ -393,7 +425,7 @@ def parse_gloss(gloss):
             else:
                 break
             prev = segs[:-1]
-            if kind == 'v' and all(s.raw.split()[:1] and s.raw.split()[0] in _STOPWORDS_EN for s in prev):
+            if kind == 'v' and all(s.raw.split()[:1] and s.raw.split()[0] in _stopwords_for('en') for s in prev):
                 break                                   # 'in, to' / 'for, in order to, to': prepositions, 'to' is a gloss
             if prev[-1].raw in t.bare_words or prev[-1].raw in _LIGHT_VERBS:
                 break                                   # 'do, make': two verbs, 'make' is a gloss
