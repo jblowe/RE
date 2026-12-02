@@ -673,10 +673,21 @@ class ParameterTreeWidget(Gtk.Notebook):
                 return widget.proto_language_name
         return None
 
+def mel_text(m):
+    """A MEL as the panes show it: its id and its glosses."""
+    if m is None or not m.glosses:
+        return 'No mel'
+    return f'{m.id}  {", ".join(m.glosses)}'
+
+def _has_mel(form):
+    return isinstance(form, RE.ProtoForm) and form.mel is not None and bool(form.mel.glosses)
+
 class SetsWidget(Gtk.Box):
+    # on_mel_clicked(mel): a click on a set's MEL
     def __init__(self,
                  on_id_clicked=lambda l, id: None,
-                 form_actions=None):
+                 form_actions=None,
+                 on_mel_clicked=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
 
@@ -752,6 +763,16 @@ class SetsWidget(Gtk.Box):
             else:
                 cell.set_property("text", text)
 
+        # a set's MEL: its id, a link to it in the MEL window, then its glosses
+        def mel_cell_fun(column, cell, model, iter_, data=None):
+            form = model.get_value(iter_, 6)
+            if on_mel_clicked and _has_mel(form):
+                cell.set_property("markup",
+                    f'<span foreground="blue" underline="single">{GLib.markup_escape_text(form.mel.id)}</span>  '
+                    + GLib.markup_escape_text(', '.join(form.mel.glosses)))
+            else:
+                cell.set_property("text", model.get_value(iter_, 3))
+
         for (i, column_name) in enumerate(['Reconstructions', 'IDs', '# attestations', 'mel']):
             renderer = Gtk.CellRendererText()
             column = Gtk.TreeViewColumn(column_name, renderer, text=i)
@@ -760,6 +781,8 @@ class SetsWidget(Gtk.Box):
             column.renderer = renderer
             if column_name == 'IDs':
                 column.set_cell_data_func(renderer, id_cell_fun)
+            elif column_name == 'mel':
+                column.set_cell_data_func(renderer, mel_cell_fun)
             elif column_name == '# attestations':
                 column.set_alignment(1.0)
                 renderer.set_alignment(1.0, 1.0)
@@ -780,6 +803,11 @@ class SetsWidget(Gtk.Box):
                 pthinfo = view.get_path_at_pos(x, y)
                 if pthinfo is not None:
                     path, col, cellx, celly = pthinfo
+                    if col.get_title() == "mel" and on_mel_clicked:
+                        form = view.get_model()[path][6]
+                        if _has_mel(form):
+                            on_mel_clicked(form.mel)
+                            return True
                     if col.get_title() != "IDs":
                         return False
                     model = view.get_model()
@@ -831,10 +859,11 @@ class SetsWidget(Gtk.Box):
                 model = view.get_model()
                 iter_ = model.get_iter(path)
                 target = model.get_value(iter_, 4)
-                if col.get_title() == "IDs":
-                    if target is not None:  # child row
-                        window.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND2))
-                        return False
+                if (col.get_title() == "IDs" and target is not None) or (
+                        col.get_title() == "mel" and on_mel_clicked
+                        and _has_mel(model.get_value(iter_, 6))):
+                    window.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND2))
+                    return False
                 window.set_cursor(None)  # reset
             return False
 
@@ -883,7 +912,7 @@ class SetsWidget(Gtk.Box):
                     row=['*' + form.glyphs if parent is None else str(form),
                          ' '.join(RE.correspondences_as_ids(form.correspondences).split()),
                          len(form.attested_support),
-                         str(form.mel),
+                         mel_text(form.mel),
                          form.correspondences,
                          language,
                          form])
@@ -988,7 +1017,7 @@ class IsolatesWidget(Gtk.Box):
             if isinstance(form, RE.ProtoForm):
                 row = self.store.append(
                     parent=parent,
-                    row=[str(form) + ' ' + str(form.mel), '', '', isolate])
+                    row=[f'{form}   {mel_text(form.mel)}', '', '', isolate])
                 for supporting_form in form.supporting_forms:
                     store_row(row, supporting_form, isolate)
             elif isinstance(form, RE.Stage0Form):
@@ -1691,16 +1720,19 @@ class StatusBar(Gtk.Box):
         return bool(self.dirtied - {'lexicons'})
 
 class DiffWidget(Gtk.Box):
-    def __init__(self, on_id_clicked=lambda l, id: None, form_actions=None):
+    def __init__(self, on_id_clicked=lambda l, id: None, form_actions=None,
+                 on_mel_clicked=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
 
         paned = Gtk.Paned.new(Gtk.Orientation.HORIZONTAL)
         self.pack_start(paned, True, True, 0)
 
         self.sets_lost_widget = SetsWidget(on_id_clicked=on_id_clicked,
-                                           form_actions=form_actions)
+                                           form_actions=form_actions,
+                                           on_mel_clicked=on_mel_clicked)
         self.sets_gained_widget = SetsWidget(on_id_clicked=on_id_clicked,
-                                             form_actions=form_actions)
+                                             form_actions=form_actions,
+                                             on_mel_clicked=on_mel_clicked)
 
         left_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.left_label = Gtk.Label()
@@ -1957,7 +1989,8 @@ class REWindow(Gtk.Window):
 
         # Output widgets
         self.sets_widget = SetsWidget(on_id_clicked=self.parameters_widget.scroll_to,
-                                      form_actions=self.form_actions)
+                                      form_actions=self.form_actions,
+                                      on_mel_clicked=self.show_mel)
         self.log_widget = LogWidget()
         self.isolates_widget = IsolatesWidget(self.form_actions)
         self.failed_parses_widget = FailedParsesWidget(self.form_actions)
@@ -1968,7 +2001,8 @@ class REWindow(Gtk.Window):
 
         # Diff widgets
         self.diff_widget = DiffWidget(on_id_clicked=self.parameters_widget.scroll_to,
-                                      form_actions=self.form_actions)
+                                      form_actions=self.form_actions,
+                                      on_mel_clicked=self.show_mel)
         self.diff_window.add(self.diff_widget)
 
         # Lexicon index widget
@@ -2145,6 +2179,11 @@ class REWindow(Gtk.Window):
 
     def show_mels(self, widget=None):
         self.mel_window_shown()
+
+    def show_mel(self, m):
+        window = self.mel_window_shown()
+        if window:
+            window.show_mel(m)
 
     def show_mel_of_gloss(self, gloss):
         window = self.mel_window_shown()
