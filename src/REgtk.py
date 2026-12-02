@@ -1,10 +1,10 @@
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, Gdk, GObject, GLib, Pango
+from gi.repository import Gtk, Gdk, GLib, Pango
 import RE
 import read
 import mel
-from utils import parse_spec_value, spec_display, spec_for_storage, all_glosses
+from utils import parse_spec_value, spec_for_storage, all_glosses
 import threading
 import re
 import unicodedata
@@ -23,7 +23,6 @@ import import_project
 import checkpoint
 from version import get_version
 from datetime import datetime
-import xml.etree.ElementTree as ET
 import traceback
 
 # ── Per-project UI settings (recon/mel/fuzzy/upstream) ───────────────────────
@@ -295,6 +294,46 @@ def make_labeled_entry(entry, label='Insert text here'):
     box.add(entry)
     return box
 
+def show_message(parent, text, detail='', kind=Gtk.MessageType.INFO):
+    """A message box with a Close button."""
+    dialog = Gtk.MessageDialog(transient_for=parent, flags=0, message_type=kind,
+                               buttons=Gtk.ButtonsType.CLOSE, text=text)
+    if detail:
+        dialog.format_secondary_text(detail)
+    dialog.run()
+    dialog.destroy()
+
+ALL_FILES = ('All Files', ['*'])
+
+def choose_file(parent, title, action, folder, filters=(), name=None, multiple=False):
+    """Run a file chooser opening in folder. filters: (name, [pattern, ...])
+    pairs; name: the file name to suggest when saving. Returns the file
+    chosen (a list of them with multiple), or None if cancelled."""
+    dialog = Gtk.FileChooserDialog(title=title, transient_for=parent, action=action)
+    dialog.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                       Gtk.STOCK_SAVE if action == Gtk.FileChooserAction.SAVE
+                       else Gtk.STOCK_OPEN, Gtk.ResponseType.OK)
+    dialog.set_default_size(800, 400)
+    for filter_name, patterns in filters:
+        file_filter = Gtk.FileFilter()
+        file_filter.set_name(filter_name)
+        for pattern in patterns:
+            file_filter.add_pattern(pattern)
+        dialog.add_filter(file_filter)
+    dialog.set_current_folder(folder)
+    dialog.set_select_multiple(multiple)
+    if name:
+        dialog.set_current_name(name)
+    try:
+        if dialog.run() != Gtk.ResponseType.OK:
+            return None
+        return dialog.get_filenames() if multiple else dialog.get_filename()
+    finally:
+        dialog.destroy()
+
+def _plural(n, one, many=None):
+    return f'{n} {one if n == 1 else (many or one + "s")}'
+
 def tab_key_press_handler(view, event):
     if Gdk.keyval_name(event.keyval) == 'Tab':
         path, column = view.get_cursor()
@@ -546,12 +585,7 @@ def natural_compare(model, row1, row2, outer_model):
     sort_column, _ = outer_model.get_sort_column_id()
     value1 = natural_sort_key(model.get_value(row1, sort_column))
     value2 = natural_sort_key(model.get_value(row2, sort_column))
-    if value1 < value2:
-        return -1
-    elif value1 == value2:
-        return 0
-    else:
-        return 1
+    return (value1 > value2) - (value1 < value2)
 
 # A sheet is an editable spreadsheet which has Add and Delete buttons
 # to add or remove rows. With editable=False it only shows the rows.
@@ -787,17 +821,6 @@ class DisableableRowsMixin:
             cell.set_property("style", Pango.Style.NORMAL)
             cell.set_property("cell-background", None)
 
-    def _set_all_rows(self, enabled):
-        """Set all rows to the given enabled/disabled state."""
-        model = self.view.get_model()
-        if model is None:
-            return
-        iter_ = model.get_iter_first()
-        while iter_:
-            model.set_value(iter_, self.enabled_index, enabled)
-            iter_ = model.iter_next(iter_)
-        self.view.queue_draw()
-
 def set_context_tooltip(sheet):
     """Explain the notation of contexts on the Context column's header."""
     for column in sheet.view.get_columns():
@@ -848,7 +871,6 @@ class RuleSheet(ExpandableSheet, DisableableRowsMixin):
     def __init__(self, table, status_bar):
         store = Gtk.ListStore(*([str, str, str, str, str, str, bool]))
         store.set_sort_func(0, natural_compare, store)
-        self.enabled_index = 6
         for rule in table.rules:
             store.append(rule.as_row() + [True])
         super().__init__(table.rule_header_row(),
@@ -1592,13 +1614,10 @@ class LexiconIndicesWidget(Gtk.Notebook):
             lexicon_widget.populate(proto_lexicon)
 
 def accel_str(label):
-    if label == None:
-        return None
-    """Return the right modifier string for this platform."""
-    if sys.platform == "darwin":
-        return label.replace("<Ctrl>", "<Meta>")  # Command key on Mac
-    else:
-        return label
+    """label with the platform's modifier: Ctrl, or Command on a Mac."""
+    if label and sys.platform == "darwin":
+        return label.replace("<Ctrl>", "<Meta>")
+    return label
 
 # ---------------------------------------------------------------------------
 # Actions on forms: one mechanism for every pane that shows forms.
@@ -1689,16 +1708,9 @@ class FormActions:
         self.window.present()
         if self.window.parameters_widget.ensure_quirk_for_attested(
                 language, glyphs, gloss) is None:
-            dialog = Gtk.MessageDialog(
-                transient_for=self.window, flags=0,
-                message_type=Gtk.MessageType.INFO,
-                buttons=Gtk.ButtonsType.CLOSE,
-                text=f'Cannot make an exception for {glyphs}.')
-            dialog.format_secondary_text(
-                f'No proto-language in this project lists {language} '
-                f'as a daughter language.')
-            dialog.run()
-            dialog.destroy()
+            show_message(self.window, f'Cannot make an exception for {glyphs}.',
+                         f'No proto-language in this project lists {language} '
+                         f'as a daughter language.')
 
     def show_sets(self, key, sets_widget=None):
         """Filter a Sets pane down to the sets that contain key."""
@@ -1831,107 +1843,22 @@ def _default_project_folder(window):
             return folder
     return os.path.expanduser('~')
 
-class CheckpointDialog(Gtk.FileChooserDialog):
-    def __init__(self, parent, action_type="save", default_dir=None):
-        action = Gtk.FileChooserAction.SAVE if action_type == "save" else Gtk.FileChooserAction.OPEN
-        title = "Create Checkpoint" if action_type == "save" else "Load Checkpoint"
+CHECKPOINT_FILES = [('RE Checkpoint Files (*.rechk)', ['*.rechk']), ALL_FILES]
+CSV_FILES = [('CSV Files (*.csv)', ['*.csv']), ALL_FILES]
+_TABLE_PATTERNS = ['*.csv', '*.tsv', '*.tab', '*.txt']
+LEXICON_FILES = [('Lexicons (*.xml, *.csv, *.tsv, *.txt)', ['*.xml'] + _TABLE_PATTERNS),
+                 ('RE lexicons (*.xml)', ['*.xml']),
+                 ('Tables of forms and glosses (*.csv, *.tsv, *.txt)', _TABLE_PATTERNS),
+                 ALL_FILES]
 
-        super().__init__(title=title, parent=parent, action=action)
-        self.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_SAVE if action_type == "save" else Gtk.STOCK_OPEN,
-            Gtk.ResponseType.OK,
-        )
-
-        self.set_default_size(800, 400)
-        self._add_filters()
-        self.set_current_folder(_default_project_folder(parent))
-
-        if action_type == "save":
-            suggested_name = f"{parent.project}.{datetime.now():%Y-%m-%d_%H-%M-%S}.rechk"
-            self.set_current_name(suggested_name)
-
-    def _add_filters(self):
-        filter_chk = Gtk.FileFilter()
-        filter_chk.set_name("RE Checkpoint Files (*.rechk)")
-        filter_chk.add_pattern("*.rechk")
-        self.add_filter(filter_chk)
-
-        filter_any = Gtk.FileFilter()
-        filter_any.set_name("All Files")
-        filter_any.add_pattern("*")
-        self.add_filter(filter_any)
-
-# TODO: Unify logic with Checkpoint dialog.
-class CSVDialog(Gtk.FileChooserDialog):
-    def __init__(self, parent, action_type="save", default_dir=None, kind='unknown'):
-        action = Gtk.FileChooserAction.SAVE if action_type == "save" else Gtk.FileChooserAction.OPEN
-        title = "Export as CSV" if action_type == "save" else "Import CSV"
-
-        super().__init__(title=title, parent=parent, action=action)
-        self.add_buttons(
-            Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-            Gtk.STOCK_SAVE if action_type == "save" else Gtk.STOCK_OPEN,
-            Gtk.ResponseType.OK,
-        )
-
-        self.set_default_size(800, 400)
-        self._add_filters()
-        self.set_current_folder(_default_project_folder(parent))
-
-        if action_type == "save":
-            suggested_name = f"{parent.project}.{kind}.{datetime.now():%Y-%m-%d_%H-%M-%S}.csv"
-            self.set_current_name(suggested_name)
-
-    def _add_filters(self):
-        filter_csv = Gtk.FileFilter()
-        filter_csv.set_name("CSV Files (*.csv)")
-        filter_csv.add_pattern("*.csv")
-        self.add_filter(filter_csv)
-
-        filter_any = Gtk.FileFilter()
-        filter_any.set_name("All Files")
-        filter_any.add_pattern("*")
-        self.add_filter(filter_any)
+def _timestamp():
+    return f'{datetime.now():%Y-%m-%d_%H-%M-%S}'
 
 # ---------------------------------------------------------------------------
 # New Project assistant: a guided way to make a project, started from the
 # project chooser. It asks for a name and the lexicons, then
 # new_project.create_project writes the files and the projects.toml entry.
 # ---------------------------------------------------------------------------
-
-class LexiconFileDialog(Gtk.FileChooserDialog):
-    """Pick one or more lexicon files."""
-    last_folder = os.path.expanduser('~')
-
-    def __init__(self, parent):
-        super().__init__(title="Add Lexicon Files", parent=parent,
-                         action=Gtk.FileChooserAction.OPEN)
-        self.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                         Gtk.STOCK_OPEN, Gtk.ResponseType.OK)
-        self.set_select_multiple(True)
-        self.set_default_size(800, 400)
-        tables = ['*.csv', '*.tsv', '*.tab', '*.txt']
-        for name, patterns in [
-                ("Lexicons (*.xml, *.csv, *.tsv, *.txt)", ['*.xml'] + tables),
-                ("RE lexicons (*.xml)", ['*.xml']),
-                ("Tables of forms and glosses (*.csv, *.tsv, *.txt)", tables),
-                ("All Files", ['*'])]:
-            file_filter = Gtk.FileFilter()
-            file_filter.set_name(name)
-            for pattern in patterns:
-                file_filter.add_pattern(pattern)
-            self.add_filter(file_filter)
-        self.set_current_folder(LexiconFileDialog.last_folder)
-
-    def run_for_filenames(self):
-        """Run the dialog; the files picked, or [] if cancelled."""
-        filenames = (self.get_filenames()
-                     if self.run() == Gtk.ResponseType.OK else [])
-        if filenames:
-            LexiconFileDialog.last_folder = os.path.dirname(filenames[0])
-        self.destroy()
-        return filenames
 
 def _wrapped_label(markup=''):
     label = Gtk.Label(xalign=0)
@@ -2122,9 +2049,16 @@ class NewProjectAssistant(Gtk.Assistant):
         self._check_languages_page()
         return row
 
+    lexicon_folder = os.path.expanduser('~')   # where Add Lexicon Files… opens
+
     def _on_add_files(self, _button):
+        filenames = choose_file(self, 'Add Lexicon Files', Gtk.FileChooserAction.OPEN,
+                                NewProjectAssistant.lexicon_folder, LEXICON_FILES,
+                                multiple=True) or []
+        if filenames:
+            NewProjectAssistant.lexicon_folder = os.path.dirname(filenames[0])
         problems = []
-        for filename in LexiconFileDialog(self).run_for_filenames():
+        for filename in filenames:
             try:
                 source = new_project.read_lexicon_file(filename)
             except (ValueError, OSError, UnicodeDecodeError) as e:
@@ -2132,13 +2066,8 @@ class NewProjectAssistant(Gtk.Assistant):
                 continue
             self._add_language(source, os.path.basename(filename))
         if problems:
-            dialog = Gtk.MessageDialog(transient_for=self, flags=0,
-                                       message_type=Gtk.MessageType.WARNING,
-                                       buttons=Gtk.ButtonsType.CLOSE,
-                                       text='Some files could not be read.')
-            dialog.format_secondary_text('\n\n'.join(problems))
-            dialog.run()
-            dialog.destroy()
+            show_message(self, 'Some files could not be read.', '\n\n'.join(problems),
+                         Gtk.MessageType.WARNING)
 
     def _on_new_language(self, _button):
         codes = {row[self.CODE] for row in self.languages}
@@ -2204,8 +2133,8 @@ class NewProjectAssistant(Gtk.Assistant):
             if source.source_file:
                 how = f'copied from {esc(os.path.basename(source.source_file))}'
             else:
-                n = sum(1 for form, _ in source.entries if form.strip())
-                how = f'{n} entr{"y" if n == 1 else "ies"}'
+                how = _plural(sum(1 for form, _ in source.entries if form.strip()),
+                              'entry', 'entries')
             lines.append(f'  • <tt>{esc(new_project.lexicon_filename(name, source.code))}</tt>'
                          f' — {how}')
         lines.append(f'  • <tt>{esc(new_project.correspondences_filename(name))}</tt>'
@@ -2234,13 +2163,8 @@ class NewProjectAssistant(Gtk.Assistant):
                                        self.language_sources())
             self.created = self.project_name()
         except Exception as e:
-            dialog = Gtk.MessageDialog(transient_for=self, flags=0,
-                                       message_type=Gtk.MessageType.ERROR,
-                                       buttons=Gtk.ButtonsType.CLOSE,
-                                       text='The project could not be made.')
-            dialog.format_secondary_text(str(e))
-            dialog.run()
-            dialog.destroy()
+            show_message(self, 'The project could not be made.', str(e),
+                         Gtk.MessageType.ERROR)
 
     def _on_close(self, _assistant):
         # 'close' follows 'apply'; if making the project failed, stay open so
@@ -2253,9 +2177,6 @@ class NewProjectAssistant(Gtk.Assistant):
 # Import Project: add a project folder already on disk, or every project in a
 # folder of them, to projects.toml. import_project finds and adds them.
 # ---------------------------------------------------------------------------
-
-def _plural(n, one, many=None):
-    return f'{n} {one if n == 1 else (many or one + "s")}'
 
 def _found_markup(found):
     """What the Import Project dialog says it found in a project folder."""
@@ -2390,19 +2311,14 @@ class ImportProjectDialog(Gtk.Dialog):
         self.refresh()
 
     def on_choose(self, _button):
-        dialog = Gtk.FileChooserDialog(title='Choose a Project Folder',
-                                       transient_for=self,
-                                       action=Gtk.FileChooserAction.SELECT_FOLDER)
-        dialog.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
-                           'Choose', Gtk.ResponseType.OK)
         shown = self.shown_folder
-        dialog.set_current_folder(shown if shown and os.path.isdir(shown)
-                                  else ImportProjectDialog.last_folder)
-        if dialog.run() == Gtk.ResponseType.OK and dialog.get_filename():
-            folder = dialog.get_filename()
+        folder = choose_file(self, 'Choose a Project Folder',
+                             Gtk.FileChooserAction.SELECT_FOLDER,
+                             shown if shown and os.path.isdir(shown)
+                             else ImportProjectDialog.last_folder)
+        if folder:
             ImportProjectDialog.last_folder = os.path.dirname(folder)
             self.folder_entry.set_text(folder)
-        dialog.destroy()
 
     def run_for_names(self):
         """Run the dialog and add the projects ticked; their names, or [] if
@@ -2550,18 +2466,13 @@ class ReconstructionTreeDialog(Gtk.Dialog):
         return row
 
     def _node(self, row):
+        """The node of row, a Gtk.TreeModelRow."""
         return reconstruction_tree.Node(
-            self.store[row][self.NAME], self.store[row][self.PROTO],
-            [self._node(child) for child in self._children(row)])
-
-    def _children(self, row):
-        child = self.store.iter_children(row)
-        while child is not None:
-            yield child
-            child = self.store.iter_next(child)
+            row[self.NAME], row[self.PROTO],
+            [self._node(child) for child in row.iterchildren()])
 
     def nodes(self):
-        return [self._node(row) for row in self._children(None)]
+        return [self._node(row) for row in self.store]
 
     def upstream(self):
         return reconstruction_tree.format(self.nodes())
@@ -2618,8 +2529,8 @@ class ReconstructionTreeDialog(Gtk.Dialog):
         row = self.selected_row()
         if row is not None:
             return row if self.store[row][self.PROTO] else self.store.iter_parent(row)
-        tops = list(self._children(None))
-        return tops[0] if len(tops) == 1 and self.store[tops[0]][self.PROTO] else None
+        tops = list(self.store)
+        return tops[0].iter if len(tops) == 1 and tops[0][self.PROTO] else None
 
     def refresh_buttons(self):
         target = self.target_row()
@@ -2713,7 +2624,7 @@ class ReconstructionTreeDialog(Gtk.Dialog):
                 parent_path = self.store.get_path(parent)
                 if parent_path == source or source.is_ancestor(parent_path):
                     return False     # not into itself
-            node = self._node(self.store.get_iter(source))
+            node = self._node(self.store[source])
             reference = Gtk.TreeRowReference.new(self.store, source)
             row = self._insert(parent, node, index)
             self.store.remove(self.store.get_iter(reference.get_path()))
@@ -2962,6 +2873,12 @@ class REMenuBar(Gtk.MenuBar):
         return item
 
     def _build_menus(self):
+        table = RE.TableOfCorrespondences
+        csv_kinds = [   # what File > Import and Export read and write
+            ('correspondence table', 'correspondences', table.correspondences_from_csv,
+             serialize.serialize_csv_correspondences),
+            ('rules', 'rules', table.rules_from_csv, serialize.serialize_csv_rules),
+            ('exceptions', 'exceptions', table.quirks_from_csv, serialize.serialize_csv_quirks)]
         menus = {
             "File": [
                 ("Open Project...", self.window.open_project, None),
@@ -2977,15 +2894,13 @@ class REMenuBar(Gtk.MenuBar):
                 ("Find in Lexicons…", self.window.find_in_lexicons, "<Ctrl>f"),
             ],
             "Import": [
-                 ("Import correspondence table from CSV...", self.window.import_correspondence_csv, None),
-                 ("Import rules from CSV...", self.window.import_rule_csv, None),
-                 ("Import exceptions from CSV...", self.window.import_exception_csv, None),
-            ],
+                (f"Import {label} from CSV...",
+                 lambda _, kind=kind, read=read: self.window.import_csv(kind, read), None)
+                for label, kind, read, _ in csv_kinds],
             "Export": [
-                ("Export correspondence table as CSV...", self.window.export_correspondence_csv, None),
-                ("Export rules as CSV...", self.window.export_rule_csv, None),
-                ("Export exceptions as CSV...", self.window.export_exception_csv, None),
-            ],
+                (f"Export {label} as CSV...",
+                 lambda _, kind=kind, write=write: self.window.export_csv(kind, write), None)
+                for label, kind, _, write in csv_kinds],
             "View": [
                 ("Show quick compare...", self.window.show_quick_compare, None),
                 ("Show sets indexed by lexicons...", self.window.show_lexicon_index, None),
@@ -3044,11 +2959,6 @@ class REMenuBar(Gtk.MenuBar):
         menu.connect("show", update)
         return menu_item
 
-def make_pane_container(orientation):
-    container = Gtk.Paned()
-    container.set_orientation(orientation)
-    return container
-
 class StatusBar(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=10, margin=5)
@@ -3090,7 +3000,7 @@ class StatusBar(Gtk.Box):
         self.pack_end(self.hint_label, True, True, 0)
 
         self.show_all()
-        self.dirtied = set()
+        self.dirtied = set()   # what has changed since the last save
 
     def set_project_context(self, project, recon, mel, fuzzy, upstream=None):
         """Set the persistent project-context line in the status bar. (The
@@ -3103,13 +3013,12 @@ class StatusBar(Gtk.Box):
             text += f'    upstream: {upstream}'
         self.project_label.set_text(text)
 
-    def set_message(self, text):
-        pass  # transient messages removed; callers retained for compatibility
-
     def set_hint(self, text):
         self.hint_label.set_text(text)
 
     def add_dirty(self, thing):
+        """Mark thing ('lexicons', 'correspondences', 'rules', ...) as
+        changed since the project was last saved."""
         self.dirtied.add(thing)
         self.dirty_label.set_text("● Unsaved changes")
         self.dirty_label.get_style_context().add_class("dirty")
@@ -3123,12 +3032,8 @@ class StatusBar(Gtk.Box):
         return 'lexicons' in self.dirtied
 
     def parameters_changed(self):
-        return 'lexicons' in self.dirtied
-
-class DownstreamWidget(Gtk.Box):
-    def __init__(self):
-        Gtk.Window.__init__(self, title='The Reconstruction Engine',
-                            default_height=800, default_width=1400)
+        """Whether anything but the lexicons (the tables, the canon) changed."""
+        return bool(self.dirtied - {'lexicons'})
 
 class DiffWidget(Gtk.Box):
     def __init__(self, on_id_clicked=lambda l, id: None, form_actions=None):
@@ -3228,26 +3133,27 @@ class REWindow(Gtk.Window):
         # status bar
         self.status_bar = StatusBar()
 
-        # persistent windows
-        self.diff_window = Gtk.Window(title="Diff Viewer", transient_for=self, destroy_with_parent=True)
-        self.diff_window.set_default_size(800, 600)
-        self.diff_window.hide()
-
-        self.lexicon_index_window = Gtk.Window(title="Lexicon Index Viewer", transient_for=self, destroy_with_parent=True)
-        self.lexicon_index_window.set_default_size(800, 600)
-        self.lexicon_index_window.hide()
+        # windows that closing hides, to show again
+        self.diff_window = self._tool_window("Diff Viewer")
+        self.lexicon_index_window = self._tool_window("Lexicon Index Viewer")
 
         # layout
-        pane_layout = make_pane_container(Gtk.Orientation.HORIZONTAL)
+        pane_layout = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
         box.pack_start(pane_layout, True, True, 0)
-        self.left_pane = make_pane_container(Gtk.Orientation.VERTICAL)
+        self.left_pane = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
         pane_layout.add1(self.left_pane)
-        self.right_pane = make_pane_container(Gtk.Orientation.VERTICAL)
+        self.right_pane = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
         pane_layout.add2(self.right_pane)
         self.add(box)
         box.pack_end(self.status_bar, False, False, 0)  # add at bottom of window
         self.show_all()
         self.open_project()
+
+    def _tool_window(self, title):
+        window = Gtk.Window(title=title, transient_for=self, destroy_with_parent=True)
+        window.set_default_size(800, 600)
+        window.connect('delete-event', lambda window, _event: window.hide_on_delete())
+        return window
 
     def on_batch_all_upstream(self):
         """Run the batch process in a thread."""
@@ -3309,12 +3215,10 @@ class REWindow(Gtk.Window):
         self._apply_zoom()
 
     def clear_widgets(self):
-        for child in self.left_pane.get_children():
-            self.left_pane.remove(child)
-        for child in self.right_pane.get_children():
-            self.right_pane.remove(child)
-        for child in self.diff_window.get_children():
-            self.diff_window.remove(child)
+        for container in (self.left_pane, self.right_pane,
+                          self.diff_window, self.lexicon_index_window):
+            for child in container.get_children():
+                container.remove(child)
 
     # Load lexicons and parameters into widgets.
     def load(self, attested_lexicons, initial_parameter_tree):
@@ -3455,33 +3359,26 @@ class REWindow(Gtk.Window):
                                              selection['upstream'])
 
     def create_checkpoint(self, widget):
-        dialog = CheckpointDialog(self, action_type="save")
-        if dialog.run() == Gtk.ResponseType.OK:
-            checkpoint_path = dialog.get_filename()
+        checkpoint_path = choose_file(self, 'Create Checkpoint', Gtk.FileChooserAction.SAVE,
+                                      _default_project_folder(self), CHECKPOINT_FILES,
+                                      name=f'{self.project}.{_timestamp()}.rechk')
+        if checkpoint_path:
             print(f"Creating checkpoint at: {checkpoint_path}")
             checkpoint_data = checkpoint.CheckpointData(self.lexicons_widget.lexicons(),
                                                         self.parameters_widget.parameter_tree(serialize=True))
             checkpoint.save_checkpoint_to_path(checkpoint_path, checkpoint_data)
-            self.status_bar.set_message(f'Created checkpoint: {checkpoint_path}')
             self.status_bar.clear_dirty()
-        dialog.destroy()
 
     def load_checkpoint(self, widget):
-        dialog = CheckpointDialog(self, action_type="load")
-        if dialog.run() == Gtk.ResponseType.OK:
-            checkpoint_path = dialog.get_filename()
+        checkpoint_path = choose_file(self, 'Load Checkpoint', Gtk.FileChooserAction.OPEN,
+                                      _default_project_folder(self), CHECKPOINT_FILES)
+        if checkpoint_path:
             print(f"Loading checkpoint from: {checkpoint_path}")
             checkpoint_data = checkpoint.load_checkpoint_from_path(checkpoint_path)
             self.load(checkpoint_data.lexicons, checkpoint_data.parameter_tree)
-            self.status_bar.set_message(f'Loaded from checkpoint: {checkpoint_path}')
-        dialog.destroy()
 
     def show_quick_compare(self, widget):
-        def _on_window_close(window, event):
-            window.hide()
-            return True # prevent destruction
         self.diff_window.show_all()
-        self.diff_window.connect("delete-event", _on_window_close)
 
     def find_in_lexicons(self, widget=None):
         if getattr(self, 'lexicon_search', None) is not None:
@@ -3493,11 +3390,7 @@ class REWindow(Gtk.Window):
         self.help_window.show_topic(topic)
 
     def show_lexicon_index(self, widget):
-        def _on_window_close(window, event):
-            window.hide()
-            return True # prevent destruction
         self.lexicon_index_window.show_all()
-        self.lexicon_index_window.connect("delete-event", _on_window_close)
 
     # answers to the dialog of lexicon_deletions_dialog
     KEEP_DELETED = 1
@@ -3507,11 +3400,11 @@ class REWindow(Gtk.Window):
         """A dialog asking whether to remove from the lexicon files the
         entries deleted in the lexicon editor. deleted: language -> forms."""
         count = sum(len(forms) for forms in deleted.values())
-        entries = 'entry' if count == 1 else 'entries'
         dialog = Gtk.MessageDialog(
             transient_for=self, flags=0, message_type=Gtk.MessageType.WARNING,
             buttons=Gtk.ButtonsType.NONE,
-            text=f'Remove {count} lexicon {entries} from the data files?')
+            text=f'Remove {_plural(count, "lexicon entry", "lexicon entries")} '
+                 f'from the data files?')
         lines = [f'{form.language}   {form.glyphs}   ‘{form.gloss or ""}’   ({form.id})'
                  for forms in deleted.values() for form in forms]
         shown = 15
@@ -3576,8 +3469,6 @@ class REWindow(Gtk.Window):
                 # new entries now have ids in the file
                 self.lexicons_widget.set_ids(widget_lexicon)
         self.on_disk_lexicons = widget_lexicons
-
-        self.status_bar.set_message(f'Saved project {self.project} into projects directory.')
         self.status_bar.clear_dirty()
 
     def open_lexicon_editor(self, widget):
@@ -3585,52 +3476,29 @@ class REWindow(Gtk.Window):
                                      self.form_actions)
         editor.show_all()
 
-    def import_csv(self, widget, kind, importer):
-        dialog = CSVDialog(self, action_type="load", kind=kind)
-        if dialog.run() == Gtk.ResponseType.OK:
-            csv_path = dialog.get_filename()
-            print(f"Loading correspondences from: {csv_path}")
-            # HACK: Fix by allowing proto language input.
+    # Import and export of the first table only. HACK: let the user choose
+    # the proto-language.
+
+    def import_csv(self, kind, importer):
+        """Read kind ('correspondences', 'rules' or 'exceptions') from a CSV
+        file into the table, with importer(table, path)."""
+        csv_path = choose_file(self, 'Import CSV', Gtk.FileChooserAction.OPEN,
+                               _default_project_folder(self), CSV_FILES)
+        if csv_path:
+            print(f"Loading {kind} from: {csv_path}")
             parameter_tree = self.parameters_widget.parameter_tree()
-            table = list(parameter_tree.values())[0].table
-            importer(table, csv_path)
+            importer(next(iter(parameter_tree.values())).table, csv_path)
             self.load(self.lexicons_widget.lexicons(), parameter_tree)
-            self.status_bar.set_message(f'Loaded {kind} from CSV: {csv_path}')
-            self.status_bar.add_dirty('correspondences')
-        dialog.destroy()
+            self.status_bar.add_dirty(kind)
 
-    def import_correspondence_csv(self, widget):
-        self.import_csv(widget, "correspondences",
-                        lambda table, csv_path: table.correspondences_from_csv(csv_path))
-
-    def import_rule_csv(self, widget):
-        self.import_csv(widget, "rules",
-                        lambda table, csv_path: table.rules_from_csv(csv_path))
-
-    def import_exception_csv(self, widget):
-        self.import_csv(widget, "quirks",
-                        lambda table, csv_path: table.quirks_from_csv(csv_path))
-
-    def export_csv(self, widget, kind, serializer):
-        dialog = CSVDialog(self, action_type="save", kind=kind)
-        if dialog.run() == Gtk.ResponseType.OK:
-            csv_path = dialog.get_filename()
-            serializer(
-                # HACK: Fix by allowing proto language input.
-                list(self.parameters_widget.parameter_tree(serialize=True).values())[0].table,
-                csv_path
-            )
-            self.status_bar.set_message(f'Exported table as CSV: {csv_path}')
-        dialog.destroy()
-
-    def export_correspondence_csv(self, widget):
-        self.export_csv(widget, 'correspondences', serialize.serialize_csv_correspondences)
-
-    def export_rule_csv(self, widget):
-        self.export_csv(widget, 'rules', serialize.serialize_csv_rules)
-
-    def export_exception_csv(self, widget):
-        self.export_csv(widget, 'exceptions', serialize.serialize_csv_quirks)
+    def export_csv(self, kind, serializer):
+        """Write kind from the table to a CSV file, with serializer(table, path)."""
+        csv_path = choose_file(self, 'Export as CSV', Gtk.FileChooserAction.SAVE,
+                               _default_project_folder(self), CSV_FILES,
+                               name=f'{self.project}.{kind}.{_timestamp()}.csv')
+        if csv_path:
+            parameter_tree = self.parameters_widget.parameter_tree(serialize=True)
+            serializer(next(iter(parameter_tree.values())).table, csv_path)
 
     def dialog_excepthook(self, exc_type, exc_value, exc_traceback):
         """Display an error message."""
