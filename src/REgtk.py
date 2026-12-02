@@ -25,7 +25,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
                         sort_indicators, CharacterPicker, WrappingRow, link_color,
-                        link_markup,
+                        link_markup, use_light_selection,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
@@ -696,12 +696,9 @@ class DisableableRowsMixin:
 USED_NEVER = '#f2b8b5'
 USED_ONCE = '#fbe3e1'
 
-def used_markup(text, count, selected=False, counts=False):
+def used_markup(text, count, counts=False):
     """Markup for text used by count reflexes in the sets (None: not known),
-    in a row that is selected or not, with the count of text used more than
-    once after it if counts: the text on a red ground is dark even on a
-    selected row (whose text is light), and on one the count takes the row's
-    colour, as grey would not show on the selection's."""
+    with the count of text used more than once after it if counts."""
     text = GLib.markup_escape_text(text)
     if count is None:
         return text
@@ -711,12 +708,11 @@ def used_markup(text, count, selected=False, counts=False):
         return f'<span background="{USED_ONCE}" foreground="#1f1f1f">{text}</span>'
     if not counts:
         return text
-    colour = '' if selected else ' foreground="#767676"'
-    return f'{text}<span size="smaller"{colour} rise="-1500"> {count}</span>'
+    return f'{text}<span size="smaller" foreground="#767676" rise="-1500"> {count}</span>'
 
-def constituents_markup(text, count_of, selected=False, counts=False):
+def constituents_markup(text, count_of, counts=False):
     """used_markup for each comma-separated constituent of text."""
-    return ', '.join(used_markup(part, count_of(part), selected, counts)
+    return ', '.join(used_markup(part, count_of(part), counts)
                      for part in (p.strip() for p in text.split(',')))
 
 USAGE_LEGEND = (f'<small>Coloured by the last run: <span background="{USED_NEVER}"> used in no set </span>'
@@ -794,17 +790,15 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
             return
         row_id = self.usage_norm(model.get_value(iter_, 0) or '')
         language = self._language_at(col_index)
-        selected = self.sheet.view.get_selection().iter_is_selected(iter_)
         if col_index == 0:
             cell.set_property('markup', self._used_markup(model.get_value(iter_, 0) or '',
-                                                          self.uses.get((row_id,)), selected,
-                                                          self.show_counts))
+                                                          self.uses.get((row_id,)), self.show_counts))
         elif language is not None:
             text = model.get_value(iter_, col_index) or ''
             if text.strip():
                 cell.set_property('markup', constituents_markup(
                     text, lambda variant: self.uses.get((row_id, language, self.usage_norm(variant))),
-                    selected, self.show_counts))
+                    self.show_counts))
 
     def fill(self, table, serialize=False, norm=None):
         for row in self.store:
@@ -866,8 +860,7 @@ class SoundClassSheet(ExpandableSheet):
             cell.set_property('text', text)
             return
         cell.set_property('markup', constituents_markup(
-            text, lambda member: self.uses.get(self.usage_norm(member), 0),
-            self.sheet.view.get_selection().iter_is_selected(row), self.show_counts))
+            text, lambda member: self.uses.get(self.usage_norm(member), 0), self.show_counts))
 
     def sound_classes(self):
         return {row[0]: [x.strip() for x in row[1].split(',')]
@@ -1139,7 +1132,7 @@ class SetsWidget(Gtk.Box):
             text = model.get_value(iter_, 1)
             # highlight children as a link
             if ids:
-                color = link_color(view, iter_)   # readable on a selected row
+                color = link_color(view)
                 cell.set_property("markup", ' '.join(
                     link_markup(c_str, color, monospace=True) for c_str in text.split()))
             else:
@@ -1150,7 +1143,7 @@ class SetsWidget(Gtk.Box):
             form = model.get_value(iter_, 6)
             if on_mel_clicked and _has_mel(form):
                 cell.set_property("markup",
-                    link_markup(form.mel.id, link_color(view, iter_)) + '  '
+                    link_markup(form.mel.id, link_color(view)) + '  '
                     + GLib.markup_escape_text(', '.join(form.mel.glosses)))
             else:
                 cell.set_property("text", model.get_value(iter_, 3))
@@ -1478,7 +1471,7 @@ class HyperLinkMixin:
             text = model.get_value(iter_, text_column)
             # highlight children as a link
             if target:
-                cell.set_property("markup", link_markup(text, link_color(view, iter_)))
+                cell.set_property("markup", link_markup(text, link_color(view)))
             else:
                 cell.set_property("text", text)
 
@@ -2199,6 +2192,7 @@ class REWindow(Gtk.Window):
     def __init__(self):
         Gtk.Window.__init__(self, title='The Reconstruction Engine',
                             default_height=800, default_width=1400)
+        use_light_selection()   # in every window
         sys.excepthook = self.dialog_excepthook
         # Track zoom state
         self.zoom_level = 1.0

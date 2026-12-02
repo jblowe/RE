@@ -6,8 +6,8 @@ table of a project in the project list (so DEMO93's with TGTM's), or a file
 A line per row: a mark (changed, or only in one table), its ID, *, context,
 slot and a column per language (those of one table only at the end, marked
 with its side). A changed cell shows the left value, an arrow and the right
-one, with what was removed in red (struck through) and what was added in
-green; comma-separated items count apart, and a changed item is marked
+one, with the letters only the left has in red and those only the right has
+in green; comma-separated items count apart, and a changed item is marked
 character by character.
 """
 import os
@@ -19,16 +19,25 @@ from gi.repository import Gtk, GLib
 
 import projects
 import table_compare as tc
-from gtk_common import ALL_FILES, Pane, choose_file, make_clickable_button, show_message, wrapped_label
+from gtk_common import (ALL_FILES, Pane, choose_file, make_clickable_button, show_message,
+                        use_light_selection, wrapped_label)
 
-# What one table has and the other not: dark on a light ground, so it reads
-# on a selected row too. The rest is grey or coloured only where the row is
-# not selected, as grey and colours do not show on the selection's blue.
-REMOVED = '<span foreground="#8b1a1a" background="#fbe3e1" strikethrough="true">{}</span>'
-ADDED = '<span foreground="#14501a" background="#e3f4e1">{}</span>'
-ARROW = ('<span foreground="#767676">  →  </span>', '  →  ')          # (not selected, selected)
-NOTHING = ('<span foreground="#9a9a9a">–</span>', '–')
-ONLY = {tc.LEFT: ('#a51d2d', '◀'), tc.RIGHT: ('#1a5e20', '▶')}   # colour and mark of a side
+# What only the left table has in red letters, what only the right has in
+# dark green letters on a light green ground (green letters alone did not
+# stand out), as diff tools colour them. They read on a selected row too, as
+# the selection is light, with dark text (gtk_common.SELECTION_CSS).
+RED = '#c01c28'
+GREEN, GREEN_GROUND = '#0f5323', '#c6efce'
+ARROW = '<span foreground="#767676">  →  </span>'
+NOTHING = '<span foreground="#9a9a9a">–</span>'
+ONLY = {tc.LEFT: (RED, '◀'), tc.RIGHT: ('#1a7f37', '▶')}   # colour and mark of a side
+
+
+def coloured(text, side):
+    """text marked as what only that side ('left' or 'right') has."""
+    if side == 'left':
+        return f'<span foreground="{RED}">{text}</span>'
+    return f'<span foreground="{GREEN}" background="{GREEN_GROUND}">{text}</span>'
 MARK = {tc.SAME: '', tc.CHANGED: '<b>≠</b>'}
 TABLE_FILES = [('Tables of correspondences (*.correspondences.xml, *.csv)',
                 ['*.correspondences.xml', '*.xml', '*.csv']), ALL_FILES]
@@ -40,11 +49,12 @@ def esc(text):
 
 def side_markup(diff, side):
     """One side ('left' or 'right') of a ValueDiff: its items, with what
-    that side lost (left) or gained (right) marked."""
+    only that side has (removed: left; added: right) coloured."""
     if not any(getattr(diff, side)):
         return ''
-    mark = REMOVED if side == 'left' else ADDED
     own = 'removed' if side == 'left' else 'added'
+    def mark(text):
+        return coloured(text, side)
     groups, items = [], []
     for op in diff.ops:
         kind = op[0]
@@ -54,37 +64,35 @@ def side_markup(diff, side):
         elif kind == 'same':
             items.append(esc(op[1]))
         elif kind == own:
-            items.append(mark.format(esc(op[1])))
+            items.append(mark(esc(op[1])))
         elif kind == 'changed':
-            items.append(''.join(esc(text) if how == 'same' else mark.format(esc(text))
+            items.append(''.join(esc(text) if how == 'same' else mark(esc(text))
                                  for how, text in op[3] if how in ('same', own)))
     groups.append(items)
     return '_'.join(', '.join(group) for group in groups)
 
 
-def value_markup(diff, selected=False):
+def value_markup(diff):
     """A field or cell: as it is if unchanged, else 'left → right'."""
     if not diff.changed:
         return side_markup(diff, 'left') or side_markup(diff, 'right')
-    nothing = NOTHING[selected]
-    return (side_markup(diff, 'left') or nothing) + ARROW[selected] + (side_markup(diff, 'right') or nothing)
+    return (side_markup(diff, 'left') or NOTHING) + ARROW + (side_markup(diff, 'right') or NOTHING)
 
 
-def row_markup(row, languages, selected=False):
-    """The markup of each column of a RowPair -- mark, the fields, the
-    languages -- in a row that is selected or not."""
+def row_markup(row, languages):
+    """The markup of each column of a RowPair: mark, the fields, the languages."""
     status = row.status
     if status in ONLY:
         colour, mark = ONLY[status]
         side = row.left if status == tc.LEFT else row.right
         texts = [tc.fields(side)[name] for name in tc.FIELDS]
         texts += [', '.join(tc.variants(side, language)) for language in languages]
-        if selected:   # the selection's own text colour, and the mark says the side
-            return [mark] + [esc(text) for text in texts]
-        return ([f'<span foreground="{colour}">{mark}</span>']
-                + [f'<span foreground="{colour}">{esc(text)}</span>' for text in texts])
-    return ([MARK[status]] + [value_markup(row.fields[name], selected) for name in tc.FIELDS]
-            + [value_markup(row.cells[language], selected) for language in languages])
+        columns = ([f'<span foreground="{colour}">{mark}</span>']
+                   + [f'<span foreground="{colour}">{esc(text)}</span>' for text in texts])
+    else:
+        columns = ([MARK[status]] + [value_markup(row.fields[name]) for name in tc.FIELDS]
+                   + [value_markup(row.cells[language]) for language in languages])
+    return columns
 
 
 class CompareTablesWindow(Gtk.Window):
@@ -94,6 +102,7 @@ class CompareTablesWindow(Gtk.Window):
 
     def __init__(self, parent, open_tables, show_row):
         super().__init__(title='Compare Tables', transient_for=parent, destroy_with_parent=True)
+        use_light_selection()   # (REgtk's window has, if this window is used alone)
         self.set_default_size(1250, 720)
         self.open_tables, self.show_row = open_tables, show_row
         self.chosen_files = []          # files picked with Other file...
@@ -132,8 +141,8 @@ class CompareTablesWindow(Gtk.Window):
         pane.add(self.view)
         hint = wrapped_label(
             '<small>≠ changed: what the left table has and the right does not in '
-            f'{REMOVED.format("red")}, what the right has and the left does not in '
-            f'{ADDED.format("green")}. <span foreground="{ONLY[tc.LEFT][0]}">◀</span> only in '
+            f'{coloured("red", "left")}, what the right has and the left does not in '
+            f'{coloured("green", "right")}. <span foreground="{ONLY[tc.LEFT][0]}">◀</span> only in '
             f'the left table, <span foreground="{ONLY[tc.RIGHT][0]}">▶</span> only in the right. '
             'Double-click a row of the open project’s table to show it there.</small>')
         hint.get_style_context().add_class('dim-label')
@@ -254,19 +263,18 @@ class CompareTablesWindow(Gtk.Window):
             return
         only = self.language.get_active_id() or None
         languages = [only] if only else c.languages
-        store = Gtk.ListStore(object)      # the RowPairs; markup when drawn (selected or not)
+        store = Gtk.ListStore(object)      # the RowPairs; markup when drawn
         for row in c.rows:
             if self.only_differences.get_active() and (
                     row.status == tc.SAME or (only and not row.differs_in(only))):
                 continue
             store.append([row])
-        markups = {}                       # (row, selected) -> its columns' markup
+        markups = {}                       # row -> its columns' markup
         def render(column, cell, model, row_iter, i):
             row = model[row_iter][0]
-            selected = self.view.get_selection().iter_is_selected(row_iter)
-            if (id(row), selected) not in markups:
-                markups[(id(row), selected)] = row_markup(row, languages, selected)
-            cell.set_property('markup', markups[(id(row), selected)][i])
+            if id(row) not in markups:
+                markups[id(row)] = row_markup(row, languages)
+            cell.set_property('markup', markups[id(row)][i])
         titles = [''] + tc.FIELDS + [
             language + (' ◀' if language in c.left_only else ' ▶' if language in c.right_only else '')
             for language in languages]

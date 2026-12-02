@@ -139,15 +139,37 @@ def sort_indicators(view, column, descending):
     column.set_sort_order(Gtk.SortType.DESCENDING if descending
                           else Gtk.SortType.ASCENDING)
 
+# The selection, in every list and table of every window: a pale blue band
+# with dark text, as the comparison window had it first, rather than the
+# theme's dark blue with light text, on which coloured text (links, the
+# usage colours, a comparison's red and green) could not be read.
+SELECTION_CSS = b"""
+treeview.view:selected, treeview.view:selected:focus, treeview.view:selected:backdrop,
+list row:selected, list row:selected:focus, list row:selected:backdrop,
+flowboxchild:selected, iconview:selected,
+selection, selection:focus, selection:backdrop {
+    background-color: #dde7f5;
+    color: #1f1f1f;
+}
+"""
+_light_selection = False
+
+def use_light_selection():
+    """Draw the selection as SELECTION_CSS says, from now on, everywhere."""
+    global _light_selection
+    if not _light_selection:
+        provider = Gtk.CssProvider()
+        provider.load_from_data(SELECTION_CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        _light_selection = True
+
 _link_color = None
 
-def link_color(view, row):
-    """The colour of a link in view's row: the theme's link colour -- but
-    None on a selected row, so the link takes the selection's own text
-    colour, since a blue link on the blue highlight cannot be read."""
+def link_color(view):
+    """The colour of a link in view: the theme's link colour (which reads on
+    the light selection too, see SELECTION_CSS)."""
     global _link_color
-    if view.get_selection().iter_is_selected(row):
-        return None
     if _link_color is None:
         found, rgba = view.get_style_context().lookup_color('link_color')
         _link_color = ('#%02x%02x%02x' % tuple(round(255 * c) for c in (rgba.red, rgba.green, rgba.blue))
