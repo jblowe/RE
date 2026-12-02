@@ -1430,6 +1430,51 @@ def api_tab(run_id, tab):
         # -- no per-request re-derivation needed.
         return xslt.xml_to_html(cov_path, 'coverage2html.xsl')
 
+    if tab == 'slots':
+        import slot_analysis
+        import xml.etree.ElementTree as _ET
+        try:
+            sa_path = files.get('slot_analysis')
+            if not sa_path or not os.path.isfile(sa_path):
+                recon_files = files.get('recon', [])
+                if not recon_files:
+                    return '<p class="text-muted">No correspondences file — cannot run slot analysis.</p>'
+                lang_lex   = files.get('data') or {}
+                project    = r.get('project', '')
+                fuzzy_path = files.get('fuzzy')
+                fuzzy_tok  = ''
+                if fuzzy_path:
+                    fb = os.path.basename(fuzzy_path)
+                    fuzzy_tok = fb.replace(f'{project}.', '', 1).replace('.fuz.xml', '').replace('.xml', '')
+                toc_name = os.path.basename(recon_files[0])
+                toc_name = toc_name.replace(f'{project}.', '', 1).replace('.correspondences.xml', '')
+                # For upstream projects there is one ToC file per proto-language; each
+                # only covers the daughter languages in its own <corr> rows.  Analyse
+                # each language with the ToC that knows about it.
+                all_results = []
+                for recon_path in recon_files:
+                    toc_langs = {
+                        m.attrib['dialecte']
+                        for c in _ET.parse(recon_path).iterfind('corr')
+                        for m in c.iterfind('modern')
+                        if m.attrib.get('dialecte')
+                    }
+                    covered = {lg: p for lg, p in lang_lex.items() if lg in toc_langs}
+                    if covered:
+                        all_results += slot_analysis.analyze_project(
+                            recon_path, covered, fuzzy_path=fuzzy_path)
+                runs_dir = os.path.dirname(files.get('sets', ''))
+                if not runs_dir:
+                    runs_dir = os.path.join(proj_module.projects.get(project, ''), 'runs')
+                sa_path  = os.path.join(runs_dir, f'{project}.{r["run_name"]}.slot-analysis.xml')
+                slot_analysis.write_xml(all_results, sa_path, project=project, toc=toc_name, fuzzy=fuzzy_tok)
+                with _runs_lock:
+                    files['slot_analysis'] = sa_path
+            return xslt.xml_to_html(sa_path, 'slot-analysis2html.xsl')
+        except Exception as _e:
+            import traceback as _tb
+            return f'<pre class="text-danger">Slot analysis error:\n{_tb.format_exc()}</pre>'
+
     return '<p class="text-danger">Unknown tab.</p>', 400
 
 
@@ -1856,15 +1901,15 @@ def api_load_run():
             'error':      None,
             'run_params': record.get('params', {}),
             'files': {
-                'sets':      f.get('sets')     or None,
-                'stats':     f.get('stats')    or None,
-                'log':       log_path          or None,
-                'recon':     f.get('recon')    or [],
-                'data':      data,
-                'mel':       f.get('mel')      or None,
-                'fuzzy':     f.get('fuzzy')    or None,
-                'fuzzy_cov': fuzzy_cov,
-                'coverage':  f.get('coverage') or None,
+                'sets':        f.get('sets')     or None,
+                'stats':       f.get('stats')    or None,
+                'log':         log_path          or None,
+                'recon':       f.get('recon')    or [],
+                'data':        data,
+                'mel':         f.get('mel')      or None,
+                'fuzzy':       f.get('fuzzy')    or None,
+                'fuzzy_cov':   fuzzy_cov,
+                'coverage':    f.get('coverage') or None,
                 'mel_lexicon': mel_lexicon,
             },
         }

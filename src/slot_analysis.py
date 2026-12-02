@@ -129,27 +129,37 @@ def _build_lang_fuzzy(fuzzy_map, lang):
 
 
 def _build_seg_slots(params, lang):
-    """Map each non-null segment for `lang` to the set of canonical slots it fills.
-    Correspondences whose slots are entirely outside SLOT_ORDER are ignored."""
+    """Map each non-null segment for `lang` to the set of slots it fills."""
     seg_slots = collections.defaultdict(set)
     for c in params.table.correspondences:
         try:
             vals = c.daughter_forms.get(lang, [])
         except AttributeError:
             continue
-        canonical = [s for s in c.syllable_types if s in _SLOT_RANK]
-        if not canonical:
-            continue
         for seg in vals:
             if seg not in _NULL_SEGS:
-                for slot in canonical:
+                for slot in c.syllable_types:
                     seg_slots[seg].add(slot)
     return dict(seg_slots)
 
 
 def _build_known_segs(params, lang):
-    """All non-null segments in the ToC for `lang`."""
-    return set(_build_seg_slots(params, lang).keys())
+    """All non-null segments in the ToC for `lang`, across ALL slots.
+
+    Unlike _build_seg_slots (which only keeps correspondences in SLOT_ORDER),
+    this includes every correspondence — e.g. syll=A (accent/stress) rows —
+    so that characters like ˈ are correctly recognised as known.
+    """
+    known = set()
+    for c in params.table.correspondences:
+        try:
+            vals = c.daughter_forms.get(lang, [])
+        except AttributeError:
+            continue
+        for seg in vals:
+            if seg not in _NULL_SEGS:
+                known.add(seg)
+    return known
 
 
 def _find_unknown_spans(form_nfd, known_segs):
@@ -203,11 +213,11 @@ def _struct_pattern(spans, seg_slots):
         if is_unknown:
             tokens.append('?')
         else:
-            slots = {s for s in seg_slots.get(text, set()) if s in _SLOT_RANK}
+            slots = seg_slots.get(text, set())
             if not slots:
                 tokens.append('?')
             else:
-                ordered = sorted(slots, key=lambda s: _SLOT_RANK[s])
+                ordered = sorted(slots, key=lambda s: (_SLOT_RANK.get(s, len(SLOT_ORDER)), s))
                 tokens.append(RE.pretty_join(ordered))
     return ''.join(tokens)
 
@@ -240,11 +250,11 @@ def analyze_language(params, lang, lex_path, next_map, blocked_map, fuzzy_map=No
       lang, total, n_parsed, n_fallback, slot_counts, struct_type_counts, no_parses
     no_parses items: {orig, gloss, context, spans} where spans is [(text, is_unknown)].
     """
-    accessor = lambda c: c.daughter_forms.get(lang, [])
+    accessor = lambda c: [v for v in c.daughter_forms.get(lang, []) if v is not None]
     tokenize = RE.make_tokenizer(params, accessor, next_map, blocked_map)
     lang_fuzzy = _build_lang_fuzzy(fuzzy_map, lang) if fuzzy_map else {}
-    seg_slots = _build_seg_slots(params, lang)
-    known_segs = set(seg_slots.keys())
+    seg_slots  = _build_seg_slots(params, lang)   # SLOT_ORDER slots only (for counting)
+    known_segs = _build_known_segs(params, lang)  # all slots (for known/unknown display)
 
     slot_counts = collections.defaultdict(collections.Counter)
     struct_type_counts = collections.Counter()
@@ -254,8 +264,11 @@ def analyze_language(params, lang, lex_path, next_map, blocked_map, fuzzy_map=No
     stats = FakeStats()
     forms = _read_forms(lex_path)
 
-    # Character inventory: NFC codepoints across all forms, flagged against ToC
-    known_chars = {ch for seg in seg_slots for ch in seg}  # seg is NFD
+    # Character inventory: NFC codepoints across all forms, flagged against ToC.
+    # Use known_segs (all slots) so accent/stress correspondences count as known.
+    # Normalise to NFC so precomposed forms match char_counts below.
+    known_chars = {ch for seg in known_segs
+                   for ch in unicodedata.normalize('NFC', seg)}
     char_counts = collections.Counter()
     for _, form_orig, _ in forms:
         for ch in unicodedata.normalize('NFC', form_orig):
@@ -332,8 +345,7 @@ def analyze_language(params, lang, lex_path, next_map, blocked_map, fuzzy_map=No
 
     char_inventory = []
     for ch in sorted(char_counts, key=ord):
-        nfd_ch = unicodedata.normalize('NFD', ch)
-        is_known = all(c in known_chars for c in nfd_ch)
+        is_known = ch in known_chars  # both NFC
         is_combining = unicodedata.category(ch).startswith('M')
         try:
             name = unicodedata.name(ch)
@@ -419,7 +431,9 @@ def to_xml(results, project='', toc='', fuzzy=''):
             c_el.set('name', ci['name'])
 
         slots_el = LET.SubElement(lang_el, 'slots')
-        for slot in SLOT_ORDER:
+        all_slots = list(SLOT_ORDER) + sorted(
+            s for s in r['slot_counts'] if s not in _SLOT_RANK)
+        for slot in all_slots:
             if slot not in r['slot_counts']:
                 continue
             slot_el = LET.SubElement(slots_el, 'slot')
@@ -493,7 +507,8 @@ def format_text_report(results, project='', toc='', max_no_parse=40):
 
         sc = r['slot_counts']
         any_slot = False
-        for slot in SLOT_ORDER:
+        all_slots = list(SLOT_ORDER) + sorted(s for s in sc if s not in _SLOT_RANK)
+        for slot in all_slots:
             if slot not in sc:
                 continue
             any_slot = True

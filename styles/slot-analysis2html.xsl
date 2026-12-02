@@ -103,30 +103,40 @@
 
     <xsl:template match="characters">
         <xsl:if test="char">
-          <div style="margin-bottom:0.6em; font-size:0.95em; line-height:2.2em">
-            <xsl:for-each select="char">
-              <span style="white-space:nowrap; margin-right:0.6em">
-                <xsl:attribute name="title">
-                  <xsl:value-of select="@cp"/>
-                  <xsl:text> </xsl:text>
-                  <xsl:value-of select="@name"/>
-                </xsl:attribute>
-                <xsl:choose>
-                  <xsl:when test="@known = 'false'">
-                    <b style="color:red">
-                      <xsl:if test="@combining = 'true'">&#x25CC;</xsl:if>
-                      <xsl:value-of select="@text"/>
-                    </b>
-                  </xsl:when>
-                  <xsl:otherwise>
-                    <xsl:if test="@combining = 'true'">&#x25CC;</xsl:if>
-                    <xsl:value-of select="@text"/>
-                  </xsl:otherwise>
-                </xsl:choose>
-                <sub style="color:#888; font-size:0.75em">&#8201;<xsl:value-of select="@count"/></sub>
-              </span>
-            </xsl:for-each>
-          </div>
+          <table class="table table-sm table-bordered"
+                 style="width:auto; max-width:100%; margin-bottom:0.5em">
+            <thead class="table-light">
+              <tr><th>Character frequencies (as NFC)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="line-height:2.2em; overflow-wrap:break-word; word-break:break-word">
+                  <xsl:for-each select="char">
+                    <span style="white-space:nowrap; margin-right:0.6em">
+                      <xsl:attribute name="title">
+                        <xsl:value-of select="@cp"/>
+                        <xsl:text> </xsl:text>
+                        <xsl:value-of select="@name"/>
+                      </xsl:attribute>
+                      <xsl:choose>
+                        <xsl:when test="@known = 'false'">
+                          <b style="color:red">
+                            <xsl:if test="@combining = 'true'">&#x25CC;</xsl:if>
+                            <xsl:value-of select="@text"/>
+                          </b>
+                        </xsl:when>
+                        <xsl:otherwise>
+                          <xsl:if test="@combining = 'true'">&#x25CC;</xsl:if>
+                          <xsl:value-of select="@text"/>
+                        </xsl:otherwise>
+                      </xsl:choose>
+                      <sub style="color:#888; font-size:0.75em">&#8201;<xsl:value-of select="@count"/></sub>
+                    </span>
+                  </xsl:for-each>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </xsl:if>
     </xsl:template>
 
