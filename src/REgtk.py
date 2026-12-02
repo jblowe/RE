@@ -686,6 +686,33 @@ class DisableableRowsMixin:
             cell.set_property("style", Pango.Style.NORMAL)
             cell.set_property("cell-background", None)
 
+# How often the last run's cognate sets used a part of a table, shown as
+# the web interface shows it: on a red ground if no reflex in the sets used
+# it, a light red one if a single reflex did, else with its count after it,
+# small and grey. Each comma-separated constituent of a cell counts apart.
+USED_NEVER = '#f2b8b5'
+USED_ONCE = '#fbe3e1'
+
+def used_markup(text, count):
+    """Markup for text used by count reflexes in the sets (None: not known)."""
+    text = GLib.markup_escape_text(text)
+    if count is None:
+        return text
+    if count == 0:
+        return f'<span background="{USED_NEVER}">{text}</span>'
+    if count == 1:
+        return f'<span background="{USED_ONCE}">{text}</span>'
+    return f'{text}<span size="smaller" foreground="#767676" rise="-1500"> {count}</span>'
+
+def constituents_markup(text, count_of):
+    """used_markup for each comma-separated constituent of text."""
+    return ', '.join(used_markup(part, count_of(part)) for part in (p.strip() for p in text.split(',')))
+
+USAGE_LEGEND = (f'<small>Coloured by the last run: <span background="{USED_NEVER}"> used in no set </span>'
+                f'  <span background="{USED_ONCE}"> in one set </span>'
+                f'  in more: their count<span size="smaller" foreground="#767676" rise="-1500"> 2</span>'
+                f'   Hover over a cell for its counts.</small>')
+
 def set_context_tooltip(sheet):
     """Explain the notation of contexts on the Context column's header."""
     for column in sheet.view.get_columns():
@@ -708,6 +735,80 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
         set_context_tooltip(self.sheet)
         self.setup_duplicate_rows()
+
+        # how often the last run's sets used each row and variant (set_usage)
+        self.uses, self.usage_norm = None, None
+        self.usage_legend = Gtk.Label(xalign=0, margin_start=4)
+        self.usage_legend.set_markup(USAGE_LEGEND)
+        self.usage_legend.set_no_show_all(True)
+        self.sheet.pack_start(self.usage_legend, False, False, 2)
+        self.sheet.reorder_child(self.usage_legend, 0)
+        self.sheet.view.set_has_tooltip(True)
+        self.sheet.view.connect('query-tooltip', self._usage_tooltip)
+
+    # After a run the table shows, as the web interface does, what the sets
+    # used (see used_markup): each variant in a cell, and on its ID each row.
+    # Rows and variants are looked up by their ID and text, so what was
+    # edited or added since the run is simply not coloured.
+    USED_NEVER, USED_ONCE = USED_NEVER, USED_ONCE
+
+    def set_usage(self, uses, norm):
+        """uses: (id,) -> how many reflexes in the sets used the row, and
+        (id, language, variant) -> how many used that variant; norm: how the
+        table's text is normalized (see normalizer). None: no colours."""
+        self.uses, self.usage_norm = uses, norm
+        self.usage_legend.set_visible(uses is not None)
+        self.sheet.view.queue_draw()
+
+    _used_markup = staticmethod(used_markup)
+
+    def _language_at(self, col_index):
+        offset = col_index - 4   # ID, Context, Slot, * come first
+        return self.names[offset] if 0 <= offset < len(self.names) else None
+
+    def _style_row(self, column, cell, model, iter_, col_index):
+        DisableableRowsMixin._style_row(self, column, cell, model, iter_, col_index)
+        if self.uses is None or not model.get_value(iter_, self.enabled_index):
+            return
+        row_id = self.usage_norm(model.get_value(iter_, 0) or '')
+        language = self._language_at(col_index)
+        if col_index == 0:
+            cell.set_property('markup', self._used_markup(model.get_value(iter_, 0) or '',
+                                                          self.uses.get((row_id,))))
+        elif language is not None:
+            text = model.get_value(iter_, col_index) or ''
+            if text.strip():
+                cell.set_property('markup', constituents_markup(
+                    text, lambda variant: self.uses.get((row_id, language, self.usage_norm(variant)))))
+
+    def _usage_tooltip(self, view, x, y, keyboard, tooltip):
+        if self.uses is None:
+            return False
+        is_row, bx, by, model, path, row = view.get_tooltip_context(x, y, keyboard)
+        info = view.get_path_at_pos(bx, by) if is_row else None
+        if info is None:
+            return False
+        column = info[1]
+        col_index = view.get_columns().index(column)
+        language = self._language_at(col_index)
+        if col_index != 0 and language is None:
+            return False
+        row_id = model[row][0] or ''
+        total = self.uses.get((self.usage_norm(row_id),))
+        if total is None:
+            text = f'{row_id}: not in the last run (disabled, added or changed since)'
+        else:
+            text = f'{row_id}: used by {plural(total, "reflex", "reflexes")} in the last run’s sets'
+            cell = (model[row][col_index] or '') if language else ''
+            if cell.strip():
+                counts = []
+                for variant in (v.strip() for v in cell.split(',')):
+                    n = self.uses.get((self.usage_norm(row_id), language, self.usage_norm(variant)))
+                    counts.append(f'{variant} {n if n is not None else "(changed since)"}')
+                text += f'\n{language}: ' + ', '.join(counts)
+        tooltip.set_text(text)
+        view.set_tooltip_cell(tooltip, path, column, None)
+        return True
 
     def fill(self, table, serialize=False, norm=None):
         for row in self.store:
@@ -747,6 +848,25 @@ class SoundClassSheet(ExpandableSheet):
                           ', '.join(constituents)])
         super().__init__(['Class', 'Constituents'],
                          store, 'Sound Classes', lambda: status_bar.add_dirty('sound_classes'))
+        # after a run, each member coloured by how often its rows were used
+        self.uses, self.usage_norm = None, None
+        column = self.sheet.view.get_columns()[1]
+        column.set_cell_data_func(column.get_cells()[0], self._render_members)
+
+    def set_usage(self, uses, norm):
+        """uses: proto-segment -> how many reflexes in the sets used the rows
+        for it (as the web interface counts a class's members); None: no
+        colours."""
+        self.uses, self.usage_norm = uses, norm
+        self.sheet.view.queue_draw()
+
+    def _render_members(self, column, cell, model, row, data=None):
+        text = model[row][1] or ''
+        if self.uses is None or not text.strip():
+            cell.set_property('text', text)
+            return
+        cell.set_property('markup', constituents_markup(
+            text, lambda member: self.uses.get(self.usage_norm(member), 0)))
 
     def sound_classes(self):
         return {row[0]: [x.strip() for x in row[1].split(',')]
@@ -841,6 +961,29 @@ class ParameterWidget(Gtk.Box):
             self.mels,
             self.fuzzy)
 
+    def show_usage(self, parameters, toc_usage):
+        """Colour the correspondences by how often the cognate sets of a run
+        with parameters (this table as the run had it) used them; toc_usage
+        is the run's statistics.toc_usage (see RE.tally_set_usage)."""
+        usage = (toc_usage or {}).get(self.proto_language_name)
+        classes = self.canon_widget.sound_class_widget
+        if parameters is None or usage is None:
+            self.correspondence_sheet.set_usage(None, None)
+            classes.set_usage(None, None)
+            return
+        uses = {}
+        by_proto = collections.Counter()   # a class member's count: its rows'
+        for c in parameters.table.correspondences:
+            uses[(c.id,)] = usage['rows'][c.id]
+            by_proto[c.proto_form] += usage['rows'][c.id]
+            for language, variants in c.daughter_forms.items():
+                for index, variant in enumerate(variants or ()):
+                    if variant:
+                        uses[(c.id, language, variant)] = usage['segs'][(c.id, language, index)]
+        norm = normalizer(self.canon_widget.syllable_canon().context_match_type)
+        self.correspondence_sheet.set_usage(uses, norm)
+        classes.set_usage(dict(by_proto), norm)
+
     def replace_rows(self, kind, table):
         """Replace the rows of the correspondences, rules or exceptions
         (kind) with those of table (all enabled); returns how many."""
@@ -884,6 +1027,12 @@ class ParameterTreeWidget(Gtk.Notebook):
         return {parameter_widget.proto_language_name:
                 parameter_widget.parameters(serialize=serialize)
                 for parameter_widget in self}
+
+    def show_usage(self, parameter_tree, toc_usage):
+        """Colour each table by what a run with parameter_tree used."""
+        for parameter_widget in self:
+            parameter_widget.show_usage(parameter_tree.get(parameter_widget.proto_language_name),
+                                        toc_usage)
 
     def scroll_to(self, language, obj):
         for i in range(self.get_n_pages()):
@@ -2138,9 +2287,10 @@ class REWindow(Gtk.Window):
             return
         finally:
             sys.stdout = out
-        GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads)
+        GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads,
+                      parameter_tree)
 
-    def _run_done(self, proto_lexicon, seconds, loads):
+    def _run_done(self, proto_lexicon, seconds, loads, parameter_tree=None):
         self.running = False
         if loads != self.loads:   # another project was opened during the run
             self._show_run_status('')
@@ -2151,6 +2301,8 @@ class REWindow(Gtk.Window):
         self.failed_parses_widget.populate(statistics.failed_parses)
         self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index)
         self.lexicon_index_widget.populate(proto_lexicon)
+        if parameter_tree is not None:   # colour the tables by what the sets used
+            self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None))
         compared = ''
         if (self.last_proto_lexicon and
                 self.last_proto_lexicon.language == proto_lexicon.language):
