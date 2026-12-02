@@ -1,5 +1,7 @@
 """Small GTK widgets and helpers shared by REgtk's windows and dialogs."""
+import collections
 import re
+import unicodedata
 
 import gi
 gi.require_version('Gtk', '3.0')
@@ -296,3 +298,104 @@ def ask_text(parent, title, prompt, text=''):
     dialog.destroy()
     return answer or None
 
+
+# Characters a linguist types often and keyboards lack, in groups.
+# (A combining mark is shown on a dotted circle: ◌̃.)
+PHONETIC_CHARACTERS = [
+    ('Zero and boundaries', '∅ # $ _ - = · ˈ ˌ ː ˑ'),
+    ('Vowels', 'ə ɛ ɔ æ ɑ ɒ ɐ ɨ ʉ ɯ ɪ ʏ ʊ ø œ ɶ ɤ ʌ ɵ ɘ ɜ ɞ'),
+    ('Consonants', 'ŋ ɲ ɳ ɴ ɱ ʃ ʒ ʂ ʐ ɕ ʑ θ ð ç ʝ ɣ χ ʁ ħ ʕ ʔ ɦ ɸ β ʋ ɹ ɻ ɾ ɽ ʀ '
+                   'ʎ ɭ ɬ ɮ ʟ ɰ ʈ ɖ ɟ ɡ ɢ ʡ ɓ ɗ ʄ ɠ ʛ ʘ ǀ ǃ ǂ ǁ'),
+    ('Affricates', 't͡s d͡z t͡ʃ d͡ʒ t͡ɕ d͡ʑ ʈ͡ʂ ɖ͡ʐ p͡f k͡x'),
+    ('Modifiers', 'ʰ ʱ ʲ ʷ ˠ ˤ ⁿ ˡ ʼ ˀ ̃ ̥ ̊ ̩ ̯ ̚ ̤ ̰ '
+                  '̆ ̈ ̽ ͡'),
+    ('Tones', '¹ ² ³ ⁴ ⁵ ⁰ ˥ ˦ ˧ ˨ ˩ ́ ̀ ̂ ̌ ̄ ̋ ̏'),
+]
+
+def _shown_character(text):
+    """How a character is labelled on a button: a combining mark on ◌."""
+    return '◌' + text if unicodedata.combining(text[0]) else text
+
+def project_characters(texts, limit=60):
+    """The characters of texts that a keyboard lacks (not ASCII), the
+    commonest first, at most limit of them."""
+    counts = collections.Counter(ch for text in texts
+                                 for ch in unicodedata.normalize('NFC', text or '')
+                                 if ord(ch) > 127 and not ch.isspace())
+    return [ch for ch, _ in counts.most_common(limit)]
+
+class CharacterPicker(Gtk.MenuButton):
+    """A small button (ə) that pops up characters to type: clicking one
+    types it where the cursor is in the window -- a table cell being edited,
+    a filter, any text field -- or, if no text field has the focus, copies
+    it. The popup stays open while you type; the button closes it.
+
+    project_characters(): more characters to offer, under "In this
+    project" (e.g. those of the project's tables and lexicons)."""
+
+    CSS = b'''button.phonetic-key { padding: 0 2px; min-width: 28px; min-height: 26px;
+                                 font-size: 15px; }'''
+    _styled = False
+
+    def __init__(self, project_characters=None):
+        super().__init__(label='ə', focus_on_click=False, relief=Gtk.ReliefStyle.NONE)
+        if not CharacterPicker._styled:   # compact keys, once for the screen
+            provider = Gtk.CssProvider()
+            provider.load_from_data(self.CSS)
+            Gtk.StyleContext.add_provider_for_screen(
+                Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            CharacterPicker._styled = True
+        self.set_tooltip_text('Phonetic characters: click one to type it')
+        self.project_characters = project_characters
+        self.popover = Gtk.Popover(relative_to=self, modal=False)
+        self.set_popover(self.popover)
+        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=8)
+        scrolled = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                      propagate_natural_height=True,
+                                      max_content_height=420)
+        scrolled.add(self.box)
+        self.popover.add(scrolled)
+        scrolled.show_all()     # a popover does not show what it holds
+        self.status = Gtk.Label(xalign=0)
+        self.status.get_style_context().add_class('dim-label')
+        self.popover.connect('show', lambda _: self._fill())
+
+    def _fill(self):
+        for child in self.box.get_children():
+            self.box.remove(child)
+        groups = list(PHONETIC_CHARACTERS)
+        extra = self.project_characters() if self.project_characters else []
+        if extra:
+            groups.insert(0, ('In this project', ' '.join(extra)))
+        for title, characters in groups:
+            label = Gtk.Label(xalign=0)
+            label.set_markup(f'<small><b>{GLib.markup_escape_text(title)}</b></small>')
+            self.box.pack_start(label, False, False, 0)
+            flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE,
+                               max_children_per_line=16, min_children_per_line=16,
+                               homogeneous=True, column_spacing=0, row_spacing=0)
+            for text in characters.split(' '):
+                button = Gtk.Button(label=_shown_character(text), can_focus=False,
+                                    relief=Gtk.ReliefStyle.NONE)
+                button.get_style_context().add_class('phonetic-key')
+                button.set_tooltip_text(' '.join(f'U+{ord(c):04X} {unicodedata.name(c, "")}'
+                                                 for c in text))
+                button.connect('clicked', lambda _, text=text: self.type(text))
+                flow.add(button)
+            self.box.pack_start(flow, False, False, 0)
+        self.status.set_text('Click a character to type it where the cursor is.')
+        self.box.pack_start(self.status, False, False, 0)
+        self.box.show_all()
+
+    def type(self, text):
+        """Type text where the cursor is in this window (else copy it)."""
+        focus = self.get_toplevel().get_focus()
+        if isinstance(focus, Gtk.Editable) and focus.get_editable():
+            start, end = focus.get_selection_bounds() or (focus.get_position(),) * 2
+            focus.delete_text(start, end)
+            focus.insert_text(text, start)
+            focus.set_position(start + len(text))
+            self.status.set_text(f'Typed {_shown_character(text)}.')
+        else:
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+            self.status.set_text(f'Copied {_shown_character(text)} (no text field has the cursor).')

@@ -24,7 +24,8 @@ from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
-                        sort_indicators)
+                        sort_indicators, CharacterPicker,
+                        project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
@@ -1871,6 +1872,11 @@ class StatusBar(Gtk.Box):
         self.project_label.set_hexpand(True)
         self.pack_start(self.project_label, True, True, 0)
 
+        # Phonetic characters to type, rightmost (the window sets its
+        # project_characters)
+        self.character_picker = CharacterPicker()
+        self.pack_end(self.character_picker, False, False, 0)
+
         # Right-aligned version (tag, or tag+commits.hash in development)
         self.version_label = Gtk.Label(label=f"RE {get_version()}")
         self.version_label.set_halign(Gtk.Align.END)
@@ -1998,13 +2004,14 @@ class LexiconEditorWindow(Gtk.Window):
             scrolled.add(sheet)
             shared_notebook.append_page(scrolled, Gtk.Label(label=orig_page.language))
 
-        hint_row = Gtk.Box(margin=4)
+        picker_row = Gtk.Box(margin=4)
+        picker_row.pack_end(CharacterPicker(parent.project_characters), False, False, 0)
         hint = Gtk.Label(label='Ctrl-N adds an entry, Ctrl-D duplicates the selected one'
                          .replace('Ctrl-', '⌘' if sys.platform == 'darwin' else 'Ctrl-'),
                          xalign=0)
         hint.get_style_context().add_class('dim-label')
-        hint_row.pack_start(hint, True, True, 0)
-        vbox.pack_start(hint_row, False, False, 0)
+        picker_row.pack_start(hint, True, True, 0)
+        vbox.pack_start(picker_row, False, False, 0)
 
         self.show_all()
 
@@ -2042,6 +2049,7 @@ class REWindow(Gtk.Window):
 
         # status bar
         self.status_bar = StatusBar()
+        self.status_bar.character_picker.project_characters = self.project_characters
 
         # windows that closing hides, to show again
         self.diff_window = self._tool_window("Diff Viewer")
@@ -2381,6 +2389,19 @@ class REWindow(Gtk.Window):
     def find_in_lexicons(self, widget=None):
         if getattr(self, 'lexicon_search', None) is not None:
             self.lexicon_search.open()
+
+    def project_characters(self):
+        """The characters of the lexicons and tables a keyboard lacks, the
+        commonest first (for the character picker)."""
+        texts = []
+        lexicons = getattr(self, 'lexicons_widget', None)
+        for page in (lexicons or []):
+            texts.extend(row[0] for row in page.store)
+        parameters = getattr(self, 'parameters_widget', None)
+        for i in range(parameters.get_n_pages() if parameters else 0):
+            sheet = parameters.get_nth_page(i).correspondence_sheet
+            texts.extend(str(value) for row in sheet.store for value in list(row)[:-1])
+        return characters_in(texts)
 
     def find_gloss(self, gloss):
         """List the entries of every lexicon with gloss (as a whole word)."""
