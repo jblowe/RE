@@ -286,11 +286,9 @@ class SyllableCanonWidget(Gtk.Expander):
         )
 
 class LexiconWidget(Pane):
-    # on_make_exception(language, form, gloss) is called when the user presses
-    # Ctrl-E (Cmd-E on macOS) with a row selected. on_change() is called
-    # when a Form or Gloss cell is edited.
-    def __init__(self, lexicon, on_make_exception=lambda language, form, gloss: None,
-                 on_change=lambda: None):
+    # on_change() is called when a Form or Gloss cell is edited. Right-click
+    # and Ctrl-E (Cmd-E on macOS) come from form_actions (see FormActions).
+    def __init__(self, lexicon, form_actions=None, on_change=lambda: None):
         super().__init__(vexpand=True)
         self.store = Gtk.ListStore(str, str, str)
         self.language = lexicon.language
@@ -320,18 +318,8 @@ class LexiconWidget(Pane):
             view.append_column(column)
         self.add(view)
 
-        def on_key_press(view, event):
-            wanted = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.META_MASK
-            if (event.keyval in (Gdk.KEY_e, Gdk.KEY_E)
-                    and event.state & wanted):
-                model, iter_ = view.get_selection().get_selected()
-                if iter_ is not None:
-                    on_make_exception(self.language,
-                                      model.get_value(iter_, 0),
-                                      model.get_value(iter_, 1))
-                return True
-            return False
-        view.connect('key-press-event', on_key_press)
+        if form_actions:
+            form_actions.attach(view, lexicon_row_key(self.language))
 
     def lexicon(self):
         language = self.language
@@ -341,11 +329,10 @@ class LexiconWidget(Pane):
                           None)
 
 class LexiconsWidget(Gtk.Notebook):
-    def __init__(self, lexicons, on_make_exception=lambda language, form, gloss: None,
-                 on_change=lambda: None):
+    def __init__(self, lexicons, form_actions=None, on_change=lambda: None):
         super().__init__()
         for lexicon in lexicons:
-            self.append_page(LexiconWidget(lexicon, on_make_exception, on_change),
+            self.append_page(LexiconWidget(lexicon, form_actions, on_change),
                              Gtk.Label(label=lexicon.language))
 
     def lexicons(self):
@@ -738,11 +725,6 @@ class ParameterWidget(Gtk.Box):
         elif isinstance(obj, RE.Rule):
             self.rule_sheet.scroll_to_rule(obj)
 
-    def ensure_quirk(self, form):
-        if isinstance(form, RE.QuirkyForm):
-            form = form.actual
-        self.quirks_sheet.ensure_quirk(form.language, form.glyphs, form.gloss)
-
     def has_daughter_language(self, language):
         return language in self.correspondence_sheet.names
 
@@ -774,14 +756,6 @@ class ParameterTreeWidget(Gtk.Notebook):
                 widget.scroll_to(obj)
                 break
 
-    def ensure_quirk(self, language, form):
-        for i in range(self.get_n_pages()):
-            widget = self.get_nth_page(i)
-            if widget.proto_language_name == language:
-                self.set_current_page(i)
-                widget.ensure_quirk(form)
-                break
-
     # Make (or find) an exception for an attested form, given the attested
     # language (not the proto-language). The exception goes on the page of
     # the proto-language that has this attested language as a daughter.
@@ -798,7 +772,7 @@ class ParameterTreeWidget(Gtk.Notebook):
 class SetsWidget(Gtk.Box):
     def __init__(self,
                  on_id_clicked=lambda l, id: None,
-                 ensure_quirk_callback=lambda m, l, form: None):
+                 form_actions=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
 
@@ -893,49 +867,9 @@ class SetsWidget(Gtk.Box):
         self.window.add(self.view)
         self.add(self.window)
 
-        def on_right_button_press(view, event):
-            # Find which row was clicked
-            path_info = view.get_path_at_pos(int(event.x), int(event.y))
-            if path_info is not None:
-                path, col, cellx, celly = path_info
-                view.grab_focus()
-                view.set_cursor(path, col, 0)
-
-                # Get the iter & model
-                model = view.get_model()
-                iter_ = model.get_iter(path)
-                parent_language = model.get_value(iter_, 5)
-                form = model.get_value(iter_, 6)
-
-                # Build the popup menu dynamically
-                menu = Gtk.Menu()
-
-                item_inspect = Gtk.MenuItem(label="Make new/find existing exception.")
-                item_inspect.connect("activate",
-                                     lambda m, form: ensure_quirk_callback(
-                                         parent_language, form),
-                                     form)
-                menu.append(item_inspect)
-
-                item_inspect = Gtk.MenuItem(label="Show only sets containing this form.")
-                def filter_by_form(m, form):
-                    self.lang_entry.set_text(form.language)
-                    self.form_entry.set_text(form.glyphs)
-                    self.gloss_entry.set_text(form.gloss)
-                item_inspect.connect("activate", filter_by_form, form)
-                menu.append(item_inspect)
-
-                menu.show_all()
-                menu.popup_at_pointer(event)
-                return True  # stop other handlers
-            return False
-
         def on_button_press(view, event):
-            # Right click
-            if event.type == Gdk.EventType.BUTTON_PRESS and event.button == 3:
-                return on_right_button_press(view, event)
-            # Left click
-            elif event.type == Gdk.EventType.BUTTON_PRESS and event.button == 1:
+            # Left click (right click is the form menu, see FormActions)
+            if event.type == Gdk.EventType.BUTTON_PRESS and event.button == 1:
                 # Convert click coordinates to tree path
                 x = int(event.x)
                 y = int(event.y)
@@ -1003,6 +937,8 @@ class SetsWidget(Gtk.Box):
         view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
         view.connect("button-press-event", on_button_press)
         view.connect("motion-notify-event", on_motion_notify)
+        if form_actions:
+            form_actions.attach(view, object_row_key(6), sets_widget=self)
 
     def update_result_count(self):
         total = sum(1 for _ in self.store)
@@ -1118,10 +1054,12 @@ class LogWidget(Pane):
         return self.log_buffer
 
 class IsolatesWidget(Gtk.Box):
-    def __init__(self):
+    # Columns: language, form, gloss, and the isolate form itself (object),
+    # which the rows of its reconstructions carry too.
+    def __init__(self, form_actions=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
-        self.store = Gtk.TreeStore(str, str, str)
+        self.store = Gtk.TreeStore(str, str, str, object)
 
         view = Gtk.TreeView.new_with_model(self.store)
 
@@ -1136,49 +1074,56 @@ class IsolatesWidget(Gtk.Box):
             view.append_column(column)
         self.window.add(view)
         self.add(self.window)
+        if form_actions:
+            form_actions.attach(view, object_row_key(3))
 
     def populate(self, isolates):
         self.store.clear()
 
-        def store_row(parent, form):
+        def store_row(parent, form, isolate):
             if isinstance(form, RE.ProtoForm):
                 row = self.store.append(
                     parent=parent,
-                    row=[str(form) + ' ' + str(form.mel), '', ''])
+                    row=[str(form) + ' ' + str(form.mel), '', '', isolate])
                 for supporting_form in form.supporting_forms:
-                    store_row(row, supporting_form)
+                    store_row(row, supporting_form, isolate)
             elif isinstance(form, RE.Stage0Form):
-                row = self.store.append(parent=parent, row=[str(form), '', ''])
+                row = self.store.append(parent=parent,
+                                        row=[str(form), '', '', isolate])
                 ids = None
                 for (stage, rules_applied) in form.history:
                     if ids:
                         self.store.append(parent=row,
                                           row=["> *" + stage,
                                                f"{ids}",
-                                               ""])
+                                               "",
+                                               isolate])
                     ids = ",".join([rule.id for rule in rules_applied])
                 self.store.append(parent=row,
                                   row=["> " + str(form.modern),
                                        f"{ids}",
-                                       ""])
+                                       "",
+                                       isolate])
 
         for (form, recons) in isolates.items():
             assert isinstance(form, (RE.ModernForm, RE.AlternateForm))
             row = self.store.append(parent=None, row=[form.language,
                                                       '‡' + form.glyphs if isinstance(form, RE.QuirkyForm)
                                                       else form.glyphs,
-                                                      form.gloss])
+                                                      form.gloss,
+                                                      form])
             for i, recon in enumerate(recons):
                 # truncate if there are too many reconstructions
                 if i > 10:
-                    self.store.append(parent=row, row=['...', '', ''])
+                    self.store.append(parent=row, row=['...', '', '', form])
                     break
-                store_row(row, recon)
+                store_row(row, recon, form)
 
 class FailedParsesWidget(Pane):
-    def __init__(self):
+    # Columns: language, form, gloss, and the form itself (object).
+    def __init__(self, form_actions=None):
         super().__init__(vexpand=True, hexpand=True)
-        self.store = Gtk.ListStore(str, str, str)
+        self.store = Gtk.ListStore(str, str, str, object)
 
         view = Gtk.TreeView.new_with_model(self.store)
 
@@ -1191,6 +1136,8 @@ class FailedParsesWidget(Pane):
             column.set_sort_column_id(i)
             view.append_column(column)
         self.add(view)
+        if form_actions:
+            form_actions.attach(view, object_row_key(3))
 
     def populate(self, failed_parses):
         self.store.clear()
@@ -1203,7 +1150,8 @@ class FailedParsesWidget(Pane):
                 if isinstance(failed_parse, (RE.Stage0Form,
                                              RE.ModernForm,
                                              RE.AlternateForm))
-                else ''
+                else '',
+                failed_parse,
             ])
 
 class HyperLinkMixin:
@@ -1284,7 +1232,8 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
         # str = correspondence text
         # int = visible_refs (updated after filter)
         # object = form target (None for parent rows)
-        self.store = Gtk.TreeStore(str, int, object)
+        # object = attested form the row is about (lexicon index only)
+        self.store = Gtk.TreeStore(str, int, object, object)
         self.filter = self.store.filter_new()
         self.filter.set_visible_func(self._filter_func)
         self.enum = EnumerationWidget(['any'] + languages, 'any',
@@ -1349,9 +1298,9 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
             row = self.store.append(parent=None,
                                     row=[thing.brief_summary(),
                                          len(forms),
-                                         None])
+                                         None, None])
             for form in forms:
-                self.store.append(parent=row, row=[str(form), None, form])
+                self.store.append(parent=row, row=[str(form), None, form, None])
         self.update_visible_counts()
 
 class CorrespondenceIndexWidget(IndexWidget):
@@ -1359,9 +1308,11 @@ class CorrespondenceIndexWidget(IndexWidget):
         super().__init__(on_form_clicked, 'Correspondence/Rule', languages)
 
 class LexiconIndexWidget(IndexWidget):
-    def __init__(self, on_form_clicked, language):
+    def __init__(self, on_form_clicked, language, form_actions=None):
         super().__init__(on_form_clicked, 'Word', [])
         self.language = language
+        if form_actions:
+            form_actions.attach(self.view, object_row_key(3))
 
     def populate(self, proto_lexicon):
         self.store.clear()
@@ -1374,16 +1325,19 @@ class LexiconIndexWidget(IndexWidget):
             row = self.store.append(parent=None,
                                     row=[str(attested),
                                          len(forms),
-                                         None])
+                                         None,
+                                         attested])
             for form in forms:
-                self.store.append(parent=row, row=[str(form), None, form])
+                self.store.append(parent=row,
+                                  row=[str(form), None, form, attested])
         self.update_visible_counts()
 
 class LexiconIndicesWidget(Gtk.Notebook):
-    def __init__(self, on_form_clicked, languages):
+    def __init__(self, on_form_clicked, languages, form_actions=None):
         super().__init__()
         for language in languages:
-            self.append_page(LexiconIndexWidget(on_form_clicked, language),
+            self.append_page(LexiconIndexWidget(on_form_clicked, language,
+                                                form_actions),
                              Gtk.Label(label=language))
 
     def populate(self, proto_lexicon):
@@ -1398,6 +1352,220 @@ def accel_str(label):
         return label.replace("<Ctrl>", "<Meta>")  # Command key on Mac
     else:
         return label
+
+# ---------------------------------------------------------------------------
+# Actions on forms: one mechanism for every pane that shows forms.
+#
+# A pane registers a TreeView with FormActions.attach(view, row_key), where
+# row_key(model, iter_) returns the (language, glyphs, gloss) of the lexicon
+# form behind that row, or None for a row with no attested form (a
+# reconstruction). The view then gets the same context menu on right-click,
+# on the Menu key or Shift-F10, the Ctrl-E (Cmd-E) shortcut, and a hint in
+# the status bar while the pointer is over it. The Form menu in the menu bar
+# acts on the row selected in the form pane that last had the focus.
+# ---------------------------------------------------------------------------
+
+MAKE_EXCEPTION_LABEL = 'Make new/find existing exception'
+SHOW_SETS_LABEL = 'Show sets containing this form'
+FORM_SHORTCUT = accel_str('<Ctrl>e')
+FORM_HINT = ('Right-click a form for actions, or select it and press '
+             + ('⌘E' if sys.platform == 'darwin' else 'Ctrl+E')
+             + ' to make or find its exception')
+
+def attested_form(form):
+    """The lexicon form behind a displayed form, or None for a reconstruction."""
+    while True:
+        if isinstance(form, RE.AlternateForm):    # quirky and fuzzy forms
+            form = form.actual
+        elif isinstance(form, RE.Stage0Form):
+            form = form.modern
+        elif isinstance(form, RE.ModernForm):
+            return form
+        else:
+            return None
+
+def form_key(form):
+    """(language, glyphs, gloss) of the lexicon form behind form, or None."""
+    form = attested_form(form)
+    if form is None:
+        return None
+    return (form.language, form.glyphs, form.gloss or '')
+
+def object_row_key(column):
+    """A row_key for a view whose model holds a form object in column."""
+    return lambda model, iter_: form_key(model.get_value(iter_, column))
+
+def lexicon_row_key(language):
+    """A row_key for a lexicon view (columns: form, gloss, ...)."""
+    return lambda model, iter_: (language,
+                                 model.get_value(iter_, 0) or '',
+                                 model.get_value(iter_, 1) or '')
+
+def _set_shown_shortcut(item, accel):
+    """Show accel next to a menu item without binding it: the key itself is
+    handled by FormActions, so it works in every window, not just the one
+    that owns an accel group."""
+    key, mods = Gtk.accelerator_parse(accel)
+    child = item.get_child()
+    if isinstance(child, Gtk.AccelLabel):
+        child.set_accel(key, mods)
+
+class FormActions:
+    def __init__(self, window):
+        self.window = window
+        self.focused = None   # (view, row_key, sets_widget) last focused
+
+    def attach(self, view, row_key, sets_widget=None):
+        """Give view the shared form context menu and shortcut.
+
+        sets_widget is the Sets pane that 'Show sets containing this form'
+        filters; None means the main window's Sets pane."""
+        view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK
+                        | Gdk.EventMask.ENTER_NOTIFY_MASK
+                        | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        target = (row_key, sets_widget)
+        view.connect('button-press-event', self._on_button_press, target)
+        view.connect('popup-menu', self._on_popup_menu, target)
+        view.connect('key-press-event', self._on_key_press, target)
+        view.connect('focus-in-event', self._on_focus_in, target)
+        view.connect('enter-notify-event',
+                     lambda v, e: self.window.status_bar.set_hint(FORM_HINT))
+        view.connect('leave-notify-event',
+                     lambda v, e: self.window.status_bar.set_hint(''))
+
+    # -- the actions ------------------------------------------------------
+
+    def make_exception(self, key):
+        """Find the exception for key, or make one, and start editing its
+        Alternative cell."""
+        language, glyphs, gloss = key
+        self.window.present()
+        if self.window.parameters_widget.ensure_quirk_for_attested(
+                language, glyphs, gloss) is None:
+            dialog = Gtk.MessageDialog(
+                transient_for=self.window, flags=0,
+                message_type=Gtk.MessageType.INFO,
+                buttons=Gtk.ButtonsType.CLOSE,
+                text=f'Cannot make an exception for {glyphs}.')
+            dialog.format_secondary_text(
+                f'No proto-language in this project lists {language} '
+                f'as a daughter language.')
+            dialog.run()
+            dialog.destroy()
+
+    def show_sets(self, key, sets_widget=None):
+        """Filter a Sets pane down to the sets that contain key."""
+        language, glyphs, gloss = key
+        if sets_widget is None:
+            sets_widget = self.window.sets_widget
+            self.window.present()
+        sets_widget.lang_entry.set_text(language)
+        sets_widget.form_entry.set_text(glyphs)
+        sets_widget.gloss_entry.set_text(gloss)
+
+    # -- the Form menu in the menu bar ------------------------------------
+
+    def focused_key(self):
+        """key of the selected row in the form pane that last had the focus."""
+        if self.focused is None:
+            return None
+        view, (row_key, _) = self.focused
+        if not view.get_toplevel().is_toplevel():   # view was removed
+            return None
+        return self._selected_key(view, row_key)
+
+    def make_exception_for_focused(self, _item=None):
+        key = self.focused_key()
+        if key:
+            self.make_exception(key)
+
+    def show_sets_for_focused(self, _item=None):
+        key = self.focused_key()
+        if key:
+            self.show_sets(key, self.focused[1][1])
+
+    # -- the context menu -------------------------------------------------
+
+    def build_menu(self, key, sets_widget):
+        menu = Gtk.Menu()
+
+        if key is None:
+            header = Gtk.MenuItem(label='No attested form on this row')
+        else:
+            language, glyphs, gloss = key
+            header = Gtk.MenuItem(label=f'{language}: {glyphs} ‘{gloss}’')
+        header.set_sensitive(False)
+        menu.append(header)
+        menu.append(Gtk.SeparatorMenuItem())
+
+        item = Gtk.MenuItem(label=MAKE_EXCEPTION_LABEL)
+        _set_shown_shortcut(item, FORM_SHORTCUT)
+        if key is not None:
+            item.connect('activate', lambda _: self.make_exception(key))
+        else:
+            item.set_sensitive(False)
+        menu.append(item)
+
+        item = Gtk.MenuItem(label=SHOW_SETS_LABEL)
+        if key is not None:
+            item.connect('activate', lambda _: self.show_sets(key, sets_widget))
+        else:
+            item.set_sensitive(False)
+        menu.append(item)
+
+        menu.show_all()
+        return menu
+
+    # -- signal handlers --------------------------------------------------
+
+    @staticmethod
+    def _selected_key(view, row_key):
+        model, iter_ = view.get_selection().get_selected()
+        if iter_ is None:
+            return None
+        return row_key(model, iter_)
+
+    def _on_focus_in(self, view, event, target):
+        self.focused = (view, target)
+        return False
+
+    def _on_button_press(self, view, event, target):
+        if not (event.type == Gdk.EventType.BUTTON_PRESS
+                and event.triggers_context_menu()):
+            return False
+        path_info = view.get_path_at_pos(int(event.x), int(event.y))
+        if path_info is None:
+            return False
+        path, column, _, _ = path_info
+        view.grab_focus()
+        view.set_cursor(path, column, False)
+        row_key, sets_widget = target
+        model = view.get_model()
+        menu = self.build_menu(row_key(model, model.get_iter(path)), sets_widget)
+        menu.attach_to_widget(view, None)
+        menu.popup_at_pointer(event)
+        return True
+
+    def _on_popup_menu(self, view, target):
+        model, iter_ = view.get_selection().get_selected()
+        if iter_ is None:
+            return False
+        row_key, sets_widget = target
+        menu = self.build_menu(row_key(model, iter_), sets_widget)
+        menu.attach_to_widget(view, None)
+        rect = view.get_cell_area(model.get_path(iter_), None)
+        menu.popup_at_rect(view.get_bin_window(), rect,
+                           Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+        return True
+
+    def _on_key_press(self, view, event, target):
+        wanted = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.META_MASK
+        if event.keyval not in (Gdk.KEY_e, Gdk.KEY_E) or not event.state & wanted:
+            return False
+        key = self._selected_key(view, target[0])
+        if key is not None:
+            self.make_exception(key)
+        return True
 
 def _default_project_folder(window):
     """Absolute folder in which file dialogs should open for the loaded project.
@@ -1552,6 +1720,38 @@ class REMenuBar(Gtk.MenuBar):
                     continue
                 self._add_item(menu, label, callback, accel_str(accel))
 
+            if menu_name == "Edit":
+                self.insert(self._build_form_menu(), len(self.get_children()))
+
+    def _build_form_menu(self):
+        """The Form menu: the same actions as the right-click menu of any
+        form pane, on the row selected in the form pane last focused."""
+        menu = Gtk.Menu()
+        menu_item = Gtk.MenuItem(label="Form")
+        menu_item.set_submenu(menu)
+
+        def actions():
+            return getattr(self.window, 'form_actions', None)
+
+        make = Gtk.MenuItem(label=MAKE_EXCEPTION_LABEL)
+        _set_shown_shortcut(make, FORM_SHORTCUT)
+        make.connect("activate", lambda _: actions().make_exception_for_focused())
+        menu.append(make)
+        show = Gtk.MenuItem(label=SHOW_SETS_LABEL)
+        show.connect("activate", lambda _: actions().show_sets_for_focused())
+        menu.append(show)
+        menu.append(Gtk.SeparatorMenuItem())
+        tip = Gtk.MenuItem(label="Tip: right-click a form in any pane for these actions")
+        tip.set_sensitive(False)
+        menu.append(tip)
+
+        def update(_menu):
+            key = actions().focused_key() if actions() else None
+            make.set_sensitive(key is not None)
+            show.set_sensitive(key is not None)
+        menu.connect("show", update)
+        return menu_item
+
 def make_pane_container(orientation):
     container = Gtk.Paned()
     container.set_orientation(orientation)
@@ -1577,17 +1777,25 @@ class StatusBar(Gtk.Box):
         self.project_label.set_hexpand(True)
         self.pack_start(self.project_label, True, True, 0)
 
-        # Right-aligned dirty flag
-        self.dirty_label = Gtk.Label(label="")
-        self.dirty_label.set_halign(Gtk.Align.END)
-        self.pack_start(self.dirty_label, False, False, 0)
-
         # Right-aligned version (tag, or tag+commits.hash in development)
         self.version_label = Gtk.Label(label=f"RE {get_version()}")
         self.version_label.set_halign(Gtk.Align.END)
         self.version_label.set_selectable(True)
         self.version_label.get_style_context().add_class("dim-label")
         self.pack_end(self.version_label, False, False, 0)
+
+        # Right-aligned dirty flag, next to the version
+        self.dirty_label = Gtk.Label(label="")
+        self.dirty_label.set_halign(Gtk.Align.END)
+        self.pack_end(self.dirty_label, False, False, 0)
+
+        # Contextual hint (e.g. what right-click does over a form pane). It
+        # ellipsizes, so it never widens the bar or pushes the dirty flag out.
+        self.hint_label = Gtk.Label(label="")
+        self.hint_label.set_halign(Gtk.Align.END)
+        self.hint_label.set_ellipsize(Pango.EllipsizeMode.END)
+        self.hint_label.get_style_context().add_class("dim-label")
+        self.pack_end(self.hint_label, True, True, 0)
 
         self.show_all()
         self.dirtied = set()
@@ -1608,6 +1816,9 @@ class StatusBar(Gtk.Box):
 
     def set_message(self, text):
         pass  # transient messages removed; callers retained for compatibility
+
+    def set_hint(self, text):
+        self.hint_label.set_text(text)
 
     def add_dirty(self, thing):
         self.dirtied.add(thing)
@@ -1631,17 +1842,16 @@ class DownstreamWidget(Gtk.Box):
                             default_height=800, default_width=1400)
 
 class DiffWidget(Gtk.Box):
-    def __init__(self, on_id_clicked=lambda l, id: None,
-                 ensure_quirk_callback=lambda m, id: None):
+    def __init__(self, on_id_clicked=lambda l, id: None, form_actions=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
 
         paned = Gtk.Paned.new(Gtk.Orientation.HORIZONTAL)
         self.pack_start(paned, True, True, 0)
 
         self.sets_lost_widget = SetsWidget(on_id_clicked=on_id_clicked,
-                                           ensure_quirk_callback=ensure_quirk_callback)
+                                           form_actions=form_actions)
         self.sets_gained_widget = SetsWidget(on_id_clicked=on_id_clicked,
-                                             ensure_quirk_callback=ensure_quirk_callback)
+                                             form_actions=form_actions)
 
         left_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.left_label = Gtk.Label()
@@ -1671,7 +1881,7 @@ class DiffWidget(Gtk.Box):
         self.set_label_counts(len(lost.forms), len(gained.forms))
 
 class LexiconEditorWindow(Gtk.Window):
-    def __init__(self, parent, lexicons_widget, status_bar):
+    def __init__(self, parent, lexicons_widget, status_bar, form_actions=None):
         super().__init__(title="Lexicon Editor", transient_for=parent, destroy_with_parent=True)
         self.set_default_size(800, 600)
 
@@ -1691,6 +1901,8 @@ class LexiconEditorWindow(Gtk.Window):
             sheet = Sheet(["Form", "Gloss"], orig_page.store,
                           name=orig_page.language,
                           on_change=lambda: status_bar.add_dirty('lexicons'))
+            if form_actions:
+                form_actions.attach(sheet.view, lexicon_row_key(orig_page.language))
             scrolled = Gtk.ScrolledWindow()
             scrolled.add(sheet)
             shared_notebook.append_page(scrolled, Gtk.Label(label=orig_page.language))
@@ -1821,31 +2033,36 @@ class REWindow(Gtk.Window):
         self.clear_widgets()
         self.status_bar.clear_dirty()
 
+        # Right-click menu and Ctrl-E for every pane that shows forms
+        self.form_actions = FormActions(self)
+
         # Input widgets
         self.lexicons_widget = LexiconsWidget(
             attested_lexicons.values(),
-            on_make_exception=self.make_exception_from_lexicon,
+            form_actions=self.form_actions,
             on_change=lambda: self.status_bar.add_dirty('lexicons'))
         self.parameters_widget = ParameterTreeWidget(initial_parameter_tree, self.status_bar)
 
         # Output widgets
         self.sets_widget = SetsWidget(on_id_clicked=self.parameters_widget.scroll_to,
-                                      ensure_quirk_callback=self.parameters_widget.ensure_quirk)
+                                      form_actions=self.form_actions)
         self.log_widget = LogWidget()
-        self.isolates_widget = IsolatesWidget()
-        self.failed_parses_widget = FailedParsesWidget()
+        self.isolates_widget = IsolatesWidget(self.form_actions)
+        self.failed_parses_widget = FailedParsesWidget(self.form_actions)
         languages = [lexicon.language for lexicon in attested_lexicons.values()]
         self.correspondence_index_widget = CorrespondenceIndexWidget(
             self.sets_widget.scroll_to_form,
             languages)
 
         # Diff widgets
-        self.diff_widget = DiffWidget(on_id_clicked=self.parameters_widget.scroll_to)
+        self.diff_widget = DiffWidget(on_id_clicked=self.parameters_widget.scroll_to,
+                                      form_actions=self.form_actions)
         self.diff_window.add(self.diff_widget)
 
         # Lexicon index widget
         self.lexicon_index_widget = LexiconIndicesWidget(self.sets_widget.scroll_to_form,
-                                                         languages)
+                                                         languages,
+                                                         self.form_actions)
         self.lexicon_index_window.add(self.lexicon_index_widget)
 
         # Upstream button.
@@ -1887,16 +2104,6 @@ class REWindow(Gtk.Window):
         self.left_pane.add2(self.parameters_widget)
 
         self.show_all()
-
-    # Ctrl-E on a Lexicon pane row: create (or find) the exception for it and
-    # put the cursor in its Alternative cell.
-    def make_exception_from_lexicon(self, language, form, gloss):
-        proto_language = self.parameters_widget.ensure_quirk_for_attested(
-            language, form, gloss)
-        if proto_language is None:
-            self.status_bar.set_message(
-                f'No proto-language lists {language} as a daughter; '
-                f'cannot create an exception for {form}.')
 
     # Initially load widgets from a settings file.
     def open_from_settings(self, settings):
@@ -2017,7 +2224,8 @@ class REWindow(Gtk.Window):
         self.status_bar.clear_dirty()
 
     def open_lexicon_editor(self, widget):
-        editor = LexiconEditorWindow(self, self.lexicons_widget, self.status_bar)
+        editor = LexiconEditorWindow(self, self.lexicons_widget, self.status_bar,
+                                     self.form_actions)
         editor.show_all()
 
     def import_csv(self, widget, kind, importer):
