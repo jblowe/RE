@@ -357,6 +357,16 @@ class LexiconWidget(Pane):
             if row[2] != form.id:
                 row[2] = form.id
 
+def table_order(languages, parameter_tree):
+    """languages in the order of the tables' columns (those of the first
+    table first), then those in no table, as they were."""
+    order = []
+    for parameters in parameter_tree.values():
+        for language in parameters.table.daughter_languages:
+            if language in languages and language not in order:
+                order.append(language)
+    return order + [language for language in languages if language not in order]
+
 class LexiconsWidget(Gtk.Notebook):
     def __init__(self, lexicons, form_actions=None, on_change=lambda: None, norm=None):
         super().__init__()
@@ -2405,7 +2415,8 @@ class REWindow(Gtk.Window):
         match_type = (settings.context_match_type if settings is not None
                       else next(iter(initial_parameter_tree.values())).syllable_canon.context_match_type)
         self.lexicons_widget = LexiconsWidget(
-            attested_lexicons.values(),
+            [attested_lexicons[language]
+             for language in table_order(attested_lexicons, initial_parameter_tree)],
             form_actions=self.form_actions,
             on_change=lambda: self.status_bar.add_dirty('lexicons'),
             norm=normalizer(match_type))
