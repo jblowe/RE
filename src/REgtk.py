@@ -1267,6 +1267,7 @@ def accel_str(label):
 
 MAKE_EXCEPTION_LABEL = 'Make new/find existing exception'
 SHOW_SETS_LABEL = 'Show sets containing this form'
+FORM_ITEMS = [(MAKE_EXCEPTION_LABEL, 'shortcut'), (SHOW_SETS_LABEL, None)]   # the form menu
 FORM_SHORTCUT = accel_str('<Ctrl>e')
 FORM_HINT = ('Right-click a form for actions, or select it and press '
              + ('⌘E' if sys.platform == 'darwin' else 'Ctrl+E')
@@ -1367,15 +1368,18 @@ class FormActions:
             return None
         return self._selected_key(view, row_key)
 
-    def make_exception_for_focused(self, _item=None):
-        key = self.focused_key()
-        if key:
-            self.make_exception(key)
+    def actions(self, key, sets_widget=None):
+        """What each item of the form menu (FORM_ITEMS) does for the form
+        key: label -> action, or None where the item does not apply."""
+        if key is None:
+            return {}
+        return {MAKE_EXCEPTION_LABEL: lambda: self.make_exception(key),
+                SHOW_SETS_LABEL: lambda: self.show_sets(key, sets_widget)}
 
-    def show_sets_for_focused(self, _item=None):
+    def focused_actions(self):
+        """actions() for the form selected in the form pane last focused."""
         key = self.focused_key()
-        if key:
-            self.show_sets(key, self.focused[1][1])
+        return self.actions(key, self.focused[1][1] if key else None)
 
     # -- the context menu -------------------------------------------------
 
@@ -1391,20 +1395,17 @@ class FormActions:
         menu.append(header)
         menu.append(Gtk.SeparatorMenuItem())
 
-        item = Gtk.MenuItem(label=MAKE_EXCEPTION_LABEL)
-        _set_shown_shortcut(item, FORM_SHORTCUT)
-        if key is not None:
-            item.connect('activate', lambda _: self.make_exception(key))
-        else:
-            item.set_sensitive(False)
-        menu.append(item)
-
-        item = Gtk.MenuItem(label=SHOW_SETS_LABEL)
-        if key is not None:
-            item.connect('activate', lambda _: self.show_sets(key, sets_widget))
-        else:
-            item.set_sensitive(False)
-        menu.append(item)
+        actions = self.actions(key, sets_widget)
+        for label, shortcut in FORM_ITEMS:
+            item = Gtk.MenuItem(label=label)
+            if shortcut:
+                _set_shown_shortcut(item, FORM_SHORTCUT)
+            action = actions.get(label)
+            if action:
+                item.connect('activate', lambda _, action=action: action())
+            else:
+                item.set_sensitive(False)
+            menu.append(item)
 
         menu.show_all()
         return menu
@@ -1574,25 +1575,32 @@ class REMenuBar(Gtk.MenuBar):
         menu_item = Gtk.MenuItem(label="Form")
         menu_item.set_submenu(menu)
 
-        def actions():
-            return getattr(self.window, 'form_actions', None)
+        def focused_actions():
+            form_actions = getattr(self.window, 'form_actions', None)
+            return form_actions.focused_actions() if form_actions else {}
 
-        make = Gtk.MenuItem(label=MAKE_EXCEPTION_LABEL)
-        _set_shown_shortcut(make, FORM_SHORTCUT)
-        make.connect("activate", lambda _: actions().make_exception_for_focused())
-        menu.append(make)
-        show = Gtk.MenuItem(label=SHOW_SETS_LABEL)
-        show.connect("activate", lambda _: actions().show_sets_for_focused())
-        menu.append(show)
+        def run(_item, label):
+            action = focused_actions().get(label)
+            if action:
+                action()
+
+        items = []
+        for label, shortcut in FORM_ITEMS:
+            item = Gtk.MenuItem(label=label)
+            if shortcut:
+                _set_shown_shortcut(item, FORM_SHORTCUT)
+            item.connect("activate", run, label)
+            menu.append(item)
+            items.append((label, item))
         menu.append(Gtk.SeparatorMenuItem())
         tip = Gtk.MenuItem(label="Tip: right-click a form in any pane for these actions")
         tip.set_sensitive(False)
         menu.append(tip)
 
         def update(_menu):
-            key = actions().focused_key() if actions() else None
-            make.set_sensitive(key is not None)
-            show.set_sensitive(key is not None)
+            actions = focused_actions()
+            for label, item in items:
+                item.set_sensitive(bool(actions.get(label)))
         menu.connect("show", update)
         return menu_item
 
