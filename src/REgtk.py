@@ -344,6 +344,12 @@ class LexiconWidget(Pane):
                            for row in self.store],
                           None)
 
+    def set_ids(self, lexicon):
+        """Copy the ids of lexicon (made by lexicon()) back to the rows."""
+        for row, form in zip(self.store, lexicon.forms):
+            if row[2] != form.id:
+                row[2] = form.id
+
 class LexiconsWidget(Gtk.Notebook):
     def __init__(self, lexicons, form_actions=None, on_change=lambda: None):
         super().__init__()
@@ -355,6 +361,11 @@ class LexiconsWidget(Gtk.Notebook):
         return {lexicon_widget.language:
                 lexicon_widget.lexicon()
                 for lexicon_widget in self}
+
+    def set_ids(self, lexicon):
+        for lexicon_widget in self:
+            if lexicon_widget.language == lexicon.language:
+                lexicon_widget.set_ids(lexicon)
 
 
 # A search function that searches over all columns for matches.
@@ -2594,14 +2605,18 @@ class REWindow(Gtk.Window):
 
         widget_lexicons = self.lexicons_widget.lexicons()
         for (language, widget_lexicon) in widget_lexicons.items():
-            if widget_lexicon != self.on_disk_lexicons[language]:
-                # update only the edited entries, keeping the rest of the
-                # file (other bands, xml:lang, modes, ...) as it is
-                serialize.update_lexicon_in_place(
+            # update only the edited entries and add the new ones, keeping
+            # the rest of the file (other bands, xml:lang, modes, ...) as it
+            # is. (Not guarded by widget_lexicon != on-disk: Lexicon equality
+            # compares sets of forms, so it misses a new entry that repeats
+            # an existing form and gloss.)
+            if serialize.update_lexicon_in_place(
                     os.path.join(self.settings.directory_path,
                                  self.settings.attested[language]),
                     self.on_disk_lexicons[language],
-                    widget_lexicon)
+                    widget_lexicon):
+                # new entries now have ids in the file
+                self.lexicons_widget.set_ids(widget_lexicon)
         self.on_disk_lexicons = widget_lexicons
 
         self.status_bar.set_message(f'Saved project {self.project} into projects directory.')
