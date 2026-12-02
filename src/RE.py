@@ -1749,6 +1749,15 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
     accumulated_debug_notes = []
     accumulated_fuzzy_usage = collections.Counter()
 
+    # A set's forms go in the order the user gave them -- languages as the
+    # columns of the table, a language's forms as the entries of its
+    # lexicon -- and only then by spelling (see ProtoForm.sorted_supporting_forms).
+    entry_order = {id(form): i for lexicon in attested_lexicons.values()
+                   for i, form in enumerate(lexicon.forms)}
+    def input_order(form):
+        return min((entry_order.get(id(attested), len(entry_order))
+                    for attested in form.attested_support), default=len(entry_order))
+
     def rec(target, root):
         if target in attested_lexicons:
             return attested_lexicons[target]
@@ -1772,10 +1781,14 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
         accumulated_language_stats.update(statistics.language_stats)
         accumulated_debug_notes.extend(statistics.debug_notes)
         accumulated_fuzzy_usage.update(statistics.fuzzy_usage)
-        sort_dict = {daughter: i for (i, daughter) in enumerate(tree[target])}
+        columns = list(param_tree[target].table.daughter_languages)
+        language_order = {language: i for i, language in
+                          enumerate(columns + [d for d in tree[target] if d not in columns])}
+        def sort_key(form, language_order=language_order):
+            return (language_order.get(form.language, len(language_order)),
+                    input_order(form), form.glyphs)
         proto_forms = [ProtoForm(target, correspondences, supporting_forms,
-                                 attested_support, mel,
-                                 sort_key=lambda form: sort_dict[form.language])
+                                 attested_support, mel, sort_key=sort_key)
                        for (correspondences, supporting_forms, attested_support, mel)
                        in forms]
         # Decisions to merge overlapping sets apply to the root's final sets.
