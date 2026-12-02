@@ -21,10 +21,13 @@ import projects
 import table_compare as tc
 from gtk_common import ALL_FILES, Pane, choose_file, make_clickable_button, show_message, wrapped_label
 
-REMOVED = '<span foreground="#a51d2d" background="#fbe3e1" strikethrough="true">{}</span>'
-ADDED = '<span foreground="#1a5e20" background="#e3f4e1">{}</span>'
-ARROW = '<span foreground="#767676">  →  </span>'
-NOTHING = '<span foreground="#9a9a9a">–</span>'
+# What one table has and the other not: dark on a light ground, so it reads
+# on a selected row too. The rest is grey or coloured only where the row is
+# not selected, as grey and colours do not show on the selection's blue.
+REMOVED = '<span foreground="#8b1a1a" background="#fbe3e1" strikethrough="true">{}</span>'
+ADDED = '<span foreground="#14501a" background="#e3f4e1">{}</span>'
+ARROW = ('<span foreground="#767676">  →  </span>', '  →  ')          # (not selected, selected)
+NOTHING = ('<span foreground="#9a9a9a">–</span>', '–')
 ONLY = {tc.LEFT: ('#a51d2d', '◀'), tc.RIGHT: ('#1a5e20', '▶')}   # colour and mark of a side
 MARK = {tc.SAME: '', tc.CHANGED: '<b>≠</b>'}
 TABLE_FILES = [('Tables of correspondences (*.correspondences.xml, *.csv)',
@@ -59,25 +62,29 @@ def side_markup(diff, side):
     return '_'.join(', '.join(group) for group in groups)
 
 
-def value_markup(diff):
+def value_markup(diff, selected=False):
     """A field or cell: as it is if unchanged, else 'left → right'."""
     if not diff.changed:
         return side_markup(diff, 'left') or side_markup(diff, 'right')
-    return (side_markup(diff, 'left') or NOTHING) + ARROW + (side_markup(diff, 'right') or NOTHING)
+    nothing = NOTHING[selected]
+    return (side_markup(diff, 'left') or nothing) + ARROW[selected] + (side_markup(diff, 'right') or nothing)
 
 
-def row_markup(row, languages):
-    """The markup of each column of a RowPair: mark, the fields, the languages."""
+def row_markup(row, languages, selected=False):
+    """The markup of each column of a RowPair -- mark, the fields, the
+    languages -- in a row that is selected or not."""
     status = row.status
     if status in ONLY:
         colour, mark = ONLY[status]
         side = row.left if status == tc.LEFT else row.right
         texts = [tc.fields(side)[name] for name in tc.FIELDS]
         texts += [', '.join(tc.variants(side, language)) for language in languages]
+        if selected:   # the selection's own text colour, and the mark says the side
+            return [mark] + [esc(text) for text in texts]
         return ([f'<span foreground="{colour}">{mark}</span>']
                 + [f'<span foreground="{colour}">{esc(text)}</span>' for text in texts])
-    return ([MARK[status]] + [value_markup(row.fields[name]) for name in tc.FIELDS]
-            + [value_markup(row.cells[language]) for language in languages])
+    return ([MARK[status]] + [value_markup(row.fields[name], selected) for name in tc.FIELDS]
+            + [value_markup(row.cells[language], selected) for language in languages])
 
 
 class CompareTablesWindow(Gtk.Window):
@@ -247,18 +254,26 @@ class CompareTablesWindow(Gtk.Window):
             return
         only = self.language.get_active_id() or None
         languages = [only] if only else c.languages
-        store = Gtk.ListStore(*([str] * (1 + len(tc.FIELDS) + len(languages)) + [object]))
+        store = Gtk.ListStore(object)      # the RowPairs; markup when drawn (selected or not)
         for row in c.rows:
             if self.only_differences.get_active() and (
                     row.status == tc.SAME or (only and not row.differs_in(only))):
                 continue
-            store.append(row_markup(row, languages) + [row])
+            store.append([row])
+        markups = {}                       # (row, selected) -> its columns' markup
+        def render(column, cell, model, row_iter, i):
+            row = model[row_iter][0]
+            selected = self.view.get_selection().iter_is_selected(row_iter)
+            if (id(row), selected) not in markups:
+                markups[(id(row), selected)] = row_markup(row, languages, selected)
+            cell.set_property('markup', markups[(id(row), selected)][i])
         titles = [''] + tc.FIELDS + [
             language + (' ◀' if language in c.left_only else ' ▶' if language in c.right_only else '')
             for language in languages]
         for i, title in enumerate(titles):
             cell = Gtk.CellRendererText()
-            column = Gtk.TreeViewColumn(title, cell, markup=i)
+            column = Gtk.TreeViewColumn(title, cell)
+            column.set_cell_data_func(cell, render, i)
             column.set_resizable(True)
             self.view.append_column(column)
             if i > len(tc.FIELDS) and title.endswith(('◀', '▶')):

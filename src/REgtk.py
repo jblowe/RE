@@ -694,20 +694,25 @@ class DisableableRowsMixin:
 USED_NEVER = '#f2b8b5'
 USED_ONCE = '#fbe3e1'
 
-def used_markup(text, count):
-    """Markup for text used by count reflexes in the sets (None: not known)."""
+def used_markup(text, count, selected=False):
+    """Markup for text used by count reflexes in the sets (None: not known),
+    in a row that is selected or not: the text on a red ground is dark even
+    on a selected row (whose text is light), and on one the count takes the
+    row's colour, as grey would not show on the selection's."""
     text = GLib.markup_escape_text(text)
     if count is None:
         return text
     if count == 0:
-        return f'<span background="{USED_NEVER}">{text}</span>'
+        return f'<span background="{USED_NEVER}" foreground="#1f1f1f">{text}</span>'
     if count == 1:
-        return f'<span background="{USED_ONCE}">{text}</span>'
-    return f'{text}<span size="smaller" foreground="#767676" rise="-1500"> {count}</span>'
+        return f'<span background="{USED_ONCE}" foreground="#1f1f1f">{text}</span>'
+    colour = '' if selected else ' foreground="#767676"'
+    return f'{text}<span size="smaller"{colour} rise="-1500"> {count}</span>'
 
-def constituents_markup(text, count_of):
+def constituents_markup(text, count_of, selected=False):
     """used_markup for each comma-separated constituent of text."""
-    return ', '.join(used_markup(part, count_of(part)) for part in (p.strip() for p in text.split(',')))
+    return ', '.join(used_markup(part, count_of(part), selected)
+                     for part in (p.strip() for p in text.split(',')))
 
 USAGE_LEGEND = (f'<small>Coloured by the last run: <span background="{USED_NEVER}"> used in no set </span>'
                 f'  <span background="{USED_ONCE}"> in one set </span>'
@@ -773,14 +778,16 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
             return
         row_id = self.usage_norm(model.get_value(iter_, 0) or '')
         language = self._language_at(col_index)
+        selected = self.sheet.view.get_selection().iter_is_selected(iter_)
         if col_index == 0:
             cell.set_property('markup', self._used_markup(model.get_value(iter_, 0) or '',
-                                                          self.uses.get((row_id,))))
+                                                          self.uses.get((row_id,)), selected))
         elif language is not None:
             text = model.get_value(iter_, col_index) or ''
             if text.strip():
                 cell.set_property('markup', constituents_markup(
-                    text, lambda variant: self.uses.get((row_id, language, self.usage_norm(variant)))))
+                    text, lambda variant: self.uses.get((row_id, language, self.usage_norm(variant))),
+                    selected))
 
     def _usage_tooltip(self, view, x, y, keyboard, tooltip):
         if self.uses is None:
@@ -867,7 +874,8 @@ class SoundClassSheet(ExpandableSheet):
             cell.set_property('text', text)
             return
         cell.set_property('markup', constituents_markup(
-            text, lambda member: self.uses.get(self.usage_norm(member), 0)))
+            text, lambda member: self.uses.get(self.usage_norm(member), 0),
+            self.sheet.view.get_selection().iter_is_selected(row)))
 
     def sound_classes(self):
         return {row[0]: [x.strip() for x in row[1].split(',')]
