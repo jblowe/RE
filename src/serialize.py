@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import collections
 import lxml.etree as ET
@@ -149,48 +150,203 @@ def _same_normalization(new_text, old_text):
     return new_text
 
 
-def update_lexicon_in_place(filename, old_lexicon, new_lexicon):
-    """Write the forms of new_lexicon that differ from old_lexicon (the
-    lexicon as read from filename) into filename, entry by entry (matched
-    by id), leaving everything else in the file as it is.
+def _new_entry_id(language, used):
+    """A fresh entry id numbered after the file's own: es236 after es235 (and
+    es100.1), hawai.6 after hawai.5; language.N if no id has a number."""
+    numbered = [m for m in (re.match(r'^(\D*)(\d+)', i) for i in used if i) if m]
+    if numbered:
+        prefix = numbered[-1].group(1)
+        n = 1 + max(int(m.group(2)) for m in numbered if m.group(1) == prefix)
+    else:
+        prefix, n = f'{language}.', 1
+    while f'{prefix}{n}' in used:
+        n += 1
+    return f'{prefix}{n}'
 
-    The form goes into the .text of <hw> (child elements such as <suffix>
-    are kept); the gloss into <ngl> if the entry has one, else <gl> -- the
-    same elements read.read_lexicon takes them from. Returns the ids
-    updated; ids not found in the file are reported on stdout."""
-    old_forms = {form.id: form for form in old_lexicon.forms}
-    changed = [form for form in new_lexicon.forms
-               if form.id not in old_forms or form != old_forms[form.id]]
-    if not changed:
+
+def _headword_normalization(entries):
+    """'NFD' if the file's headwords are decomposed, else 'NFC'."""
+    for entry in entries:
+        text = entry.findtext('hw') or ''
+        is_nfc = unicodedata.is_normalized('NFC', text)
+        if is_nfc != unicodedata.is_normalized('NFD', text):
+            return 'NFC' if is_nfc else 'NFD'
+    return 'NFC'
+
+
+def _append_entry(root, entry_id, glyphs, gloss):
+    """Add <entry id=..><gl>gloss</gl><hw>glyphs</hw></entry> after the last
+    entry of root, laid out (indented) like it."""
+    entries = root.findall('entry')
+    entry = ET.Element('entry', id=entry_id)
+    ET.SubElement(entry, 'gl').text = gloss
+    ET.SubElement(entry, 'hw').text = glyphs
+    if not entries:
+        entry.tail = '\n'
+        root.append(entry)
+        return entry
+    last = entries[-1]
+
+    def blank(text):
+        return text if text is not None and not text.strip() else None
+    # whitespace inside the entry, copied from the last one
+    entry.text = blank(last.text)
+    if len(last):
+        entry[0].tail = blank(last[0].tail)
+        entry[-1].tail = blank(last[-1].tail)
+    # whitespace between entries, and after the last one
+    between = blank(entries[-2].tail) if len(entries) > 1 else blank(last.tail)
+    entry.tail = last.tail
+    last.tail = between
+    last.addnext(entry)
+    return entry
+
+
+def _nfc(text):
+    return unicodedata.normalize('NFC', text or '')
+
+
+def _entry_key(entry):
+    """(glyphs, gloss) of an <entry>, taken the way read.read_lexicon takes
+    them (glyphs from <hw>, gloss from <ngl> or else <gl>), in NFC."""
+    hw = entry.find('hw')
+    gloss = entry.find('ngl')
+    if gloss is None:
+        gloss = entry.find('gl')
+    return (_nfc((hw.text or '').strip() if hw is not None else ''),
+            _nfc(gloss.text if gloss is not None else ''))
+
+
+def _form_key(form):
+    return (_nfc(form.glyphs), _nfc(form.gloss))
+
+
+def _update_entry(entry, form):
+    """Write form's glyphs and gloss into entry, touching only what differs."""
+    hw = entry.find('hw')
+    if hw is None:
+        hw = ET.Element('hw')
+        entry.insert(0, hw)
+    old_text = hw.text or ''
+    # keep the whitespace that separates the headword from a <suffix>
+    trailing = old_text[len(old_text.rstrip()):]
+    if _nfc(form.glyphs) != _nfc(old_text.strip()):
+        hw.text = _same_normalization(form.glyphs or '', old_text.strip()) + trailing
+    gloss = entry.find('ngl')
+    if gloss is None:
+        gloss = entry.find('gl')
+    if gloss is None:
+        gloss = ET.SubElement(entry, 'gl')
+    if _nfc(form.gloss) != _nfc(gloss.text):
+        gloss.text = form.gloss
+
+
+def deleted_forms(old_lexicon, new_lexicon):
+    """The forms of old_lexicon (as last read or saved) that new_lexicon (as
+    edited in the GUI) no longer has: rows that were deleted.
+
+    Forms are paired by id, first with a form of the same glyphs and gloss
+    (unchanged), then with any form left over with that id (edited), so an
+    edited row is not taken for a deleted one. Forms with no id were never
+    saved, so they are not counted."""
+    exact = collections.Counter((f.id, _form_key(f)) for f in new_lexicon.forms if f.id)
+    by_id = collections.Counter(f.id for f in new_lexicon.forms if f.id)
+    unpaired = []
+    for form in old_lexicon.forms:
+        if not form.id:
+            continue
+        if exact[(form.id, _form_key(form))]:
+            exact[(form.id, _form_key(form))] -= 1
+            by_id[form.id] -= 1
+        else:
+            unpaired.append(form)
+    deleted = []
+    for form in unpaired:
+        if by_id[form.id]:
+            by_id[form.id] -= 1
+        else:
+            deleted.append(form)
+    return deleted
+
+
+def _remove_entry(entry):
+    """Remove entry from its parent; lxml takes its tail with it, so the
+    entry before it takes that tail when it was the last one."""
+    previous, parent = entry.getprevious(), entry.getparent()
+    if entry.getnext() is None and previous is not None:
+        previous.tail = entry.tail
+    parent.remove(entry)
+
+
+def update_lexicon_in_place(filename, old_lexicon, new_lexicon,
+                            remove_deleted=False):
+    """Write the forms of new_lexicon (the lexicon as edited in the GUI)
+    that differ from the entries of filename into it, leaving everything
+    else in the file as it is. old_lexicon is the lexicon as last read from
+    or saved to filename; if new_lexicon has the same forms, nothing is read
+    or written.
+
+    Forms are matched to entries by id. Some files have several entries with
+    the same id, so a form first takes an entry with its id whose glyphs and
+    gloss are the same as its own (it is unchanged); a form left over takes
+    the next entry with its id that is left over (it was edited). The form
+    goes into the .text of <hw> (child elements such as <suffix> are kept);
+    the gloss into <ngl> if the entry has one, else <gl> -- the same
+    elements read.read_lexicon takes them from.
+
+    A form with no id, or whose id has no entry left over, is a new entry:
+    it is added after the last entry, keeping its id if the file does not
+    use it, else with a fresh one, which is set on the form (form.id) so
+    that saving again updates that entry rather than adding another. Forms
+    with neither glyphs nor gloss are skipped.
+
+    Entries no form matches are kept, unless remove_deleted: then the entry
+    of each form deleted_forms finds (one with that form's id, glyphs and
+    gloss) is removed. Entries the GUI never had are always kept. Returns
+    the ids updated, added or removed."""
+    def rows(lexicon):
+        return [(f.id or '', f.glyphs or '', f.gloss or '') for f in lexicon.forms]
+    if rows(new_lexicon) == rows(old_lexicon):
         return []
     tree = ET.parse(filename)
-    entries = {entry.get('id'): entry for entry in tree.iterfind('entry')}
+    entries = list(tree.iterfind('entry'))
+    left_over = collections.defaultdict(list)   # id -> entries, in file order
+    for entry in entries:
+        left_over[entry.get('id')].append(entry)
+    changed = []
+    for form in new_lexicon.forms:
+        if not (form.glyphs or form.gloss):
+            continue
+        same = next((entry for entry in left_over.get(form.id or None, ())
+                     if _entry_key(entry) == _form_key(form)), None)
+        if same is None:
+            changed.append(form)
+        else:
+            left_over[form.id].remove(same)
+    deleted = deleted_forms(old_lexicon, new_lexicon) if remove_deleted else []
+    if not changed and not deleted:
+        return []
+    normalization = _headword_normalization(entries)
+    used = [entry.get('id') for entry in entries]
     updated = []
     for form in changed:
-        entry = entries.get(form.id)
-        if entry is None:
-            print(f'{filename}: no entry with id {form.id}; '
-                  f'{form.glyphs} "{form.gloss}" not saved')
-            continue
-        hw = entry.find('hw')
-        if hw is None:
-            hw = ET.Element('hw')
-            entry.insert(0, hw)
-        old_text = hw.text or ''
-        # keep the whitespace that separates the headword from a <suffix>
-        trailing = old_text[len(old_text.rstrip()):]
-        if form.glyphs != (old_text.strip() if form.id not in old_forms
-                           else old_forms[form.id].glyphs):
-            hw.text = _same_normalization(form.glyphs, old_text.strip()) + trailing
-        gloss = entry.find('ngl')
-        if gloss is None:
-            gloss = entry.find('gl')
-        if gloss is None:
-            gloss = ET.SubElement(entry, 'gl')
-        if form.gloss != (old_forms[form.id].gloss if form.id in old_forms
-                          else gloss.text):
-            gloss.text = form.gloss
+        if form.id and left_over.get(form.id):
+            _update_entry(left_over[form.id].pop(0), form)
+        else:
+            if not form.id or form.id in used:
+                form.id = _new_entry_id(new_lexicon.language, used)
+            used.append(form.id)
+            _append_entry(tree.getroot(), form.id,
+                          unicodedata.normalize(normalization, form.glyphs or ''),
+                          form.gloss or '')
         updated.append(form.id)
+    for form in deleted:
+        entry = next((entry for entry in left_over.get(form.id, ())
+                      if _entry_key(entry) == _form_key(form)), None)
+        if entry is not None:
+            left_over[form.id].remove(entry)
+            _remove_entry(entry)
+            updated.append(form.id)
     if updated:
         # keep the file's own XML declaration (lxml would rewrite it with
         # single quotes) and end with a newline, so only edited lines change

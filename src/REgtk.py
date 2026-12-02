@@ -6,6 +6,8 @@ import read
 import mel
 from utils import parse_spec_value, spec_display, spec_for_storage, all_glosses
 import threading
+import re
+import unicodedata
 import sys
 import serialize
 import os
@@ -16,6 +18,8 @@ except ImportError:
 import tomli_w
 import load_hooks
 import projects
+import new_project
+import import_project
 import checkpoint
 from version import get_version
 from datetime import datetime
@@ -57,7 +61,8 @@ def save_project_ui_settings(project: str, recon, mel, fuzzy, upstream):
     _save_ui_settings(data)
 import itertools
 import collections
-from utils import natural_sort_key, find_candidates
+from utils import natural_sort_key, find_candidates, list_attested_languages
+import reconstruction_tree
 
 class ProjectManagerDialog(Gtk.Dialog):
     """Dialog to choose a project."""
@@ -72,10 +77,17 @@ class ProjectManagerDialog(Gtk.Dialog):
         vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
         content.add(vbox)
 
-        # Top explanatory label
-        label = Gtk.Label(label="Choose a project to open from the projects directory:")
+        # Top explanatory label, and the way to make a new project
+        top = Gtk.Box(spacing=8)
+        label = Gtk.Label(label="Choose a project to open, start a new one, "
+                                "or import one you already have:")
         label.set_halign(Gtk.Align.START)
-        vbox.pack_start(label, False, False, 0)
+        top.pack_start(label, True, True, 0)
+        top.pack_end(make_clickable_button("Import Project…", self.on_import_project),
+                     False, False, 0)
+        top.pack_end(make_clickable_button("New Project…", self.on_new_project),
+                     False, False, 0)
+        vbox.pack_start(top, False, False, 0)
 
         # Tree/List of projects
         self.store = Gtk.ListStore(str)  # project_name
@@ -106,22 +118,55 @@ class ProjectManagerDialog(Gtk.Dialog):
         self.upstream_entry = Gtk.Entry()
         self.upstream_entry.set_hexpand(True)
         self.upstream_entry.set_placeholder_text(
-            'e.g. PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt, oldpt;  (leave blank for default)')
-        vbox.pack_start(make_labeled_entry(self.upstream_entry, 'upstream:'), False, False, 0)
+            'blank for one proto-language; click Tree… to reconstruct in stages')
+        upstream_row = make_labeled_entry(self.upstream_entry, 'upstream:')
+        upstream_row.pack_end(make_clickable_button('Tree…', self.on_edit_tree),
+                              False, False, 0)
+        vbox.pack_start(upstream_row, False, False, 0)
 
         # Update mel/recon choices when a project is selected
         self.tree.get_selection().connect("changed", self.on_project_selection_changed)
 
-        # Fill store with project names
-        for name in projects.projects:
-            self.store.append([name])
-
-        # Select first row by default
-        if len(self.store) > 0:
-            first_path = self.store.get_path(self.store.get_iter_first())
-            self.tree.set_cursor(first_path)
-
+        self.fill_projects()
         self.show_all()
+
+    def fill_projects(self, select=None):
+        """List the registered projects and select *select* (default: the
+        first one)."""
+        self.store.clear()
+        for name in projects.projects or {}:
+            row = self.store.append([name])
+            if name == select:
+                self.tree.set_cursor(self.store.get_path(row))
+        if select is None and len(self.store) > 0:
+            self.tree.set_cursor(self.store.get_path(self.store.get_iter_first()))
+
+    def on_edit_tree(self, _button):
+        """Edit the upstream setting as a tree."""
+        selected = self.get_selected()
+        if selected is None:
+            return
+        project = selected['project']
+        dialog = ReconstructionTreeDialog(self, project, projects.projects[project],
+                                          self.upstream_entry.get_text(),
+                                          selected['recon'])
+        if dialog.run() == Gtk.ResponseType.OK:
+            self.upstream_entry.set_text(dialog.upstream())
+        dialog.destroy()
+
+    def on_new_project(self, _button):
+        NewProjectAssistant(self, on_created=self.on_project_created)
+
+    def on_project_created(self, name):
+        """Select the project just made and open it."""
+        self.fill_projects(select=name)
+        self.response(Gtk.ResponseType.OK)
+
+    def on_import_project(self, _button):
+        """Add projects already on disk to the list, and select the first."""
+        names = ImportProjectDialog(self).run_for_names()
+        if names:
+            self.fill_projects(select=names[0])
 
     def on_project_selection_changed(self, selection):
         model, iter_ = selection.get_selected()
@@ -160,7 +205,7 @@ class ProjectManagerDialog(Gtk.Dialog):
             if saved.get('upstream'):
                 self.upstream_entry.set_text(saved['upstream'])
         except Exception as e:
-            print("Could not parse mel/recon/fuzzy options from", project_file, e)
+            print("Could not parse mel/recon/fuzzy options from", project, e)
 
 
     def get_selected(self):
@@ -294,7 +339,15 @@ class LexiconWidget(Pane):
         self.language = lexicon.language
         for form in lexicon.forms:
             self.store.append([form.glyphs, form.gloss, form.id])
-        view = Gtk.TreeView.new_with_model(self.store)
+        # The view shows the store filtered (see set_filter) and sorted
+        # (by clicking a column header), leaving the store, which is what
+        # gets saved, in the file's order.
+        self.filter_text, self.filter_field = '', 'both'
+        self.filtered = self.store.filter_new()
+        self.filtered.set_visible_func(self._visible)
+        self.sorted = Gtk.TreeModelSort(model=self.filtered)
+        view = Gtk.TreeView.new_with_model(self.sorted)
+        self.view = view
 
         view.set_search_equal_func(all_columns_search_func, None)
         view.set_search_column(0)
@@ -303,8 +356,9 @@ class LexiconWidget(Pane):
         # loses focus, so write the new text back to the store
         def store_edit_text(i):
             def f(cell, path, text):
-                if self.store[path][i] != text:
-                    self.store[path][i] = text
+                row = self.store_iter(path)
+                if self.store[row][i] != text:
+                    self.store[row][i] = text
                     on_change()
             return f
 
@@ -321,12 +375,43 @@ class LexiconWidget(Pane):
         if form_actions:
             form_actions.attach(view, lexicon_row_key(self.language))
 
+    def store_iter(self, path):
+        """The store's row shown at path of the view."""
+        row = self.sorted.convert_iter_to_child_iter(self.sorted.get_iter(path))
+        return self.filtered.convert_iter_to_child_iter(row)
+
+    @staticmethod
+    def _fold(text):
+        return unicodedata.normalize('NFC', text or '').casefold()
+
+    def _visible(self, model, row, data=None):
+        if not self.filter_text:
+            return True
+        fields = {'form': (0,), 'gloss': (1,), 'both': (0, 1)}[self.filter_field]
+        return any(self.filter_text in self._fold(model[row][i]) for i in fields)
+
+    def set_filter(self, text, field='both'):
+        """Show only the entries whose form and/or gloss (field: 'form',
+        'gloss' or 'both') contain text, ignoring case; '' shows all."""
+        self.filter_text, self.filter_field = self._fold(text), field
+        self.filtered.refilter()
+
+    def counts(self):
+        """(entries shown, entries)"""
+        return self.filtered.iter_n_children(None), len(self.store)
+
     def lexicon(self):
         language = self.language
         return RE.Lexicon(language,
                           [RE.ModernForm(language, row[0], row[1], row[2])
                            for row in self.store],
                           None)
+
+    def set_ids(self, lexicon):
+        """Copy the ids of lexicon (made by lexicon()) back to the rows."""
+        for row, form in zip(self.store, lexicon.forms):
+            if row[2] != form.id:
+                row[2] = form.id
 
 class LexiconsWidget(Gtk.Notebook):
     def __init__(self, lexicons, form_actions=None, on_change=lambda: None):
@@ -339,6 +424,72 @@ class LexiconsWidget(Gtk.Notebook):
         return {lexicon_widget.language:
                 lexicon_widget.lexicon()
                 for lexicon_widget in self}
+
+    def set_ids(self, lexicon):
+        for lexicon_widget in self:
+            if lexicon_widget.language == lexicon.language:
+                lexicon_widget.set_ids(lexicon)
+
+    def set_filter(self, text, field='both'):
+        for lexicon_widget in self:
+            lexicon_widget.set_filter(text, field)
+
+class LexiconSearchBar(Gtk.SearchBar):
+    """Ctrl-F (Cmd-F): a search bar over the lexicons that stays open, and
+    filters every lexicon as you type. Escape or its close button closes
+    it and shows all the entries again."""
+    FIELDS = [('both', 'Form or gloss'), ('form', 'Form'), ('gloss', 'Gloss')]
+
+    def __init__(self, lexicons_widget):
+        super().__init__(show_close_button=True)
+        self.lexicons_widget = lexicons_widget
+        self.entry = Gtk.SearchEntry(width_chars=24,
+                                     placeholder_text='Filter the lexicons')
+        self.field = Gtk.ComboBoxText()
+        for field_id, label in self.FIELDS:
+            self.field.append(field_id, label)
+        self.field.set_active_id('both')
+        self.count = Gtk.Label()
+        self.count.get_style_context().add_class('dim-label')
+        box = Gtk.Box(spacing=6)
+        box.pack_start(self.entry, False, False, 0)
+        box.pack_start(self.field, False, False, 0)
+        box.pack_start(self.count, False, False, 0)
+        self.add(box)
+        self.connect_entry(self.entry)   # Escape in the entry closes the bar
+        # 'changed', not 'search-changed' (which waits), to filter at once
+        self.entry.connect('changed', lambda _: self.apply())
+        self.field.connect('changed', lambda _: self.apply())
+        self.connect('notify::search-mode-enabled', self._on_search_mode)
+        lexicons_widget.connect('switch-page',
+                                lambda *_: GLib.idle_add(self.update_count))
+
+    def open(self):
+        self.set_search_mode(True)
+        self.entry.grab_focus()
+        self.entry.select_region(0, -1)
+
+    def apply(self):
+        self.lexicons_widget.set_filter(self.entry.get_text(),
+                                        self.field.get_active_id())
+        self.update_count()
+
+    def update_count(self):
+        page = self.lexicons_widget.get_nth_page(self.lexicons_widget.get_current_page())
+        if page is None or not self.entry.get_text():
+            self.count.set_text('')
+        else:
+            shown, total = page.counts()
+            self.count.set_text(f'{shown} of {total} in {page.language}')
+        return False
+
+    def _on_search_mode(self, *_):
+        if not self.get_search_mode():
+            self.entry.set_text('')      # closing shows everything again
+            page = self.lexicons_widget.get_nth_page(
+                self.lexicons_widget.get_current_page())
+            if page is not None:
+                page.view.grab_focus()
 
 
 # A search function that searches over all columns for matches.
@@ -363,11 +514,12 @@ def natural_compare(model, row1, row2, outer_model):
         return 1
 
 # A sheet is an editable spreadsheet which has Add and Delete buttons
-# to add or remove rows.
+# to add or remove rows. With editable=False it only shows the rows.
 class Sheet(Gtk.Box):
     def __init__(self, column_names, store, name,
                  on_change: lambda: None,
-                 search_func=all_columns_search_func):
+                 search_func=all_columns_search_func,
+                 editable=True):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         view = Gtk.TreeView.new_with_model(store)
         view.connect('key-press-event', tab_key_press_handler)
@@ -382,7 +534,7 @@ class Sheet(Gtk.Box):
             return f
         for i, column_title in enumerate(column_names):
             cell = Gtk.CellRendererText()
-            cell.set_property('editable', True)
+            cell.set_property('editable', editable)
             cell.connect('edited', store_edit_text(i))
             column = Gtk.TreeViewColumn(column_title, cell, text=i)
             column.set_resizable(True)
@@ -397,7 +549,8 @@ class Sheet(Gtk.Box):
         hscroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
                              vscrollbar_policy=Gtk.PolicyType.NEVER)
         hscroll.add(self.buttons_box)
-        self.add(hscroll)
+        if editable:
+            self.add(hscroll)
         self.store = store
         self.view = view
         self.pane = pane
@@ -410,8 +563,31 @@ class Sheet(Gtk.Box):
         self.on_change()
 
     def delete_button_clicked(self, widget):
-        self.store.remove(self.store.get_iter(self.view.get_cursor()[0]))
+        path = self.view.get_cursor()[0]
+        if path is None:   # no row selected
+            return
+        self.store.remove(self.store.get_iter(path))
         self.on_change()
+
+    def duplicate_row(self, path, id_column=None):
+        """Put a copy of the row at path right after it and select the copy.
+        With id_column, the copy gets an unused id in that column, numbered
+        after the original's: c12 (or c12.1) -> c12.1, c12.2, ..."""
+        original = self.store[path]
+        values = list(original)
+        if id_column is not None and values[id_column]:
+            base = re.sub(r'\.\d+$', '', values[id_column])
+            ids = {row[id_column] for row in self.store}
+            n = 1
+            while f'{base}.{n}' in ids:
+                n += 1
+            values[id_column] = f'{base}.{n}'
+        copy = self.store.insert_after(original.iter, values)
+        copy_path = self.store.get_path(copy)
+        self.view.set_cursor(copy_path)
+        self.view.scroll_to_cell(copy_path, None, False, 0, 0)
+        self.on_change()
+        return copy
 
     def scroll_to_row_matching(self, predicate):
         """Scroll to the first row for which predicate(model_row) is True."""
@@ -481,6 +657,12 @@ class DisableableRowsMixin:
 
                 item.connect("activate", toggle)
                 menu.append(item)
+                # more actions on the row, from the sheet: (label, f(path))
+                for action_label, action in getattr(self, 'row_actions', ()):
+                    action_item = Gtk.MenuItem(label=action_label)
+                    action_item.connect("activate",
+                                        lambda _, action=action: action(path))
+                    menu.append(action_item)
                 menu.show_all()
                 menu.popup(None, None, None, None, event.button, event.time)
                 return True
@@ -576,6 +758,12 @@ class DisableableRowsMixin:
             iter_ = model.iter_next(iter_)
         self.view.queue_draw()
 
+def set_context_tooltip(sheet):
+    """Explain the notation of contexts on the Context column's header."""
+    for column in sheet.view.get_columns():
+        if column.get_title() == 'Context':
+            column.get_button().set_tooltip_markup(CONTEXT_TOOLTIP)
+
 class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
     def __init__(self, table, status_bar):
         store = Gtk.ListStore(*([str, str, str, str] +
@@ -591,6 +779,22 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
                          lambda: status_bar.add_dirty('correspondences'))
 
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
+        set_context_tooltip(self.sheet)
+
+        # Duplicate: a button (next to Add) and an item in the right-click menu
+        self.row_actions = [('Duplicate row', self.duplicate_row)]
+        duplicate_button = make_clickable_button(
+            'Duplicate Row', lambda _: self.duplicate_selected_row())
+        self.sheet.buttons_box.add(duplicate_button)
+        self.sheet.buttons_box.reorder_child(duplicate_button, 1)
+
+    def duplicate_row(self, path):
+        self.sheet.duplicate_row(path, id_column=0)
+
+    def duplicate_selected_row(self):
+        path = self.sheet.view.get_cursor()[0]
+        if path is not None:
+            self.duplicate_row(path)
 
     def fill(self, table, serialize=False):
         for row in self.store:
@@ -610,6 +814,7 @@ class RuleSheet(ExpandableSheet, DisableableRowsMixin):
         super().__init__(table.rule_header_row(),
                          store, 'Rules', lambda: status_bar.add_dirty('rules'))
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
+        set_context_tooltip(self.sheet)
 
     def fill(self, table, serialize=False):
         for row in self.store:
@@ -1647,6 +1852,1046 @@ class CSVDialog(Gtk.FileChooserDialog):
         filter_any.add_pattern("*")
         self.add_filter(filter_any)
 
+# ---------------------------------------------------------------------------
+# New Project assistant: a guided way to make a project, started from the
+# project chooser. It asks for a name and the lexicons, then
+# new_project.create_project writes the files and the projects.toml entry.
+# ---------------------------------------------------------------------------
+
+class LexiconFileDialog(Gtk.FileChooserDialog):
+    """Pick one or more lexicon files."""
+    last_folder = os.path.expanduser('~')
+
+    def __init__(self, parent):
+        super().__init__(title="Add Lexicon Files", parent=parent,
+                         action=Gtk.FileChooserAction.OPEN)
+        self.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                         Gtk.STOCK_OPEN, Gtk.ResponseType.OK)
+        self.set_select_multiple(True)
+        self.set_default_size(800, 400)
+        tables = ['*.csv', '*.tsv', '*.tab', '*.txt']
+        for name, patterns in [
+                ("Lexicons (*.xml, *.csv, *.tsv, *.txt)", ['*.xml'] + tables),
+                ("RE lexicons (*.xml)", ['*.xml']),
+                ("Tables of forms and glosses (*.csv, *.tsv, *.txt)", tables),
+                ("All Files", ['*'])]:
+            file_filter = Gtk.FileFilter()
+            file_filter.set_name(name)
+            for pattern in patterns:
+                file_filter.add_pattern(pattern)
+            self.add_filter(file_filter)
+        self.set_current_folder(LexiconFileDialog.last_folder)
+
+    def run_for_filenames(self):
+        """Run the dialog; the files picked, or [] if cancelled."""
+        filenames = (self.get_filenames()
+                     if self.run() == Gtk.ResponseType.OK else [])
+        if filenames:
+            LexiconFileDialog.last_folder = os.path.dirname(filenames[0])
+        self.destroy()
+        return filenames
+
+def _wrapped_label(markup=''):
+    label = Gtk.Label(xalign=0)
+    label.set_line_wrap(True)
+    label.set_max_width_chars(90)
+    label.set_markup(markup)
+    return label
+
+def _problem_markup(problem):
+    if not problem:
+        return ''
+    return f'<span foreground="#c01c28">{GLib.markup_escape_text(problem)}</span>'
+
+class _NewLanguage:
+    """A language in the assistant: its lexicon's entries, shown in a Sheet
+    (editable unless the lexicon is an XML file to be copied as it is)."""
+    def __init__(self, source, stack_name, on_change):
+        self.source_file = source.source_file
+        self.stack_name = stack_name
+        self.store = Gtk.ListStore(str, str)
+        for form, gloss in source.entries:
+            self.store.append([form, gloss])
+        editable = self.source_file is None
+        self.widget = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
+                              margin_start=8)
+        if self.source_file:
+            note = (f'Copied as it is from <tt>{GLib.markup_escape_text(self.source_file)}</tt>, '
+                    f'keeping all its fields. You can edit its entries once the project is open.')
+        else:
+            note = ('Click <b>Add</b> for a new entry, type its form, press Tab and '
+                    'type its gloss. <b>Delete</b> removes the selected entry.')
+        self.widget.pack_start(_wrapped_label(note), False, False, 0)
+        self.sheet = Sheet(['Form', 'Gloss'], self.store, source.code,
+                           on_change=lambda: None, editable=editable)
+        self.widget.pack_start(self.sheet, True, True, 0)
+        for signal in ('row-changed', 'row-inserted', 'row-deleted'):
+            self.store.connect(signal, lambda *_: on_change())
+
+    def entries(self):
+        return [(row[0] or '', row[1] or '') for row in self.store]
+
+    def entry_count(self):
+        return sum(1 for form, _ in self.entries() if form.strip())
+
+class NewProjectAssistant(Gtk.Assistant):
+    """Make a new project: its name and folder, then its lexicons, then a
+    summary of what will be written. on_created(name) is called once the
+    project exists."""
+    # columns of self.languages
+    CODE, ENTRIES, FROM, LANGUAGE = range(4)
+
+    def __init__(self, parent, on_created):
+        super().__init__(title="New Project", transient_for=parent, modal=True)
+        self.set_default_size(900, 620)
+        self.on_created = on_created
+        self.created = None
+        self._ids = itertools.count(1)
+        self.name_page = self._build_name_page()
+        self.languages_page = self._build_languages_page()
+        self.confirm_page = self._build_confirm_page()
+        self.connect('prepare', self._on_prepare)
+        self.connect('apply', self._on_apply)
+        self.connect('cancel', lambda assistant: assistant.destroy())
+        self.connect('close', self._on_close)
+        self.show_all()
+
+    # -- page 1: name and folder ------------------------------------------
+
+    def _build_name_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=12)
+        page.pack_start(_wrapped_label(
+            '<b>Start a new project</b>\n\n'
+            'A project holds the lexicons of the languages you are comparing '
+            'and a table of the correspondences between their sounds. This '
+            'assistant makes a folder for the project, puts the lexicons in '
+            'it, starts an empty table of correspondences, and adds the '
+            'project to <tt>projects.toml</tt> so it appears in the list of '
+            'projects.'), False, False, 0)
+
+        grid = Gtk.Grid(column_spacing=8, row_spacing=8)
+        self.name_entry = Gtk.Entry(hexpand=True, placeholder_text='e.g. ROMANCE')
+        self.location_button = Gtk.FileChooserButton(
+            title='Choose the folder to put the project in',
+            action=Gtk.FileChooserAction.SELECT_FOLDER)
+        self.location_button.set_current_folder(
+            os.path.dirname(new_project.default_directory('x')))
+        grid.attach(Gtk.Label(label='Project name:', xalign=1), 0, 0, 1, 1)
+        grid.attach(self.name_entry, 1, 0, 1, 1)
+        grid.attach(Gtk.Label(label='Put it in:', xalign=1), 0, 1, 1, 1)
+        grid.attach(self.location_button, 1, 1, 1, 1)
+        page.pack_start(grid, False, False, 0)
+
+        self.folder_label = _wrapped_label()
+        page.pack_start(self.folder_label, False, False, 0)
+        self.name_problem = _wrapped_label()
+        page.pack_start(self.name_problem, False, False, 0)
+
+        self.name_entry.connect('changed', lambda _: self._check_name_page())
+        self.location_button.connect('selection-changed',
+                                     lambda _: self._check_name_page())
+        self.append_page(page)
+        self.set_page_type(page, Gtk.AssistantPageType.INTRO)
+        self.set_page_title(page, 'Name')
+        return page
+
+    def project_name(self):
+        return self.name_entry.get_text().strip()
+
+    def project_directory(self):
+        location = (self.location_button.get_filename()
+                    or os.path.dirname(new_project.default_directory('x')))
+        return os.path.join(location, self.project_name())
+
+    def _check_name_page(self):
+        name = self.project_name()
+        problem = new_project.check_project(name, self.project_directory())
+        self.folder_label.set_markup(
+            f'Its files will go in <tt>{GLib.markup_escape_text(self.project_directory())}</tt>'
+            if name else '')
+        self.name_problem.set_markup(_problem_markup(problem if name else None))
+        self.set_page_complete(self.name_page, problem is None)
+
+    # -- page 2: lexicons ---------------------------------------------------
+
+    def _build_languages_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+        page.pack_start(_wrapped_label(
+            'Add a lexicon for each language you are comparing.\n'
+            '• <b>Add Lexicon Files…</b> picks lexicons you already have: RE '
+            'lexicons (<tt>.xml</tt>), or tables (<tt>.csv</tt>, <tt>.tsv</tt>) '
+            'with the form in the first column and the gloss in the second. '
+            'Pick several files to add several languages at once.\n'
+            '• <b>New Language</b> lets you type a language’s entries yourself.\n'
+            'A language’s code (e.g. <tt>es</tt>) names its lexicon file; '
+            'double-click it to change it.'), False, False, 0)
+
+        self.languages = Gtk.ListStore(str, int, str, object)
+        self.languages_view = Gtk.TreeView(model=self.languages)
+        code_cell = Gtk.CellRendererText(editable=True)
+        code_cell.connect('edited', self._on_code_edited)
+        self.code_column = Gtk.TreeViewColumn('Language', code_cell, text=self.CODE)
+        self.languages_view.append_column(self.code_column)
+        count_cell = Gtk.CellRendererText(xalign=1.0)
+        self.languages_view.append_column(
+            Gtk.TreeViewColumn('Entries', count_cell, text=self.ENTRIES))
+        from_column = Gtk.TreeViewColumn('From', Gtk.CellRendererText(
+            ellipsize=Pango.EllipsizeMode.MIDDLE), text=self.FROM)
+        from_column.set_expand(True)
+        self.languages_view.append_column(from_column)
+        self.languages_view.get_selection().connect('changed', self._on_language_selected)
+
+        languages_scroller = Pane(vexpand=True)
+        languages_scroller.add(self.languages_view)
+        buttons = Gtk.Box(spacing=4)
+        buttons.add(make_clickable_button('Add Lexicon Files…', self._on_add_files))
+        buttons.add(make_clickable_button('New Language', self._on_new_language))
+        buttons.add(make_clickable_button('Remove', self._on_remove_language))
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        left.pack_start(languages_scroller, True, True, 0)
+        left.pack_start(buttons, False, False, 0)
+
+        self.entries_stack = Gtk.Stack()
+        self.entries_stack.add_named(
+            _wrapped_label('<i>Add a language to see its entries here.</i>'), 'none')
+
+        paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        paned.pack1(left, resize=True, shrink=False)
+        paned.pack2(self.entries_stack, resize=True, shrink=False)
+        paned.set_position(380)
+        page.pack_start(paned, True, True, 0)
+
+        self.languages_problem = _wrapped_label()
+        page.pack_start(self.languages_problem, False, False, 0)
+
+        self.append_page(page)
+        self.set_page_type(page, Gtk.AssistantPageType.CONTENT)
+        self.set_page_title(page, 'Lexicons')
+        return page
+
+    def _add_language(self, source, origin):
+        language = _NewLanguage(source, f'language{next(self._ids)}',
+                                self._check_languages_page)
+        self.entries_stack.add_named(language.widget, language.stack_name)
+        language.widget.show_all()
+        row = self.languages.append([source.code, language.entry_count(),
+                                     origin, language])
+        self.languages_view.get_selection().select_iter(row)
+        self._check_languages_page()
+        return row
+
+    def _on_add_files(self, _button):
+        problems = []
+        for filename in LexiconFileDialog(self).run_for_filenames():
+            try:
+                source = new_project.read_lexicon_file(filename)
+            except (ValueError, OSError, UnicodeDecodeError) as e:
+                problems.append(f'{os.path.basename(filename)}: {e}')
+                continue
+            self._add_language(source, os.path.basename(filename))
+        if problems:
+            dialog = Gtk.MessageDialog(transient_for=self, flags=0,
+                                       message_type=Gtk.MessageType.WARNING,
+                                       buttons=Gtk.ButtonsType.CLOSE,
+                                       text='Some files could not be read.')
+            dialog.format_secondary_text('\n\n'.join(problems))
+            dialog.run()
+            dialog.destroy()
+
+    def _on_new_language(self, _button):
+        codes = {row[self.CODE] for row in self.languages}
+        n = 1
+        while f'lang{n}' in codes:
+            n += 1
+        row = self._add_language(new_project.LanguageSource(f'lang{n}'), 'typed in')
+        # let the user name it right away
+        self.languages_view.grab_focus()
+        self.languages_view.set_cursor(self.languages.get_path(row),
+                                       self.code_column, True)
+
+    def _on_remove_language(self, _button):
+        model, row = self.languages_view.get_selection().get_selected()
+        if row is None:
+            return
+        self.entries_stack.remove(model[row][self.LANGUAGE].widget)
+        model.remove(row)
+        self._check_languages_page()
+
+    def _on_code_edited(self, _cell, path, text):
+        self.languages[path][self.CODE] = text.strip()
+        self._check_languages_page()
+
+    def _on_language_selected(self, selection):
+        model, row = selection.get_selected()
+        self.entries_stack.set_visible_child_name(
+            model[row][self.LANGUAGE].stack_name if row else 'none')
+
+    def language_sources(self):
+        return [new_project.LanguageSource(row[self.CODE],
+                                           row[self.LANGUAGE].entries(),
+                                           row[self.LANGUAGE].source_file)
+                for row in self.languages]
+
+    def _check_languages_page(self):
+        for row in self.languages:
+            count = row[self.LANGUAGE].entry_count()
+            if row[self.ENTRIES] != count:
+                row[self.ENTRIES] = count
+        problem = new_project.check_languages(self.language_sources())
+        self.languages_problem.set_markup(_problem_markup(problem))
+        self.set_page_complete(self.languages_page, problem is None)
+
+    # -- page 3: summary ----------------------------------------------------
+
+    def _build_confirm_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=12)
+        self.summary_label = _wrapped_label()
+        page.pack_start(self.summary_label, False, False, 0)
+        self.append_page(page)
+        self.set_page_type(page, Gtk.AssistantPageType.CONFIRM)
+        self.set_page_title(page, 'Create')
+        self.set_page_complete(page, True)
+        return page
+
+    def summary_markup(self):
+        esc = GLib.markup_escape_text
+        name = self.project_name()
+        lines = [f'<b>{esc(name)}</b> will be made in '
+                 f'<tt>{esc(self.project_directory())}</tt>, with these files:', '']
+        for source in self.language_sources():
+            if source.source_file:
+                how = f'copied from {esc(os.path.basename(source.source_file))}'
+            else:
+                n = sum(1 for form, _ in source.entries if form.strip())
+                how = f'{n} entr{"y" if n == 1 else "ies"}'
+            lines.append(f'  • <tt>{esc(new_project.lexicon_filename(name, source.code))}</tt>'
+                         f' — {how}')
+        lines.append(f'  • <tt>{esc(new_project.correspondences_filename(name))}</tt>'
+                     f' — an empty table of correspondences')
+        lines += ['', 'and it will be added to <tt>projects.toml</tt>.', '',
+                  'Click <b>Apply</b> to make the project and open it. Then add '
+                  'correspondences, set the syllable canon (it starts as the '
+                  f'placeholder <tt>{esc(new_project.PLACEHOLDER_CANON)}</tt>), '
+                  'and click <b>Batch All Upstream</b>.']
+        return '\n'.join(lines)
+
+    # -- signals ------------------------------------------------------------
+
+    def _on_prepare(self, _assistant, page):
+        if page is self.name_page:
+            self._check_name_page()
+        elif page is self.languages_page:
+            self._check_languages_page()
+        elif page is self.confirm_page:
+            self.summary_label.set_markup(self.summary_markup())
+
+    def _on_apply(self, _assistant):
+        try:
+            new_project.create_project(self.project_name(),
+                                       self.project_directory(),
+                                       self.language_sources())
+            self.created = self.project_name()
+        except Exception as e:
+            dialog = Gtk.MessageDialog(transient_for=self, flags=0,
+                                       message_type=Gtk.MessageType.ERROR,
+                                       buttons=Gtk.ButtonsType.CLOSE,
+                                       text='The project could not be made.')
+            dialog.format_secondary_text(str(e))
+            dialog.run()
+            dialog.destroy()
+
+    def _on_close(self, _assistant):
+        # 'close' follows 'apply'; if making the project failed, stay open so
+        # the user can fix the problem and apply again
+        if self.created:
+            self.destroy()
+            self.on_created(self.created)
+
+# ---------------------------------------------------------------------------
+# Import Project: add a project folder already on disk, or every project in a
+# folder of them, to projects.toml. import_project finds and adds them.
+# ---------------------------------------------------------------------------
+
+def _plural(n, one, many=None):
+    return f'{n} {one if n == 1 else (many or one + "s")}'
+
+def _found_markup(found):
+    """What the Import Project dialog says it found in a project folder."""
+    esc = GLib.markup_escape_text
+    if found.registered_as:
+        return f'<i>already in the list, as {esc(found.registered_as)}</i>'
+    languages = found.languages
+    shown = ', '.join(languages[:6]) + (', …' if len(languages) > 6 else '')
+    parts = [f'{_plural(len(languages), "lexicon")} ({esc(shown)})']
+    if found.tables:
+        parts.append(f'{_plural(len(found.tables), "table")} of correspondences')
+    else:
+        parts.append('<i>no table of correspondences: an empty one will be added</i>')
+    if found.mels:
+        parts.append(_plural(len(found.mels), 'MEL'))
+    return ' · '.join(parts)
+
+class ImportProjectDialog(Gtk.Dialog):
+    """Add projects already on disk to the list of projects.
+    run_for_names() returns the names of those added."""
+    # columns of self.store
+    ADD, NAME, FOUND, FOLDER, AVAILABLE = range(5)
+    last_folder = os.path.dirname(new_project.repo_root())
+
+    def __init__(self, parent):
+        super().__init__(title='Import Project', transient_for=parent, modal=True)
+        self.set_default_size(860, 440)
+        self.add_button(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL)
+        self.add_button('Add to Projects', Gtk.ResponseType.OK)
+        self.set_default_response(Gtk.ResponseType.OK)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+        self.get_content_area().pack_start(vbox, True, True, 0)
+        vbox.pack_start(_wrapped_label(
+            'Choose the folder of a project you already have, or a folder holding '
+            'several projects, to add it to the list of projects. Its files stay '
+            'where they are: only its name and folder are written to '
+            '<tt>projects.toml</tt>.'), False, False, 0)
+
+        row = Gtk.Box(spacing=8)
+        row.pack_start(Gtk.Label(label='Folder:'), False, False, 0)
+        self.folder_entry = Gtk.Entry(
+            hexpand=True, placeholder_text='click Choose…, or type or paste a path')
+        self.folder_entry.set_activates_default(True)
+        self.folder_entry.connect('changed', lambda _: self.show_folder())
+        row.pack_start(self.folder_entry, True, True, 0)
+        row.pack_start(make_clickable_button('Choose…', self.on_choose), False, False, 0)
+        vbox.pack_start(row, False, False, 0)
+
+        self.store = Gtk.ListStore(bool, str, str, str, bool)
+        self.view = Gtk.TreeView(model=self.store)
+        toggle = Gtk.CellRendererToggle()
+        toggle.connect('toggled', self.on_toggled)
+        self.view.append_column(Gtk.TreeViewColumn(
+            'Add', toggle, active=self.ADD, activatable=self.AVAILABLE,
+            sensitive=self.AVAILABLE))
+        name = Gtk.CellRendererText()
+        name.connect('edited', self.on_name_edited)
+        self.view.append_column(Gtk.TreeViewColumn(
+            'Name', name, text=self.NAME, editable=self.AVAILABLE,
+            sensitive=self.AVAILABLE))
+        found = Gtk.CellRendererText(wrap_mode=Pango.WrapMode.WORD, wrap_width=380)
+        self.view.append_column(Gtk.TreeViewColumn(
+            'Found', found, markup=self.FOUND, sensitive=self.AVAILABLE))
+        folder = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.START)
+        column = Gtk.TreeViewColumn('Folder', folder, text=self.FOLDER,
+                                    sensitive=self.AVAILABLE)
+        column.set_expand(True)
+        self.view.append_column(column)
+        self.view.set_tooltip_text('Click a name to change it. Untick a project '
+                                   'to leave it out.')
+        scroller = Gtk.ScrolledWindow(vexpand=True)
+        scroller.add(self.view)
+        vbox.pack_start(scroller, True, True, 0)
+
+        self.message = _wrapped_label()
+        vbox.pack_start(self.message, False, False, 0)
+        self.shown_folder = None
+        self.show_all()
+        self.refresh()
+
+    def show_folder(self):
+        """List the projects in the folder typed or chosen."""
+        folder = os.path.expanduser(self.folder_entry.get_text().strip())
+        if folder == self.shown_folder:
+            return
+        self.shown_folder = folder
+        self.store.clear()
+        if folder and os.path.isdir(folder):
+            for found in import_project.find_projects(folder):
+                available = found.registered_as is None
+                self.store.append([available, found.name, _found_markup(found),
+                                   found.directory, available])
+        self.refresh()
+
+    def chosen(self):
+        """The (name, folder) of each project ticked."""
+        return [(row[self.NAME].strip(), row[self.FOLDER])
+                for row in self.store if row[self.ADD]]
+
+    def refresh(self):
+        esc = GLib.markup_escape_text
+        folder, chosen, problem = self.shown_folder, self.chosen(), None
+        if not folder:
+            markup = ''
+        elif not os.path.isdir(folder):
+            markup = f'There is no folder <tt>{esc(folder)}</tt>.'
+        elif len(self.store) == 0:
+            markup = (f'There are no projects in <tt>{esc(folder)}</tt> or in the '
+                      f'folders in it. A project’s folder holds its lexicons, files '
+                      f'named <tt>NAME.&lt;language&gt;.data.xml</tt>; '
+                      f'<b>New Project…</b> makes a project from lexicons in other files.')
+        elif chosen:
+            problem = import_project.check_import(chosen)
+            markup = _problem_markup(problem) if problem else (
+                f'<b>Add to Projects</b> will add '
+                f'{esc(", ".join(name for name, _ in chosen))}.')
+        elif not any(row[self.AVAILABLE] for row in self.store):
+            markup = 'Everything here is in the list of projects already.'
+        else:
+            markup = 'Tick the projects to add.'
+        self.message.set_markup(markup)
+        self.set_response_sensitive(Gtk.ResponseType.OK,
+                                    bool(chosen) and problem is None)
+
+    def on_toggled(self, _renderer, path):
+        self.store[path][self.ADD] = not self.store[path][self.ADD]
+        self.refresh()
+
+    def on_name_edited(self, _renderer, path, text):
+        self.store[path][self.NAME] = text.strip()
+        self.refresh()
+
+    def on_choose(self, _button):
+        dialog = Gtk.FileChooserDialog(title='Choose a Project Folder',
+                                       transient_for=self,
+                                       action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dialog.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                           'Choose', Gtk.ResponseType.OK)
+        shown = self.shown_folder
+        dialog.set_current_folder(shown if shown and os.path.isdir(shown)
+                                  else ImportProjectDialog.last_folder)
+        if dialog.run() == Gtk.ResponseType.OK and dialog.get_filename():
+            folder = dialog.get_filename()
+            ImportProjectDialog.last_folder = os.path.dirname(folder)
+            self.folder_entry.set_text(folder)
+        dialog.destroy()
+
+    def run_for_names(self):
+        """Run the dialog and add the projects ticked; their names, or [] if
+        cancelled."""
+        names = []
+        while self.run() == Gtk.ResponseType.OK:
+            chosen = self.chosen()
+            try:
+                import_project.import_projects(chosen)
+            except Exception as e:
+                self.message.set_markup(_problem_markup(f'Could not add them: {e}'))
+                continue
+            names = [name for name, _ in chosen]
+            break
+        self.destroy()
+        return names
+
+# ---------------------------------------------------------------------------
+# Reconstruction tree editor: the 'upstream' setting of the project chooser
+# (e.g. PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt, oldpt) as a tree one
+# builds with buttons or by dragging. reconstruction_tree converts between
+# the two.
+# ---------------------------------------------------------------------------
+
+_TREE_DRAG_TARGETS = [Gtk.TargetEntry.new('RE-RECONSTRUCTION-TREE', Gtk.TargetFlags.SAME_APP, 0)]
+
+class ReconstructionTreeDialog(Gtk.Dialog):
+    """Edit a project's reconstruction tree. upstream() is the result, as
+    upstream text ('' for no tree)."""
+    NAME, PROTO = range(2)   # columns of self.store
+
+    def __init__(self, parent, project, directory, upstream='', recon=None):
+        super().__init__(title=f'Reconstruction Tree: {project}',
+                         transient_for=parent, modal=True)
+        self.set_default_size(860, 580)
+        self.project, self.recon = project, recon
+        self.attested = list_attested_languages(directory)
+        # proto-language -> its own table of correspondences, as read_settings
+        # finds it (PROJECT.<proto>.correspondences.xml or <proto>.correspondences.xml)
+        self.tables = {}
+        for _root, _dirs, files in os.walk(directory):
+            for f in sorted(files):
+                if f.endswith('.correspondences.xml'):
+                    self.tables.setdefault(f[:-len('.correspondences.xml')].split('.')[-1], f)
+
+        self.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        self.ok_button = self.add_button('OK', Gtk.ResponseType.OK)
+        self.set_default_response(Gtk.ResponseType.OK)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
+        self.get_content_area().pack_start(box, True, True, 0)
+        box.pack_start(_wrapped_label(
+            'Reconstruct in stages: each proto-language is reconstructed from '
+            'its daughters, and a daughter that is itself a proto-language is '
+            'reconstructed first, from its own daughters.\n'
+            'Drag languages from the list onto a proto-language (or select '
+            'both and click <b>Add</b>), drag rows to move them, and '
+            'double-click a proto-language to rename it. Each proto-language '
+            f'uses its own table of correspondences, <tt>{GLib.markup_escape_text(project)}'
+            '.<i>name</i>.correspondences.xml</tt>, if there is one, and the '
+            'ToC chosen in the project list if not.'), False, False, 0)
+
+        # the tree
+        self.store = Gtk.TreeStore(str, bool)
+        self.view = Gtk.TreeView(model=self.store)
+        name_cell = Gtk.CellRendererText()
+        name_cell.connect('edited', self._on_name_edited)
+        self.name_column = Gtk.TreeViewColumn('Tree', name_cell)
+        self.name_column.set_cell_data_func(name_cell, self._render_name)
+        self.name_column.set_expand(True)
+        self.view.append_column(self.name_column)
+        table_cell = Gtk.CellRendererText()
+        table_column = Gtk.TreeViewColumn('Table of correspondences', table_cell)
+        table_column.set_cell_data_func(table_cell, self._render_table)
+        self.view.append_column(table_column)
+        self.view.get_selection().connect('changed', lambda _: self.refresh_buttons())
+        tree_scroller = Pane(vexpand=True, hexpand=True)
+        tree_scroller.add(self.view)
+        tree_buttons = Gtk.Box(spacing=4)
+        for label, action in [('New Proto-language', self._on_new_proto),
+                              ('Remove', self._on_remove),
+                              ('Move Up', lambda _: self._on_move(-1)),
+                              ('Move Down', lambda _: self._on_move(+1)),
+                              ('Clear', self._on_clear)]:
+            tree_buttons.add(make_clickable_button(label, action))
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        left.pack_start(tree_scroller, True, True, 0)
+        left.pack_start(tree_buttons, False, False, 0)
+
+        # the languages not in the tree yet
+        self.languages = Gtk.ListStore(str)
+        self.languages_view = Gtk.TreeView(model=self.languages)
+        self.languages_view.append_column(
+            Gtk.TreeViewColumn('Languages not in the tree', Gtk.CellRendererText(), text=0))
+        self.languages_view.get_selection().set_mode(Gtk.SelectionMode.MULTIPLE)
+        self.languages_view.get_selection().connect('changed', lambda _: self.refresh_buttons())
+        self.languages_view.connect('row-activated', lambda *_: self._on_add_languages())
+        languages_scroller = Pane(vexpand=True)
+        languages_scroller.add(self.languages_view)
+        self.add_button_ = make_clickable_button('Add', lambda _: self._on_add_languages())
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        right.pack_start(languages_scroller, True, True, 0)
+        right.pack_start(self.add_button_, False, False, 0)
+
+        paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        paned.pack1(left, resize=True, shrink=False)
+        paned.pack2(right, resize=False, shrink=False)
+        paned.set_position(600)
+        box.pack_start(paned, True, True, 0)
+
+        self.preview = _wrapped_label()
+        self.preview.set_selectable(True)
+        box.pack_start(self.preview, False, False, 0)
+        self.problems_label = _wrapped_label()
+        box.pack_start(self.problems_label, False, False, 0)
+
+        # drag and drop: rows within the tree, languages into the tree, and
+        # languages back out of it
+        self.view.enable_model_drag_source(Gdk.ModifierType.BUTTON1_MASK,
+                                           _TREE_DRAG_TARGETS, Gdk.DragAction.MOVE)
+        self.view.enable_model_drag_dest(_TREE_DRAG_TARGETS, Gdk.DragAction.MOVE)
+        self.languages_view.enable_model_drag_source(Gdk.ModifierType.BUTTON1_MASK,
+                                                     _TREE_DRAG_TARGETS, Gdk.DragAction.MOVE)
+        self.languages_view.enable_model_drag_dest(_TREE_DRAG_TARGETS, Gdk.DragAction.MOVE)
+        self.view.connect('drag-data-get', self._on_tree_drag_get)
+        self.languages_view.connect('drag-data-get', self._on_languages_drag_get)
+        self.view.connect('drag-data-received', self._on_tree_drag_received)
+        self.languages_view.connect('drag-data-received', self._on_languages_drag_received)
+
+        self.read_problem = None
+        try:
+            for node in reconstruction_tree.parse(upstream):
+                self._insert(None, node)
+        except ValueError as e:
+            self.read_problem = f'{e} Starting from an empty tree.'
+        self.refresh()
+        self.show_all()
+
+    # -- the tree as nodes ----------------------------------------------------
+
+    def _insert(self, parent, node, position=-1):
+        row = self.store.insert(parent, position, [node.name, node.proto])
+        for daughter in node.daughters:
+            self._insert(row, daughter)
+        return row
+
+    def _node(self, row):
+        return reconstruction_tree.Node(
+            self.store[row][self.NAME], self.store[row][self.PROTO],
+            [self._node(child) for child in self._children(row)])
+
+    def _children(self, row):
+        child = self.store.iter_children(row)
+        while child is not None:
+            yield child
+            child = self.store.iter_next(child)
+
+    def nodes(self):
+        return [self._node(row) for row in self._children(None)]
+
+    def upstream(self):
+        return reconstruction_tree.format(self.nodes())
+
+    def problems(self):
+        return reconstruction_tree.problems(self.nodes(), self.attested)
+
+    # -- display ----------------------------------------------------------------
+
+    def _render_name(self, column, cell, model, row, data=None):
+        proto = model[row][self.PROTO]
+        cell.set_property('text', model[row][self.NAME])
+        cell.set_property('editable', proto)
+        cell.set_property('weight', Pango.Weight.BOLD if proto else Pango.Weight.NORMAL)
+
+    def _render_table(self, column, cell, model, row, data=None):
+        name = model[row][self.NAME]
+        if not model[row][self.PROTO]:
+            cell.set_property('markup', '' if name in self.attested else
+                              '<span foreground="#c01c28">no lexicon</span>')
+        elif name in self.tables:
+            cell.set_property('markup', GLib.markup_escape_text(self.tables[name]))
+        elif self.recon:
+            cell.set_property('markup', f'<i>none: uses the ToC ({GLib.markup_escape_text(self.recon)})</i>')
+        else:
+            cell.set_property('markup', '<span foreground="#c01c28">none, and no ToC chosen</span>')
+
+    def refresh(self):
+        in_tree = set(reconstruction_tree.languages(self.nodes()))
+        self.languages.clear()
+        for language in self.attested:
+            if language not in in_tree:
+                self.languages.append([language])
+        self.view.expand_all()
+        upstream = self.upstream()
+        self.preview.set_markup(
+            f'upstream: <tt>{GLib.markup_escape_text(upstream)}</tt>' if upstream else
+            '<i>No tree: one proto-language, reconstructed from all the lexicons '
+            'with the ToC chosen in the project list.</i>')
+        problems = self.problems()
+        if self.read_problem:
+            problems = [self.read_problem] + problems
+            self.read_problem = None   # shown once
+        self.problems_label.set_markup(_problem_markup('\n'.join(problems[:4])))
+        self.set_response_sensitive(Gtk.ResponseType.OK, not self.problems())
+        self.refresh_buttons()
+
+    def selected_row(self):
+        return self.view.get_selection().get_selected()[1]
+
+    def target_row(self):
+        """The proto-language that Add and New Proto-language put things in:
+        the selected one, the one the selected language is in, or the top."""
+        row = self.selected_row()
+        if row is not None:
+            return row if self.store[row][self.PROTO] else self.store.iter_parent(row)
+        tops = list(self._children(None))
+        return tops[0] if len(tops) == 1 and self.store[tops[0]][self.PROTO] else None
+
+    def refresh_buttons(self):
+        target = self.target_row()
+        chosen = self.languages_view.get_selection().count_selected_rows()
+        self.add_button_.set_label(f'← Add to {self.store[target][self.NAME]}'
+                                   if target is not None else '← Add')
+        self.add_button_.set_sensitive(target is not None and chosen > 0)
+
+    def _select(self, row):
+        path = self.store.get_path(row)
+        self.view.expand_to_path(path)
+        self.view.get_selection().select_path(path)
+        self.view.scroll_to_cell(path, None, False, 0, 0)
+
+    # -- editing ----------------------------------------------------------------
+
+    def _on_new_proto(self, _button):
+        names = {node.name for node in reconstruction_tree.walk(self.nodes())}
+        n = 1
+        while f'Proto{n}' in names:
+            n += 1
+        parent = self.target_row() if len(self.store) else None
+        row = self.store.append(parent, [f'Proto{n}', True])
+        self.refresh()
+        self._select(row)
+        self.view.set_cursor(self.store.get_path(row), self.name_column, True)
+
+    def _on_name_edited(self, _cell, path, text):
+        self.store[path][self.NAME] = text.strip()
+        self.refresh()
+
+    def _on_add_languages(self):
+        target = self.target_row()
+        model, paths = self.languages_view.get_selection().get_selected_rows()
+        if target is None or not paths:
+            return
+        for path in paths:
+            self.store.append(target, [model[path][0], False])
+        self.refresh()
+
+    def _on_remove(self, _button):
+        row = self.selected_row()
+        if row is not None:
+            self.store.remove(row)
+            self.refresh()
+
+    def _on_move(self, step):
+        row = self.selected_row()
+        if row is None:
+            return
+        other = (self.store.iter_previous(row) if step < 0
+                 else self.store.iter_next(row))
+        if other is not None:
+            self.store.swap(row, other)
+            self.refresh()
+
+    def _on_clear(self, _button):
+        self.store.clear()
+        self.refresh()
+
+    # -- drag and drop -----------------------------------------------------------
+
+    def drop(self, payload, dest_path, position):
+        """Drop what payload names ('node:<path>', a row of the tree, or
+        'langs:<name>\\n<name>...', languages from the list) at dest_path (None:
+        after the last top-level row), position a Gtk.TreeViewDropPosition.
+        Into a proto-language it goes last among its daughters; next to a
+        row, it goes beside it. Returns whether anything moved."""
+        kind, _, value = payload.partition(':')
+        if dest_path is None:
+            parent, index = None, -1
+        else:
+            target = self.store.get_iter(dest_path)
+            into = position in (Gtk.TreeViewDropPosition.INTO_OR_BEFORE,
+                                Gtk.TreeViewDropPosition.INTO_OR_AFTER)
+            if into and self.store[target][self.PROTO]:
+                parent, index = target, -1
+            else:
+                parent = self.store.iter_parent(target)
+                index = dest_path.get_indices()[-1] + (
+                    1 if position in (Gtk.TreeViewDropPosition.AFTER,
+                                      Gtk.TreeViewDropPosition.INTO_OR_AFTER) else 0)
+        if kind == 'langs':
+            row = None
+            for offset, name in enumerate(value.split('\n')):
+                row = self.store.insert(parent, index + offset if index >= 0 else -1,
+                                        [name, False])
+        elif kind == 'node':
+            source = Gtk.TreePath.new_from_string(value)
+            if parent is not None:
+                parent_path = self.store.get_path(parent)
+                if parent_path == source or source.is_ancestor(parent_path):
+                    return False     # not into itself
+            node = self._node(self.store.get_iter(source))
+            reference = Gtk.TreeRowReference.new(self.store, source)
+            row = self._insert(parent, node, index)
+            self.store.remove(self.store.get_iter(reference.get_path()))
+        else:
+            return False
+        self.refresh()
+        if row is not None:
+            self._select(row)
+        return True
+
+    def _on_tree_drag_get(self, view, context, selection, info, time):
+        row = self.selected_row()
+        if row is not None:
+            selection.set(selection.get_target(), 8,
+                          ('node:' + self.store.get_path(row).to_string()).encode())
+
+    def _on_languages_drag_get(self, view, context, selection, info, time):
+        model, paths = view.get_selection().get_selected_rows()
+        selection.set(selection.get_target(), 8,
+                      ('langs:' + '\n'.join(model[p][0] for p in paths)).encode())
+
+    def _on_tree_drag_received(self, view, context, x, y, selection, info, time):
+        dest = view.get_dest_row_at_pos(x, y)
+        path, position = dest if dest else (None, None)
+        moved = self.drop(selection.get_data().decode(), path, position)
+        context.finish(moved, False, time)
+        view.stop_emission_by_name('drag-data-received')
+
+    def _on_languages_drag_received(self, view, context, x, y, selection, info, time):
+        # a language dragged out of the tree goes back to the list
+        kind, _, value = selection.get_data().decode().partition(':')
+        removed = False
+        if kind == 'node':
+            row = self.store.get_iter(Gtk.TreePath.new_from_string(value))
+            if not self.store[row][self.PROTO]:
+                self.store.remove(row)
+                self.refresh()
+                removed = True
+        context.finish(removed, False, time)
+        view.stop_emission_by_name('drag-data-received')
+
+# ---------------------------------------------------------------------------
+# Help: Help > Reconstruction Engine Help (F1) opens a window with a topic
+# per page; the less discoverable parts (above all the notation of
+# contexts) are explained here.
+# ---------------------------------------------------------------------------
+
+CONTEXT_TOOLTIP = (
+    '<b>left_right</b>: where this row applies (blank: anywhere)\n'
+    '<tt>$_     word-initial\n'
+    '_#     word-final only\n'
+    '_V,#   before a vowel, or word-final\n'
+    'V_     after a V (a sound class)\n'
+    'V_V    between Vs\n'
+    '_i,e   before i or e</tt>\n'
+    'A right context without # keeps the row from ending a word.\n'
+    'Help ▸ Contexts and Markers explains more.')
+
+HELP_TOPICS = [
+    ('start', 'Getting Started', """<big><b>Getting started</b></big>
+
+A project is a folder holding one lexicon per language (<tt>PROJECT.<i>lang</i>.data.xml</tt>) and one or more tables of correspondences (<tt>PROJECT.<i>name</i>.correspondences.xml</tt>). <tt>projects.toml</tt> lists the projects.
+
+• <b>File ▸ Open Project…</b> lists them. Choose a table of correspondences (<b>ToC</b>), and if you like a <b>MEL</b> (a list of meanings grouping glosses: with one, only forms whose glosses share a meaning go into a set) and a <b>fuzzy</b> file. <b>New Project…</b> there makes a project from your lexicon files or from entries you type. <b>Import Project…</b> adds a project folder you already have to the list (or every project in a folder of them, such as a repository of private projects); its files stay where they are.
+• The window: the lexicons top left, with the syllable canon, correspondences, rules and exceptions below them; the cognate sets top right, with the log, isolates, failed parses and index below.
+• <b>Batch All Upstream</b> reconstructs: every form of every lexicon is parsed into correspondences, and forms whose parses give the same proto-form make a set.
+• Change the tables, run again, and compare: <b>View ▸ Show quick compare…</b> lists the sets lost and gained since the previous run.
+• <b>File ▸ Save Project</b> (Ctrl-S) writes the tables and lexicons back to the project. <b>Checkpoints</b> keep the whole state in one file, to go back to later.
+"""),
+    ('correspondences', 'Correspondences', """<big><b>The table of correspondences</b></big>
+
+Each row says how one proto-segment shows up in each daughter language.
+
+• <b>ID</b> names the row. The IDs column of the Sets pane lists the rows a reconstruction used; click one to jump to its row.
+• <b>Context</b> limits where the row applies (blank: anywhere). See <b>Contexts and Markers</b>.
+• <b>Slot</b>: the syllable position(s) the segment fills, e.g. <tt>C</tt>, <tt>V</tt>, or several: <tt>O,G,v</tt>. The slots of a whole form must fit the syllable canon.
+• <b>*</b>: the proto-segment.
+• then one column per daughter: its reflex. Alternatives are comma-separated (<tt>d, ∅</tt>). <tt>∅</tt> means the language has nothing there: the segment was lost. A blank cell means the row does not apply in that language.
+
+Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins: see <b>Pāṇini’s Principle</b>.
+
+<b>Add</b>, <b>Duplicate Row</b> (a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu).
+"""),
+    ('contexts', 'Contexts and Markers', """<big><b>Contexts and markers</b></big>
+
+A context is written <tt><i>left</i>_<i>right</i></tt>: what must come before the segment, an underscore, and what must come after it. Either side may be empty, meaning anything; an empty context means anywhere.
+
+<tt>$_        word-initial: $ marks the start of the word
+_#        word-final only: # marks the end of the word
+_V,#      before a vowel, or word-final
+V_V       between vowels (V being a sound class)
+_i,e      before i or e: a side may list several items
+t,d,tʰ_   after t, d or tʰ
+$_#       the whole word</tt>
+
+• An item is a proto-segment or the name of a sound class (defined under <b>Syllable Canon ▸ Sound Classes</b>), which stands for each of its members.
+• Items are matched against the neighbouring proto-segments of the parse, not the daughter’s letters. With <b>Context match type</b> <tt>constituent</tt>, an item must be the whole neighbouring proto-segment; with <tt>glyphs</tt>, the proto-form before must end with it (or the one after must begin with it).
+• <b>Word-final position:</b> a row whose right context is given but does not include <tt>#</tt> cannot end a word. Write <tt>_V,#</tt>, not <tt>_V</tt>, if it can.
+• Segments listed as <b>Supra-segmentals</b> (stress, tone marks…) are looked past when the context after a segment is checked.
+• A <tt>/</tt> is ignored, so <tt>/ V_V</tt> works too.
+• Rules use the same notation, <tt>$</tt> and <tt>#</tt> included.
+"""),
+    ('panini', 'Pāṇini’s Principle', """<big><b>Pāṇini’s principle</b></big>
+
+When two rows reconstruct the same proto-segment and one has the narrower context, it wins wherever both fit: the other row is not used there. This lets you write a general row and its exceptions without spelling out every context for the general one.
+
+A context is narrower when it says more: any context against none, or a part of another (<tt>_i</tt> is narrower than <tt>_i,e</tt>; with <tt>V</tt> = a, e, i, o, <tt>_i,e</tt> is narrower than <tt>_V</tt>). It must be narrower on one side and the same on the other, or narrower on both. Rows for <tt>_i</tt> and <tt>_e</tt> do not block each other.
+
+<b>Example</b>: *k became tʃ before front vowels, as in Italian.
+
+<tt>ID   Context   Slot   *   it
+k1             C      k   k
+k2   _i,e      C      k   tʃ</tt>
+
+• <b>tʃena</b> reconstructs as *kena, with k2.
+• <b>kana</b> reconstructs as *kana, with k1: before a only k1 fits.
+• <b>kena</b> does not parse: before e both rows fit, k2 is the narrower, so k1 is blocked there, and by k2 *ke should be tʃe. (Without the principle, kena would parse as *kena with k1, although the table says *k became tʃ before e.) Give such a form an exception, or a row of its own.
+
+It works the same with a left context (a row for <tt>V_</tt> blocks a context-free row after a vowel) and with both (<tt>V_V</tt> blocks it between vowels).
+
+<b>At word boundaries too</b>: a row for <tt>$_</tt> blocks a context-free row word-initially, and a row for <tt>_#</tt> blocks it word-finally. So at the end of a word <tt>_#</tt> beats <tt>_V,#</tt>, and after a vowel at the end of a word <tt>V_#</tt> beats a row with no context.
+"""),
+    ('canon', 'Syllable Canon', """<big><b>Syllable canon</b></big>
+
+• <b>Syllable regex</b>: a regular expression over the <b>Slot</b> letters of the correspondences. A parse is kept only if its sequence of slots matches it, e.g. <tt>(C*V)+C*</tt>, or for ROMANCE something like <tt>((S?C?C)?j?(vC?))*…</tt>. A new project starts with the placeholder <tt>(C*V)+C*</tt>.
+• <b>Sound Classes</b>: names for sets of proto-segments, e.g. <tt>V</tt> = <tt>a, e, i, o, u</tt>, to use in contexts.
+• <b>Supra-segmentals</b>: marks such as stress <tt>ˈ</tt> or tones, comma-separated. A combining mark can be written by its code point, <tt>U+0303</tt>.
+• <b>Context match type</b>: <tt>constituent</tt> or <tt>glyphs</tt>; see <b>Contexts and Markers</b>.
+"""),
+    ('rules', 'Rules', """<big><b>Rules</b></big>
+
+Rules undo sound changes that happened in some daughters only, before their forms are compared.
+
+• <b>Outcome</b>: what the language has now; <b>Input</b>: what it had before the change. Where a form has the outcome, it is read as the input.
+• <b>Languages</b>: the daughters the rule applies to (comma-separated).
+• <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest.
+• <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…).
+
+The Sets pane shows each stage of such a form (lines starting with <tt>&gt;</tt>), with the rules applied.
+"""),
+    ('exceptions', 'Exceptions', """<big><b>Exceptions</b></big>
+
+An exception has a form parsed as if it were another one: the <b>Alternative</b>, which you write the way the table expects. Use it for irregular forms, loans and the like.
+
+• <b>Language</b>, <b>Form</b>, <b>Gloss</b>: the lexicon entry. <b>Notes</b>: why.
+• To make one, right-click a form in any pane (lexicons, sets, isolates, failed parses…) and choose <b>Make new/find existing exception</b>, or select it and press Ctrl-E (⌘E on a Mac). This opens the exception, ready for its Alternative.
+• A form parsed through its exception reads <tt>!! <i>form</i> (expected ‡<i>alternative</i>)</tt> in the Sets pane, and is marked <tt>‡</tt> in Isolates and Failed Parses.
+"""),
+    ('lexicons', 'Lexicons', """<big><b>Lexicons</b></big>
+
+• The lexicons pane has a tab per language. Double-click a form or gloss to edit it.
+• <b>Ctrl-F</b> (<b>Edit ▸ Find in Lexicons…</b>) opens a search bar above the lexicons: what you type filters every lexicon at once, by form, gloss or both, until you close it (Escape). Click a column header to sort.
+• <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> and <b>Delete</b>. New entries get the next ID of the file when you save.
+• Saving after deleting entries asks first: remove them from the lexicon files, keep them in the files, or cancel.
+• Right-click a form for its actions; <b>Show sets containing this form</b> filters the Sets pane down to them.
+"""),
+    ('tree', 'Reconstruction Trees', """<big><b>Reconstructing in stages</b></big>
+
+By default one proto-language is reconstructed from all the lexicons with the chosen ToC. To reconstruct in stages (as for ROMANCE: Proto-Ibero-Romance from Spanish and Portuguese, then Proto-Western-Romance from it and French, …), click <b>Tree…</b> beside <b>upstream</b> in the project list.
+
+• <b>New Proto-language</b> adds one under the selected proto-language; double-click it to rename it.
+• Drag languages from the list onto a proto-language, or select both and click <b>Add</b>. Drag rows to move them.
+• Each proto-language uses its own table, <tt>PROJECT.<i>name</i>.correspondences.xml</tt>, if the project has one, and the chosen ToC if not.
+
+The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt, oldpt</tt> (each proto-language with its daughters, the top one first), and remembered for the project.
+"""),
+    ('results', 'Results', """<big><b>Results</b></big>
+
+• <b>Sets</b>: each reconstruction with its supporting forms. Filter by an attested language, form or gloss. In the IDs column, click a correspondence to jump to its row.
+• <b>Log</b>: what the run did.
+• <b>Isolates</b>: forms that parsed but are in no set, with the reconstructions they allow.
+• <b>Failed Parses</b>: forms the table cannot parse at all.
+• <b>Correspondence/Rule index</b>: for each row, the sets that use it; rows used by none show what may be unneeded.
+• <b>View ▸ Show quick compare…</b>: sets lost and gained since the previous run.
+• <b>View ▸ Show sets indexed by lexicons…</b>: each attested form with the sets it is in.
+"""),
+    ('keys', 'Keyboard', """<big><b>Keyboard</b></big>
+
+<tt>Ctrl-S          Save Project
+Ctrl-E          Make or find the exception for the selected form
+Ctrl-F          Filter the lexicons (Escape closes the search bar)
+Ctrl-+, Ctrl--  Zoom in, zoom out
+F1              This help
+Tab             In a table, move to the next cell while editing</tt>
+Typing in a list jumps to the first row containing what you type.
+
+On a Mac, use ⌘ instead of Ctrl.
+"""),
+]
+
+class HelpWindow(Gtk.Window):
+    """The help: a page per topic, chosen in a sidebar."""
+    def __init__(self, parent):
+        super().__init__(title='Reconstruction Engine Help', transient_for=parent)
+        self.set_default_size(820, 600)
+        self.stack = Gtk.Stack()
+        for name, title, markup in HELP_TOPICS:
+            label = Gtk.Label(xalign=0, yalign=0, margin=16)
+            label.set_line_wrap(True)
+            label.set_max_width_chars(80)
+            label.set_selectable(True)
+            label.set_markup(markup.strip())
+            scroller = Gtk.ScrolledWindow()
+            scroller.add(label)
+            self.stack.add_titled(scroller, name, title)
+        sidebar = Gtk.StackSidebar()
+        sidebar.set_stack(self.stack)
+        box = Gtk.Box()
+        box.pack_start(sidebar, False, False, 0)
+        box.pack_start(self.stack, True, True, 0)
+        self.add(box)
+        # closing hides it, so it opens again where it was
+        self.connect('delete-event', lambda window, event: window.hide_on_delete())
+
+    def show_topic(self, name=None):
+        self.show_all()
+        if name:
+            self.stack.set_visible_child_name(name)
+        self.present()
+
 class REMenuBar(Gtk.MenuBar):
     def __init__(self, window):
         super().__init__()
@@ -1687,6 +2932,7 @@ class REMenuBar(Gtk.MenuBar):
             ],
             "Edit": [
                 ("Edit lexical data...", self.window.open_lexicon_editor, None),
+                ("Find in Lexicons…", self.window.find_in_lexicons, "<Ctrl>f"),
             ],
             "Import": [
                  ("Import correspondence table from CSV...", self.window.import_correspondence_csv, None),
@@ -1705,6 +2951,10 @@ class REMenuBar(Gtk.MenuBar):
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
                 ("Zoom Out", self.window.zoom_out, "<Ctrl>minus"),
                 ("Reset Zoom", self.window.zoom_reset, None),
+            ],
+            "Help": [
+                ("Reconstruction Engine Help", self.window.show_help, "F1"),
+                ("Contexts and Markers", lambda w: self.window.show_help(w, 'contexts'), None),
             ],
         }
 
@@ -1800,18 +3050,15 @@ class StatusBar(Gtk.Box):
         self.show_all()
         self.dirtied = set()
 
-    def set_project_context(self, project, recon, mel, fuzzy,
-                            upstream=None, context_match_type=None, spec=None):
-        """Set the persistent project-context line in the status bar."""
+    def set_project_context(self, project, recon, mel, fuzzy, upstream=None):
+        """Set the persistent project-context line in the status bar. (The
+        match type and suprasegmentals are not repeated here: they are shown,
+        and edited, under Syllable Canon.)"""
         def fmt(val):
             return val if val else '—'
         text = f'project: {fmt(project)}    ToC: {fmt(recon)}    MEL: {fmt(mel)}    Fuzzy: {fmt(fuzzy)}'
         if upstream:
             text += f'    upstream: {upstream}'
-        if context_match_type:
-            text += f'    Match Type: {context_match_type}'
-        if spec:
-            text += f'    Supers: {spec}'
         self.project_label.set_text(text)
 
     def set_message(self, text):
@@ -2089,7 +3336,11 @@ class REWindow(Gtk.Window):
         stack_switcher.set_stack(self.statistics_stack)
 
         # Add new widgets to layout
-        self.left_pane.add(self.lexicons_widget)
+        self.lexicon_search = LexiconSearchBar(self.lexicons_widget)
+        lexicons_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        lexicons_box.pack_start(self.lexicon_search, False, False, 0)
+        lexicons_box.pack_start(self.lexicons_widget, True, True, 0)
+        self.left_pane.add(lexicons_box)
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.add(self.sets_widget)
@@ -2113,8 +3364,16 @@ class REWindow(Gtk.Window):
         # re-reading the same MEL file per node.
         self.mels = (read.read_mel_file(settings.mel_filename)
                     if settings.mel_filename else None)
-        self.load(self.on_disk_lexicons,
-                  RE.parameter_tree_from_settings(settings, self.mels))
+        parameter_tree = RE.parameter_tree_from_settings(settings, self.mels)
+        # A table's languages are those its correspondences mention, so an
+        # empty table (as in a new project) has none, and the Correspondences
+        # sheet would have no column to type a reflex in. Give it the
+        # daughters of its proto-language.
+        for proto_language, parameters in parameter_tree.items():
+            if not parameters.table.daughter_languages:
+                parameters.table.daughter_languages = list(
+                    settings.upstream.get(proto_language, []))
+        self.load(self.on_disk_lexicons, parameter_tree)
 
     def open_project(self, widget=None):
         """Show the ProjectManagerDialog and load the selected project."""
@@ -2147,22 +3406,11 @@ class REWindow(Gtk.Window):
         dummy.recon = selection['recon']
         load_hooks.load_hook(projects.projects[project])
         self.open_from_settings(settings)
-        # Read context_match_type and spec from the loaded parameter widget.
-        try:
-            first_pw = self.parameters_widget.get_nth_page(0)
-            sc = first_pw.canon_widget.syllable_canon()
-            context_match_type = sc.context_match_type
-            spec = spec_for_storage(sc)
-        except Exception:
-            context_match_type = None
-            spec = None
         self.status_bar.set_project_context(project,
                                              selection['recon'],
                                              selection['mel'],
                                              selection['fuzzy'],
-                                             selection['upstream'],
-                                             context_match_type,
-                                             spec)
+                                             selection['upstream'])
 
     def create_checkpoint(self, widget):
         dialog = CheckpointDialog(self, action_type="save")
@@ -2193,6 +3441,15 @@ class REWindow(Gtk.Window):
         self.diff_window.show_all()
         self.diff_window.connect("delete-event", _on_window_close)
 
+    def find_in_lexicons(self, widget=None):
+        if getattr(self, 'lexicon_search', None) is not None:
+            self.lexicon_search.open()
+
+    def show_help(self, widget=None, topic=None):
+        if getattr(self, 'help_window', None) is None:
+            self.help_window = HelpWindow(self)
+        self.help_window.show_topic(topic)
+
     def show_lexicon_index(self, widget):
         def _on_window_close(window, event):
             window.hide()
@@ -2200,7 +3457,61 @@ class REWindow(Gtk.Window):
         self.lexicon_index_window.show_all()
         self.lexicon_index_window.connect("delete-event", _on_window_close)
 
+    # answers to the dialog of lexicon_deletions_dialog
+    KEEP_DELETED = 1
+    REMOVE_DELETED = 2
+
+    def lexicon_deletions_dialog(self, deleted):
+        """A dialog asking whether to remove from the lexicon files the
+        entries deleted in the lexicon editor. deleted: language -> forms."""
+        count = sum(len(forms) for forms in deleted.values())
+        entries = 'entry' if count == 1 else 'entries'
+        dialog = Gtk.MessageDialog(
+            transient_for=self, flags=0, message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.NONE,
+            text=f'Remove {count} lexicon {entries} from the data files?')
+        lines = [f'{form.language}   {form.glyphs}   ‘{form.gloss or ""}’   ({form.id})'
+                 for forms in deleted.values() for form in forms]
+        shown = 15
+        if len(lines) > shown:
+            lines = lines[:shown] + [f'… and {len(lines) - shown} more']
+        dialog.format_secondary_text(
+            f'{"This entry was" if count == 1 else "These entries were"} deleted '
+            f'in the lexicon editor. Saving removes {"it" if count == 1 else "them"} '
+            f'from the lexicon files for good:\n\n' + '\n'.join(lines)
+            + f'\n\nKeep Them in the Files saves everything else and leaves '
+            f'these entries in the files (they come back when the project is '
+            f'opened again).')
+        dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        dialog.add_button('Keep Them in the Files', self.KEEP_DELETED)
+        remove = dialog.add_button('Remove and Save', self.REMOVE_DELETED)
+        remove.get_style_context().add_class('destructive-action')
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        return dialog
+
+    def confirm_lexicon_deletions(self, deleted):
+        """Ask about the deleted entries: KEEP_DELETED, REMOVE_DELETED, or
+        anything else (cancel)."""
+        dialog = self.lexicon_deletions_dialog(deleted)
+        answer = dialog.run()
+        dialog.destroy()
+        return answer
+
     def save_project(self, widget):
+        widget_lexicons = self.lexicons_widget.lexicons()
+        # Entries deleted in the lexicon editor are removed from the files
+        # only if the user says so; ask before writing anything.
+        deleted = {language: serialize.deleted_forms(self.on_disk_lexicons[language],
+                                                     lexicon)
+                   for (language, lexicon) in widget_lexicons.items()}
+        deleted = {language: forms for (language, forms) in deleted.items() if forms}
+        remove_deleted = False
+        if deleted:
+            answer = self.confirm_lexicon_deletions(deleted)
+            if answer not in (self.KEEP_DELETED, self.REMOVE_DELETED):
+                return   # cancelled: nothing is saved
+            remove_deleted = answer == self.REMOVE_DELETED
+
         for (proto_language_name, parameters) in self.parameters_widget.parameter_tree(serialize=True).items():
             serialize.serialize_correspondence_file(
                 os.path.join(
@@ -2208,16 +3519,20 @@ class REWindow(Gtk.Window):
                     self.settings.proto_languages[proto_language_name]),
                 parameters)
 
-        widget_lexicons = self.lexicons_widget.lexicons()
         for (language, widget_lexicon) in widget_lexicons.items():
-            if widget_lexicon != self.on_disk_lexicons[language]:
-                # update only the edited entries, keeping the rest of the
-                # file (other bands, xml:lang, modes, ...) as it is
-                serialize.update_lexicon_in_place(
+            # update only the edited entries, add the new ones (and remove
+            # the deleted ones, if confirmed), keeping the rest of the file
+            # (other bands, xml:lang, modes, ...) as it is. (Not guarded by
+            # widget_lexicon != on-disk: Lexicon equality compares sets of
+            # forms, so it misses a new entry that repeats an existing one.)
+            if serialize.update_lexicon_in_place(
                     os.path.join(self.settings.directory_path,
                                  self.settings.attested[language]),
                     self.on_disk_lexicons[language],
-                    widget_lexicon)
+                    widget_lexicon,
+                    remove_deleted=remove_deleted):
+                # new entries now have ids in the file
+                self.lexicons_widget.set_ids(widget_lexicon)
         self.on_disk_lexicons = widget_lexicons
 
         self.status_bar.set_message(f'Saved project {self.project} into projects directory.')
