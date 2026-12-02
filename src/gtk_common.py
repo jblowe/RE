@@ -66,6 +66,10 @@ def choose_file(parent, title, action, folder, filters=(), name=None, multiple=F
 def plural(n, one, many=None):
     return f'{n} {one if n == 1 else (many or one + "s")}'
 
+def primary_modifier(event):
+    """Whether Ctrl (or Cmd, on macOS) was held for a key press."""
+    return bool(event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.META_MASK))
+
 def tab_key_press_handler(view, event):
     """Tab moves to the next cell of the row being edited, and starts
     editing it."""
@@ -137,6 +141,9 @@ def all_columns_search_func(model, column, key, iter_, data):
 # Clicking a column header sorts the rows by it once (again: the other
 # way), reordering the store; the rows then stay where they are while they
 # are edited, instead of jumping to wherever the edit sorts them.
+#
+# Ctrl-N (Cmd-N) adds a row and Ctrl-D (Cmd-D) duplicates the selected one
+# (see duplicate).
 class Sheet(Gtk.Box):
     def __init__(self, column_names, store, name,
                  on_change: lambda: None,
@@ -173,9 +180,24 @@ class Sheet(Gtk.Box):
         hscroll.add(self.buttons_box)
         if editable:
             self.add(hscroll)
+            view.connect('key-press-event', self._on_key_press)
         self.store = store
         self.view = view
         self.pane = pane
+        # duplicate(path) copies the row at path (Ctrl-D); a sheet whose
+        # rows have ids sets it to number the copy (see duplicate_row)
+        self.duplicate = self.duplicate_row
+
+    def _on_key_press(self, view, event):
+        if not primary_modifier(event):
+            return False
+        if event.keyval in (Gdk.KEY_n, Gdk.KEY_N):
+            self.add_button_clicked(None)
+            return True
+        if event.keyval in (Gdk.KEY_d, Gdk.KEY_D):
+            self.duplicate_selected_row()
+            return True
+        return False
 
     def sort_by(self, column, i):
         """Sort the rows by column i (natural order: c2 before c10), the
@@ -205,10 +227,16 @@ class Sheet(Gtk.Box):
         self.store.remove(self.store.get_iter(path))
         self.on_change()
 
-    def duplicate_row(self, path, id_column=None):
+    def duplicate_selected_row(self):
+        path = self.view.get_cursor()[0]
+        if path is not None:
+            self.duplicate(path)
+
+    def duplicate_row(self, path, id_column=None, cleared=()):
         """Put a copy of the row at path right after it and select the copy.
         With id_column, the copy gets an unused id in that column, numbered
-        after the original's: c12 (or c12.1) -> c12.1, c12.2, ..."""
+        after the original's: c12 (or c12.1) -> c12.1, c12.2, ...; the
+        columns in cleared are left empty in the copy."""
         original = self.store[path]
         values = list(original)
         if id_column is not None and values[id_column]:
@@ -218,6 +246,8 @@ class Sheet(Gtk.Box):
             while f'{base}.{n}' in ids:
                 n += 1
             values[id_column] = f'{base}.{n}'
+        for i in cleared:
+            values[i] = ''
         copy = self.store.insert_after(original.iter, values)
         copy_path = self.store.get_path(copy)
         self.view.set_cursor(copy_path)

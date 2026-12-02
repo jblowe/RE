@@ -39,7 +39,7 @@ Each row says how one proto-segment shows up in each daughter language.
 
 Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins: see <b>Pāṇini’s Principle</b>.
 
-<b>Add</b>, <b>Duplicate Row</b> (a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu). Click a column header to sort the rows by it (again: the other way); rows stay put while you edit them. What you type in a cell is kept when you click elsewhere; Escape cancels it.
+<b>Add</b> (Ctrl-N), <b>Duplicate Row</b> (Ctrl-D: a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu). Click a column header to sort the rows by it (again: the other way); rows stay put while you edit them. What you type in a cell is kept when you click elsewhere; Escape cancels it.
 
 <b>File ▸ Import</b> and <b>Export</b> read and write the correspondences, rules or exceptions of the proto-language whose tab is shown, as CSV files: tab-separated when exported, and tab-, comma- or semicolon-separated when imported, so a file saved from a spreadsheet can be imported (save it as UTF-8: in Excel, <i>CSV UTF-8</i>). Importing replaces the rows of that table only.
 """),
@@ -99,6 +99,8 @@ Rules undo sound changes that happened in some daughters only, before their form
 • <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…).
 
 The Sets pane shows each stage of such a form (lines starting with <tt>&gt;</tt>), with the rules applied.
+
+<b>Add</b> (Ctrl-N), <b>Duplicate Row</b> (Ctrl-D) and <b>Delete</b> edit the rules, as in the table of correspondences.
 """),
     ('exceptions', 'Exceptions', """<big><b>Exceptions</b></big>
 
@@ -110,10 +112,10 @@ An exception has a form parsed as if it were another one: the <b>Alternative</b>
 """),
     ('lexicons', 'Lexicons', """<big><b>Lexicons</b></big>
 
-• The lexicons pane has a tab per language. Double-click a form or gloss to edit it.
+• The lexicons pane has a tab per language. Double-click a form or gloss to edit it. Ctrl-N adds an entry, Ctrl-D duplicates the selected one.
 • <b>Ctrl-F</b> (<b>Edit ▸ Find in Lexicons…</b>) opens a search bar above the lexicons: what you type filters every lexicon at once, by form, gloss or both, until you close it (Escape).
 • Click a column header to sort. Rows stay where they are while you edit them, and an entry you edit stays shown by the filter until you change it.
-• <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> and <b>Delete</b>. New entries get the next ID of the file when you save.
+• <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> (Ctrl-N) and <b>Delete</b>; Ctrl-D duplicates an entry. New entries get the next ID of the file when you save.
 • Saving after deleting entries asks first: remove them from the lexicon files, keep them in the files, or cancel.
 • Right-click a form for its actions; <b>Show sets containing this form</b> filters the Sets pane down to them.
 """),
@@ -157,6 +159,8 @@ The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt
 <tt>Ctrl-S          Save Project
 Ctrl-E          Make or find the exception for the selected form
 Ctrl-F          Filter the lexicons (Escape closes the search bar)
+Ctrl-N          In a table or lexicon: add a row
+Ctrl-D          In a table or lexicon: duplicate the selected row
 Ctrl-+, Ctrl--  Zoom in, zoom out
 F1              This help
 Tab             In a table, move to the next cell while editing

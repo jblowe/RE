@@ -22,7 +22,8 @@ import itertools
 from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
-                        show_message, ALL_FILES, editable_text_cell, sort_indicators)
+                        show_message, ALL_FILES, editable_text_cell, primary_modifier,
+                        sort_indicators)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
@@ -148,14 +149,18 @@ class LexiconWidget(Pane):
     # header sorts the rows by it as they are then (see sort_by), and the
     # filter shows the entries that matched it when it was set (see
     # set_filter), so an edit neither moves a row nor hides it. An entry
-    # added since is shown, at the end.
+    # added since is shown, at the end (a copy: after the original).
     #
     # Rows are told apart by their store iters' user_data, which a
     # Gtk.ListStore keeps for as long as the row exists (ids repeat).
+    #
+    # Ctrl-N (Cmd-N) adds an entry and Ctrl-D (Cmd-D) duplicates the
+    # selected one.
     def __init__(self, lexicon, form_actions=None, on_change=lambda: None):
         super().__init__(vexpand=True)
         self.store = Gtk.ListStore(str, str, str)
         self.language = lexicon.language
+        self.on_change = on_change
         for form in lexicon.forms:
             self.store.append([form.glyphs, form.gloss, form.id])
         # The view shows the store filtered (see set_filter) and sorted
@@ -190,6 +195,7 @@ class LexiconWidget(Pane):
             column.set_clickable(True)
             column.connect('clicked', self.sort_by, i)
             view.append_column(column)
+        view.connect('key-press-event', self._on_key_press)
         self.add(view)
 
         if form_actions:
@@ -199,6 +205,14 @@ class LexiconWidget(Pane):
         """The store's row shown at path of the view."""
         row = self.sorted.convert_iter_to_child_iter(self.sorted.get_iter(path))
         return self.filtered.convert_iter_to_child_iter(row)
+
+    def view_path(self, store_iter):
+        """Where the view shows the store's row (None if filtered out)."""
+        ok, row = self.filtered.convert_child_iter_to_iter(store_iter)
+        if not ok:
+            return None
+        ok, row = self.sorted.convert_child_iter_to_iter(row)
+        return self.sorted.get_path(row) if ok else None
 
     @staticmethod
     def _row(store_iter):
@@ -251,6 +265,35 @@ class LexiconWidget(Pane):
         path = self.view.get_cursor()[0]
         if path is not None:
             self.view.scroll_to_cell(path, None, False, 0, 0)
+
+    def _on_key_press(self, view, event):
+        if not primary_modifier(event):
+            return False
+        if event.keyval in (Gdk.KEY_n, Gdk.KEY_N):
+            self.add_entry()
+        elif event.keyval in (Gdk.KEY_d, Gdk.KEY_D):
+            path = view.get_cursor()[0]
+            if path is not None:
+                row = self.store_iter(path)
+                self.add_entry(list(self.store[row])[:2], after=row)
+        else:
+            return False
+        return True
+
+    def add_entry(self, values=('', ''), after=None):
+        """Add an entry (after the store row after, else at the end) and
+        start editing its form; it gets an id when the project is saved."""
+        values = list(values) + ['']
+        row = (self.store.insert_after(after, values) if after is not None
+               else self.store.append(values))
+        if after is not None and self._row(after) in self.rank:   # sorted: after it
+            self.rank[self._row(row)] = self.rank[self._row(after)] + 0.5
+            self.store.row_changed(self.store.get_path(row), row)
+        self.on_change()
+        path = self.view_path(row)
+        if path is not None:
+            self.view.set_cursor(path, self.view.get_column(0), True)
+        return row
 
     def counts(self):
         """(entries shown, entries)"""
@@ -487,6 +530,17 @@ class DisableableRowsMixin:
 
         view.connect("button-press-event", on_right_click)
 
+    def setup_duplicate_rows(self):
+        """Duplicate Row: a button (next to Add), an item in the right-click
+        menu, and Ctrl-D (Cmd-D). The copy's id (the first column) is
+        numbered after the original's (see Sheet.duplicate_row)."""
+        self.sheet.duplicate = lambda path: self.sheet.duplicate_row(path, id_column=0)
+        self.row_actions = [('Duplicate row', self.sheet.duplicate)]
+        duplicate_button = make_clickable_button(
+            'Duplicate Row', lambda _: self.sheet.duplicate_selected_row())
+        self.sheet.buttons_box.add(duplicate_button)
+        self.sheet.buttons_box.reorder_child(duplicate_button, 1)
+
     def _style_row(self, column, cell, model, iter_, col_index):
         """Render rows grayed out when disabled."""
         value = model.get_value(iter_, col_index)
@@ -524,21 +578,7 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
         set_context_tooltip(self.sheet)
-
-        # Duplicate: a button (next to Add) and an item in the right-click menu
-        self.row_actions = [('Duplicate row', self.duplicate_row)]
-        duplicate_button = make_clickable_button(
-            'Duplicate Row', lambda _: self.duplicate_selected_row())
-        self.sheet.buttons_box.add(duplicate_button)
-        self.sheet.buttons_box.reorder_child(duplicate_button, 1)
-
-    def duplicate_row(self, path):
-        self.sheet.duplicate_row(path, id_column=0)
-
-    def duplicate_selected_row(self):
-        path = self.sheet.view.get_cursor()[0]
-        if path is not None:
-            self.duplicate_row(path)
+        self.setup_duplicate_rows()
 
     def fill(self, table, serialize=False):
         for row in self.store:
@@ -557,6 +597,7 @@ class RuleSheet(ExpandableSheet, DisableableRowsMixin):
                          store, 'Rules', lambda: status_bar.add_dirty('rules'))
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
         set_context_tooltip(self.sheet)
+        self.setup_duplicate_rows()
 
     def fill(self, table, serialize=False):
         for row in self.store:
@@ -1840,11 +1881,21 @@ class LexiconEditorWindow(Gtk.Window):
             sheet = Sheet(["Form", "Gloss"], orig_page.store,
                           name=orig_page.language,
                           on_change=lambda: status_bar.add_dirty('lexicons'))
+            # a copy is a new entry: it gets an id when the project is saved
+            sheet.duplicate = lambda path, sheet=sheet: sheet.duplicate_row(path, cleared=(2,))
             if form_actions:
                 form_actions.attach(sheet.view, lexicon_row_key(orig_page.language))
             scrolled = Gtk.ScrolledWindow()
             scrolled.add(sheet)
             shared_notebook.append_page(scrolled, Gtk.Label(label=orig_page.language))
+
+        hint_row = Gtk.Box(margin=4)
+        hint = Gtk.Label(label='Ctrl-N adds an entry, Ctrl-D duplicates the selected one'
+                         .replace('Ctrl-', '⌘' if sys.platform == 'darwin' else 'Ctrl-'),
+                         xalign=0)
+        hint.get_style_context().add_class('dim-label')
+        hint_row.pack_start(hint, True, True, 0)
+        vbox.pack_start(hint_row, False, False, 0)
 
         self.show_all()
 
