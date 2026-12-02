@@ -2203,31 +2203,37 @@ class REWindow(Gtk.Window):
     def show_lexicon_index(self, widget):
         self.lexicon_index_window.show_all()
 
-    # answers to the dialog of lexicon_deletions_dialog
+    # answers to the dialog of deletions_dialog
     KEEP_DELETED = 1
     REMOVE_DELETED = 2
 
-    def lexicon_deletions_dialog(self, deleted):
-        """A dialog asking whether to remove from the lexicon files the
-        entries deleted in the lexicon editor. deleted: language -> forms."""
-        count = sum(len(forms) for forms in deleted.values())
+    def deletions_dialog(self, deleted, deleted_mels=()):
+        """A dialog asking whether to remove from the files what was deleted:
+        lexicon entries in the lexicon editor (deleted: language -> forms),
+        and MELs in the MEL window."""
+        entries = sum(len(forms) for forms in deleted.values())
+        count = entries + len(deleted_mels)
+        what = ' and '.join(x for x in [
+            entries and plural(entries, 'lexicon entry', 'lexicon entries'),
+            deleted_mels and plural(len(deleted_mels), 'MEL')] if x)
+        where = ' and '.join(x for x in [entries and 'the lexicon editor',
+                                         deleted_mels and 'the MEL window'] if x)
         dialog = Gtk.MessageDialog(
             transient_for=self, flags=0, message_type=Gtk.MessageType.WARNING,
-            buttons=Gtk.ButtonsType.NONE,
-            text=f'Remove {plural(count, "lexicon entry", "lexicon entries")} '
-                 f'from the data files?')
+            buttons=Gtk.ButtonsType.NONE, text=f'Remove {what} from the data files?')
         lines = [f'{form.language}   {form.glyphs}   ‘{form.gloss or ""}’   ({form.id})'
                  for forms in deleted.values() for form in forms]
+        lines += [f'MEL {m.id}   {", ".join(m.glosses)}' for m in deleted_mels]
         shown = 15
         if len(lines) > shown:
             lines = lines[:shown] + [f'… and {len(lines) - shown} more']
+        it = 'it' if count == 1 else 'them'
         dialog.format_secondary_text(
-            f'{"This entry was" if count == 1 else "These entries were"} deleted '
-            f'in the lexicon editor. Saving removes {"it" if count == 1 else "them"} '
-            f'from the lexicon files for good:\n\n' + '\n'.join(lines)
-            + f'\n\nKeep Them in the Files saves everything else and leaves '
-            f'these entries in the files (they come back when the project is '
-            f'opened again).')
+            f'{"This was" if count == 1 else "These were"} deleted in {where}. '
+            f'Saving removes {it} from the files for good:\n\n' + '\n'.join(lines)
+            + f'\n\nKeep Them in the Files saves everything else and leaves {it} '
+            f'in the files ({"it comes" if count == 1 else "they come"} back when '
+            f'the project is opened again).')
         dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
         dialog.add_button('Keep Them in the Files', self.KEEP_DELETED)
         remove = dialog.add_button('Remove and Save', self.REMOVE_DELETED)
@@ -2235,25 +2241,28 @@ class REWindow(Gtk.Window):
         dialog.set_default_response(Gtk.ResponseType.CANCEL)
         return dialog
 
-    def confirm_lexicon_deletions(self, deleted):
-        """Ask about the deleted entries: KEEP_DELETED, REMOVE_DELETED, or
+    def confirm_deletions(self, deleted, deleted_mels=()):
+        """Ask about what was deleted: KEEP_DELETED, REMOVE_DELETED, or
         anything else (cancel)."""
-        dialog = self.lexicon_deletions_dialog(deleted)
+        dialog = self.deletions_dialog(deleted, deleted_mels)
         answer = dialog.run()
         dialog.destroy()
         return answer
 
     def save_project(self, widget):
         widget_lexicons = self.lexicons_widget.lexicons()
-        # Entries deleted in the lexicon editor are removed from the files
-        # only if the user says so; ask before writing anything.
+        # Entries deleted in the lexicon editor, and MELs deleted in the MEL
+        # window, are removed from the files only if the user says so; ask
+        # before writing anything.
         deleted = {language: serialize.deleted_forms(self.on_disk_lexicons[language],
                                                      lexicon)
                    for (language, lexicon) in widget_lexicons.items()}
         deleted = {language: forms for (language, forms) in deleted.items() if forms}
+        deleted_mels = ([m for m, _ in self.mel_document.deleted]
+                        if self.mel_document is not None else [])
         remove_deleted = False
-        if deleted:
-            answer = self.confirm_lexicon_deletions(deleted)
+        if deleted or deleted_mels:
+            answer = self.confirm_deletions(deleted, deleted_mels)
             if answer not in (self.KEEP_DELETED, self.REMOVE_DELETED):
                 return   # cancelled: nothing is saved
             remove_deleted = answer == self.REMOVE_DELETED
@@ -2281,7 +2290,7 @@ class REWindow(Gtk.Window):
                 self.lexicons_widget.set_ids(widget_lexicon)
         self.on_disk_lexicons = widget_lexicons
         if self.mel_document is not None and self.mel_document.changed:
-            self.mel_document.save()
+            self.mel_document.save(remove_deleted=remove_deleted)
         self.status_bar.clear_dirty()
 
     def open_lexicon_editor(self, widget):

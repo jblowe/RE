@@ -12,7 +12,9 @@ only if their glosses match the same MEL.
 
 MelDocument reads a MEL file into the mel.Mel objects a run uses, and each
 edit changes those objects and the file's elements together, so the next
-run sees it. save() writes the file back changed only where it was edited:
+run sees it. A MEL deleted with its glosses stays in the file until a save
+is told to remove it (see deleted), as REgtk asks first. save() writes the
+file back changed only where it was edited:
 its layout, its other elements (e.g. <totals>) and the attributes of each
 <gl> (xml:lang, source, ...) stay as they were, moving with the gloss.
 
@@ -45,6 +47,9 @@ class MelDocument:
             self.mels.append(m)
             self._elements[m] = element
         self.changed = False
+        # (Mel, element) of the MELs deleted with their glosses since the
+        # file was read or saved; their elements are still in the file
+        self.deleted = []
 
     # -- glosses ------------------------------------------------------------
 
@@ -110,7 +115,7 @@ class MelDocument:
     def new_id(self):
         """An unused id like the file's: rom-wn167 -> rom-wn168, rom220 ->
         rom221 (zero-padded if the file's are)."""
-        ids = {m.id for m in self.mels}
+        ids = {m.id for m in self.mels} | {m.id for m, _ in self.deleted}
         numbered = [re.match(r'^(.*?)(\d+)$', i) for i in ids if i]
         numbered = [x for x in numbered if x]
         prefix = (collections.Counter(x.group(1) for x in numbered).most_common(1)[0][0]
@@ -143,8 +148,14 @@ class MelDocument:
         return m
 
     def delete_mel(self, m):
-        _remove(self._elements.pop(m))
+        """Delete m. If it has glosses, it stays in the file until save() is
+        told to remove the MELs deleted; an empty MEL goes at once."""
+        element = self._elements.pop(m)
         self.mels.remove(m)
+        if m.glosses:
+            self.deleted.append((m, element))
+        else:
+            _remove(element)
         self.changed = True
 
     def merge(self, into, m):
@@ -155,12 +166,18 @@ class MelDocument:
 
     # -- the file ---------------------------------------------------------------
 
-    def save(self):
-        """Write the file. What comes before and after the root element (the
+    def save(self, remove_deleted=False):
+        """Write the file; with remove_deleted, without the MELs deleted
+        (else they stay in the file, and come back when it is read again).
+        What comes before and after the root element (the
         XML declaration, which lxml would rewrite, processing instructions,
         and the whitespace between them) is kept as it was. (A character
         escaped though it need not be, like &quot; in text, comes back
         unescaped: lxml does not keep how it was written.)"""
+        for _, element in self.deleted:
+            if remove_deleted:
+                _remove(element)
+        self.deleted = []
         with open(self.filename, 'rb') as f:
             data = f.read()
         tag = self.root.tag.encode()

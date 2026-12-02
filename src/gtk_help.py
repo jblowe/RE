@@ -127,7 +127,7 @@ A MEL (in the project's <tt>PROJECT.<i>name</i>.mel.xml</tt>) is a meaning: a li
 
 Right-click a form anywhere for <b>Show the MEL of this gloss</b> and <b>New MEL of this gloss</b>. In the Sets pane, click a set's MEL to see it in the MEL window.
 
-The next run uses the MELs as edited. <b>File ▸ Save Project</b> (or <b>Save Project</b> in the MEL window) writes them to the MEL file, which keeps its layout and the attributes of each gloss. (Glosses edited in the lexicons are matched again when the project is opened again.)
+The next run uses the MELs as edited. <b>File ▸ Save Project</b> (or <b>Save Project</b> in the MEL window) writes them to the MEL file, which keeps its layout and the attributes of each gloss. If you deleted MELs, saving first asks whether to remove them from the file, as it does for deleted lexicon entries. (Glosses edited in the lexicons are matched again when the project is opened again.)
 """),
     ('tree', 'Reconstruction Trees', """<big><b>Reconstructing in stages</b></big>
 

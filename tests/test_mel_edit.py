@@ -31,8 +31,8 @@ def document(tmp_path, text=FILE):
     return mel_edit.MelDocument(str(path)), path
 
 
-def saved(d, path):
-    d.save()
+def saved(d, path, remove_deleted=False):
+    d.save(remove_deleted)
     return path.read_text(encoding='utf-8')
 
 
@@ -98,7 +98,7 @@ def test_new_mels(tmp_path):
 def test_new_ids_follow_the_file():
     def new_id(ids):
         d = mel_edit.MelDocument.__new__(mel_edit.MelDocument)
-        d.mels = [mel.Mel([], i) for i in ids]
+        d.mels, d.deleted = [mel.Mel([], i) for i in ids], []
         return d.new_id()
     assert new_id(['rom001', 'rom002', 'rom220']) == 'rom221'
     assert new_id(['rom-wn1', 'rom-wn167']) == 'rom-wn168'
@@ -119,7 +119,31 @@ def test_delete_merge_rename(tmp_path):
     assert saved(d, path).endswith('<mel id="rom-wn9">\n  </mel>\n</semantics>\n')
     d.add_gloss(black, 'black')                    # laid out as before
     d.delete_mel(black)
-    assert saved(d, path) == '<?xml version="1.0" encoding="utf-8"?>\n<semantics>\n</semantics>\n'
+    assert saved(d, path, remove_deleted=True) == \
+        '<?xml version="1.0" encoding="utf-8"?>\n<semantics>\n</semantics>\n'
+
+
+def test_a_deleted_mel_stays_in_the_file_unless_removed(tmp_path):
+    # REgtk asks on save whether to remove the MELs deleted
+    d, path = document(tmp_path)
+    black, bone = d.mels
+    d.delete_mel(bone)
+    assert d.mels == [black] and [m for m, _ in d.deleted] == [bone]
+    assert d.new_id() == 'rom-wn11'               # its id is still in the file
+    assert saved(d, path) == FILE and d.deleted == []
+    assert [m.id for m in mel_edit.MelDocument(str(path)).mels] == ['rom-wn9', 'rom-wn10']
+    d, path = document(tmp_path)
+    d.delete_mel(d.mels[1])
+    assert 'rom-wn10' not in saved(d, path, remove_deleted=True)
+
+
+def test_an_empty_or_merged_mel_goes_at_once(tmp_path):
+    d, path = document(tmp_path)
+    black, bone = d.mels
+    d.merge(black, bone)                           # nothing is lost
+    empty = d.new_mel()
+    d.delete_mel(empty)
+    assert d.deleted == [] and 'rom-wn10' not in saved(d, path)
 
 
 def test_matching_agrees_with_a_run():
