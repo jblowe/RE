@@ -118,3 +118,29 @@ def test_read_a_table_from_csv(tmp_path):
     serialize.serialize_csv_correspondences(LEFT, str(path))
     again = tc.read_table(str(path))
     assert tc.compare(LEFT, again).counts()[0][tc.SAME] == len(LEFT.correspondences)
+
+
+def test_rows_sharing_a_repeated_id_are_paired_by_what_they_hold():
+    # TGTM's C2023-09-14 uses some IDs twice: order says nothing then
+    left = table(['x', 'y'], [
+        ('4', '_W', 'T', 'B', '4', '2'),
+        ('4', '_W', 'T', 'B', '9', '9'),          # same ID, mostly other values
+        ('7', '', 'C', 'k', 'k', 'k'),
+        ('7', '', 'C', 't', 't', 't'),            # same ID, another proto-form
+    ])
+    right = table(['x', 'y'], [
+        ('4', '_W', 'T', 'B', '9', '9'),
+        ('7', '', 'C', 't', 't', 't'),
+        ('8', '', 'C', 'k', 'k', 'k'),            # the other 7, under a new ID
+    ])
+    c = tc.compare(left, right, 'L', 'R')
+    rows = {(row.left and (row.left.id, row.left.daughter_forms['x'][0]),
+             row.right and (row.right.id, row.right.daughter_forms['x'][0])): row for row in c.rows}
+    assert rows[(('4', '9'), ('4', '9'))].matched_by == 'repeated id'        # not the first 4
+    assert rows[(('4', '9'), ('4', '9'))].status == tc.SAME
+    assert rows[(('4', '4'), None)].status == tc.LEFT
+    assert rows[(('7', 't'), ('7', 't'))].matched_by == 'repeated id'
+    assert rows[(('7', 'k'), ('8', 'k'))].matched_by == 'proto'              # left over: by proto
+    assert all(row.repeated for row in c.rows if row.left and row.left.id in ('4', '7'))
+    assert c.repeated == ({'4', '7'}, set())
+    assert c.summary().endswith('IDs used more than once in L: 4, 7.')

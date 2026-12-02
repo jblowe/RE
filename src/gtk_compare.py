@@ -79,6 +79,9 @@ def value_markup(diff):
     return (side_markup(diff, 'left') or NOTHING) + ARROW + (side_markup(diff, 'right') or NOTHING)
 
 
+REPEATED = '<span foreground="#b35c00"> ⚠</span>'   # an ID used more than once
+
+
 def row_markup(row, languages):
     """The markup of each column of a RowPair: mark, the fields, the languages."""
     status = row.status
@@ -92,6 +95,8 @@ def row_markup(row, languages):
     else:
         columns = ([MARK[status]] + [value_markup(row.fields[name]) for name in tc.FIELDS]
                    + [value_markup(row.cells[language]) for language in languages])
+    if row.repeated:
+        columns[1] += REPEATED
     return columns
 
 
@@ -144,6 +149,7 @@ class CompareTablesWindow(Gtk.Window):
             f'{coloured("red", "left")}, what the right has and the left does not in '
             f'{coloured("green", "right")}. <span foreground="{ONLY[tc.LEFT][0]}">◀</span> only in '
             f'the left table, <span foreground="{ONLY[tc.RIGHT][0]}">▶</span> only in the right. '
+            f'{REPEATED} an ID its table uses more than once: its rows are paired by what they hold. '
             'Double-click a row of the open project’s table to show it there.</small>')
         hint.get_style_context().add_class('dim-label')
 
