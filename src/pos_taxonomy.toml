@@ -1,0 +1,58 @@
+# Part-of-speech codes for glosses (see pos.py, mel.py, GLOSS_NORMALIZATION.md).
+#
+# A gloss that carries a POS cue is normalized to its canonical literal form, e.g.
+#     "to ripen", "ripen, to", "ripen (to_)", "ripen (v)", "[v] ripen"   ->   "ripen (v.)"
+# and the same normalization is applied to the glosses of the lexicons, so both sides of a match use the same literal tokens.
+#
+# Matching: two tokens match when their bases are equal and their codes are compatible: either has no code,
+# or the codes are equal, or one is an ancestor of the other (so 'vi' matches 'v'; 'vi' does not match 'vt';
+# 'n' does not match 'v').  An unmarked gloss ('bear') matches every marked one ('bear (n.)', 'bear (v.)').
+#
+# Edit this file to extend the taxonomy; no code change is needed.
+#   canonical : the spelling written in a MEL, as "(canonical)"
+#   parent    : the code this one is a kind of (optional)
+#   aliases   : other spellings that are recognised, inside ( ) or [ ].  Compared lowercased with dots,
+#               underscores and spaces removed, so "v.t.", "V T", "vt" are all the alias "vt".
+
+[codes.v]
+canonical = "v."
+aliases = ["to", "v", "vb", "verb"]
+
+[codes.vt]
+canonical = "v.t."
+parent = "v"
+aliases = ["vt", "vtr", "vtrans", "tr", "trans", "transitive"]
+
+[codes.vi]
+canonical = "v.i."
+parent = "v"
+aliases = ["vi", "vitr", "vintr", "itr", "intr", "intrans", "intransitive"]
+
+[codes.n]
+canonical = "n."
+aliases = ["n", "noun"]
+
+[codes.adj]
+canonical = "adj."
+aliases = ["adj", "adjective"]
+
+[codes.adv]
+canonical = "adv."
+aliases = ["adv", "adverb"]
+
+[codes.prep]
+canonical = "prep."
+aliases = ["prep", "preposition"]
+
+[codes.pron]
+canonical = "pron."
+aliases = ["pron", "pronoun"]
+
+# Support words.  They are not glosses: "tired, be", "numb, to be", "fatigué, être" mean "be tired" etc.
+[support]
+# stative: the base is an adjective / state:  "tired, be", "to be tired", "be tired", "(be, to_)"   ->  tired (adj.)
+stative = ["be", "to be", "être"]
+# bare: trailing support word that is dropped without marking:  "tired, become", "tired, make", "faim, avoir"  ->  tired / faim
+bare = ["become", "get", "make", "cause to", "avoir", "devenir", "rendre", "faire"]
+# trailing ", to":  "ripen, to"  ->  ripen (v.)
+verb = ["to"]

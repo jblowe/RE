@@ -17,6 +17,27 @@ TAGS_LIST = ['phr', 'gram', 'dfbot', 'xr', 'var', 'so', 'rec', 'nb', 'nbi', 'il'
 # dict for xrefs
 KEYS = {}
 
+# ── nav-bar bigram helpers ─────────────────────────────────────────────────
+_NAV_DIGRAPHS = sorted(['kʰ', 'cʰ', 'ʈʰ', 'tʰ', 'pʰ'], key=lambda s: -len(s))
+_NAV_VOWELS   = set('aeiouāīūãẽĩõũ')
+_NAV_TONE_RE  = re.compile(r'^[0-4,]+')
+
+def _nav_first_letter(r):
+    for d in _NAV_DIGRAPHS:
+        if r.startswith(d): return d
+    return r[0] if r else ''
+
+def _nav_bigram(raw_hw):
+    """Two-letter nav key for a raw headword, or None to skip."""
+    raw = (raw_hw or '').strip()
+    if not raw or raw[0] in '$-?,': return None
+    r = trans_str(_NAV_TONE_RE.sub('', raw))
+    if not r: return None
+    fl = _nav_first_letter(r)
+    if fl in _NAV_VOWELS: return None
+    rest = r[len(fl):]
+    return fl + (rest[0] if rest else '')
+
 def trans_str(s):
     source_chars = '012345:AEONT'
     target_chars = unescape('&#x2070;¹²³&#x2074;&#x2075;&#x02d0;&#x0259;&#x025b;&#x0254;&#x014b;&#x0288;')
@@ -44,7 +65,8 @@ def esc(s):
     # s = escape(s, quote=True)
     s = unicodedata.normalize('NFC', s)
     # Replace COMBINING CANDRABINDU (U+0310) with COMBINING DOT ABOVE (U+0307)
-    return s.replace("\u0310", "\u0307")
+    #return s.replace("\u0310", "\u0307")
+    return s
 
 
 def render_special(s):
@@ -253,6 +275,46 @@ def slugify(label: str, used: set) -> str:
     return token
 
 
+def compute_nav_structure(groups):
+    """Partition hdr groups into bigram sub-sections, preserving entry order.
+    Returns a list of nav items, each with keys: tok, label, is_vowel, subs.
+    Each sub has: sub_id, label, entries."""
+    nav = []
+    for tok, meta in groups.items():
+        label   = meta['label']
+        entries = meta['entries']
+        r_label = trans_str(label) if label else ''
+        is_vowel = bool(r_label and r_label[0] in _NAV_VOWELS)
+
+        if is_vowel:
+            nav.append({'tok': tok, 'label': label, 'is_vowel': True,
+                        'subs': [{'sub_id': f'section-{tok}', 'label': label, 'entries': entries}]})
+            continue
+
+        bg_order, bg_entries, last_bg, dollar_buf = [], {}, None, []
+        for entry in entries:
+            hw = entry.get('hw', '')
+            if hw.startswith('$'):
+                dollar_buf.append(entry); continue
+            bg = _nav_bigram(hw)
+            if bg is None: continue
+            if dollar_buf and last_bg:
+                bg_entries[last_bg].extend(dollar_buf); dollar_buf = []
+            if bg not in bg_entries:
+                bg_order.append(bg); bg_entries[bg] = []
+            bg_entries[bg].append(entry)
+            last_bg = bg
+        if dollar_buf and last_bg:
+            bg_entries[last_bg].extend(dollar_buf)
+
+        subs = [{'sub_id': f'section-{tok}-{i}', 'label': bg, 'entries': bg_entries[bg]}
+                for i, bg in enumerate(bg_order)]
+        if not subs:
+            subs = [{'sub_id': f'section-{tok}', 'label': label, 'entries': entries}]
+        nav.append({'tok': tok, 'label': label, 'is_vowel': False, 'subs': subs})
+    return nav
+
+
 def parse_entries_from_file(xml_path):
     """Group entries by in-stream <hdr> separators, preserving order. Accept any root wrapper."""
     raw = Path(xml_path).read_text(encoding='utf-8')
@@ -439,9 +501,9 @@ def create_html():
     STYLE = r"""
 :root { --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 html, body { height: 100%; }
-body { font-family: var(--font-sans); margin: 0; display: grid; grid-template-rows: auto 1fr; height: 100vh; overflow: hidden; }
+body { font-family: var(--font-sans); margin: 0; display: grid; grid-template-rows: auto 1fr; height: 100vh; height: 100dvh; overflow: hidden; }
 .fixed-topbar { position: relative; z-index: 1000; background: #fff; box-shadow: 0 1px 0 rgba(0,0,0,.06); overflow-x: hidden; width: 100%; overflow: visible; } 
-#views { padding-top: 4px ; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+#views { padding-top: 4px; padding-bottom: env(safe-area-inset-bottom, 0px); min-height: 0; overflow: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
 #views > * { display: none !important; }
 .small-caps { font-variant-caps: small-caps; font-size: .7rem; }
 .small { font-size: .7rem; }
@@ -458,7 +520,7 @@ body { font-family: var(--font-sans); margin: 0; display: grid; grid-template-ro
 .header .page-links a { color: #fff; text-decoration: none; padding: .25rem .5rem; border-radius: .375rem; }
 .header .page-links a:hover { background: rgba(255,255,255,.18); }
 /* Hamburger (CSS-only) */
-.menu-toggle { position: absolute; left: -9999px; }
+.menu-toggle { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
 .hamburger { display: none; cursor: pointer; margin-left: auto; padding: .25rem; z-index: 1300; }
 .hamburger span { display: block; width: 24px; height: 2px; background: #fff; margin: 5px 0; border-radius: 1px; }
  .to-dico { display: none; }
@@ -470,7 +532,9 @@ body { font-family: var(--font-sans); margin: 0; display: grid; grid-template-ro
  .header .page-links a { display: block; color: #111; text-decoration: none; padding: .5rem .75rem; border-radius: .375rem; }
  .header .page-links a:hover { background: #f2f2f2; }
   .to-dico { display: block; }
- #menu-toggle:checked ~ .page-links { display: block; } }
+ #menu-toggle:checked ~ .page-links { display: block; }
+ table { font-size: .72rem; }
+ td, th { word-break: break-word; hyphens: auto; } }
 /* Search + Letter Nav */
 .searchnav { display: none; background: #fff; }
 .searchbar { display: flex; gap: .5rem; align-items: center; padding: .4rem .75rem; }
@@ -481,6 +545,11 @@ body { font-family: var(--font-sans); margin: 0; display: grid; grid-template-ro
 #letter-nav .nav-link { display: inline-block; font-size: 1.2rem; line-height: 1.1; padding: .2rem; margin-right: .15rem; color: #0d6efd; text-decoration: none; border: 1px solid transparent; border-radius: 9999px; }
 #letter-nav .nav-link:hover { background: rgba(13,110,253,.08); border-color: rgba(13,110,253,.2); }
 #letter-nav .nav-link.active { color: #fff; background: #0d6efd; border-color: #0d6efd; }
+#sub-nav { overflow-x: auto; border-top: 1px solid #e5e7eb; background: #f1f5ff; }
+.sub-nav-row { display: flex; flex-wrap: nowrap; padding: .2rem .5rem; gap: .15rem; }
+.sub-nav-link { flex: 0 0 auto; font-size: 1rem; padding: .15rem .45rem; color: #0d6efd; text-decoration: none; border: 1px solid transparent; border-radius: .375rem; white-space: nowrap; }
+.sub-nav-link:hover { background: rgba(13,110,253,.08); border-color: rgba(13,110,253,.2); }
+.sub-nav-link.active { color: #fff; background: #0d6efd; border-color: #0d6efd; }
 body.show-dico .searchnav { display: block !important; }
 body.show-about #page-about { display: block !important; }
 body.show-credits #page-credits { display: block !important; }
@@ -492,6 +561,7 @@ body.show-dico #dictionary { display: block !important; }
 .page .to-dico:hover { background: #f1f3f5; }
 dt { font-weight: bold; font-style: italic; }
 /* Entries */
+.letter-section { padding-bottom: 4rem; }
 .entry { border: 1px solid #e5e7eb; border-radius: .5rem; padding: .75rem; margin: .5rem 0; background: #fff; padding-top: 0; }
 .entry.expanded { background: #f7f7f7; }
 .short { cursor: pointer; margin-bottom: 6px; }
@@ -528,8 +598,12 @@ dt { font-weight: bold; font-style: italic; }
   #letter-nav .nav-link { font-size: 1.0rem; padding: .2rem; }
   .short p, .long { font-size: .9rem; line-height: 1.2; }
  }
- table { border-collapse: collapse; table-layout:fixed; }
+.page h4 { font-size: 1.15rem; margin: .75rem 0 .3rem; }
+.page h5 { font-size: 1rem; font-weight: 600; margin: .6rem 0 .2rem; }
+.page p, .page dd, .page li { font-size: .9rem; line-height: 1.5; }
+table { border-collapse: collapse; width: 100%; }
 tr, td, th { border: 1px solid; }
+td, th { padding: .2rem .4rem; }
 """
 
     SCRIPT = r"""
@@ -547,14 +621,48 @@ function toggleEntryAll(id){
 }
 
 // ----- Letter navigation -----
-function showToken(tok){
+function hideSubNav(){
+  const sn = document.getElementById('sub-nav');
+  if (!sn) return;
+  sn.style.display = 'none';
+  sn.querySelectorAll('.sub-nav-row').forEach(r => r.style.display = 'none');
+}
+// showToken: used for vowel letters (direct section link)
+function showToken(sectionId, linkEl){
+  hideSubNav();
   document.querySelectorAll('.letter-section').forEach(s => s.style.display = 'none');
-  const section = document.getElementById('section-' + tok);
-  if (section) section.style.display = 'block';
+  const sec = document.getElementById(sectionId);
+  if (sec) sec.style.display = 'block';
   document.querySelectorAll('#letter-nav .nav-link').forEach(a => a.classList.remove('active'));
-  const link = document.querySelector('#letter-nav .nav-link[data-token="' + tok + '"]');
-  if (link) link.classList.add('active');
+  if (linkEl) linkEl.classList.add('active');
   const sr = document.getElementById('search-results'); if (sr) sr.style.display = 'none';
+  return false;
+}
+// toggleSubNav: used for consonant letters with sub-sections
+function toggleSubNav(tok, btn){
+  const sn   = document.getElementById('sub-nav');
+  const row  = document.getElementById('subnav-' + tok);
+  const alreadyOpen = sn && sn.style.display !== 'none' && row && row.style.display === 'flex';
+  hideSubNav();
+  document.querySelectorAll('#letter-nav .nav-link').forEach(a => a.classList.remove('active'));
+  if (!alreadyOpen){
+    if (sn)  sn.style.display  = 'block';
+    if (row) row.style.display = 'flex';
+    btn.classList.add('active');
+    const firstSub = row && row.querySelector('.sub-nav-link');
+    if (firstSub) firstSub.click();
+  }
+  return false;
+}
+// showSubSection: used by sub-letter links
+function showSubSection(sectionId, linkEl){
+  document.querySelectorAll('.letter-section').forEach(s => s.style.display = 'none');
+  const sec = document.getElementById(sectionId);
+  if (sec) sec.style.display = 'block';
+  document.querySelectorAll('.sub-nav-link').forEach(a => a.classList.remove('active'));
+  if (linkEl) linkEl.classList.add('active');
+  const sr = document.getElementById('search-results'); if (sr) sr.style.display = 'none';
+  const navBar = document.getElementById('letter-nav'); if (navBar) navBar.style.display = 'none';
   return false;
 }
 
@@ -587,6 +695,7 @@ function resetSearch(){
   const input = document.getElementById('search-box'); if (input) input.value = '';
   const resultsDiv = document.getElementById('search-results'); if (resultsDiv) resultsDiv.style.display = 'none';
   const navBar = document.getElementById('letter-nav'); if (navBar) navBar.style.display = '';
+  hideSubNav();
   hideAllSections();
   const first = document.querySelector('.letter-section'); if (first) first.style.display = 'block';
   document.querySelectorAll('#letter-nav .nav-link').forEach(a => a.classList.remove('active'));
@@ -605,33 +714,42 @@ const MAX_RESULTS = 1500;     // perf guard for very small terms
 // ---- Utilities ----
 function escRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
-// Build one regex per term with WHOLE-WORD matching.
-// Uses Unicode letter/mark/number classes when available; falls back to \b.
+// Build one regex per term.
+// We generate:
+//  - searchRx: whole-word-ish match without lookbehind (Safari-safe) using Unicode properties when available
+//  - hiRx: plain term match for highlighting (keeps existing highlight behavior reliable)
 function buildTermRegexes(query){
-  const terms = query.trim().split(/\s+/).filter(t => t.length >= MIN_TERM_LEN);
-  if (!terms.length) return [];
+  const raw = (query || '').trim();
+  // Treat the entire query as a single phrase (do NOT split into separate terms).
+  // Convert runs of whitespace in the query into a flexible whitespace matcher.
+  const tokens = raw.split(/\s+/).filter(Boolean);
+  const core = tokens.map(t => escRegex(t)).join('\\s+');
 
-  // robust "word" boundary = not (Letter|Mark|Number) on each side
-  const before = '(?<![\\p{L}\\p{M}\\p{Nd}])';
-  const after  = '(?![\\p{L}\\p{M}\\p{Nd}])';
+  if (!core || core.replace(/\\s\+/g, '').length < MIN_TERM_LEN) return [];
 
-  const out = [];
-  for (const term of terms){
-    const core = escRegex(term);
-    try {
-      out.push(new RegExp(`${before}${core}${after}`, 'giu'));
-    } catch (e) {
-      out.push(new RegExp(`\\b${core}\\b`, 'gi'));
-    }
+  // Whole-phrase, whole-word boundaries (Unicode-aware when possible; no lookbehind).
+  // We keep a capturing group for the phrase so highlighting can wrap only the phrase,
+  // not the boundary character.
+  let searchRx, hiRx;
+  try {
+    const pat = `(^|[^\\p{L}\\p{M}\\p{Nd}])(${core})(?=$|[^\\p{L}\\p{M}\\p{Nd}])`;
+    searchRx = new RegExp(pat, 'iu');
+    hiRx     = new RegExp(pat, 'giu');
+  } catch (e) {
+    const pat = `(^|[^A-Za-z0-9_])(${core})(?=$|[^A-Za-z0-9_])`;
+    searchRx = new RegExp(pat, 'i');
+    hiRx     = new RegExp(pat, 'gi');
   }
-  return out;
+
+  return [{ searchRx, hiRx }];
 }
 
-// AND/OR evaluation against plain text
-function textIncludesByMode(text, regexes){
-  if (!regexes.length) return false;
-  if (KEYWORD_MODE === 'OR') return regexes.some(rx => { rx.lastIndex = 0; return rx.test(text); });
-  return regexes.every(rx => { rx.lastIndex = 0; return rx.test(text); }); // AND
+
+// AND/OR evaluation against plain text (uses searchRx only)
+function textIncludesByMode(text, rxObjs){
+  if (!rxObjs.length) return false;
+  if (KEYWORD_MODE === 'OR') return rxObjs.some(o => o.searchRx.test(text));
+  return rxObjs.every(o => o.searchRx.test(text));
 }
 
 // Remove previous highlights
@@ -651,14 +769,37 @@ function highlightNode(node, rx){
   const frag = document.createDocumentFragment();
 
   while ((m = rx.exec(txt))){
-    if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
-    const mark = document.createElement('mark'); mark.className = 'hl';
-    mark.textContent = m[0];
-    frag.appendChild(mark);
-    last = m.index + m[0].length;
-    if (rx.lastIndex === m.index) rx.lastIndex++;     // safety
+    // Two possible shapes:
+    //  1) Unicode-aware: m[0] is the match we want to highlight.
+    //  2) Fallback boundary: m[1] is the delimiter (or ''), m[2] is the term to highlight.
+    if (m.length >= 3 && typeof m[2] === 'string'){
+      const prefixLen = (m[1] || '').length;
+      const termText = m[2];
+      const termStart = m.index + prefixLen;
+
+      if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+      if (prefixLen) frag.appendChild(document.createTextNode(txt.slice(m.index, termStart)));
+
+      const mark = document.createElement('mark'); mark.className = 'hl';
+      mark.textContent = termText;
+      frag.appendChild(mark);
+
+      last = termStart + termText.length;
+    } else {
+      const matchText = m[0] || '';
+      if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+
+      const mark = document.createElement('mark'); mark.className = 'hl';
+      mark.textContent = matchText;
+      frag.appendChild(mark);
+
+      last = m.index + matchText.length;
+    }
+
+    // safety against zero-length progress
+    if (rx.lastIndex === m.index) rx.lastIndex++;
     found = true;
-    if (++count > MAX_RESULTS) break;                 // perf guard
+    if (++count > MAX_RESULTS) break;
   }
   if (!found) return;
   if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
@@ -690,6 +831,23 @@ function highlightInElementMulti(el, regexes){
 }
 
 // =======================
+
+function getSearchText(el){
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('.small-caps').forEach(sc => sc.remove());
+  clone.querySelectorAll('br,hr').forEach(b => b.replaceWith(' '));
+  clone.querySelectorAll('p,div,li,ul,ol,dl,dt,dd,table,thead,tbody,tfoot,tr,td,th,section,article,header,footer,aside,nav,h1,h2,h3,h4,h5,h6,pre,blockquote').forEach(b => { b.prepend(' '); b.append(' '); });
+  return clone.textContent.replace(/\s+/g, ' ').trim();
+}
+
+function entrySearchText(entry){
+  if (!entry) return '';
+  const short = getSearchText(entry.querySelector('.short'));
+  const long  = getSearchText(entry.querySelector('.long'));
+  return short + (long ? ' ' + long : '');
+}
+
 // Drop-in replacement for your handleSearch()
 // =======================
 function handleSearch(input){
@@ -715,15 +873,15 @@ function handleSearch(input){
 
   let appended = 0;
   document.querySelectorAll('.entry').forEach(entry => {
-    const shortArea = entry.querySelector('.short');
-    const shortText = shortArea ? (shortArea.textContent || '') : '';
-    if (textIncludesByMode(shortText, regexes)){
+    const hay = entrySearchText(entry);
+    if (textIncludesByMode(hay, regexes)){
       const clone = entry.cloneNode(true);
       clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-      clone.querySelectorAll('.long, .mode-long').forEach(n => n.style.display = 'none');
+      // In search results, always show any hidden/long content so highlights are visible.
+      clone.querySelectorAll('.long, .mode-long').forEach(n => n.style.display = 'block');
+      clone.classList.add('expanded');
       resultsDiv.appendChild(clone);
-      const shortClone = clone.querySelector('.short');
-      if (shortClone) highlightInElementMulti(shortClone, regexes);
+      highlightInElementMulti(clone, regexes.map(o => o.hiRx));
       if (++appended > MAX_RESULTS){ /* optional: show a cap notice */ }
     }
   });
@@ -767,7 +925,7 @@ window.debouncedSearch = debounce(handleSearch, 80);
 //]]>
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js");
+  navigator.serviceWorker.register("/tmg/sw.js");
 }
 """
 
@@ -777,8 +935,8 @@ if ("serviceWorker" in navigator) {
 <head>
 <meta http-equiv="Content-Type" content="application/xhtml+xml; charset=UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+<link rel="manifest" href="/tmg/manifest.json">
+<link rel="apple-touch-icon" href="/tmg/icons/apple-touch-icon-180.png">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>{title}</title>
@@ -791,7 +949,8 @@ if ("serviceWorker" in navigator) {
     <!-- div class="logo" aria-hidden="true"> + LOGO + </div -->
     <a class="brand" href="#dico">{title}</a>
 
-    <label for="menu-toggle" class="hamburger" aria-hidden="true">
+    <input type="checkbox" id="menu-toggle" class="menu-toggle" />
+    <label for="menu-toggle" class="hamburger" aria-label="Menu">
       <span></span><span></span><span></span>
     </label>
 
@@ -815,7 +974,7 @@ if ("serviceWorker" in navigator) {
 <main id="views">
     <section id="page-about" class="page">
     """ + ABOUT + """
-        <p class="small">This edition was created on {run_date}.
+        <p>This edition was created on {run_date}.
     </section>
     <section id="page-credits" class="page">
     """ + CREDITS + """
@@ -837,41 +996,58 @@ if ("serviceWorker" in navigator) {
 """
     return HTML_SHELL, STYLE, SCRIPT
 
-def build_letter_nav(groups):
+def build_letter_nav(nav_structure):
     links = []
+    sub_rows = []
     first = True
-    for tok, meta in groups.items():
-        label = meta['label'] if meta['label'] is not None else tok
+    for item in nav_structure:
+        tok, label, subs = item['tok'], item['label'], item['subs']
         active = ' active' if first else ''
-        links.append(f'<a class="nav-link{active}" data-token="{tok}" href="#" onclick="return showToken(\'{tok}\')">{label}</a>')
         first = False
-    return '<nav id="letter-nav">' + ''.join(links) + '</nav>'
+        if item['is_vowel'] or len(subs) == 1:
+            sec_id = subs[0]['sub_id']
+            links.append(
+                f'<a class="nav-link{active}" data-token="{tok}" href="#"'
+                f' onclick="return showToken(\'{sec_id}\',this)">{label}</a>'
+            )
+        else:
+            links.append(
+                f'<a class="nav-link has-subs{active}" data-token="{tok}" href="#"'
+                f' onclick="return toggleSubNav(\'{tok}\',this)">{label}</a>'
+            )
+            sub_links = ''.join(
+                f'<a class="sub-nav-link" href="#"'
+                f' onclick="return showSubSection(\'{s["sub_id"]}\',this)">{s["label"]}</a>'
+                for s in subs
+            )
+            sub_rows.append(f'<div id="subnav-{tok}" class="sub-nav-row">{sub_links}</div>')
+    nav_html = '<nav id="letter-nav">' + ''.join(links) + '</nav>'
+    sub_nav_html = '<div id="sub-nav" style="display:none;">' + ''.join(sub_rows) + '</div>'
+    return nav_html + sub_nav_html
 
-def build_sections(groups):
+
+def build_sections(nav_structure):
     out = []
     first = True
-    for tok, meta in groups.items():
-        entries = meta['entries']
-        disp = '' if first else ' style="display:none;"'
-        entry_html = []
-        for e in entries:
-            eid = e['id']
-            short_html = render_short(e)
-            long_html = render_entry_long(e)
-            if 'ai-ni' in short_html:
-                pass
-            long_block = (
-                f"<div class='long' id='{eid}-long' style='display:none;'>{long_html}</div>"
-                if long_html else ''
-            )
-            # has_more = bool(e.get('modes') or e.get('subs') or long_html)
-            has_more = bool(long_html or 'mode-long' in short_html)
-            cls = "entry has-more" if has_more else "entry"
-            entry_html.append(
-                f"<div id='{eid}' class='{cls}' onclick=\"return toggleEntryAll('{eid}')\">{short_html}{long_block}</div>"
-            )
-        out.append(f"<div class='letter-section' id='section-{tok}'{disp}>" + ''.join(entry_html) + "</div>")
-        first = False
+    for item in nav_structure:
+        for sub in item['subs']:
+            disp = '' if first else ' style="display:none;"'
+            first = False
+            entry_html = []
+            for e in sub['entries']:
+                eid = e['id']
+                short_html = render_short(e)
+                long_html = render_entry_long(e)
+                long_block = (
+                    f"<div class='long' id='{eid}-long' style='display:none;'>{long_html}</div>"
+                    if long_html else ''
+                )
+                has_more = bool(long_html or 'mode-long' in short_html)
+                cls = "entry has-more" if has_more else "entry"
+                entry_html.append(
+                    f"<div id='{eid}' class='{cls}' onclick=\"return toggleEntryAll('{eid}')\">{short_html}{long_block}</div>"
+                )
+            out.append(f"<div class='letter-section' id='{sub['sub_id']}'{disp}>" + ''.join(entry_html) + "</div>")
     return ''.join(out)
 
 def minify_html(s: str) -> str:
@@ -880,12 +1056,13 @@ def minify_html(s: str) -> str:
     return s.strip()
 
 def render_html(groups, title, ENTRY_COUNT, HTML_SHELL, STYLE, SCRIPT):
+    nav_structure = compute_nav_structure(groups)
     return HTML_SHELL.format(
         title=esc(title),
         style=STYLE,
         script=SCRIPT,
-        letter_nav=build_letter_nav(groups),
-        sections=build_sections(groups),
+        letter_nav=build_letter_nav(nav_structure),
+        sections=build_sections(nav_structure),
         run_date=time.strftime("%Y-%m-%d at %H:%M:%S UTC", time.gmtime()),
         entry_count=ENTRY_COUNT
     )

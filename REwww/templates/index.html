@@ -5,9 +5,10 @@
 
 <!-- ── Navbar ── -->
 <nav class="navbar navbar-dark py-2 px-3 mb-0" style="background-color: #EC5800;">
-  <span class="navbar-brand mb-0">
+  <a class="navbar-brand mb-0" href="/"
+     style="color:#fff;text-decoration:none;cursor:pointer">
     <i class="fas fa-project-diagram mr-3">&nbsp;</i>The Reconstruction Engine
-  </span>
+  </a>
   <div class="d-flex align-items-center ml-auto">
     <span id="nav-about-btn" class="text-white" onclick="showAbout()"
        style="font-size: 1rem; font-weight: 600; letter-spacing: .02em; margin-right: 3em; cursor: pointer;">About</span>
@@ -31,6 +32,31 @@
          data-re-tab href="#tab-projects" role="tab">Projects</a>
     </li>
     <li class="nav-item">
+      <a class="nav-link disabled" id="tab-browse-nav"
+         data-re-tab href="#tab-browse" role="tab">Browse</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link disabled" id="tab-research-nav"
+         data-re-tab href="#tab-research" role="tab">Research</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link disabled" id="tab-interactive-nav"
+         data-re-tab href="#tab-interactive" role="tab">Interactive</a>
+    </li>
+    <li class="nav-item" id="nav-coverage" style="display:none">
+      <a class="nav-link disabled" id="tab-coverage-nav"
+         data-re-tab href="#tab-coverage" role="tab">Coverage</a>
+    </li>
+    <li class="nav-item" id="nav-compare" style="display:none">
+      <a class="nav-link disabled" id="tab-compare-nav"
+         data-re-tab href="#tab-compare" role="tab">Compare</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link disabled" id="tab-stats-nav"
+         data-re-tab href="#tab-stats" role="tab">Stats</a>
+    </li>
+    <li class="nav-tab-spacer" aria-hidden="true"><span></span></li>
+    <li class="nav-item">
       <a class="nav-link disabled" id="tab-parameters-nav"
          data-re-tab href="#tab-parameters" role="tab">Parameters</a>
     </li>
@@ -38,9 +64,10 @@
       <a class="nav-link disabled" id="tab-sets-nav"
          data-re-tab href="#tab-sets" role="tab">Sets</a>
     </li>
-    <li class="nav-item">
-      <a class="nav-link disabled" id="tab-stats-nav"
-         data-re-tab href="#tab-stats" role="tab">Stats</a>
+    <li class="nav-item" id="nav-overlaps" style="display:none">
+      <a class="nav-link disabled" id="tab-overlaps-nav"
+         data-re-tab href="#tab-overlaps" role="tab">Overlaps
+        <span class="ov-badge" id="overlaps-badge"></span></a>
     </li>
     <li class="nav-item">
       <a class="nav-link disabled" id="tab-lexicons-nav"
@@ -54,23 +81,151 @@
       <a class="nav-link disabled" id="tab-fuzzy-nav"
          data-re-tab href="#tab-fuzzy" role="tab">Fuzzy</a>
     </li>
-    <li class="nav-item" id="nav-coverage" style="display:none">
-      <a class="nav-link disabled" id="tab-coverage-nav"
-         data-re-tab href="#tab-coverage" role="tab">Coverage</a>
-    </li>
-    <li class="nav-item" id="nav-compare" style="display:none">
-      <a class="nav-link disabled" id="tab-compare-nav"
-         data-re-tab href="#tab-compare" role="tab">Compare</a>
-    </li>
     <li class="nav-item" id="nav-log" style="display:none">
       <a class="nav-link" id="tab-log-nav"
          data-re-tab href="#tab-log" role="tab">Log</a>
+    </li>
+    <li class="nav-item ml-auto" id="nav-batch-upstream"
+        style="padding-bottom:3px;display:none">
+      <button id="btn-run-again" class="btn btn-sm btn-primary" disabled
+              title="Re-run current project upstream with the same parameters">
+        <i class="fas fa-redo"></i> Batch Upstream
+      </button>
     </li>
   </ul>
 
   <div class="tab-content" id="main-tab-content">
 
     {% include '_projects_pane.html' %}
+
+    {% include '_browse_pane.html' %}
+
+    <!-- ══ RESEARCH TAB ═══════════════════════════════════════════════════════ -->
+    <div class="tab-pane fade" id="tab-research" role="tabpanel">
+
+      <!-- Grid: Parameters (with embedded Fuzzy) on top, Sets full-width on bottom. -->
+      <div id="research-grid">
+
+        <!-- ── Parameters panel ── -->
+        <div id="research-params-panel">
+          <div class="research-panel-header">
+            <span class="research-panel-title">Parameters</span>
+            <button class="btn btn-sm btn-outline-secondary"
+                    id="btn-freq-research-parameters" style="display:none">
+              <i class="fas fa-chart-bar"></i> Freq
+            </button>
+            <button class="btn btn-sm btn-outline-secondary"
+                    id="btn-edit-research-parameters" style="display:none">
+              <i class="fas fa-edit"></i> Edit
+            </button>
+            <button class="btn btn-sm btn-success"
+                    id="btn-save-research-parameters" style="display:none">
+              <i class="fas fa-save"></i> Save
+            </button>
+            <button class="btn btn-sm btn-secondary"
+                    id="btn-cancel-research-parameters" style="display:none">
+              Cancel
+            </button>
+          </div>
+          <div class="content-area" id="research-parameters-view-content">
+            <p class="text-muted">Run a project to populate this pane.</p>
+          </div>
+        </div><!-- /research-params-panel -->
+
+        <!-- drag to resize Parameters | Stats (double-click to reset) -->
+        <div class="re-splitter re-splitter-col" id="research-split-v"
+             role="separator" aria-orientation="vertical" title="Drag to resize (double-click to reset)"></div>
+
+        <!-- ── Stats panel ── -->
+        <div id="research-stats-panel">
+          <div class="research-panel-header">
+            <span class="research-panel-title">Stats</span>
+          </div>
+          <div class="content-area" id="research-stats-content">
+            <p class="text-muted">Run a project to populate this pane.</p>
+          </div>
+        </div><!-- /research-stats-panel -->
+
+        <!-- drag to resize top row | Sets (double-click to reset) -->
+        <div class="re-splitter re-splitter-row" id="research-split-h"
+             role="separator" aria-orientation="horizontal" title="Drag to resize (double-click to reset)"></div>
+
+        <!-- ── Sets panel ── -->
+        <div id="research-sets-panel">
+          <div class="research-panel-header" id="research-sets-header">
+            <span class="research-panel-title">Sets</span>
+            <div class="btn-group btn-group-sm" id="research-sets-mode-btns" role="group">
+              <button type="button" class="btn btn-outline-secondary"
+                      data-mode="paragraph">Para</button>
+              <button type="button" class="btn btn-outline-secondary active"
+                      data-mode="tabular">Tab</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    id="btn-toggle-research-glosses">Show glosses</button>
+            <!-- Stats and jump links populated by postProcessResearch() -->
+            <button id="research-link-sets-top" class="btn btn-sm btn-outline-secondary"
+                    style="display:none"></button>
+            <button id="research-link-isolates" class="btn btn-sm btn-outline-secondary"
+                    style="display:none"></button>
+            <button id="research-link-failures" class="btn btn-sm btn-outline-secondary"
+                    style="display:none"></button>
+          </div>
+          <div class="content-area glosses-hidden" id="research-sets-content">
+            <p class="text-muted">Run a project to populate this pane.</p>
+          </div>
+        </div><!-- /research-sets-panel -->
+
+      </div><!-- /research-grid -->
+    </div><!-- /tab-research -->
+
+    <!-- ══ INTERACTIVE TAB ══════════════════════════════════════════════════ -->
+    <div class="tab-pane fade" id="tab-interactive" role="tabpanel">
+      <div id="interactive-grid">
+
+        <!-- ── Input subpane ── -->
+        <div id="interactive-input-panel">
+          <div class="interactive-panel-header">
+            <span class="interactive-panel-title">Input</span>
+            <button id="btn-run-interactive" class="btn btn-sm btn-primary" disabled>
+              <i class="fas fa-play"></i> Run
+            </button>
+            <button id="btn-clear-interactive" class="btn btn-sm btn-outline-secondary" disabled>
+              Clear
+            </button>
+          </div>
+          <div class="content-area" id="interactive-input-content">
+            <p class="text-muted">Run a project to populate this pane.</p>
+          </div>
+        </div><!-- /interactive-input-panel -->
+
+        <div class="re-splitter re-splitter-col" id="interactive-split-1"
+             role="separator" aria-orientation="vertical" title="Drag to resize (double-click to reset)"></div>
+
+        <!-- ── Process subpane ── -->
+        <div id="interactive-process-panel">
+          <div class="interactive-panel-header">
+            <span class="interactive-panel-title">Process</span>
+          </div>
+          <div class="content-area" id="interactive-process-content">
+            <p class="text-muted">Enter forms and click Run.</p>
+          </div>
+        </div><!-- /interactive-process-panel -->
+
+        <div class="re-splitter re-splitter-col" id="interactive-split-2"
+             role="separator" aria-orientation="vertical" title="Drag to resize (double-click to reset)"></div>
+
+        <!-- ── Results subpane ── -->
+        <div id="interactive-results-panel">
+          <div class="interactive-panel-header">
+            <span class="interactive-panel-title">Results</span>
+          </div>
+          <div class="content-area" id="interactive-results-content">
+            <p class="text-muted">Results will appear here.</p>
+          </div>
+        </div><!-- /interactive-results-panel -->
+
+      </div><!-- /interactive-grid -->
+    </div><!-- /tab-interactive -->
 
     <!-- ══ PARAMETERS TAB ════════════════════════════════════════════════════ -->
     <div class="tab-pane fade" id="tab-parameters" role="tabpanel">
@@ -116,6 +271,15 @@
       </div>
     </div><!-- /tab-sets -->
 
+    <!-- ══ OVERLAPS TAB ══════════════════════════════════════════════════════
+         Cognate sets that share reflexes. Built by static/asset/js/overlaps.js
+         from /api/overlaps/<run>; only shown for runs that have overlaps. -->
+    <div class="tab-pane fade" id="tab-overlaps" role="tabpanel">
+      <div id="overlaps-root">
+        <p class="text-muted">Run a project to populate this tab.</p>
+      </div>
+    </div><!-- /tab-overlaps -->
+
     <!-- ══ STATS TAB ═════════════════════════════════════════════════════════ -->
     <div class="tab-pane fade" id="tab-stats" role="tabpanel">
       <div class="content-area" id="stats-content">
@@ -133,6 +297,7 @@
                   data-mode="tabular">Tabular</button>
         </div>
       </div>
+      <ul class="nav nav-tabs lexicons-lang-tabs" id="lexicons-lang-tabs" role="tablist"></ul>
       <div class="content-area" id="lexicons-content">
         <p class="text-muted">Run a project to populate this tab.</p>
       </div>
@@ -154,7 +319,7 @@
           Cancel
         </button>
       </div>
-      <div class="content-area" id="mel-view-content">
+      <div class="content-area mel-glosses-hidden form-glosses-hidden" id="mel-view-content">
         <p class="text-muted">No MEL file selected.</p>
       </div>
     </div><!-- /tab-mel -->
@@ -180,21 +345,20 @@
       </div>
     </div><!-- /tab-fuzzy -->
 
-    <!-- ══ COVERAGE TAB ══════════════════════════════════════════════════════ -->
+    <!-- ══ COVERAGE TAB ══════════════════════════════════════════════════════
+         The Show/Hide buttons live inline next to the "MELs and forms" heading
+         (rendered by coverage2html.xsl), not in a toolbar here.
+         mel-glosses-hidden / form-glosses-hidden on this container are the
+         persisted bulk-toggle states, restored by syncCoverageGlossToggle()
+         after each AJAX reload. -->
     <div class="tab-pane fade" id="tab-coverage" role="tabpanel">
-      <div class="content-area" id="coverage-content">
+      <div class="content-area mel-glosses-hidden form-glosses-hidden" id="coverage-content">
         <p class="text-muted">No coverage report — run with a MEL selected.</p>
       </div>
     </div><!-- /tab-coverage -->
 
     <!-- ══ COMPARE TAB ══════════════════════════════════════════════════════ -->
     <div class="tab-pane fade" id="tab-compare" role="tabpanel">
-      <div class="tab-toolbar">
-        <button class="btn btn-sm btn-outline-secondary" id="btn-close-compare"
-                onclick="closeCompare()">
-          <i class="fas fa-times"></i> Close
-        </button>
-      </div>
       <div class="content-area" id="compare-content">
         <p class="text-muted">Select two runs from History and click Compare.</p>
       </div>
@@ -211,6 +375,16 @@
 
   </div><!-- /tab-content -->
 </div><!-- /container-fluid -->
+
+<!-- ── Back to top ── -->
+<button id="btn-back-to-top" class="btn btn-sm btn-outline-secondary"
+        title="Back to top"
+        onclick="window.scrollTo({top:0,behavior:'smooth'})">&#8679; Top</button>
+
+<!-- ── Footer ── -->
+<footer id="re-footer">
+  The Reconstruction Engine &middot; version <span id="re-version">{{ re_version }}</span>
+</footer>
 
 {% include '_scripts.html' %}
 </body>

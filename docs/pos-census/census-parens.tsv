@@ -1,0 +1,1186 @@
+kind	bracket	piece	recognised_code	count	projects	example_gloss
+MEL glosses	(	cant. /lyːn2/		1	HMONGMIEN:1	聯 (Cant. /lyːn2/) to sew
+MEL glosses	(	cant. /nɐm3/		1	HMONGMIEN:1	念 (Cant. /nɐm3/) to think of
+MEL glosses	(	bird		15	TGTM:9 VANUATU:4 HMONGMIEN:2	烏 crow (bird)
+MEL glosses	(	n.	n	131	TGTM:100 VANUATU:29 HMONGMIEN:2	蠓 fly (n.)
+MEL glosses	(	40 grams		4	HMONGMIEN:4	兩 tael (40 grams)
+MEL glosses	(	intr	vi	2	HMONGMIEN:2	沸 to boil (intr)
+MEL glosses	(	tr	vt	78	TGTM:66 HMONGMIEN:12	煮 to boil (tr)
+MEL glosses	(	mountain		5	TGTM:3 HMONGMIEN:2	燎 to burn (mountain)
+MEL glosses	(	river		11	TGTM:9 HMONGMIEN:2	過 to cross (river)
+MEL glosses	(	of rain		5	TGTM:3 HMONGMIEN:2	頹 to fall (of rain)
+MEL glosses	(	rice		28	TGTM:24 HMONGMIEN:4	量 to measure (rice)
+MEL glosses	(	shoes		4	HMONGMIEN:4	著 to put on/wear (shoes)
+MEL glosses	(	chickens		4	HMONGMIEN:4	養 to raise (chickens)
+MEL glosses	(	hands		5	TGTM:3 HMONGMIEN:2	澡 to wash (hands)
+MEL glosses	(	cant. /pɛːŋ5/		1	HMONGMIEN:1	(Cant. /pɛːŋ5/) to hide oneself
+MEL glosses	(	hakka /njam/		1	HMONGMIEN:1	(Hakka /njam/) armspan
+MEL glosses	(	we/us		1	HMONGMIEN:1	1pl (we/us)
+MEL glosses	(	i/me		3	HMONGMIEN:3	1sg (I/me)
+MEL glosses	(	you		6	HMONGMIEN:6	2pl (you)
+MEL glosses	(	he/she/it		1	HMONGMIEN:1	3sg (he/she/it)
+MEL glosses	(	of body		4	HMONGMIEN:4	back (of body)
+MEL glosses	(	vs. front		2	HMONGMIEN:2	back (vs. front)
+MEL glosses	(	animal		12	TGTM:10 HMONGMIEN:2	bat (animal)
+MEL glosses	(	day		2	HMONGMIEN:2	cold (day)
+MEL glosses	(	water		30	TGTM:25 HMONGMIEN:4 VANUATU:1	cool (water)
+MEL glosses	(	of bird		2	HMONGMIEN:2	crop (of bird)/gizzard
+MEL glosses	(	flour		5	TGTM:3 HMONGMIEN:2	fine (flour)
+MEL glosses	(	of day		2	HMONGMIEN:2	half (of day)
+MEL glosses	(	y		4	HMONGMIEN:4	itch(y)/scratch(y)
+MEL glosses	(	weight		2	HMONGMIEN:2	light(weight)
+MEL glosses	(	time		8	TGTM:6 HMONGMIEN:2	long (time)
+MEL glosses	(	human		5	ROMANCE:3 HMONGMIEN:2	male (human)
+MEL glosses	(	range		2	HMONGMIEN:2	mountain (range)
+MEL glosses	(	sū má		2	HMONGMIEN:2	perilla (sū má)
+MEL glosses	(	level ground		2	HMONGMIEN:2	plain (level ground)
+MEL glosses	(	liquid		20	TGTM:12 VANUATU:6 HMONGMIEN:2	thick (liquid)
+MEL glosses	(	porridge		2	HMONGMIEN:2	thick (porridge)
+MEL glosses	(	person		8	TGTM:6 HMONGMIEN:2	thin (person)
+MEL glosses	(	huà méi niǎo		2	HMONGMIEN:2	thrush (huà méi niǎo)
+MEL glosses	(	someone		7	TGTM:5 HMONGMIEN:2	to beat (someone)
+MEL glosses	(	of bulls		2	HMONGMIEN:2	to butt (of bulls)
+MEL glosses	(	with tile		2	HMONGMIEN:2	to cover (with tile)
+MEL glosses	(	nail		2	HMONGMIEN:2	to drive in (nail)
+MEL glosses	(	clothes		17	TGTM:11 HMONGMIEN:6	to dry (clothes)
+MEL glosses	(	over		2	HMONGMIEN:2	to fall (over)
+MEL glosses	(	children		8	TGTM:6 HMONGMIEN:2	to fool/humor (children)
+MEL glosses	(	grain		7	TGTM:5 HMONGMIEN:2	to grind (grain)
+MEL glosses	(	on stick		2	HMONGMIEN:2	to lean (on stick)
+MEL glosses	(	a woman		2	HMONGMIEN:2	to marry (a woman)
+MEL glosses	(	door		13	TGTM:9 HMONGMIEN:4	to open (door)
+MEL glosses	(	flute		4	HMONGMIEN:4	to play (flute)
+MEL glosses	(	cap		2	HMONGMIEN:2	to put on/wear (cap)
+MEL glosses	(	jewelry		2	HMONGMIEN:2	to put on/wear (jewelry)
+MEL glosses	(	legs		2	HMONGMIEN:2	to tie/cross (legs)
+MEL glosses	(	cooked		3	TGTM:2 LOLOISH:1	rice (cooked)
+MEL glosses	(	tree		16	TGTM:13 VANUATU:2 LOLOISH:1	prickly ash (tree)
+MEL glosses	(	on back		1	LOLOISH:1	carry (on back)
+MEL glosses	(	between fingers		1	LOLOISH:1	hold (between fingers)
+MEL glosses	(	fruit		6	TGTM:3 VANUATU:2 LOLOISH:1	bear (fruit)
+MEL glosses	(	v.	v	183	TGTM:160 VANUATU:22 LOLOISH:1	lock (v.)
+MEL glosses	(	v	v	5	VANUATU:4 LOLOISH:1	kindle/light (v)
+MEL glosses	(	eye		1	LOLOISH:1	Tear (eye)
+MEL glosses	(	inan		1	LOLOISH:1	Have(inan)
+MEL glosses	(	of a tree		2	ROMANCE:2	bark (of a tree)
+MEL glosses	(	as a knife		3	ROMANCE:3	dull (as a knife)
+MEL glosses	(	noun	n	2	ROMANCE:2	fat (noun)
+MEL glosses	(	singular		6	ROMANCE:6	hair (singular)
+MEL glosses	(	male		23	TGTM:20 ROMANCE:3	man (male), man (human)
+MEL glosses	(	as in a bed		2	ROMANCE:2	to lie (as in a bed)
+MEL glosses	(	plural		4	ROMANCE:3 TGTM:1	you (plural)
+MEL glosses	(	intransitive	vi	1	ROMANCE:1	to turn (intransitive)
+MEL glosses	(	address term		2	VANUATU:2	(address term) grandfather
+MEL glosses	(	adj.	adj	13	VANUATU:10 TGTM:3	(adj.) deep
+MEL glosses	(	adv.	adv	11	VANUATU:11	(adv.) at o.'s housedoor
+MEL glosses	(	asp		2	VANUATU:2	(asp) already
+MEL glosses	(	be	be*	8	TGTM:6 VANUATU:2	(be) like
+MEL glosses	(	blade+		3	VANUATU:3	(blade+) sharp
+MEL glosses	(	body		8	TGTM:6 VANUATU:2	(body) feel ashamed
+MEL glosses	(	cock		8	TGTM:6 VANUATU:2	(cock) crow
+MEL glosses	(	come		2	VANUATU:2	(come) in
+MEL glosses	(	cultivable piece of		2	VANUATU:2	(cultivable piece of) ground
+MEL glosses	(	devil		6	VANUATU:6	(devil) eat <man>
+MEL glosses	<	man		3	VANUATU:3	(devil) eat <man>
+MEL glosses	(	dir.		2	VANUATU:2	(dir.) up
+MEL glosses	(	direc.		3	VANUATU:3	(direc.) down
+MEL glosses	(	eat		2	VANUATU:2	(eat) one's fill
+MEL glosses	(	esp.		2	VANUATU:2	(esp.) light
+MEL glosses	(	fig.		3	VANUATU:3	(fig.) solemn
+MEL glosses	(	fire		13	VANUATU:7 TGTM:6	(fire) burn down
+MEL glosses	(	food		21	TGTM:18 VANUATU:3	(food) done
+MEL glosses	(	gen.		5	VANUATU:5	(gen.) dance
+MEL glosses	(	go		2	VANUATU:2	(go) around
+MEL glosses	(	hands+		5	VANUATU:5	(hands+) dry
+MEL glosses	(	hence		2	VANUATU:2	(hence) honourific rank
+MEL glosses	(	his		2	VANUATU:2	(his) buttocks
+MEL glosses	(	its		2	VANUATU:2	(its) bottom
+MEL glosses	(	knife		3	VANUATU:3	(knife) blade
+MEL glosses	[	?		3	VANUATU:3	(lie down >) sick [?]
+MEL glosses	(	man		10	VANUATU:6 TGTM:4	(man) crunch
+MEL glosses	(	moon		3	VANUATU:3	(moon) full
+MEL glosses	(	moskito		2	VANUATU:2	(moskito) bite
+MEL glosses	(	my		12	VANUATU:12	(my) brother-in-law
+MEL glosses	(	n	n	12	VANUATU:9 TGTM:3	(n) carrying stick
+MEL glosses	(	pig tusk		2	VANUATU:2	(pig tusk) come out in circle
+MEL glosses	(	pig		6	VANUATU:3 TGTM:3	(pig) jaw bone
+MEL glosses	(	plant		16	TGTM:10 VANUATU:6	(plant) dry
+MEL glosses	(	plant+		2	VANUATU:2	(plant+) stingy
+MEL glosses	(	postv		2	VANUATU:2	(postv) following
+MEL glosses	(	pudding		2	VANUATU:2	(pudding) crunchy
+MEL glosses	(	put		4	VANUATU:4	(put) together
+MEL glosses	(	rare		2	VANUATU:2	(rare) reveal to o.'s heirs their land properties
+MEL glosses	(	redup.		2	VANUATU:2	(redup.) speech
+MEL glosses	(	rubbish+		2	VANUATU:2	(rubbish+)
+MEL glosses	(	s.o.		12	VANUATU:10 TGTM:2	(s.o.) feel cold
+MEL glosses	(	s.th.		7	VANUATU:7	(s.th.) affect s.o.
+MEL glosses	(	slang		2	VANUATU:2	(slang) glans
+MEL glosses	(	slg		4	VANUATU:4	(slg) lazy+
+MEL glosses	(	steam		2	VANUATU:2	(steam) puff forth
+MEL glosses	(	sun		32	TGTM:29 VANUATU:3	(sun) shine
+MEL glosses	(	take		2	VANUATU:2	(take) away
+MEL glosses	(	take+		2	VANUATU:2	(take+) inside
+MEL glosses	(	tide		2	VANUATU:2	(tide) low
+MEL glosses	(	tooth+		2	VANUATU:2	(tooth+) loose
+MEL glosses	(	two people		2	VANUATU:2	(two people) carry s.th. heavy
+MEL glosses	<	oven		5	VANUATU:5	(v.) open <oven>
+MEL glosses	(	v.t.	vt	84	TGTM:80 VANUATU:4	(v.t.) dream about
+MEL glosses	(	vt	vt	10	VANUATU:10	(vt) carry with stick
+MEL glosses	(	vulg		2	VANUATU:2	(vulg) liar
+MEL glosses	(	with prefix °ma		1	VANUATU:1	(with prefix °ma) broken
+MEL glosses	(	with prefix °ma-		2	VANUATU:2	(with prefix °ma-) broken
+MEL glosses	(	yam		3	VANUATU:3	(yam) dry
+MEL glosses	<	child		3	VANUATU:3	adopt <child>
+MEL glosses	<	s.o.		10	VANUATU:10	bore <s.o.>
+MEL glosses	<	tree		3	VANUATU:3	esp. climb <tree> to get some fruit
+MEL glosses	<	thatch leaves		3	VANUATU:3	esp. pin together <thatch leaves> onto a rod
+MEL glosses	<	s.th.		24	VANUATU:24	give <s.th.> as a present
+MEL glosses	<	wood		3	VANUATU:3	sharpen <wood>
+MEL glosses	<	door+		3	VANUATU:3	shut <door+>
+MEL glosses	<	fish+		4	VANUATU:4	spear <fish+>
+MEL glosses	<	garden		3	VANUATU:3	weed <garden>
+MEL glosses	[	adj		3	VANUATU:3	[adj] taboo
+MEL glosses	[	adv.		6	VANUATU:6	[adv.]
+MEL glosses	[	adv		3	VANUATU:3	[adv] asunder
+MEL glosses	[	conj.		3	VANUATU:3	[conj.] because
+MEL glosses	[	direc.		3	VANUATU:3	[direc.] out
+MEL glosses	[	excl.		3	VANUATU:3	[excl.] presently! wait a bit!
+MEL glosses	[	n		42	VANUATU:42	[n] a sticky tree
+MEL glosses	<	fruit+		6	VANUATU:6	[n] bunch of <fruit+>
+MEL glosses	[	pl		3	VANUATU:3	[pl] people
+MEL glosses	[	prep		2	VANUATU:2	[prep] with
+MEL glosses	[	pstv		3	VANUATU:3	[pstv]
+MEL glosses	[	v.		3	VANUATU:3	[v.] lift up
+MEL glosses	[	vi		13	VANUATU:13	[vi] dash
+MEL glosses	[	vt		22	VANUATU:22	[vt] break w. knife
+MEL glosses	[	v		7	VANUATU:7	[v] glue
+MEL glosses	(	with it		1	VANUATU:1	Instrumental anaphoric (with it); inanimate oblique anaphoric
+(at/about… it); Existential  predicate
+MEL glosses	(	at/about… it		2	VANUATU:2	Instrumental anaphoric (with it); inanimate oblique anaphoric
+(at/about… it); Existential  predicate
+MEL glosses	(	there		1	VANUATU:1	Locative anaphoric (there); inanimate oblique anaphoric
+(at/about… it); Existential predicate
+MEL glosses	(	panoi		1	VANUATU:1	narrow entrance; esp. entrance into Hades (Panoi)
+MEL glosses	(	you ~ him		1	VANUATU:1	thither, towards non-speaker (you ~ him)
+MEL glosses	(	stones+		1	VANUATU:1	take (stones+) with tongs
+MEL glosses	(	en perçant+		1	VANUATU:1	encastrer un bois dans un autre (en perçant+)
+MEL glosses	(	two planks+		1	VANUATU:1	seal, put together (two planks+); assemble, mount
+MEL glosses	(	mus		2	VANUATU:2	bamboo bottle; bamboo stick (Mus)
+MEL glosses	(	mus+		1	VANUATU:1	bamboo bottle; bamboo stick (Mus+)
+MEL glosses	(	child		11	TGTM:10 VANUATU:1	rear with food (child, pig+)
+MEL glosses	(	pig+		1	VANUATU:1	rear with food (child, pig+)
+MEL glosses	(	e.g. a pig		1	VANUATU:1	rear with food (e.g. a pig); pig
+MEL glosses	(	garden+		1	VANUATU:1	Possessive Classifier for farming valuables (pig, garden+)
+MEL glosses	(	origin. made of resin?		1	VANUATU:1	lamp (origin. made of resin?)
+MEL glosses	(	pl		4	TGTM:3 VANUATU:1	die (Pl)
+MEL glosses	(	light		1	VANUATU:1	extinguish (fire, light)
+MEL glosses	(	generic term		3	VANUATU:3	taro (generic term)
+MEL glosses	(	lit. smash		1	VANUATU:1	go fetch (lit. smash) firewood
+MEL glosses	(	hole		4	TGTM:3 VANUATU:1	(hole, sea+) deep
+MEL glosses	(	sea+		1	VANUATU:1	(hole, sea+) deep
+MEL glosses	(	inner		1	VANUATU:1	my (inner) mouth
+MEL glosses	(	s.o./s.th.		1	VANUATU:1	call out; call (s.o./s.th.) so and so
+MEL glosses	(	taro+		1	VANUATU:1	to plant (taro+)
+MEL glosses	(	on tree		1	VANUATU:1	climb (on tree, canoe, hill+)
+MEL glosses	(	canoe		1	VANUATU:1	climb (on tree, canoe, hill+)
+MEL glosses	(	hill+		1	VANUATU:1	climb (on tree, canoe, hill+)
+MEL glosses	(	?		26	TGTM:19 VANUATU:7	sing (?)
+MEL glosses	(	arrow		1	VANUATU:1	shoot (arrow)
+MEL glosses	(	throw		1	VANUATU:1	(put, throw) away
+MEL glosses	(	lit. the taste breaks off agreeably		1	VANUATU:1	sweet (lit. the taste breaks off agreeably)
+MEL glosses	(	indep. pronoun		2	VANUATU:2	1st excl. Dual (indep. pronoun)
+MEL glosses	(	similar to tarpon megalops		1	VANUATU:1	unidentified fish (similar to Tarpon megalops)
+MEL glosses	(	esp. kava		1	VANUATU:1	chew (esp. kava)
+MEL glosses	(	lit.		1	VANUATU:1	bite; itch (lit., fig.)
+MEL glosses	(	so as to		1	VANUATU:1	[adv.] (so as to) surround, cover, obstruct, prevent, protect…
+MEL glosses	(	esp. wood+		1	VANUATU:1	bend (esp. wood+), fold (s.th. more or less flexible)
+MEL glosses	(	s.th. more or less flexible		1	VANUATU:1	bend (esp. wood+), fold (s.th. more or less flexible)
+MEL glosses	(	wood+		1	VANUATU:1	bend (wood+)
+MEL glosses	(	adj	adj	1	VANUATU:1	cold (adj)
+MEL glosses	(	sbj: body		1	VANUATU:1	(Sbj: body) feel shy, feel ashamed
+MEL glosses	(	sago		2	VANUATU:2	fuzzy;  gray (sago)
+MEL glosses	(	taro		1	VANUATU:1	(yam, taro) dry
+MEL glosses	(	sometimes		1	VANUATU:1	fish; (sometimes) bird
+MEL glosses	(	+adj 'small'		1	VANUATU:1	child (+adj 'small'); person from (+place)
+MEL glosses	(	+place		1	VANUATU:1	child (+adj 'small'); person from (+place)
+MEL glosses	(	+ future		1	VANUATU:1	Stative (+ Future)
+MEL glosses	(	future		1	VANUATU:1	be likely to (Future)
+MEL glosses	(	and/or		1	VANUATU:1	fibre in the coconut husk (and/or) strainer made of coconut
+frond sheath
+MEL glosses	(	knife+		1	VANUATU:1	snout, mouth, lips; (bird) beak; (knife+) blade
+MEL glosses	(	by lifting up the leaves that cover it		1	VANUATU:1	(v.) open <oven> (by lifting up the leaves that cover it)
+MEL glosses	(	hill		1	VANUATU:1	climb (hill, tree); esp. climb <tree> to get some fruit
+MEL glosses	(	vine		2	VANUATU:2	draw, drag; pull out (vine); (sickness+) affect (s.o.)
+MEL glosses	(	sickness+		1	VANUATU:1	draw, drag; pull out (vine); (sickness+) affect (s.o.)
+MEL glosses	(	bow		1	VANUATU:1	pull, drag; bend (bow); (s.th.) affect s.o.
+MEL glosses	(	a children's
+game		1	VANUATU:1	put in a crotch, hitch, to set a snare, esp. for birds (a children's
+game)
+MEL glosses	(	??		2	VANUATU:2	tear off (??) taro to harvest it
+MEL glosses	(	opp. sea		1	VANUATU:1	ashore, terra firma (opp. sea); outside
+MEL glosses	(	rubbish		1	VANUATU:1	pour (liquid); throw away (rubbish)
+MEL glosses	(	clothes+		1	VANUATU:1	put on, wear (clothes+)
+MEL glosses	[	n, vt		1	VANUATU:1	[n, vt] light
+MEL glosses	(	not month!		1	VANUATU:1	moon (not month!)
+MEL glosses	(	basket		1	VANUATU:1	stow, put <s.th.> in (basket)
+MEL glosses	(	o.s.		1	VANUATU:1	bathe, wash (o.s.)
+MEL glosses	(	e.g. initiates		1	VANUATU:1	magic power of man (e.g. initiates)
+MEL glosses	(	rope		22	TGTM:21 VANUATU:1	tie strongly (rope)
+MEL glosses	(	conative		1	VANUATU:1	do tentatively (Conative) [< see  ?]
+MEL glosses	(	hen		1	VANUATU:1	(bird, hen) peck
+MEL glosses	(	w. kind?		1	VANUATU:1	arrow  (w. kind?)
+MEL glosses	(	or stone…		2	VANUATU:2	blunt arrow; shoot a blunt arrow (or stone…) at
+MEL glosses	(	from death		1	VANUATU:1	stiff (from death)
+MEL glosses	(	not sky		1	VANUATU:1	horizon (not sky)
+MEL glosses	(	by day or by night		1	VANUATU:1	upper sky (by day or by night)
+MEL glosses	<	s.th. valuable		1	VANUATU:1	acquire <s.th. valuable> through formal exchange of goods
+MEL glosses	(	pipe		1	VANUATU:1	blow (pipe, conch shell)
+MEL glosses	(	conch shell		1	VANUATU:1	blow (pipe, conch shell)
+MEL glosses	<	cooking stones		1	VANUATU:1	take out (?) <cooking stones> from stone oven
+MEL glosses	(	maïs		3	TGTM:3	casser (maïs)
+MEL glosses	(	lengthwise		6	TGTM:6	half-*sphere or semi-cylinder (lengthwise), *half
+MEL glosses	(	scarf or turban		1	TGTM:1	to wear by draping (scarf or turban)
+MEL glosses	(	v.i.	vi	128	TGTM:128	ferment (v.i.)
+MEL glosses	(	*topic marker		1	TGTM:1	as *for (*topic marker)
+MEL glosses	(	vegetables		10	TGTM:10	clean  (vegetables)
+MEL glosses	(	subordinating suffix		1	TGTM:1	(subordinating suffix) *after
+MEL glosses	(	(food)		6	TGTM:6	distribute  ((food))
+MEL glosses	(	objet		3	TGTM:3	emprunter (objet)
+MEL glosses	(	held flat for slapping		3	TGTM:3	*hand (held flat for slapping)
+MEL glosses	(	wrapped around the neck or head		1	TGTM:1	to *wear (wrapped around the neck or head)
+MEL glosses	(	press oil		3	TGTM:3	grind /press through (press oil)
+MEL glosses	(	of bread		4	TGTM:4	*rising quickly (of bread)
+MEL glosses	(	larmes		3	TGTM:3	couler (larmes)
+MEL glosses	(	to_	v	536	TGTM:536	fold (to_)
+MEL glosses	(	large amount		3	TGTM:3	to grind (large amount)
+MEL glosses	(	sticks		3	TGTM:3	break (sticks)(v.i.)
+MEL glosses	(	for the dead		1	TGTM:1	to set to cook (for the dead)
+MEL glosses	(	fluids		3	TGTM:3	some (fluids)
+MEL glosses	(	reins		3	TGTM:3	bas du dos (reins)
+MEL glosses	(	heap		3	TGTM:3	pile up (heap)
+MEL glosses	(	animals		21	TGTM:21	fight (animals)
+MEL glosses	(	with a stick...		1	TGTM:1	to *threaten physically (with a stick...)
+MEL glosses	<	mm		32	TGTM:32	? the top <mm>
+MEL glosses	(	of a path		1	TGTM:1	terrace *wall, hill-*side (of a path)
+MEL glosses	(	volume		3	TGTM:3	measure (volume) (to_)
+MEL glosses	(	excl.		4	TGTM:4	we  (excl.)
+MEL glosses	(	the stove		6	TGTM:6	to put on (the stove)
+MEL glosses	(	de portage		3	TGTM:3	grand panier (de portage)
+MEL glosses	(	of a long process		1	TGTM:1	to be *finished (of a long process, esp. defecating)
+MEL glosses	(	esp. defecating		1	TGTM:1	to be *finished (of a long process, esp. defecating)
+MEL glosses	(	e.g. khukuri		3	TGTM:3	pull out (e.g. khukuri)
+MEL glosses	(	in time or place		1	TGTM:1	*before, *ahead (in time or place)
+MEL glosses	(	of an alcoholic beverage		1	TGTM:1	to be *strong (of an alcoholic beverage)
+MEL glosses	(	bread_		1	TGTM:1	rise (bread_, to_), puff up (to_)
+MEL glosses	(	burnt		3	TGTM:3	spoilt (burnt)
+MEL glosses	(	press through		3	TGTM:3	grind (press through)
+MEL glosses	(	body part		9	TGTM:9	chest (body part)
+MEL glosses	(	to do sthg		3	TGTM:3	*excuse (to do sthg), pretext
+MEL glosses	(	grains		10	TGTM:10	to *spread out to dry (grains)
+MEL glosses	(	roof		3	TGTM:3	terrace (roof)
+MEL glosses	(	dead leaves or branches		1	TGTM:1	to *fall (dead leaves or branches), to cause to fall, to *shake down
+MEL glosses	(	sans queue		3	TGTM:3	bol en porcelaine (sans queue)
+MEL glosses	(	hair		31	TGTM:31	comb (v.) (hair)
+MEL glosses	(	of a person		2	TGTM:2	*large; *old, older (of a person);
+MEL glosses	(	grain and vegetables		3	TGTM:3	to clean (grain and vegetables)
+MEL glosses	(	wood		22	TGTM:22	split (wood)
+MEL glosses	(	thorn		6	TGTM:6	scratch (thorn)
+MEL glosses	(	stove		6	TGTM:6	put on  (stove)
+MEL glosses	(	become tired		3	TGTM:3	to tire (become tired)
+MEL glosses	(	bend down		3	TGTM:3	to stoop (bend down)
+MEL glosses	(	of a male		3	TGTM:3	*younger *brother (of a male)
+MEL glosses	(	a flat		1	TGTM:1	(a flat) basket
+MEL glosses	(	verb suffix		3	TGTM:3	*future (verb suffix)
+MEL glosses	(	to dye		3	TGTM:3	colour (to dye)
+MEL glosses	(	urine		3	TGTM:3	pour (urine, to_)
+MEL glosses	(	inclusive		9	TGTM:9	we (inclusive)
+MEL glosses	(	of lightning		3	TGTM:3	to *zigzag (of lightning)
+MEL glosses	(	out of shells		6	TGTM:6	to peel (out of shells)
+MEL glosses	(	spinach		3	TGTM:3	to *crush, *tear (spinach)
+MEL glosses	(	of beer		3	TGTM:3	*green, fresh (of beer)
+MEL glosses	(	itr	vi	88	TGTM:88	to ferment (itr)
+MEL glosses	(	earth		6	TGTM:6	to slide (earth)
+MEL glosses	(	weather		6	TGTM:6	cold (weather)
+MEL glosses	(	inanimate		6	TGTM:6	to hide (inanimate)
+MEL glosses	(	a cow		3	TGTM:3	to milk (a cow)
+MEL glosses	(	as fuel		3	TGTM:3	burn (wood, as fuel) (v.t.)
+MEL glosses	(	egg		12	TGTM:12	lay  (egg)
+MEL glosses	(	money		9	TGTM:9	borrow  (money)
+MEL glosses	(	anger		1	TGTM:1	to *get up, to *rise (anger), to *come up (profit)
+MEL glosses	(	profit		1	TGTM:1	to *get up, to *rise (anger), to *come up (profit)
+MEL glosses	(	par un démon ²¹mo		3	TGTM:3	posséder (par un démon ²¹mo)
+MEL glosses	(	on hook		3	TGTM:3	hang  (on hook)
+MEL glosses	(	in material		3	TGTM:3	*rib, *cord (in material)
+MEL glosses	(	on a thorn		1	TGTM:1	to have one's clothes *caught (on a thorn, a piece of wood ...)
+MEL glosses	(	a piece of wood ...		1	TGTM:1	to have one's clothes *caught (on a thorn, a piece of wood ...)
+MEL glosses	(	récipient à yaourt lait		3	TGTM:3	vessie (récipient à yaourt lait)
+MEL glosses	(	calling *cry for pigs		1	TGTM:1	(calling *cry for pigs)
+MEL glosses	(	a dog		2	TGTM:2	to *pinch (of a person, a dog), to *bite lightly
+MEL glosses	(	stakes		1	TGTM:1	to *plant (stakes), to stick in
+MEL glosses	(	thangka		3	TGTM:3	*artist, *painter (thangka, frescoes ...)
+MEL glosses	(	frescoes ...		3	TGTM:3	*artist, *painter (thangka, frescoes ...)
+MEL glosses	(	only sun and moon		1	TGTM:1	to *shine (only sun and moon)
+MEL glosses	(	as i show		1	TGTM:1	this *size, this big (as I show)
+MEL glosses	(	liquid in a moving container		1	TGTM:1	to *gurgle (liquid in a moving container), to *slosh (of liquid)
+MEL glosses	(	of liquid		7	TGTM:7	to *gurgle (liquid in a moving container), to *slosh (of liquid)
+MEL glosses	(	price		3	TGTM:3	withdraw/go down  (price)
+MEL glosses	(	with cold		6	TGTM:6	*numb, *stiff (with cold)
+MEL glosses	<	*roll		2	TGTM:2	rolling <*roll>
+MEL glosses	<	roll		6	TGTM:6	rolling <roll>
+MEL glosses	(	of the /²tʰansiŋ/ tree		1	TGTM:1	pine *nut (of the /²tʰansiŋ/ tree)
+MEL glosses	(	instrument		5	TGTM:5	to play (instrument)
+MEL glosses	(	of fruit or meat		1	TGTM:1	*juice (of fruit or meat), gravy, *liquid
+MEL glosses	(	less respectful		3	TGTM:3	husband (less respectful)
+MEL glosses	(	hon.		32	TGTM:32	give (hon.)
+MEL glosses	(	goods		6	TGTM:6	return (goods)
+MEL glosses	(	level		3	TGTM:3	ground (level)
+MEL glosses	(	deep-fried		3	TGTM:3	bread (deep-fried)
+MEL glosses	(	after putting manure		2	TGTM:2	plow  (after putting manure)
+MEL glosses	(	soil		3	TGTM:3	break down (soil)
+MEL glosses	(	as a bird		1	TGTM:1	to *peck (as a bird), to *bite (of a snake)
+MEL glosses	(	of a snake		2	TGTM:2	to *peck (as a bird), to *bite (of a snake)
+MEL glosses	(	point		3	TGTM:3	sharpen (point)
+MEL glosses	(	action		3	TGTM:3	mimic (action)
+MEL glosses	(	creepers		1	TGTM:1	to *entwine (creepers), to *spread over
+MEL glosses	<	*tooth		2	TGTM:2	<*tooth> the teeth of the *comb of a loom
+MEL glosses	(	esp. radishes		1	TGTM:1	to *rub, to *grate (esp. radishes), to *scrape (one's back against, animals)
+MEL glosses	(	one's back against		1	TGTM:1	to *rub, to *grate (esp. radishes), to *scrape (one's back against, animals)
+MEL glosses	(	fail to care for		4	TGTM:4	neglect (fail to care for)
+MEL glosses	(	of taste		3	TGTM:3	*harsh (of taste)
+MEL glosses	(	animals' rope		1	TGTM:1	to get *entangled (animals' rope); to *hang
+MEL glosses	(	measure : nep mana		1	TGTM:1	(MEASURE : nep mana)
+MEL glosses	(	saddle_		1	TGTM:1	rug (saddle_)
+MEL glosses	(	barbe seulement		3	TGTM:3	raser (barbe seulement)
+MEL glosses	(	horse		3	TGTM:3	neigh (horse)
+MEL glosses	(	ankle		3	TGTM:3	to *sprain (ankle)
+MEL glosses	(	a tribe name		3	TGTM:3	Sherpa (a tribe name)
+MEL glosses	(	series of fires		1	TGTM:1	to *light (series of fires, children for amusement)
+MEL glosses	(	children for amusement		1	TGTM:1	to *light (series of fires, children for amusement)
+MEL glosses	<	to *sing		1	TGTM:1	to *repeat after the leader in singing <to *sing>
+MEL glosses	(	lower		3	TGTM:3	back (lower)
+MEL glosses	(	against s.th.		3	TGTM:3	to lean (against s.th.)
+MEL glosses	(	sacrificial animal		3	TGTM:3	kill (sacrificial animal)
+MEL glosses	(	h.		3	TGTM:3	avoir des rapports sexuels (h.)
+MEL glosses	(	of a solid		1	TGTM:1	a *pinch of, a *handful of, a *little (of a solid)
+MEL glosses	(	adverbializer <mm>		1	TGTM:1	(adverbializer <MM>)
+MEL glosses	(	mostly bad		3	TGTM:3	*smell (mostly bad)
+MEL glosses	(	persons		3	TGTM:3	draw back, cause to (persons)
+MEL glosses	(	flower		7	TGTM:7	smell (flower)(v.i.)
+MEL glosses	(	face		3	TGTM:3	*bristling (hair), tense, dark (face)
+MEL glosses	(	of a plant		1	TGTM:1	*stunted, which doesn't grow (of a plant)
+MEL glosses	<	*tear		1	TGTM:1	way of tearing by pulling apart <*tear>
+MEL glosses	(	as a snake		3	TGTM:3	to bite (as a snake)
+MEL glosses	(	of smoke		1	TGTM:1	to be too *spicy, to *sting (of smoke)
+MEL glosses	(	become pregnant		3	TGTM:3	to conceive (become pregnant)
+MEL glosses	(	out		3	TGTM:3	breathe (out)
+MEL glosses	(	things		4	TGTM:4	wrap (things)
+MEL glosses	(	stones		3	TGTM:3	to *throw (stones) at
+MEL glosses	(	female		9	TGTM:9	yak (female)
+MEL glosses	(	density		3	TGTM:3	thick (density)
+MEL glosses	(	feelings		3	TGTM:3	hurt (feelings)
+MEL glosses	(	cloth		10	TGTM:10	measure  (cloth)
+MEL glosses	<	to *pray		1	TGTM:1	to tell one's rosary <to *pray>
+MEL glosses	(	incl.		3	TGTM:3	we (incl.)
+MEL glosses	(	incl		1	TGTM:1	we (incl)
+MEL glosses	(	heart		6	TGTM:6	beat (heart)
+MEL glosses	(	only with first person pronoun		1	TGTM:1	*agentive (only with first person pronoun)
+MEL glosses	(	with mud		7	TGTM:7	plaster (v.i.) (with mud)
+MEL glosses	(	on a hook		1	TGTM:1	to hang (on a hook) (itr)
+MEL glosses	(	laces		6	TGTM:6	to tie up (laces)
+MEL glosses	(	with morsel		3	TGTM:3	grind (with morsel)
+MEL glosses	(	wall		1	TGTM:1	to *break, break down (wall), to open (presents)
+MEL glosses	(	presents		4	TGTM:4	to *break, break down (wall), to open (presents)
+MEL glosses	(	boiling rice		3	TGTM:3	to *bubble (boiling rice)
+MEL glosses	<	*avoid		1	TGTM:1	to get out of a difficult situation, to *save one's life <*avoid>
+MEL glosses	(	e.g. grains		3	TGTM:3	to measure (e.g. grains)
+MEL glosses	(	summer		3	TGTM:3	dry season (summer)
+MEL glosses	(	sthg.		8	TGTM:8	send (sthg.)
+MEL glosses	<	*monkey		1	TGTM:1	*langur <*monkey>
+MEL glosses	(	to receive sthg.		3	TGTM:3	hold out (to receive sthg.)
+MEL glosses	(	maize		7	TGTM:7	to *shell (maize), to *separate grains
+MEL glosses	(	crossed		6	TGTM:6	*nephew (crossed)
+MEL glosses	(	l'eau jaillit		3	TGTM:3	source (l'eau jaillit)
+MEL glosses	(	towards parents or guru		1	TGTM:1	to be *ungrateful (towards parents or guru), quit one's guru
+MEL glosses	(	feel		3	TGTM:3	disgust (feel)/ annoyed/ exasperated
+MEL glosses	(	(e.g. window frame)		3	TGTM:3	fix/put in ((e.g. window frame))
+MEL glosses	(	thread		11	TGTM:11	wind (thread)
+MEL glosses	(	go in		3	TGTM:3	to enter (go in)
+MEL glosses	<	*sit		1	TGTM:1	*cross-legged <*sit>
+MEL glosses	(	juice		6	TGTM:6	to squeeze (juice)
+MEL glosses	(	optative		1	TGTM:1	(optative)
+MEL glosses	(	e.g. mats		6	TGTM:6	to spead out (e.g. mats)
+MEL glosses	(	most often dry-fry		3	TGTM:3	to fry (most often dry-fry)
+MEL glosses	(	to	v	20	TGTM:20	spread (to)
+MEL glosses	(	promise gifts		3	TGTM:3	flatter/coax  (promise gifts)
+MEL glosses	(	horizontally		3	TGTM:3	*length of a sari (horizontally)
+MEL glosses	(	throat		1	TGTM:1	to *unblock a pipe, to *clear (throat)
+MEL glosses	(	*negative of imperative and optative		1	TGTM:1	*don't (*negative of imperative and optative)
+MEL glosses	(	fodder in a tree		1	TGTM:1	to *harvest (fodder in a tree)
+MEL glosses	(	for tying clothing		3	TGTM:3	*string (for tying clothing)
+MEL glosses	(	w/ knife		3	TGTM:3	to peel (w/ knife)
+MEL glosses	(	women's		3	TGTM:3	lower garment (women's)
+MEL glosses	(	foot		3	TGTM:3	stamp (foot, to_)
+MEL glosses	(	of cloth		3	TGTM:3	*warp (of cloth)
+MEL glosses	(	en bois		3	TGTM:3	louche (en bois)
+MEL glosses	(	for evil		3	TGTM:3	to conspire (for evil)
+MEL glosses	(	spoil by hurry		3	TGTM:3	to bungle (spoil by hurry)
+MEL glosses	<	*nose		1	TGTM:1	pig's *snout <*nose>
+MEL glosses	(	a hole		3	TGTM:3	to *drill (a hole)
+MEL glosses	(	hh		18	TGTM:18	to sit (hh)
+MEL glosses	(	ckothes or shoes		3	TGTM:3	to wear (ckothes or shoes)
+MEL glosses	(	disc like		3	TGTM:3	round (disc like)
+MEL glosses	(	to be_	be*	3	TGTM:3	kind (to be_)
+MEL glosses	(	insect		6	TGTM:6	to hum (insect)
+MEL glosses	(	milk		6	TGTM:6	to *suck (milk, fingers)
+MEL glosses	(	fingers		3	TGTM:3	to *suck (milk, fingers)
+MEL glosses	(	the inside strip		3	TGTM:3	*bamboo strip (the inside strip)
+MEL glosses	(	sky		4	TGTM:4	to rumble (sky)
+MEL glosses	(	a crop		3	TGTM:3	to *thin out (a crop)
+MEL glosses	(	not replaced		1	TGTM:1	to *borrow an object that must be returned (not replaced)
+MEL glosses	(	$niṅgalo		1	TGTM:1	leaves and branches of the small *bamboo ($niṅgalo)
+MEL glosses	(	sg		3	TGTM:3	*you (sg)
+MEL glosses	(	elbow to fingertip		3	TGTM:3	cubit (elbow to fingertip)
+MEL glosses	(	r		3	TGTM:3	dance(r)
+MEL glosses	(	tool		3	TGTM:3	use (tool)
+MEL glosses	(	a figure		1	TGTM:1	to print, to carve (a figure)
+MEL glosses	(	drying clothes		1	TGTM:1	take off (drying clothes, to_), remove
+MEL glosses	(	??dat		3	TGTM:3	hive  (??DAT)
+MEL glosses	(	as wood in water		1	TGTM:1	to float (as wood in water)
+MEL glosses	(	il y a		2	TGTM:2	(il y a) un an
+MEL glosses	(	flowers		4	TGTM:4	bloom  (flowers)
+MEL glosses	(	as lightening		3	TGTM:3	to flash (as lightening)
+MEL glosses	(	respectful term		3	TGTM:3	husband (respectful term)
+MEL glosses	<	*winnow		1	TGTM:1	to let fall slowly in the wind off the winnowing basket <*winnow>
+MEL glosses	(	two		9	TGTM:9	you (two)
+MEL glosses	<	*dry		1	TGTM:1	to *crunch, to *crackle, to be overripe and dried up <*dry>
+MEL glosses	(	wind		3	TGTM:3	fresh (wind)
+MEL glosses	(	length		3	TGTM:3	measure (length)
+MEL glosses	(	hon		12	TGTM:12	to eat (hon)
+MEL glosses	(	wet		3	TGTM:3	field (wet)
+MEL glosses	(	général		3	TGTM:3	collier (général)
+MEL glosses	(	break up the ground		3	TGTM:3	weed (break up the ground)
+MEL glosses	(	louse		3	TGTM:3	egg (louse)
+MEL glosses	<	*twist		1	TGTM:1	to make a rope <*twist>
+MEL glosses	(	boiled		3	TGTM:3	rice (boiled)
+MEL glosses	(	drum		3	TGTM:3	to beat (drum)
+MEL glosses	(	of box		6	TGTM:6	take out (of box)
+MEL glosses	(	stay		9	TGTM:9	sit (stay, live)
+MEL glosses	(	live		6	TGTM:6	sit (stay, live)
+MEL glosses	(	one		6	TGTM:6	this (one)
+MEL glosses	(	cow		9	TGTM:9	milk (cow)(v.t.)
+MEL glosses	(	smn		6	TGTM:6	pity  (smn)
+MEL glosses	<	*fast *hungry		1	TGTM:1	without eating, on an empty stomach <*fast *hungry>
+MEL glosses	(	of hair		4	TGTM:4	to *bloom, to *open (flower); to become *white (of hair)
+MEL glosses	(	tibetan or chinese type		3	TGTM:3	*cup (Tibetan or Chinese type)
+MEL glosses	(	glass		3	TGTM:3	break/shatter (glass)
+MEL glosses	(	a wife		2	TGTM:2	to *pull; to *inhale; to *kidnap (a wife)
+MEL glosses	(	to pick fried bread		1	TGTM:1	*skewer (to pick fried bread, nep $bābar, out of hot oil)
+MEL glosses	(	nep $bābar		1	TGTM:1	*skewer (to pick fried bread, nep $bābar, out of hot oil)
+MEL glosses	(	out of hot oil		1	TGTM:1	*skewer (to pick fried bread, nep $bābar, out of hot oil)
+MEL glosses	(	mh		9	TGTM:9	to *go (mh)
+MEL glosses	(	cereal		4	TGTM:4	cook (rice, cereal)(v.t.)
+MEL glosses	(	motion toward the speaker		1	TGTM:1	toward *here (motion toward the speaker)
+MEL glosses	(	with an up and down motion		1	TGTM:1	to *winnow (with an up and down motion)
+MEL glosses	(	an ear of grain		1	TGTM:1	to *pluck (an ear of grain) by pulling on it
+MEL glosses	(	news		6	TGTM:6	spread (v.i.) (news)
+MEL glosses	(	pointed		3	TGTM:3	sharp (pointed)
+MEL glosses	(	e.g. wood in water		3	TGTM:3	afloat (e.g. wood in water)
+MEL glosses	(	direction		3	TGTM:3	to go (direction)
+MEL glosses	(	threads together		3	TGTM:3	twist (threads together)
+MEL glosses	(	of swelling		1	TGTM:1	to *deflate, to go down (of swelling)
+MEL glosses	(	in fire		3	TGTM:3	explode (in fire, to_)
+MEL glosses	(	into meat		3	TGTM:3	bite (into meat) (to_)
+MEL glosses	(	with roll		3	TGTM:3	flatten dough (with roll)
+MEL glosses	(	flat things		1	TGTM:1	to *pile up (flat things), ? to *fold
+MEL glosses	(	suddenly		3	TGTM:3	frightened, be (suddenly)
+MEL glosses	(	side-dish		3	TGTM:3	too *greasy (side-dish)
+MEL glosses	(	homme		4	TGTM:4	qui a un bec de lièvre (homme)
+MEL glosses	(	vêtement		6	TGTM:6	être vieux (vêtement)
+MEL glosses	(	a pole		3	TGTM:3	to *climb (a pole)
+MEL glosses	(	genit. p.		3	TGTM:3	of (genit. p.)
+MEL glosses	(	démon		3	TGTM:3	posséder (démon)
+MEL glosses	(	flies		3	TGTM:3	*gather for feeding (flies, mosquitoes)
+MEL glosses	(	mosquitoes		3	TGTM:3	*gather for feeding (flies, mosquitoes)
+MEL glosses	(	as a stone in a shoe		1	TGTM:1	to *squeeze, to *compress, to enter the flesh (as a stone in a shoe), to *squash
+MEL glosses	(	argent		3	TGTM:3	couvercle de tasse (argent)
+MEL glosses	(	clothing		3	TGTM:3	to be too *tight (clothing)
+MEL glosses	(	grass		5	TGTM:5	grow (grass)
+MEL glosses	(	of birds		1	TGTM:1	to cut or carve with a sawing motion; to *cut the throat (of birds); (rarely) to *saw wood
+MEL glosses	(	rarely		1	TGTM:1	to cut or carve with a sawing motion; to *cut the throat (of birds); (rarely) to *saw wood
+MEL glosses	(	heaps		3	TGTM:3	pick up (heaps)
+MEL glosses	(	= être le même		1	TGTM:1	1 seul est (= être le même, être d'accord)
+MEL glosses	(	être d'accord		1	TGTM:1	1 seul est (= être le même, être d'accord)
+MEL glosses	(	used for firewood		1	TGTM:1	Chinese *sumac (used for firewood; fruit edible)
+MEL glosses	(	fruit edible		1	TGTM:1	Chinese *sumac (used for firewood; fruit edible)
+MEL glosses	(	hat		1	TGTM:1	to *wear on the head (hat, umbrella)
+MEL glosses	(	umbrella		1	TGTM:1	to *wear on the head (hat, umbrella)
+MEL glosses	(	wound		3	TGTM:3	heal (wound)
+MEL glosses	(	of thin bamboo pieces		3	TGTM:3	*torch (of thin bamboo pieces)
+MEL glosses	<	to *tear		1	TGTM:1	to be caught and *snag on sthg (clothes) <to *tear>
+MEL glosses	(	cloth at the seam		1	TGTM:1	to *burst open (cloth at the seam, pod in the sun, wood in fire..)
+MEL glosses	(	pod in the sun		1	TGTM:1	to *burst open (cloth at the seam, pod in the sun, wood in fire..)
+MEL glosses	(	wood in fire..		1	TGTM:1	to *burst open (cloth at the seam, pod in the sun, wood in fire..)
+MEL glosses	(	to do _		1	TGTM:1	turn over (to_), somersault (to do _)
+MEL glosses	(	e.g. rope		6	TGTM:6	break (v.i.) (e.g. rope)
+MEL glosses	(	a shelter		1	TGTM:1	to *unstitch, to become *unsewn; to *undo, to *take down (a shelter, a roof)
+MEL glosses	(	a roof		1	TGTM:1	to *unstitch, to become *unsewn; to *undo, to *take down (a shelter, a roof)
+MEL glosses	(	an egg		3	TGTM:3	to *lay (an egg)
+MEL glosses	(	arachnid		3	TGTM:3	*daddy-longlegs (arachnid)
+MEL glosses	<	to *cook		1	TGTM:1	to *steam  <to *cook>
+MEL glosses	(	stretching the hand or arm		1	TGTM:1	to *reach, to be *able to reach (stretching the hand or arm), to *suffice
+MEL glosses	(	usable for wrapping		3	TGTM:3	large *leaf (usable for wrapping)
+MEL glosses	(	de métier		3	TGTM:3	lisse (de métier)
+MEL glosses	(	with long strides		3	TGTM:3	walk  (with long strides)
+MEL glosses	(	a leak		3	TGTM:3	to plug (a leak)
+MEL glosses	(	fowls		1	TGTM:1	*lock up (someone), *imprison (fowls) (in basket)
+MEL glosses	(	in basket		1	TGTM:1	*lock up (someone), *imprison (fowls) (in basket)
+MEL glosses	(	of rice field		3	TGTM:3	corner, angle (of rice field)
+MEL glosses	(	of a man-made object		1	TGTM:1	to be *ready (of a man-made object); to be *grown up beyond early childhood (of a child)
+MEL glosses	(	of a child		2	TGTM:2	to be *ready (of a man-made object); to be *grown up beyond early childhood (of a child)
+MEL glosses	(	first		3	TGTM:3	time (first, second...)
+MEL glosses	(	second...		3	TGTM:3	time (first, second...)
+MEL glosses	(	hard skin-like element which envelops muscle flesh		1	TGTM:1	*integument (hard skin-like element which envelops muscle flesh)
+MEL glosses	(	solids		3	TGTM:3	some (solids)
+MEL glosses	(	s		6	TGTM:6	other world(s)
+MEL glosses	(	other than sheep's wool		3	TGTM:3	blanket (other than sheep's wool)
+MEL glosses	(	corn		6	TGTM:6	to *fry, to pop (corn)
+MEL glosses	(	to pieces		3	TGTM:3	crush/shutter (to pieces)
+MEL glosses	<	*thatch		1	TGTM:1	thatching *grass  <*thatch>
+MEL glosses	(	e.g. sour milk		3	TGTM:3	set (e.g. sour milk)
+MEL glosses	(	exclusive		5	TGTM:5	*us, *we (exclusive)
+MEL glosses	(	land		6	TGTM:6	clear (land, to_)
+MEL glosses	(	in pieces		3	TGTM:3	cut up (in pieces)
+MEL glosses	(	e.g. with the sickle before cutting		1	TGTM:1	to *lower, to *gather towards oneself (e.g. with the sickle before cutting)
+MEL glosses	(	of a wound		1	TGTM:1	to *burn, to *sting (of a wound), <to *hurt>
+MEL glosses	<	to *hurt		1	TGTM:1	to *burn, to *sting (of a wound), <to *hurt>
+MEL glosses	(	fiber		3	TGTM:3	comb  (v.) (fiber, wool )
+MEL glosses	(	wool		4	TGTM:4	comb  (v.) (fiber, wool )
+MEL glosses	(	sweet potatoe		3	TGTM:3	*thin and *fibrous (sweet potatoe)
+MEL glosses	(	from the inside		3	TGTM:3	*corner (from the inside)
+MEL glosses	(	beer		5	TGTM:5	*scatter (rice, beer) in offering to god
+MEL glosses	(	adv	adv	3	TGTM:3	*hard (adv)
+MEL glosses	(	to s.th.		3	TGTM:3	to point (to s.th.)
+MEL glosses	(	people		3	TGTM:3	to *come together (people)
+MEL glosses	(	a lot at a time		1	TGTM:1	to sow (a lot at a time)
+MEL glosses	(	ganglions njeli		3	TGTM:3	gonfler ? (ganglions njeli)
+MEL glosses	(	in the mountain		3	TGTM:3	fourway *crossroad (in the mountain)
+MEL glosses	(	while drinking or by inhaling dust		1	TGTM:1	to *suffocate (while drinking or by inhaling dust)
+MEL glosses	<	*weave		1	TGTM:1	to start a piece of basketware <*weave>
+MEL glosses	(	cotton		1	TGTM:1	card (wool, cotton, to_), fluff (to_)
+MEL glosses	(	as when tripped		1	TGTM:1	to *fall (as when tripped, not from a height)
+MEL glosses	(	not from a height		1	TGTM:1	to *fall (as when tripped, not from a height)
+MEL glosses	(	os		3	TGTM:3	côte (os)
+MEL glosses	(	e.g. snake		6	TGTM:6	bite  (v.) (e.g. snake)
+MEL glosses	(	a limb		1	TGTM:1	to *fold (a limb), to *fold over (a mat)
+MEL glosses	(	a mat		1	TGTM:1	to *fold (a limb), to *fold over (a mat)
+MEL glosses	(	volumes		3	TGTM:3	measure (volumes, grains, liquids)
+MEL glosses	(	liquids		6	TGTM:6	measure (volumes, grains, liquids)
+MEL glosses	(	field		9	TGTM:9	clear (field) (v.)
+MEL glosses	(	pots		8	TGTM:8	scrub  (pots)
+MEL glosses	(	in the field		1	TGTM:1	*rice (in the field, or collected but unhusked)
+MEL glosses	(	or collected but unhusked		1	TGTM:1	*rice (in the field, or collected but unhusked)
+MEL glosses	(	layers		3	TGTM:3	pile (layers)/stack/discipline (child)
+MEL glosses	(	*rain		1	TGTM:1	(*rain) *falling moderately and *continuously
+MEL glosses	(	in compound '100 = 5x20'		1	TGTM:1	five (in compound '100 = 5x20')
+MEL glosses	(	meat		12	TGTM:12	chop (meat, to_), grind (meat, to_)
+MEL glosses	(	taxes		6	TGTM:6	collect  (taxes)
+MEL glosses	(	by hand		6	TGTM:6	to reach for (by hand)
+MEL glosses	(	by foot		3	TGTM:3	to reach for (by foot)
+MEL glosses	(	seeds		3	TGTM:3	sow (seeds)
+MEL glosses	(	szechuan_		3	TGTM:3	pepper (Szechuan_)
+MEL glosses	(	bulls		3	TGTM:3	castrate  (bulls)
+MEL glosses	(	of grain		4	TGTM:4	*ear (of grain)
+MEL glosses	(	e.g. sticks		6	TGTM:6	break (v.i.) (e.g. sticks)
+MEL glosses	(	one eye		3	TGTM:3	blink (one eye)
+MEL glosses	(	enfant		6	TGTM:6	porter (enfant)
+MEL glosses	(	for hair or loom		3	TGTM:3	*brush (for hair or loom)
+MEL glosses	(	from upside		3	TGTM:3	come (from upside)
+MEL glosses	(	of a goat		1	TGTM:1	having long thick hair (of a goat, a dog, etc.), *hairy
+MEL glosses	(	etc.		1	TGTM:1	having long thick hair (of a goat, a dog, etc.), *hairy
+MEL glosses	(	as a tiger		3	TGTM:3	to *scream (as a tiger)
+MEL glosses	(	devant le foyer		1	TGTM:1	déversoir des cendres (devant le foyer)
+MEL glosses	<	*say		1	TGTM:1	reported speech particule <*say>
+MEL glosses	(	honor.		18	TGTM:18	aller (honor.)
+MEL glosses	(	growing straight without developped grain		1	TGTM:1	a *disease of rice or sojabean (growing straight without developped grain)
+MEL glosses	(	de bois		3	TGTM:3	marche, escalier (de bois)
+MEL glosses	(	*imperative of verb roots ending in a short vowel		1	TGTM:1	(*imperative of verb roots ending in a short vowel)
+MEL glosses	(	teeth		3	TGTM:3	to be weakened by an acid contact (teeth) <*tooth>
+MEL glosses	(	cultivated		3	TGTM:3	field  (cultivated )
+MEL glosses	(	by touch		3	TGTM:3	to feel (by touch)
+MEL glosses	(	of a handle		1	TGTM:1	to *come off of the *handle, to come out (of a handle)
+MEL glosses	(	sutras		3	TGTM:3	book (sutras)
+MEL glosses	(	a question		3	TGTM:3	to ask (a question)
+MEL glosses	(	a thick fermented drink made from grain		1	TGTM:1	*beer (a thick fermented drink made from grain)
+MEL glosses	(	of valley		3	TGTM:3	opposite (of valley)
+MEL glosses	(	e.g. /³kewa/		1	TGTM:1	*presents distributed when assigning work for some ceremony (e.g. /³kewa/), by ext. the meeting where this is done
+MEL glosses	(	of dog		3	TGTM:3	*chain (of dog, door)
+MEL glosses	(	a song		1	TGTM:1	to *compose (a song), to *fabricate (a story)
+MEL glosses	(	a story		1	TGTM:1	to *compose (a song), to *fabricate (a story)
+MEL glosses	(	*imperative of verbs with long vowels		1	TGTM:1	(*imperative of verbs with long vowels)
+MEL glosses	(	branches		1	TGTM:1	to *bend towards the ground (branches, old person)
+MEL glosses	(	old person		1	TGTM:1	to *bend towards the ground (branches, old person)
+MEL glosses	(	a nut		1	TGTM:1	to *split (wood), to break (a nut), to split rocs to make building stones
+MEL glosses	(	iron utensils		3	TGTM:3	to wear out (iron utensils)
+MEL glosses	(	petite		3	TGTM:3	pêche (petite)
+MEL glosses	(	polite insistance with the imperative		1	TGTM:1	*please (polite insistance with the imperative); indication of urgency
+MEL glosses	(	with words		1	TGTM:1	quarrel (with words)
+MEL glosses	(	à cornes ou à fleurs		1	TGTM:1	dieu sur le toit (à cornes ou à fleurs)
+MEL glosses	<	*exclamation		1	TGTM:1	what do you want?, so what?, of course! <*exclamation>
+MEL glosses	(	rice etc		4	TGTM:4	add (rice etc, to_)
+MEL glosses	(	esp. corn		3	TGTM:3	fruitless/stunted, become (esp. corn)
+MEL glosses	(	bull		3	TGTM:3	bellow (bull)
+MEL glosses	(	with mill		3	TGTM:3	grind  (with mill)
+MEL glosses	(	munz		1	TGTM:1	a marsh plant, sweet-flag (Munz), calamus
+MEL glosses	(	hurt		3	TGTM:3	to 'eat' (hurt) the belly
+MEL glosses	(	on the surface of water		1	TGTM:1	*frost, *ice (on the surface of water)
+MEL glosses	(	e.g. pots		6	TGTM:6	break (v.i.) (e.g. pots)
+MEL glosses	(	de la bière		1	TGTM:1	reste de la pâte après filtrage (de la bière)
+MEL glosses	(	in compounds		3	TGTM:3	two (in compounds)
+MEL glosses	(	big damage		3	TGTM:3	to flood (big damage)
+MEL glosses	(	plow		1	TGTM:1	throwing earth on both *side|s of a dig (plow, pig rooting)
+MEL glosses	(	pig rooting		1	TGTM:1	throwing earth on both *side|s of a dig (plow, pig rooting)
+MEL glosses	(	strip skin by hand		3	TGTM:3	peel (strip skin by hand)
+MEL glosses	(	maladie		3	TGTM:3	guérir (maladie)
+MEL glosses	(	baby talk		3	TGTM:3	*eating (baby talk)
+MEL glosses	(	of blister from burn or insect bite		1	TGTM:1	of greasy appearance (of blister from burn or insect bite)
+MEL glosses	(	to a god		3	TGTM:3	offer (to a god, to_)
+MEL glosses	(	with liquids		1	TGTM:1	choke (with liquids)
+MEL glosses	(	farm laborer		3	TGTM:3	hire  (farm laborer)
+MEL glosses	(	morve		3	TGTM:3	couler (morve)
+MEL glosses	(	pubic		3	TGTM:3	hair (pubic)
+MEL glosses	(	raw potatoes		1	TGTM:1	to *strip with knife, to *peel (raw potatoes), to *bark (wood), to cut the surfaceoff with hoe (as when cleaning field-walls)
+MEL glosses	(	as when cleaning field-walls		1	TGTM:1	to *strip with knife, to *peel (raw potatoes), to *bark (wood), to cut the surfaceoff with hoe (as when cleaning field-walls)
+MEL glosses	(	with foot		3	TGTM:3	press down (with foot)
+MEL glosses	(	completed action		1	TGTM:1	(completed action, perfect)
+MEL glosses	(	perfect		1	TGTM:1	(completed action, perfect)
+MEL glosses	(	to forget —		3	TGTM:3	*completely (to forget —)
+MEL glosses	(	animate		9	TGTM:9	to hide (itr) (animate)
+MEL glosses	(	to cause to_		1	TGTM:1	fall (to cause to_), shake (to_)
+MEL glosses	<	*get~up		1	TGTM:1	to get up *fast <*get~up>
+MEL glosses	(	source_		3	TGTM:3	spring (source_, to_)
+MEL glosses	(	de montagne		3	TGTM:3	col (de montagne)
+MEL glosses	(	single thread		3	TGTM:3	twist (single thread)/bend (cane)
+MEL glosses	(	cane		3	TGTM:3	twist (single thread)/bend (cane)
+MEL glosses	(	ball		3	TGTM:3	to *throw upwards (ball)
+MEL glosses	(	the end of a sari over the shoulder		1	TGTM:1	to *wear a shawl, to wrap (the end of a sari over the shoulder)
+MEL glosses	(	a piece of wood		1	TGTM:1	to *even out (a piece of wood, a bundle of sticks)
+MEL glosses	(	a bundle of sticks		1	TGTM:1	to *even out (a piece of wood, a bundle of sticks)
+MEL glosses	(	for first cultivation		7	TGTM:7	to clear a field (for first cultivation)
+MEL glosses	(	on horse		6	TGTM:6	ride (on horse)
+MEL glosses	(	écume du riz		3	TGTM:3	ôter (écume du riz)
+MEL glosses	(	small		6	TGTM:6	waterjar (small)
+MEL glosses	(	of crops		1	TGTM:1	to grow *thick and tall (of crops)
+MEL glosses	(	swing		3	TGTM:3	push (swing)
+MEL glosses	(	window		3	TGTM:3	open (door, window)
+MEL glosses	(	eggs		3	TGTM:3	to *hatch, to *lay (eggs)
+MEL glosses	(	fermented		3	TGTM:3	liquor (fermented)
+MEL glosses	(	small quantities		6	TGTM:6	to winnow (small quantities)
+MEL glosses	(	as sticks		3	TGTM:3	to break (as sticks)
+MEL glosses	(	not the historical buddha alone		1	TGTM:1	the assembly of *god|s or Buddhas (not the historical Buddha alone)
+MEL glosses	(	of a woman's waistband		1	TGTM:1	coloured *border (of a woman's waistband)
+MEL glosses	<	mm,91		3	TGTM:3	diligently <mm,91>
+MEL glosses	(	cattle		8	TGTM:8	drive (cattle)
+MEL glosses	(	of *fruit...		1	TGTM:1	to come (of *fruit...)
+MEL glosses	(	liquide		3	TGTM:3	peu épais (liquide)
+MEL glosses	(	h		3	TGTM:3	to go (h)
+MEL glosses	(	one's nails		1	TGTM:1	to *scrape off, to *bite (one's nails)
+MEL glosses	(	limb		6	TGTM:6	sprain (limb)
+MEL glosses	(	start out		3	TGTM:3	to leave (start out)
+MEL glosses	(	to be	be*	3	TGTM:3	thirsty (to be)
+MEL glosses	(	sheep		6	TGTM:6	shear (sheep)
+MEL glosses	(	fowl		9	TGTM:9	singe (fowl)
+MEL glosses	(	relig.		3	TGTM:3	dague de fer (relig.)
+MEL glosses	(	year		3	TGTM:3	tiger (year)
+MEL glosses	(	make the noise of a gun		1	TGTM:1	explode (to_, make the noise of a gun)
+MEL glosses	(	grosse		3	TGTM:3	pêche (grosse)
+MEL glosses	(	tr. e.g. maize		1	TGTM:1	to *break off (tr. e.g. maize), to *prize off (with fingers, plaster etc)
+MEL glosses	(	with fingers		1	TGTM:1	to *break off (tr. e.g. maize), to *prize off (with fingers, plaster etc)
+MEL glosses	(	plaster etc		1	TGTM:1	to *break off (tr. e.g. maize), to *prize off (with fingers, plaster etc)
+MEL glosses	(	a tree		4	TGTM:4	to *shake (a tree, a post)
+MEL glosses	(	a post		1	TGTM:1	to *shake (a tree, a post)
+MEL glosses	(	ouverte		3	TGTM:3	fontanelle (ouverte)
+MEL glosses	(	here		3	TGTM:3	to arrive (here)
+MEL glosses	(	bread or pop-corn		1	TGTM:1	to *warm up an empty cooking pot before pouring the food to be cooked in it (bread or pop-corn)
+MEL glosses	(	water of purification		3	TGTM:3	sprinkle  (water of purification)
+MEL glosses	(	about food		1	TGTM:1	to have an *appetite, to be easy to please (about food)
+MEL glosses	<	*prostration		1	TGTM:1	*greeting| done by touching one's forehead to someone's feet <*prostration >
+MEL glosses	(	lymph nodes		3	TGTM:3	to swell (lymph nodes)
+MEL glosses	(	avec couverture		3	TGTM:3	couvrir (avec couverture)
+MEL glosses	(	to strip skin with hands		1	TGTM:1	to peel (to strip skin with hands)
+MEL glosses	(	from nettle sting		3	TGTM:3	prickle (from nettle sting)
+MEL glosses	(	with a bow		3	TGTM:3	comb wool (with a bow)
+MEL glosses	(	highly honorific of recipient		1	TGTM:1	to make an *offering, to *give (highly honorific of recipient)
+MEL glosses	(	a tree fork		3	TGTM:3	to split (a tree fork)
+MEL glosses	(	used for religious purposes		1	TGTM:1	*skull of a dead man (used for religious purposes)
+MEL glosses	(	grains to dry		3	TGTM:3	spread (grains to dry)(v.t.)
+MEL glosses	(	of flour		3	TGTM:3	*coarse (of flour)
+MEL glosses	(	units of *time		1	TGTM:1	*two (units of *time) from now
+MEL glosses	(	because of sudden frightening		1	TGTM:1	to jerk (because of sudden frightening)
+MEL glosses	(	by cubit		3	TGTM:3	measure (cloth, by cubit) (to_)
+MEL glosses	(	$ḍhim̐ḍo		1	TGTM:1	handful of millet meal ($ḍhim̐ḍo) formed into a *ball in the hand
+MEL glosses	(	go to bed		1	TGTM:1	lie down (go to bed, hon.)
+MEL glosses	(	the enemy		1	TGTM:1	to *avoid (s.o., the enemy, a dangerous animal)
+MEL glosses	(	a dangerous animal		1	TGTM:1	to *avoid (s.o., the enemy, a dangerous animal)
+MEL glosses	(	*genitive		1	TGTM:1	*of (*genitive)
+MEL glosses	(	sores		2	TGTM:2	(sores) *burn, *irritate
+MEL glosses	(	adult		1	TGTM:1	*excited, demanding (child); to be impatient, to start an action without due preparation (adult)
+MEL glosses	(	a lamp		1	TGTM:1	to *light (a lamp, a torch)
+MEL glosses	(	a torch		1	TGTM:1	to *light (a lamp, a torch)
+MEL glosses	(	edible		6	TGTM:6	*crab (edible)
+MEL glosses	(	bond		6	TGTM:6	friend (bond) (male)
+MEL glosses	<	*altar		1	TGTM:1	the *residence of a shamanist god <*altar>
+MEL glosses	(	en jetant une statue de farine		1	TGTM:1	exorciser (en jetant une statue de farine)
+MEL glosses	(	hand-mill		1	TGTM:1	a very hard *stone used to pound in the handle of a quern (hand-mill)
+MEL glosses	(	along ground		3	TGTM:3	to pull (along ground)
+MEL glosses	(	measure of volume roughly worth 2 1/2 liters		1	TGTM:1	*gallon (measure of volume roughly worth 2 1/2 liters)
+MEL glosses	(	laundry in washing		1	TGTM:1	to *beat or *knead (laundry in washing)
+MEL glosses	(	itch		3	TGTM:3	scratch (itch)
+MEL glosses	(	keep unused		3	TGTM:3	save (keep unused)
+MEL glosses	<	*fluff		1	TGTM:1	the sound of the fluffing bow <*fluff>
+MEL glosses	(	an *exclamation to prod goats forward		1	TGTM:1	(an *exclamation to prod goats forward)
+MEL glosses	(	lama's		3	TGTM:3	drum (lama's)
+MEL glosses	(	distant		3	TGTM:3	to strike (distant)
+MEL glosses	(	before crying		1	TGTM:1	to *distort face (before crying), to bring in (belly)
+MEL glosses	(	belly		1	TGTM:1	to *distort face (before crying), to bring in (belly)
+MEL glosses	(	nasal		3	TGTM:3	mucus (nasal)
+MEL glosses	(	barbe		3	TGTM:3	raser (barbe, laine)
+MEL glosses	(	laine		3	TGTM:3	raser (barbe, laine)
+MEL glosses	(	beads		9	TGTM:9	to string (beads)
+MEL glosses	(	a load		1	TGTM:1	to *put down, to *lay down (a load)
+MEL glosses	(	of disease		1	TGTM:1	to *spread (of disease), to be *contagious, to *stain; to be *sticky
+MEL glosses	(	in friendliness		3	TGTM:3	smile (in friendliness, mockery)
+MEL glosses	(	mockery		3	TGTM:3	smile (in friendliness, mockery)
+MEL glosses	(	soleil		3	TGTM:3	briller (soleil)
+MEL glosses	(	to catch up with		1	TGTM:1	to meet (to catch up with)
+MEL glosses	(	in attempt		3	TGTM:3	succeed (in attempt)
+MEL glosses	(	measure		4	TGTM:4	*full (measure, level or slightly heaping)
+MEL glosses	(	level or slightly heaping		1	TGTM:1	*full (measure, level or slightly heaping)
+MEL glosses	(	le pain qui cuit		3	TGTM:3	retourner qqch.(le pain qui cuit)
+MEL glosses	(	separate meat from bones		3	TGTM:3	peel (separate meat from bones)
+MEL glosses	(	lama		6	TGTM:6	to *bow down to (lama)
+MEL glosses	(	to be _	be*	3	TGTM:3	contagious (to be _)
+MEL glosses	(	mobrs		3	TGTM:3	cousin croisé (MoBrS)
+MEL glosses	(	juice from fruit		1	TGTM:1	to *squeeze out (juice from fruit, water from laundry)
+MEL glosses	(	water from laundry		1	TGTM:1	to *squeeze out (juice from fruit, water from laundry)
+MEL glosses	(	vigorously		3	TGTM:3	to shake (vigorously)
+MEL glosses	(	orderly		1	TGTM:1	to pile up in layers (orderly)
+MEL glosses	(	oil		3	TGTM:3	rub in (oil)
+MEL glosses	(	road		3	TGTM:3	block (road, to_)
+MEL glosses	(	in sleep or delirium		3	TGTM:3	talk  (in sleep or delirium)
+MEL glosses	(	*question marker: yes-no question or alternative		1	TGTM:1	(*question marker: yes-no question or alternative), *or?
+MEL glosses	(	or to be dried		1	TGTM:1	*strip of dried (or to be dried) *meat
+MEL glosses	(	alter		3	TGTM:3	to change (alter)
+MEL glosses	(	of water in the monsoon		1	TGTM:1	to *come out of the ground (of water in the monsoon, not at a spring)
+MEL glosses	(	not at a spring		1	TGTM:1	to *come out of the ground (of water in the monsoon, not at a spring)
+MEL glosses	<	*be		1	TGTM:1	there is not, not to *exist <*be>
+MEL glosses	(	in counting		6	TGTM:6	year (in counting)
+MEL glosses	(	esp. sichuan pepper		1	TGTM:1	to have an *astringent taste (esp. Sichuan pepper)
+MEL glosses	<	to *recognize		1	TGTM:1	the fact of *knowing or *recognizing someone <to *recognize>
+MEL glosses	(	lobe		3	TGTM:3	earring (lobe)
+MEL glosses	(	younger or older than mother		1	TGTM:1	maternal *uncle (younger or older than mother)
+MEL glosses	(	goat-hair		1	TGTM:1	(goat-hair) bag
+MEL glosses	(	baby-talk		6	TGTM:6	mother's *milk (baby-talk)
+MEL glosses	(	soup		3	TGTM:3	*slurp up, *drink (soup) noisily
+MEL glosses	(	on clothes		1	TGTM:1	to *stick, to *catch (on clothes), to *stain
+MEL glosses	(	honourific		6	TGTM:6	to sit (stay, live) (honourific)
+MEL glosses	(	of bull		3	TGTM:3	to bellow (of bull)
+MEL glosses	(	at a game		3	TGTM:3	to lose (at a game)
+MEL glosses	(	nails		3	TGTM:3	to *pull out (nails, pegs)
+MEL glosses	(	pegs		3	TGTM:3	to *pull out (nails, pegs)
+MEL glosses	(	of children		1	TGTM:1	to *follow everywhere, to whine and beg to go along (of children)
+MEL glosses	(	stick		2	TGTM:2	to *trim (hair), to cut carefully straight (stick), to *prune
+MEL glosses	(	from work		1	TGTM:1	to *splutter, to blunder, to be mixed up, to be *diverted (from work)
+MEL glosses	(	nombre		3	TGTM:3	neuf (nombre)
+MEL glosses	(	a tree to collect fruit		1	TGTM:1	to *shake (a tree to collect fruit)
+MEL glosses	(	babytalk		3	TGTM:3	*milk (babytalk)
+MEL glosses	(	somebody		3	TGTM:3	*avoid (somebody)
+MEL glosses	(	term of address		3	TGTM:3	younger *brother (term of address)
+MEL glosses	[	conditional		3	TGTM:3	[conditional]: *if
+MEL glosses	(	accusative-dative		1	TGTM:1	(accusative-dative) *to, *for
+MEL glosses	(	from up or north		6	TGTM:6	come (from up or north)
+MEL glosses	(	doing sthg		3	TGTM:3	be about (doing sthg)
+MEL glosses	[	negative evidential		1	TGTM:1	[negative evidential] : I see that not
+MEL glosses	(	four-sided		3	TGTM:3	fireplace (four-sided)
+MEL glosses	(	slowly		3	TGTM:3	to shake (slowly)
+MEL glosses	(	with hands		3	TGTM:3	flatten dough (with hands)
+MEL glosses	(	avec terre		3	TGTM:3	badigeonner (avec terre)
+MEL glosses	(	figuratively		3	TGTM:3	*feelings, *heart (figuratively), *mind
+MEL glosses	(	material object		1	TGTM:1	to *please (material object) <to *like>
+MEL glosses	<	to *like		1	TGTM:1	to *please (material object) <to *like>
+MEL glosses	(	for beating the wash...		1	TGTM:1	washerwoman's *paddle, *bat (for beating the wash...)
+MEL glosses	(	e.g. with a cane on the ground		1	TGTM:1	to *lean, to support oneself (e.g. with a cane on the ground), to press something on the ground
+MEL glosses	(	the skin		1	TGTM:1	to *skin (the skin, not the animal)
+MEL glosses	(	not the animal		1	TGTM:1	to *skin (the skin, not the animal)
+MEL glosses	(	smn. to do sthg.		3	TGTM:3	cause (smn. to do sthg.)
+MEL glosses	(	religious		3	TGTM:3	*painting (religious)
+MEL glosses	(	put on covering		3	TGTM:3	build roof (put on covering)
+MEL glosses	(	rice with beans		1	TGTM:1	*knead (rice with beans, mud for floors)
+MEL glosses	(	mud for floors		1	TGTM:1	*knead (rice with beans, mud for floors)
+MEL glosses	(	aux variant		3	TGTM:3	to come (AUX variant)
+MEL glosses	(	tr.	vt	3	TGTM:3	to *snap, to *break (tr.)
+MEL glosses	(	as pots		3	TGTM:3	to break (as pots) (itr)
+MEL glosses	(	de grain		3	TGTM:3	son (de grain)
+MEL glosses	(	against sthg		3	TGTM:3	lean (against sthg)
+MEL glosses	(	manure		6	TGTM:6	to *sprinkle, to *spread (manure)
+MEL glosses	(	younger or older		1	TGTM:1	*aunt, father's (younger or older) sister
+MEL glosses	(	of head		3	TGTM:3	hair (of head)
+MEL glosses	(	mostly of goats		1	TGTM:1	*cyst, *lump in flesh or fat (mostly of goats)
+MEL glosses	(	hour		3	TGTM:3	to strike (hour)
+MEL glosses	(	from fire		3	TGTM:3	take off (from fire, to_)
+MEL glosses	(	with mouth		6	TGTM:6	to blow (with mouth)
+MEL glosses	(	comitative		3	TGTM:3	with (comitative)
+MEL glosses	(	a string		3	TGTM:3	to *tie up (a string)
+MEL glosses	(	on a rope		3	TGTM:3	to lead (on a rope)
+MEL glosses	(	earthenware or metal		3	TGTM:3	*basin (earthenware or metal)
+MEL glosses	(	daːr		3	TGTM:3	soap from tree (daːr) bark
+MEL glosses	(	hom.		3	TGTM:3	poil du pubis (hom.)
+MEL glosses	(	for storing  not for drying		1	TGTM:1	clothe-*line (for storing  not for drying)
+MEL glosses	(	artificially		3	TGTM:3	ripen  (artificially)/dry-ferment
+MEL glosses	(	from exposure to air		1	TGTM:1	to go flat (from exposure to air, of alcohol); to *fade (colour)
+MEL glosses	(	of alcohol		1	TGTM:1	to go flat (from exposure to air, of alcohol); to *fade (colour)
+MEL glosses	(	colour		1	TGTM:1	to go flat (from exposure to air, of alcohol); to *fade (colour)
+MEL glosses	(	small children		3	TGTM:3	to *kiss (small children)
+MEL glosses	(	maybe the grey musk shrew		1	TGTM:1	ground *shrew (maybe the grey musk shrew, %Suncus murinus|, Linneaus)
+MEL glosses	(	%suncus murinus|		1	TGTM:1	ground *shrew (maybe the grey musk shrew, %Suncus murinus|, Linneaus)
+MEL glosses	(	linneaus		1	TGTM:1	ground *shrew (maybe the grey musk shrew, %Suncus murinus|, Linneaus)
+MEL glosses	(	as a thorn		3	TGTM:3	to scratch (as a thorn)
+MEL glosses	(	paper		3	TGTM:3	print (paper)
+MEL glosses	(	to *eat		1	TGTM:1	to *consume (to *eat, to *drink)
+MEL glosses	(	to *drink		1	TGTM:1	to *consume (to *eat, to *drink)
+MEL glosses	(	with ferment		3	TGTM:3	sour, become (with ferment)
+MEL glosses	(	insects		3	TGTM:3	hum (insects)
+MEL glosses	(	oneself by fire		3	TGTM:3	warm (oneself by fire)
+MEL glosses	(	of hair that is not smooth and black		1	TGTM:1	*ugly (of hair that is not smooth and black)
+MEL glosses	(	of the week		1	TGTM:1	*day (of the week, or in counting rank), *date, the day when...
+MEL glosses	(	or in counting rank		1	TGTM:1	*day (of the week, or in counting rank), *date, the day when...
+MEL glosses	(	plante		1	TGTM:1	une *viorne (plante)
+MEL glosses	(	small damage		3	TGTM:3	flood (small damage)
+MEL glosses	(	upper		3	TGTM:3	back (upper)
+MEL glosses	(	smaller damage		3	TGTM:3	to flood (smaller damage)
+MEL glosses	(	of god		3	TGTM:3	face (of god)
+MEL glosses	(	torches		3	TGTM:3	light (torches, v.t.)
+MEL glosses	(	lightning		6	TGTM:6	flash (lightning)
+MEL glosses	(	except thumb an little toe or finger		1	TGTM:1	*finger, *toe (except thumb an little toe or finger)
+MEL glosses	(	as a chicken		1	TGTM:1	to *waddle, to roll in dust or ashes (as a chicken)
+MEL glosses	(	of a grain of rice in hulling		1	TGTM:1	to *jump out of the mortar (of a grain of rice in hulling)
+MEL glosses	(	an ethnic name		3	TGTM:3	*Gurung (an ethnic name)
+MEL glosses	(	horizontal		3	TGTM:3	width (horizontal)
+MEL glosses	(	loads		3	TGTM:3	carry (loads)
+MEL glosses	(	long		3	TGTM:3	flute (long)
+MEL glosses	(	of tired muscle		1	TGTM:1	to *let go, to give way (of tired muscle)
+MEL glosses	(	similar to a *matzo ball		1	TGTM:1	a small boiled *ball of wheat or buckwheat *flour (similar to a *matzo ball)
+MEL glosses	(	spices		6	TGTM:6	to *grind, to *crush (spices)
+MEL glosses	(	smn.		5	TGTM:5	send  (smn.)
+MEL glosses	(	?at		3	TGTM:3	to *throw to (?at) s.o.
+MEL glosses	(	*demonstrative		1	TGTM:1	(*demonstrative)
+MEL glosses	(	a carcass		3	TGTM:3	to *cut up (a carcass)
+MEL glosses	(	de dhubi		2	TGTM:2	encens (de dhubi)
+MEL glosses	(	polite		3	TGTM:3	you (polite)
+MEL glosses	(	refers to things		3	TGTM:3	none (refers to things)
+MEL glosses	(	fields		3	TGTM:3	guard (fields, baggage)
+MEL glosses	(	baggage		3	TGTM:3	guard (fields, baggage)
+MEL glosses	(	doing s.th.		6	TGTM:6	to start (doing s.th.)
+MEL glosses	(	the large gurkha knife $khukuri		1	TGTM:1	to *gird on (the large Gurkha knife $khukuri)
+MEL glosses	(	head		3	TGTM:3	nod (head)
+MEL glosses	(	of weather		3	TGTM:3	cold (of weather)
+MEL glosses	(	euph		3	TGTM:3	*old woman, *wife (euph)
+MEL glosses	(	adverbializer		1	TGTM:1	(adverbializer)
+MEL glosses	(	à vérifier		1	TGTM:1	*rim, *cylinder of a *drum (à vérifier)
+MEL glosses	(	s.th. sought for		3	TGTM:3	to find (s.th. sought for)
+MEL glosses	(	to be defeated		3	TGTM:3	to lose (to be defeated)
+MEL glosses	(	wheat		7	TGTM:7	harvest (wheat, to_)
+MEL glosses	(	cause to		3	TGTM:3	return (cause to, to_)
+MEL glosses	(	pour la distillation		3	TGTM:3	foyer ouvert (pour la distillation)
+MEL glosses	(	looking for hidden fish		1	TGTM:1	to *upturn or lift stones (looking for hidden fish)
+MEL glosses	(	needle		3	TGTM:3	thread (needle) (v.)
+MEL glosses	(	*name of ethnic group		1	TGTM:1	Tamang (*name of ethnic group)
+MEL glosses	(	hand		3	TGTM:3	palm (hand)
+MEL glosses	(	*defecation		1	TGTM:1	to *push hard in physiological functions (*defecation, *childbirth)
+MEL glosses	(	*childbirth		1	TGTM:1	to *push hard in physiological functions (*defecation, *childbirth)
+MEL glosses	(	faire		2	TGTM:2	savoir (faire)
+MEL glosses	(	fetus		1	TGTM:1	to get formed (fetus), to be re*born
+MEL glosses	(	of a bee		3	TGTM:3	the *sting (of a bee)
+MEL glosses	(	as a coin		3	TGTM:3	*round (as a coin)
+MEL glosses	(	(rice		3	TGTM:3	plant/transplant ((rice, millet))
+MEL glosses	(	millet)		3	TGTM:3	plant/transplant ((rice, millet))
+MEL glosses	(	hon of receiving person		4	TGTM:4	give (to_) (hon of receiving person), offer (to_)
+MEL glosses	(	of animals		3	TGTM:3	fight (of animals)
+MEL glosses	(	worn around the neck		3	TGTM:3	*amulet (worn around the neck)
+MEL glosses	(	when counting days		3	TGTM:3	*day (when counting days)
+MEL glosses	(	on swing		3	TGTM:3	swing (on swing)
+MEL glosses	(	large		3	TGTM:3	jug, jar (large, earthen_)
+MEL glosses	(	earthen_		3	TGTM:3	jug, jar (large, earthen_)
+MEL glosses	(	an itch		3	TGTM:3	to scratch (an itch)
+MEL glosses	(	roti on fire		3	TGTM:3	heat up  (roti on fire)
+MEL glosses	(	a heap		3	TGTM:3	to pile up (a heap)
+MEL glosses	(	in heigth		3	TGTM:3	be *short (in heigth)
+MEL glosses	(	an honoured person		3	TGTM:3	to escort (an honoured person)
+MEL glosses	(	on rope		3	TGTM:3	lead (on rope)
+MEL glosses	(	tissu		3	TGTM:3	épais (tissu)
+MEL glosses	(	verbal affix		1	TGTM:1	(verbal affix)
+MEL glosses	(	*imperative of consonantic verb-roots		1	TGTM:1	(*imperative of consonantic verb-roots)
+MEL glosses	(	fem.		3	TGTM:3	poil du pubis (fem.)
+MEL glosses	(	eat a sample		3	TGTM:3	to taste (eat a sample)
+MEL glosses	(	$mani		1	TGTM:1	*perambulate ($mani)
+MEL glosses	(	rice-		1	TGTM:1	noodle (rice-)
+MEL glosses	(	object		3	TGTM:3	request (object)
+MEL glosses	(	in a sitting position		1	TGTM:1	carrying chair or *litter used to carry a dead body to cremation (in a sitting position)
+MEL glosses	(	unhusked		3	TGTM:3	rice (unhusked)
+MEL glosses	(	on door		3	TGTM:3	to knock (on door)
+MEL glosses	(	brûlé comme encens		1	TGTM:1	mélange de tsampa et beurre (brûlé comme encens)
+MEL glosses	(	to get_		3	TGTM:3	stuck (to get_)
+MEL glosses	(	to be able to		1	TGTM:1	can (to be able to) do s.th.
+MEL glosses	(	ones		3	TGTM:3	these (ones)
+MEL glosses	(	stacks of clothes		1	TGTM:1	to *spread all over, disarrange, mess up (stacks of clothes)
+MEL glosses	(	exclamation of disgust		3	TGTM:3	*ugh! (exclamation of disgust)
+MEL glosses	(	a fire		4	TGTM:4	to *light (a fire, a match)
+MEL glosses	(	a match		1	TGTM:1	to *light (a fire, a match)
+MEL glosses	(	e.g. of gourd		1	TGTM:1	the inside of a *nut, *kernel of a seed (e.g. of gourd)
+MEL glosses	(	not seedlings		1	TGTM:1	to *sow one seed at a time, as maize or green beans, to *plant seeds (not seedlings)
+MEL glosses	(	with a rope		3	TGTM:3	to lead (with a rope)
+MEL glosses	(	poem		3	TGTM:3	recite (poem, legend)
+MEL glosses	(	legend		3	TGTM:3	recite (poem, legend)
+MEL glosses	(	to do sth.		1	TGTM:1	to have *leisure, to have *time (to do sth.)
+MEL glosses	(	e..g. window frames		1	TGTM:1	to fix, to put in (e..g. window frames)
+MEL glosses	(	of loom		6	TGTM:6	*heddle (of loom)
+MEL glosses	(	of a number		3	TGTM:3	which (of a number)
+MEL glosses	(	story		3	TGTM:3	tell (story)
+MEL glosses	(	on skin		3	TGTM:3	*mole (on skin)
+MEL glosses	(	as with a rope		1	TGTM:1	to *bind (as with a rope)
+MEL glosses	(	on a level with me		1	TGTM:1	*that one over *there (on a level with me)
+MEL glosses	(	co-word of /²tsjar-pa/ 'to *twist off'		1	TGTM:1	manner of twisting (co-word of /²tsjar-pa/ 'to *twist off')
+MEL glosses	(	half		1	TGTM:1	(half) way
+MEL glosses	(	de coq		3	TGTM:3	crête (de coq)
+MEL glosses	(	e.g. kʰukuri		3	TGTM:3	to pull out (e.g. kʰukuri)
+MEL glosses	(	small amount		3	TGTM:3	to grind (small amount)
+MEL glosses	(	a loan		3	TGTM:3	to repay (a loan)
+MEL glosses	(	as a rope		1	TGTM:1	to break (as a rope) (itr)
+MEL glosses	(	a point		3	TGTM:3	to sharpen (a point)
+MEL glosses	(	terrasse		3	TGTM:3	toit (terrasse)
+MEL glosses	(	oneself		3	TGTM:3	to *hide (oneself)
+MEL glosses	(	of *roof		1	TGTM:1	*rafter (of *roof)
+MEL glosses	(	for gods		3	TGTM:3	to sprinkle (for gods)
+MEL glosses	(	to take off cream		1	TGTM:1	to skim (to take off cream)
+MEL glosses	(	around head		3	TGTM:3	wrap  (around head) (v.)
+MEL glosses	(	du métier		3	TGTM:3	couteau (du métier)
+MEL glosses	(	edged		3	TGTM:3	sharp  (edged)
+MEL glosses	(	with teeth		3	TGTM:3	*pull at (meat, with teeth)
+MEL glosses	(	goats		3	TGTM:3	to pen up (goats, hens)
+MEL glosses	(	hens		3	TGTM:3	to pen up (goats, hens)
+MEL glosses	(	lamp		3	TGTM:3	light (lamp)(v.t.)
+MEL glosses	(	neck		1	TGTM:1	to *screw, to *twist, wring (neck), twist off
+MEL glosses	(	bundle		3	TGTM:3	to come *loose (rope, bundle)
+MEL glosses	(	hot bed		3	TGTM:3	ripen  ( hot bed)
+MEL glosses	(	mix beermush with water		1	TGTM:1	to *brew (beer) (mix beermush with water)
+MEL glosses	(	of animal		3	TGTM:3	shell (of animal)
+MEL glosses	(	the horse		3	TGTM:3	to neigh (the horse)
+MEL glosses	(	clay		3	TGTM:3	waterjar (clay)
+MEL glosses	(	in water		3	TGTM:3	cook (in water, to_)
+MEL glosses	(	mostly spices in food		1	TGTM:1	to get *mix|ed in evenly (mostly spices in food)
+MEL glosses	(	knot		3	TGTM:3	untie (rope,knot)
+MEL glosses	(	une sorte d'		3	TGTM:3	orge (une sorte d')
+MEL glosses	<	*bend		1	TGTM:1	to be bent over (plant) <*bend>
+MEL glosses	(	both male and female		1	TGTM:1	proper *name (both male and female, always given as first name)
+MEL glosses	(	always given as first name		1	TGTM:1	proper *name (both male and female, always given as first name)
+MEL glosses	(	fast in order to prevent the animals from grazing on the way		1	TGTM:1	to *drive cattle (fast in order to prevent the animals from grazing on the way)
+MEL glosses	(	way of falling		1	TGTM:1	*flat (way of falling); intensifier of /⁴kurpa/ ‘uprooted’
+MEL glosses	(	plant name		1	TGTM:1	(plant name)
+MEL glosses	(	a field		1	TGTM:1	to *hit; to *trample (a field)
+MEL glosses	(	obsc		6	TGTM:6	*bottom (obsc), *behind (obsc), *ass
+MEL glosses	(	winter		3	TGTM:3	wet season (winter)
+MEL glosses	(	of fruit		2	TGTM:2	to *fall (of fruit), to *flow by itself from the teat (of milk)
+MEL glosses	(	of milk		1	TGTM:1	to *fall (of fruit), to *flow by itself from the teat (of milk)
+MEL glosses	(	*labiatae		1	TGTM:1	a plant of the mint family (*Labiatae)
+MEL glosses	(	solid food to child		3	TGTM:3	feed (solid food to child)
+MEL glosses	(	place name		3	TGTM:3	Balko (place name), Bal Hollow
+MEL glosses	<	to *laugh		1	TGTM:1	to giggle, to snigger <to *laugh>
+MEL glosses	(	leak		3	TGTM:3	plug  (leak)
+MEL glosses	(	projectile		3	TGTM:3	strike (projectile)
+MEL glosses	(	an honored person		3	TGTM:3	escort (an honored person)
+MEL glosses	(	burn		3	TGTM:3	to hurt (burn)
+MEL glosses	(	of a man		3	TGTM:3	personnal *name (of a man)
+MEL glosses	(	round		3	TGTM:3	drum (round)
+MEL glosses	(	sun_		3	TGTM:3	shine (sun_, to_)
+MEL glosses	(	buttermilk		3	TGTM:3	to go *bad (beer, buttermilk)
+MEL glosses	(	tamis		3	TGTM:3	van à clairevoie (tamis)
+MEL glosses	(	(e.g. window frames)		3	TGTM:3	fix/put in ((e.g. window frames))
+MEL glosses	(	femme		1	TGTM:1	qui a un bec de lièvre (femme)
+MEL glosses	(	in trance		3	TGTM:3	tremble (in trance)
+MEL glosses	(	at fire		3	TGTM:3	warm (at fire)
+MEL glosses	(	pot on tripod		3	TGTM:3	set (pot on tripod)
+MEL glosses	(	o.s. by a fire		1	TGTM:1	to warm (o.s. by a fire)
+MEL glosses	(	recover		3	TGTM:3	to get well (recover)
+MEL glosses	(	not of glass		3	TGTM:3	to *break (not of glass)
+MEL glosses	(	fingers excluded		1	TGTM:1	*base, *depth, the *palm of the hand (fingers excluded), *sole of the foot
+MEL glosses	(	breath		3	TGTM:3	blow (breath)
+MEL glosses	(	from bush		3	TGTM:3	to pick (from bush, tree)
+MEL glosses	(	l'eau stagne		3	TGTM:3	mare (l'eau stagne)
+MEL glosses	(	?only rice?		3	TGTM:3	*sick (plant, ?only rice?)
+MEL glosses	(	coarse		3	TGTM:3	chaff (coarse)
+MEL glosses	<	*placename		1	TGTM:1	name of a neibourghood of Risiangku <*placename>
+MEL glosses	(	threads		1	TGTM:1	roll up (thread, to_), twist (threads, to_)
+MEL glosses	(	weaving thread		1	TGTM:1	to *comb, to brush (hair, weaving thread)
+MEL glosses	(	paddy		1	TGTM:1	to *cut in bundles with a *sickle (grass, paddy)
+MEL glosses	(	physiquement		3	TGTM:3	pouvoir (physiquement)
+MEL glosses	(	bread		3	TGTM:3	*rising, puffing up quickly (bread)
+MEL glosses	(	impolite term		3	TGTM:3	to *eat (impolite term)
+MEL glosses	(	durable things		3	TGTM:3	borrow (durable things)
+MEL glosses	(	bullocks		3	TGTM:3	to *tame (bullocks)
+MEL glosses	(	curved		3	TGTM:3	drum*stick (curved)
+MEL glosses	(	a cliff		1	TGTM:1	to *roll down, to *fall off (a cliff)
+MEL glosses	(	membre		3	TGTM:3	tordre (membre)
+MEL glosses	(	at the 13th and 49th day after death		1	TGTM:1	*funeral ceremony (at the 13th and 49th day after death)
+MEL glosses	(	in weight		3	TGTM:3	light (in weight)
+MEL glosses	(	source		1	TGTM:1	to *evaporate, to *boil away, to *dry up (source)
+MEL glosses	(	to adorn		3	TGTM:3	to make up (to adorn)
+MEL glosses	(	desire		3	TGTM:3	to want (desire)
+MEL glosses	(	long and fat		1	TGTM:1	*slice (long and fat, as in a cucumber lenghtwise)
+MEL glosses	(	as in a cucumber lenghtwise		1	TGTM:1	*slice (long and fat, as in a cucumber lenghtwise)
+MEL glosses	(	water_		3	TGTM:3	ooze (to_), boil (water_) (to_)
+MEL glosses	(	e.g. bird		3	TGTM:3	alight (e.g. bird, aircraft)
+MEL glosses	(	aircraft		3	TGTM:3	alight (e.g. bird, aircraft)
+MEL glosses	(	of cooked rice		1	TGTM:1	to *fashion (of cooked rice, a religious figurine)
+MEL glosses	(	a religious figurine		1	TGTM:1	to *fashion (of cooked rice, a religious figurine)
+MEL glosses	(	of a liquid		3	TGTM:3	a *little (of a liquid)
+MEL glosses	(	buffalo in water		3	TGTM:3	to wallow (buffalo in water)
+MEL glosses	(	hon. donneur		3	TGTM:3	donner (hon. donneur)
+MEL glosses	(	of a blade		1	TGTM:1	*tang, *tongue, *fang (of a blade)
+MEL glosses	(	stone		1	TGTM:1	(stone) wall
+MEL glosses	(	smn to come		3	TGTM:3	order  (smn to come)
+MEL glosses	(	to placate spirits		1	TGTM:1	to *treat a patient by throwing rice (to placate spirits), to *exorcise
+MEL glosses	(	in *answer to a call		1	TGTM:1	*o!, here! (in *answer to a call)
+MEL glosses	(	pocket		3	TGTM:3	knife (pocket)
+MEL glosses	(	upper ear		3	TGTM:3	earring (upper ear)
+MEL glosses	<	*quarrelsome		1	TGTM:1	to look for trouble <*quarrelsome>
+MEL glosses	(	limbs		1	TGTM:1	*bent, *crooked (limbs, back, from old age)
+MEL glosses	(	back		1	TGTM:1	*bent, *crooked (limbs, back, from old age)
+MEL glosses	(	from old age		1	TGTM:1	*bent, *crooked (limbs, back, from old age)
+MEL glosses	(	cosmology		3	TGTM:3	*center (cosmology)
+MEL glosses	(	sans jus		3	TGTM:3	légume ou viande (sans jus)
+MEL glosses	(	made of bamboo strips		1	TGTM:1	wicker *trunk with a lid (made of bamboo strips)
+MEL glosses	(	bound form		3	TGTM:3	go (bound form)
+MEL glosses	(	*bird		1	TGTM:1	Indian *cuckoo (*bird)
+MEL glosses	(	a plant		1	TGTM:1	to *pull out (a plant), to *weed
+MEL glosses	(	curtains...		3	TGTM:3	to *hang up (curtains...)
+MEL glosses	(	e.g. metals		3	TGTM:3	shine (e.g. metals)
+MEL glosses	(	someone to _		1	TGTM:1	take out (to_), undress (someone to _)
+MEL glosses	(	topic marker		2	TGTM:2	as for (topic marker)
+MEL glosses	<	get~up		3	TGTM:3	get up fast <get~up>
+MEL glosses	<	say		2	TGTM:2	reported speech particule <say>
+MEL glosses	<	twist		3	TGTM:3	make a rope <twist>
+MEL glosses	<	thatch		2	TGTM:2	thatching grass <thatch>
+MEL glosses	<	to pray		1	TGTM:1	tell one's rosary <to pray>
+MEL glosses	(	of fruit...		2	TGTM:2	to come (of fruit...)
+MEL glosses	<	to cook		2	TGTM:2	to steam <to cook>
+MEL glosses	<	sit		2	TGTM:2	cross-legged <sit>
+MEL glosses	<	quarrelsome		3	TGTM:3	look for trouble <quarrelsome>
+MEL glosses	<	to laugh		1	TGTM:1	giggle, to snigger <to laugh>
+MEL glosses	<	monkey		2	TGTM:2	langur <monkey>
+MEL glosses	<	nose		2	TGTM:2	pig's snout <nose>
+MEL glosses	(	genitive		2	TGTM:2	of (genitive)
+MEL glosses	(	of roof		2	TGTM:2	rafter (of roof)
+MEL glosses	(	name of ethnic group		2	TGTM:2	Tamang (name of ethnic group)
+Lexicon glosses	(	we/us		11	HMONGMIEN:11	1pl (we/us)
+Lexicon glosses	(	door		10	HMONGMIEN:10	to open (door)
+Lexicon glosses	(	intr	vi	10	HMONGMIEN:10	沸 to boil (intr)
+Lexicon glosses	(	clothes		20	HMONGMIEN:20	to throw on (clothes)
+Lexicon glosses	(	you		22	HMONGMIEN:22	2sg (you)
+Lexicon glosses	(	flour		9	HMONGMIEN:9	fine (flour)
+Lexicon glosses	(	n.	n	10	HMONGMIEN:10	蠓 fly (n.)
+Lexicon glosses	(	i/me		15	HMONGMIEN:15	1sg (I/me)
+Lexicon glosses	(	tr	vt	32	HMONGMIEN:32	to burn (tr)
+Lexicon glosses	(	cap		13	HMONGMIEN:13	to put on/wear (cap)
+Lexicon glosses	(	someone		5	HMONGMIEN:5	to beat (someone)
+Lexicon glosses	(	he/she/it		10	HMONGMIEN:10	3sg (he/she/it)
+Lexicon glosses	(	weight		12	HMONGMIEN:12	light(weight)
+Lexicon glosses	(	time		13	HMONGMIEN:12 SLAVIC:1	long (time)
+Lexicon glosses	(	40 grams		12	HMONGMIEN:12	兩 tael (40 grams)
+Lexicon glosses	(	shoes		13	HMONGMIEN:13	著 to put on/wear (shoes)
+Lexicon glosses	(	water		21	HMONGMIEN:21	cool (water)
+Lexicon glosses	(	hands		13	HMONGMIEN:13	澡 to wash (hands)
+Lexicon glosses	(	person		8	HMONGMIEN:8	thin (person)
+Lexicon glosses	(	nail		6	HMONGMIEN:6	to drive in (nail)
+Lexicon glosses	(	huà méi niǎo		9	HMONGMIEN:9	thrush (huà méi niǎo)
+Lexicon glosses	(	y		26	HMONGMIEN:26	itch(y)/scratch(y)
+Lexicon glosses	(	liquid		7	HMONGMIEN:7	thick (liquid)
+Lexicon glosses	(	on stick		8	HMONGMIEN:8	to lean (on stick)
+Lexicon glosses	(	river		12	HMONGMIEN:12	過 to cross (river)
+Lexicon glosses	(	of body		12	HMONGMIEN:12	back (of body)
+Lexicon glosses	(	cant. /pɛːŋ5/		5	HMONGMIEN:5	(Cant. /pɛːŋ5/) to hide oneself
+Lexicon glosses	(	animal		6	HMONGMIEN:6	bat (animal)
+Lexicon glosses	(	of rain		4	HMONGMIEN:4	頹 to fall (of rain)
+Lexicon glosses	(	rice		12	HMONGMIEN:12	to measure (rice)
+Lexicon glosses	(	hakka /njam/		6	HMONGMIEN:6	(Hakka /njam/) armspan
+Lexicon glosses	(	chickens		13	HMONGMIEN:13	養 to raise (chickens)
+Lexicon glosses	(	day		6	HMONGMIEN:6	cold (day)
+Lexicon glosses	(	range		5	HMONGMIEN:5	mountain (range)
+Lexicon glosses	(	children		6	HMONGMIEN:6	to fool/humor (children)
+Lexicon glosses	(	human		14	HMONGMIEN:7 ROMANCE:7	male (human)
+Lexicon glosses	(	legs		7	HMONGMIEN:7	to tie/cross (legs)
+Lexicon glosses	(	over		7	HMONGMIEN:7	to fall (over)
+Lexicon glosses	(	sū má		6	HMONGMIEN:6	perilla (sū má)
+Lexicon glosses	(	of bulls		6	HMONGMIEN:6	to butt (of bulls)
+Lexicon glosses	(	level ground		4	HMONGMIEN:4	plain (level ground)
+Lexicon glosses	(	grain		6	HMONGMIEN:6	to grind (grain)
+Lexicon glosses	(	a woman		5	HMONGMIEN:5	to marry (a woman)
+Lexicon glosses	(	flute		8	HMONGMIEN:8	to play (flute)
+Lexicon glosses	(	of day		6	HMONGMIEN:6	half (of day)
+Lexicon glosses	(	jewelry		4	HMONGMIEN:4	to put on/wear (jewelry)
+Lexicon glosses	(	cant. /lyːn2/		4	HMONGMIEN:4	聯 (Cant. /lyːn2/) to sew
+Lexicon glosses	(	of bird		4	HMONGMIEN:4	crop (of bird)/gizzard
+Lexicon glosses	(	vs. front		8	HMONGMIEN:8	back (vs. front)
+Lexicon glosses	(	with tile		5	HMONGMIEN:5	to cover (with tile)
+Lexicon glosses	(	mountain		4	HMONGMIEN:4	燎 to burn (mountain)
+Lexicon glosses	(	bird		4	HMONGMIEN:4	烏 crow (bird)
+Lexicon glosses	(	cant. /nɐm3/		3	HMONGMIEN:3	念 (Cant. /nɐm3/) to think of
+Lexicon glosses	(	porridge		3	HMONGMIEN:3	thick (porridge)
+Lexicon glosses	(	cooked		8	LOLOISH:8	rice (cooked)
+Lexicon glosses	(	on back		8	LOLOISH:8	carry (on back)
+Lexicon glosses	(	v.	v	8	LOLOISH:8	lock (v.)
+Lexicon glosses	(	v	v	8	LOLOISH:8	kindle/light (v)
+Lexicon glosses	(	tree		8	LOLOISH:8	prickly ash (tree)
+Lexicon glosses	(	fruit		8	LOLOISH:8	bear (fruit)
+Lexicon glosses	(	between fingers		8	LOLOISH:8	hold (between fingers)
+Lexicon glosses	(	inan		6	LOLOISH:6	Have(inan)
+Lexicon glosses	(	eye		5	LOLOISH:5	Tear (eye)
+Lexicon glosses	(	singular		13	ROMANCE:13	you (singular)
+Lexicon glosses	(	plural		11	ROMANCE:9 TGTM:2	you (plural)
+Lexicon glosses	(	male		7	ROMANCE:7	man (male), man (human)
+Lexicon glosses	(	of a tree		12	ROMANCE:6 SLAVIC:6	bark (of a tree)
+Lexicon glosses	(	noun	n	17	SLAVIC:10 ROMANCE:7	fat (noun)
+Lexicon glosses	(	as in a bed		14	ROMANCE:8 SLAVIC:6	to lie (as in a bed)
+Lexicon glosses	(	intransitive	vi	15	SLAVIC:9 ROMANCE:6	to turn (intransitive)
+Lexicon glosses	(	as a knife		28	ROMANCE:16 SLAVIC:12	sharp (as a knife)
+Lexicon glosses	(	1sg		6	SLAVIC:6	I (1sg)
+Lexicon glosses	(	2sg		6	SLAVIC:6	you (2sg)
+Lexicon glosses	(	3sg		7	SLAVIC:7	he, she, it (3sg)
+Lexicon glosses	(	1pl		6	SLAVIC:6	we (1pl)
+Lexicon glosses	(	2pl		6	SLAVIC:6	you (2pl)
+Lexicon glosses	(	3pl		7	SLAVIC:7	they (3pl)
+Lexicon glosses	(	adult male		6	SLAVIC:6	man (adult male)
+Lexicon glosses	(	human being		7	SLAVIC:7	man (human being)
+Lexicon glosses	(	organ		6	SLAVIC:6	tongue (organ)
+Lexicon glosses	(	archaic		5	SLAVIC:5	mother (archaic)
+Lexicon glosses	(	used in expressions		1	SLAVIC:1	this (archaic, used in expressions)
+Lexicon glosses	(	everybody		1	SLAVIC:1	all (everybody)
+Lexicon glosses	(	great		1	SLAVIC:1	big (great)
+Lexicon glosses	(	size		1	SLAVIC:1	long (size)
+Lexicon glosses	(	poetic or used in set expressions		1	SLAVIC:1	eye (archaic, poetic or used in set expressions)
+Lexicon glosses	(	state		3	SLAVIC:3	to lie (as in a bed) (state)
+Lexicon glosses	(	transitive	vt	1	SLAVIC:1	to burn (transitive)
+Lexicon glosses	(	dated		2	SLAVIC:2	if (dated)
+Lexicon glosses	(	adverbializer		2	TGTM:2	(adverbializer )
+Lexicon glosses	(	*imperative of verb roots ending in a short vowel		1	TGTM:1	(*imperative of verb roots ending in a short vowel)
+Lexicon glosses	(	*imperative of consonantic verb-roots		1	TGTM:1	(*imperative of consonantic verb-roots)
+Lexicon glosses	(	calling *cry for pigs		1	TGTM:1	(calling *cry for pigs)
+Lexicon glosses	(	*imperative of verbs with long vowels		1	TGTM:1	(*imperative of verbs with long vowels)
+Lexicon glosses	(	*demonstrative		1	TGTM:1	(*demonstrative)
+Lexicon glosses	(	completed action		1	TGTM:1	(completed action, perfect)
+Lexicon glosses	(	perfect		1	TGTM:1	(completed action, perfect)
+Lexicon glosses	[	negative evidential		1	TGTM:1	[negative evidential] : i see that not
+Lexicon glosses	(	plant name		1	TGTM:1	(plant name)
+Lexicon glosses	[	conditional		1	TGTM:1	[conditional]: if
+Lexicon glosses	(	an *exclamation to prod goats forward		1	TGTM:1	(an *exclamation to prod goats forward)
+Lexicon glosses	(	optative		1	TGTM:1	(optative)
+Lexicon glosses	(	measure : nep mana		1	TGTM:1	(MEASURE : nep mana)
+Lexicon glosses	(	verbal affix		1	TGTM:1	(verbal affix)

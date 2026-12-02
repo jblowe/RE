@@ -7,6 +7,10 @@ import sys
 import serialize
 import collections
 import mel
+import utils
+import overlaps
+import merges as merge_decisions_module
+import unicodedata
 from functools import lru_cache
 from copy import copy, deepcopy
 
@@ -14,13 +18,22 @@ class Debug:
     debug = False
     panini = False
 
+# Maximum number of distinct failure reasons kept per form.
+# When the true count exceeds this, a trailing "… and N more" entry is added.
+_MAX_FAILURE_REASONS = 10
+
 class SyllableCanon:
-    def __init__(self, sound_classes, syllable_regex, supra_segmentals, context_match_type):
+    def __init__(self, sound_classes, syllable_regex, supra_segmentals, context_match_type,
+                 raw_spec=None):
         self.sound_classes = sound_classes
         self.regex = re.compile(syllable_regex)
         self.supra_segmentals = supra_segmentals
         self.context_match_type = context_match_type
         self.apply_panini = True
+        # Raw spec string as it appeared in (or will be written to) the XML
+        # <spec> attribute — e.g. "U+0303" or "ˈ".  Preserved verbatim through
+        # save/load cycles so the user's chosen notation is never altered.
+        self.raw_spec = raw_spec
 
 class Correspondence:
     def __init__(self, id, context, syllable_types, proto_form, daughter_forms):
@@ -153,27 +166,14 @@ class Lexicon:
         return quirky_forms
 
     # Given a lexicon and a set of fuzzy rules, return a list of
-    # forms, some of which are marked as fuzzied.
+    # forms, some of which are marked as fuzzied, and a Counter of
+    # how many times each from-string was substituted in the lexicon's
+    # forms (keyed by (language, from_string); a rule that fires twice in
+    # one form counts twice). This is what the Fuzzy tab shows: it counts
+    # substitutions in the input, whether or not the fuzzied form goes on
+    # to parse or to be in a cognate set.
     def fuzzied_forms(self, fuzzy):
-        def fuzzy_string(mapping, string):
-            if not string:
-                return ''
-            new_string = []
-            while string != '':
-                (longest_candidate, its_target, its_len) = (None, None, 0)
-                # Partition initials into most specific rules to be
-                # chosen. The longer the initial, the more priority it
-                # gets.
-                for (initial, target) in mapping.items():
-                    if string.startswith(initial) and len(initial) > its_len:
-                        (longest_candidate, its_target, its_len) = (initial, target, len(initial))
-                if longest_candidate:
-                    new_string.append(its_target)
-                    string = string[its_len:]
-                else:
-                    new_string.append(string[0])
-                    string = string[1:]
-            return ''.join(new_string)
+        usage = collections.Counter()
         specific_mapping = {representative: target
                             for ((language1, representative), target) in fuzzy.items()
                             if self.language == language1}
@@ -182,9 +182,24 @@ class Lexicon:
         for form in self.forms:
             fuzzied_glyphs = fuzzy_string(specific_mapping, form.glyphs)
             if fuzzied_glyphs != form.glyphs:
-                fuzzied_forms.append(FuzzyForm(fuzzied_glyphs, form))
+                fuzzy_form = FuzzyForm(fuzzied_glyphs, form)
+                fuzzied_forms.append(fuzzy_form)
                 fuzzied_count += 1
-        return fuzzied_forms, fuzzied_count
+                # Count the substitutions made in this form. Re-walk the
+                # string the way fuzzy_string does (fuzzy_string itself
+                # doesn't track because it has no language context).
+                s = form.glyphs
+                while s:
+                    best_initial, best_len = None, 0
+                    for initial in specific_mapping:
+                        if s.startswith(initial) and len(initial) > best_len:
+                            best_initial, best_len = initial, len(initial)
+                    if best_initial:
+                        usage[(self.language, best_initial)] += 1
+                        s = s[best_len:]
+                    else:
+                        s = s[1:]
+        return fuzzied_forms, fuzzied_count, usage
 
 # a 'quirk' is the internal name by which we refer to 'exceptions'
 # to avoid collisions, code or conceptual, with python components
@@ -245,8 +260,29 @@ def read_context_from_string(string):
                   [y.strip() for y in x.split(',')]
                   for x in string.replace('/', '').split('_'))
 
+# Apply fuzzy substitution rules (longest-match, greedy) to a string.
+# mapping: dict of {from_string: to_string}.  No usage tracking.
+def fuzzy_string(mapping, string):
+    if not string:
+        return ''
+    new_string = []
+    while string:
+        best_initial, best_target, best_len = None, None, 0
+        for initial, target in mapping.items():
+            if string.startswith(initial) and len(initial) > best_len:
+                best_initial, best_target, best_len = initial, target, len(initial)
+        if best_initial:
+            new_string.append(best_target)
+            string = string[best_len:]
+        else:
+            new_string.append(string[0])
+            string = string[1:]
+    return ''.join(new_string)
+
 # build a map from tokens to lists of correspondences containing the
-# token key.
+# token key.  The tokens are the ToC's own values, exactly as written:
+# fuzzying is applied to the input lexicon (see Lexicon.fuzzied_forms), never
+# to the table, which is the target of the fuzzying.
 # also return all possible token lengths, sorted
 def partition_correspondences(correspondences, accessor):
     partitions = collections.defaultdict(list)
@@ -257,8 +293,9 @@ def partition_correspondences(correspondences, accessor):
             if token == '':
                 break
             partitions[token].append(c)
-    return partitions, sorted(list(set.union(*(set(map(len, accessor(c)))
-                                               for c in correspondences))))
+    non_empty = [k for k in partitions if k != '']
+    token_lengths = sorted(set(len(k) for k in non_empty)) if non_empty else []
+    return partitions, token_lengths
 
 # imperative interface
 class TableOfCorrespondences:
@@ -358,9 +395,11 @@ class Form:
 class ModernForm(Form):
     def __init__(self, language, glyphs, gloss, id):
         super().__init__(language, glyphs)
-        self.gloss = gloss
+        self.gloss = unicodedata.normalize('NFC', gloss) if gloss else gloss
         self.id = id
         self.attested_support = frozenset([self])
+        self.failure_reasons     = None  # deepest dead-ends only (for Failures table)
+        self.all_failure_reasons = None  # all depths {pos: [reasons]} (for Interactive)
 
     def __str__(self):
         return f'{super().__str__()}\t{self.gloss}\t{self.id}'
@@ -390,6 +429,13 @@ class Stage0Form(Form):
         return f'{"proto-" + self.language} *{self.glyphs}\t{self.gloss}'
 
 class ProtoForm(Form):
+    # Set only on the ProtoForms of a set made by merging overlapping sets
+    # (merges.apply_merges). supporting_forms is then the whole merged set;
+    # own_support is the part of it this reconstruction actually derives.
+    own_support = None
+    merge_id = None           # the id of the merge decision that made the set
+    merged_mels = ()          # the MELs of the sets that were merged
+
     def __init__(self, language, correspondences, supporting_forms,
                  attested_support, mel,
                  sort_key=lambda form: (form.language, form.glyphs)):
@@ -443,7 +489,8 @@ class FuzzyForm(AlternateForm):
 
 class ProjectSettings:
     def __init__(self, directory_path, mel_filename, attested, proto_languages,
-                 target, upstream, downstream, other, fuzzy_filename=None):
+                 target, upstream, downstream, other, fuzzy_filename=None,
+                 context_match_type=None, merges_filename=None):
         self.mel_filename = (os.path.join(directory_path,
                                           mel_filename)
                              if mel_filename else None)
@@ -457,6 +504,11 @@ class ProjectSettings:
         self.fuzzy_filename = (os.path.join(directory_path,
                                             fuzzy_filename)
                                if fuzzy_filename else None)
+        self.context_match_type = context_match_type
+        # PROJECT.merges.xml, when there is one: decisions to merge overlapping
+        # cognate sets (see merges.py).
+        self.merges_filename = (os.path.join(directory_path, merges_filename)
+                                if merges_filename else None)
 
 class Statistics:
     def __init__(self):
@@ -466,6 +518,30 @@ class Statistics:
         self.language_stats = {}
         self.correspondences_used_in_recons = collections.Counter()
         self.correspondences_used_in_sets = collections.Counter()
+        # (language, from_string) → number of times that fuzzy rule was
+        # substituted in the input forms of the lexicons this level processed
+        # (a rule that fires twice in one form counts twice), whether or not
+        # the fuzzied form parsed or ended up in a cognate set. Filled in by
+        # project_back; upstream_tree sums the levels.
+        self.fuzzy_usage = collections.Counter()
+        # proto-language name → {'rows': Counter(corr id),
+        #                        'cells': Counter((corr id, language)),
+        #                        'segs': Counter((corr id, language, seg index))}
+        # counting reflexes in cognate sets (see tally_set_usage).
+        self.toc_usage = {}
+        # reflexes in cognate sets whose parse could not be re-aligned to
+        # their glyphs (should always be 0; reported in the run notes).
+        self.alignment_failures = 0
+        # Overlapping-cognate-set figures (overlaps.Overlaps.metrics); filled in
+        # by upstream() once the final sets are known.
+        self.overlap = None
+        # One entry per merge decision: {'id', 'status', 'parts', 'found'}
+        # (merges.apply_merges); empty when the project has none.
+        self.merge_report = []
+        # quirk id → {'seen': N, 'reconstructed': N}, counting only the
+        # alternative (QuirkyForm) outcome, never the raw attested original.
+        self.quirk_usage = collections.defaultdict(lambda: {'seen': 0, 'reconstructed': 0})
+        self.quirk_labels = {}   # quirk id → 'lg lx (gl) -> alternative', for display
         self.notes = []
         self.debug_notes = []
 
@@ -755,11 +831,14 @@ def make_apply_rules(parameters, language):
         return lambda form: [(form, [])]
 
 # tokenize an input string and return the set of all parses
-# which also conform to the syllable canon
+# which also conform to the syllable canon.
+# The ToC's tokens are matched as written; any fuzzying has already been
+# applied to the input form.
 def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     regex = parameters.syllable_canon.regex
     supra_segmentals = parameters.syllable_canon.supra_segmentals
     correspondences = parameters.table.correspondences
+    context_match_type = parameters.syllable_canon.context_match_type
     rule_map, token_lengths = partition_correspondences(
         correspondences,
         accessor)
@@ -776,6 +855,117 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         attempts = set()
         form_length = len(form)
 
+        # ── Failure tracking (always on; only consumed when parses is empty) ──
+        _fail_max_pos = [-1]   # deepest position reached at a dead-end
+        _fail_reasons = []     # distinct reason strings at that depth (capped)
+        _fail_total   = [0]    # total dead-ends at that depth (for "and N more")
+        # All-depths tracking: collects every dead-end at every position so the
+        # Interactive pane can show the full parse-tree table.
+        _all_fail_reasons = {}  # position → [distinct reason strings] (capped)
+        _all_fail_totals  = {}  # position → total dead-end count
+        # Syllable-canon pruning tracker: records the deepest position and
+        # the syllable-type string built up to that point, for the fallback
+        # message when every path is pruned silently (no dead-end recorded).
+        _prune_max_pos  = [-1]
+        _prune_max_syll = ['']
+
+        def _note_dead_end(position, reason_str):
+            # ── Deepest-position tracking (Failures table) ──────────────────
+            if position > _fail_max_pos[0]:
+                _fail_max_pos[0] = position
+                _fail_reasons.clear()
+                _fail_total[0] = 0
+            if position == _fail_max_pos[0]:
+                if reason_str not in _fail_reasons:
+                    # Count and store only distinct reasons; the cap controls
+                    # how many are displayed — "… and N more" reflects truly
+                    # distinct reasons beyond the limit, not repeated paths.
+                    _fail_total[0] += 1
+                    if len(_fail_reasons) < _MAX_FAILURE_REASONS:
+                        _fail_reasons.append(reason_str)
+            # ── All-depths tracking (Interactive parse-tree table) ───────────
+            bucket = _all_fail_reasons.setdefault(position, [])
+            if position not in _all_fail_totals:
+                _all_fail_totals[position] = 0
+            if reason_str not in bucket:
+                _all_fail_totals[position] += 1
+                if len(bucket) < _MAX_FAILURE_REASONS:
+                    bucket.append(reason_str)
+
+
+        def _format_left(parse):
+            """Annotate each text-consuming step of parse as 'char' c.id.
+
+            Example: parse consumed '⁴' via c4 then 't' via c146 →
+                     "'⁴' c4 + 't' c146"
+
+            Epenthesis rules (no text consumed) and supra-segmentals are
+            omitted.  Returns '' when nothing has been consumed yet.
+            """
+            parts = []
+            pos   = 0
+            for c in parse:
+                if not c.id:
+                    continue   # initial_marker
+                if c.proto_form in supra_segmentals:
+                    continue   # supra-segmentals don't consume text
+                try:
+                    forms     = accessor(c)
+                    non_empty = [f for f in forms if f and f not in ('∅', '')]
+                except Exception:
+                    non_empty = []
+                matched = None
+                for f in sorted(non_empty, key=len, reverse=True):
+                    end = pos + len(f)
+                    if end <= len(form) and form[pos:end] == f:
+                        matched = f
+                        break
+                if matched:
+                    parts.append(f"'{matched}' {c.id}")
+                    pos += len(matched)
+                # epenthesis (matched is None): no text — skip
+            return ' + '.join(parts)
+
+        def _context_desc(c, last, lastlast):
+            """Return (is_panini, description) for correspondence c blocked after last.
+
+            is_panini=False  →  description is the context-failure suffix
+                                (used as part of a grouped message).
+            is_panini=True   →  description is the Panini suffix
+                                (the correspondence ID is prepended by the caller).
+            """
+            last_label = last.id if last.id else 'word-initial'
+
+            if c not in next_map[last]:
+                # Determine which side of the context failed.
+                if context_match_type == 'glyphs':
+                    left_ok = (c.context[0] is None or
+                               any(last.proto_form.endswith(ctx)
+                                   for ctx in c.expanded_context[0]))
+                    right_ok = (last.context[1] is None or
+                                any(c.proto_form.startswith(ctx)
+                                    for ctx in last.expanded_context[1]))
+                else:
+                    left_ok  = (c.context[0] is None or
+                                last.proto_form in c.expanded_context[0])
+                    right_ok = (last.context[1] is None or
+                                c.proto_form in last.expanded_context[1])
+
+                if not left_ok and c.context[0] is not None:
+                    return (False, f"left context {', '.join(c.context[0])} fails")
+                elif not right_ok and last.context[1] is not None:
+                    ctx_vals = ', '.join(last.context[1])
+                    return (False, f"right context {last_label} '{ctx_vals}' fails")
+                else:
+                    return (False, 'context unmet')
+            else:
+                # Panini's principle blocked the transition.
+                if lastlast is not None:
+                    ll_label = lastlast.id if lastlast.id else 'word-initial'
+                    return (True, f"blocked by Panini's principle "
+                                  f"after {last_label} given {ll_label}")
+                return (True, f"blocked by Panini's principle after {last_label}")
+
         def gen(position, parse, last, lastlast, syllable_parse):
             '''We generate context and "phonotactic" sensitive parses recursively,
             making sure to skip over suprasegmental features when matching
@@ -786,10 +976,10 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             # number of branches from 182146 to 61631
             match = partial_regex_match(syllable_parse)
             if match is None:
-                if Debug.debug:
-                    pass
-                    #filler = '. ' * len(parse)
-                    #statistics.add_debug_note(f'{filler}canon cannot match: {len(parse)}, {form}, *{correspondences_as_proto_form_string(parse)}, {correspondences_as_ids(parse)}, {syllable_parse}')
+                # Track the deepest pruning point for the fallback message.
+                if position > _prune_max_pos[0]:
+                    _prune_max_pos[0]  = position
+                    _prune_max_syll[0] = syllable_parse
                 return
             if Debug.debug:
                 pass
@@ -802,12 +992,28 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         '#' in last.expanded_context[1]):
                     if match.partial is False:
                         parses.add(tuple(parse))
+                    else:
+                        # Reason 3: syllable structure complete but doesn't match
+                        _note_dead_end(position,
+                            f'Syllable structure not satisfied: {syllable_parse}')
                     if Debug.debug:
                         attempts.add(tuple(parse))
+                else:
+                    # Reason 4: last correspondence forbids word-final position.
+                    last_label = last.id if last.id else 'word-initial'
+                    ctx_vals   = ', '.join(last.context[1]) if last.context[1] else ''
+                    left_ann   = _format_left(parse)
+                    left_q     = left_ann if left_ann else "''"
+                    _note_dead_end(position,
+                        f"{left_q} + '' : right context {last_label} '{ctx_vals}' fails at word-final")
             # if the last token was marked as only word final then stop
             if last.context[1] and last.expanded_context[1] == {'#'}:
                 return
             # otherwise keep building parses from epenthesis rules
+            # text_progress tracks only text-consuming transitions so that a
+            # context or constituent failure on the text is always reported,
+            # even when epenthesis rules fired earlier in this same call.
+            text_progress = False
             for c in rule_map['∅']:
                 if (c in next_map[last] and
                     not blocked_given_map.get((last, c), constantly_false)(lastlast)):
@@ -818,31 +1024,128 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                             lastlast if c.proto_form in supra_segmentals else last,
                             syllable_parse + syllable_type)
             if position >= form_length:
-                #if Debug.debug:
-                #    statistics.add_debug_note(f'reached end of form!')
                 return
+            text_matched_corrs = []   # (c, next_pos) pairs whose daughter form matches here
             for token_length in token_lengths:
                 next_position = position + token_length
                 if next_position > form_length:
                     break
                 for c in rule_map[form[position:next_position]]:
+                    text_matched_corrs.append((c, next_position))
                     if (c in next_map[last] and
                         not blocked_given_map.get((last, c), constantly_false)(lastlast)):
+                        text_progress = True
                         for syllable_type in c.syllable_types:
                             gen(next_position,
                                 parse + [c],
                                 last if c.proto_form in supra_segmentals else c,
                                 lastlast if c.proto_form in supra_segmentals else last,
                                 syllable_parse + syllable_type)
+            if not text_progress:
+                if text_matched_corrs:
+                    # Reason 2: constituent exists but every candidate was context-blocked.
+                    # Group by (left, actual_char, right, context_description) so that
+                    # correspondences sharing the same failure produce one compact message
+                    # listing all blocked IDs, e.g.:
+                    #   '³k' + c5, c6, c21 'i' + 'oʱ' : right context c106 'w' fails
+                    seg_groups    = {}  # (left_q, actual_char, right_q, ctx_desc) → [id,…]
+                    panini_groups = {}  # panini_desc → [id,…]
+                    left_ann = _format_left(parse)   # same for all corrs at this position
+                    for (c, np) in text_matched_corrs:
+                        actual_char     = form[position:np]
+                        is_panini, desc = _context_desc(c, last, lastlast)
+                        if is_panini:
+                            panini_groups.setdefault(desc, [])
+                            if c.id not in panini_groups[desc]:
+                                panini_groups[desc].append(c.id)
+                        else:
+                            left_q  = left_ann if left_ann else "''"
+                            right_q = f"'{form[np:]}'" if form[np:] else "''"
+                            key = (left_q, actual_char, right_q, desc)
+                            seg_groups.setdefault(key, [])
+                            if c.id not in seg_groups[key]:
+                                seg_groups[key].append(c.id)
+                    for (left_q, actual_char, right_q, ctx_desc), ids in seg_groups.items():
+                        ids_str = ', '.join(ids)
+                        _note_dead_end(position,
+                            f"{left_q} + {ids_str} '{actual_char}' + {right_q} : {ctx_desc}")
+                    for panini_desc, ids in panini_groups.items():
+                        ids_str = ', '.join(ids)
+                        _note_dead_end(position, f"{ids_str} {panini_desc}")
+                else:
+                    # Reason 1: no correspondence covers form[position:] at all
+                    left_ann = _format_left(parse)
+                    _note_dead_end(position,
+                        f'Constituent “{form[position:]}” not found'
+                        + (f' after {left_ann}' if left_ann else ''))
 
         gen(0, [], parameters.table.initial_marker, None, '')
         if Debug.debug:
             statistics.add_debug_note(f'{len(parses)} reconstructions generated')
             for p in attempts:
                 if p in parses:
-                    statistics.add_debug_note(f' *{correspondences_as_proto_form_string(p)} - {correspondences_as_ids(p)} {syllable_structure(p)}')
+                    # Append the step breakdown (tab-separated) so the
+                    # Interactive pane can render a proper tree table.
+                    steps = _format_left(p)
+                    base  = (f' *{correspondences_as_proto_form_string(p)} - '
+                             f'{correspondences_as_ids(p)} {syllable_structure(p)}')
+                    statistics.add_debug_note(
+                        base + (f'\t{steps}' if steps else ''))
                 else:
-                    statistics.add_debug_note(f' xx {correspondences_as_proto_form_string(p)} - {correspondences_as_ids(p)} {syllable_structure(p)}')
+                    statistics.add_debug_note(
+                        f' xx {correspondences_as_proto_form_string(p)} - '
+                        f'{correspondences_as_ids(p)} {syllable_structure(p)}')
+
+        # ── Sort key shared by deepest-only and all-depths assemblies ─────────
+        def _reason_sort_key(r):
+            if 'word-final'       in r:            return 4   # before right-context
+            if ': left context'   in r:            return 0
+            if ': right context'  in r:            return 1
+            if r.startswith('Syllable structure'): return 2
+            if r.startswith('Constituent '):       return 3
+            if 'Panini'           in r:            return 5
+            if r.startswith('Syllable canon'):     return 6
+            if r.startswith('…') or r.startswith('...'): return 10
+            return 7
+
+        # Store failure reasons for project_back to pick up if this form failed.
+        if not parses:
+            if _fail_total[0] == 0:
+                # No dead-end was ever recorded: every parse path was pruned by
+                # the syllable canon before reaching any constituent check or
+                # word-final position.  Report the deepest pruning point.
+                pos     = max(_prune_max_pos[0], 0)
+                left    = form[:pos]
+                right   = form[pos:]
+                syll    = _prune_max_syll[0]
+                left_q  = f"'{left}'"  if left  else "''"
+                right_q = f"'{right}'" if right else "''"
+                syll_s  = f" (syllable '{syll}')" if syll else ''
+                _note_dead_end(0,
+                    f"Syllable canon: all paths pruned: "
+                    f"{left_q} + {right_q}{syll_s}")
+            # ── Deepest-only list (for the Failures table in sets.xml) ───────
+            _fail_reasons.sort(key=_reason_sort_key)
+            reasons = list(_fail_reasons)
+            extra = _fail_total[0] - len(reasons)
+            if extra > 0:
+                reasons.append(f'… and {extra} more')
+            statistics._pending_failure_reasons = reasons
+            # ── All-depths dict (for the Interactive parse-tree table) ────────
+            # Keys are positions sorted deepest-first; reasons within each
+            # position are sorted by type.
+            all_depths = {}
+            for pos in sorted(_all_fail_reasons.keys(), reverse=True):
+                sorted_r = sorted(_all_fail_reasons[pos], key=_reason_sort_key)
+                xtra = _all_fail_totals.get(pos, len(sorted_r)) - len(sorted_r)
+                if xtra > 0:
+                    sorted_r.append(f'… and {xtra} more')
+                all_depths[pos] = sorted_r
+            statistics._pending_all_failure_reasons = all_depths or None
+        else:
+            statistics._pending_failure_reasons     = None
+            statistics._pending_all_failure_reasons = None
+
         return parses
     return tokenize
 
@@ -882,50 +1185,111 @@ def project_back(lexicons, parameters, statistics):
         count_of_no_parses = 0
         tokenize = make_tokenizer(parameters, daughter_form, next_map, blocked_given_map)
         apply_rules = make_apply_rules(parameters, lexicon.language)
-        forms_to_parse = lexicon.forms
-        # There's no reason to fuzzy the exceptional forms, because
-        # the linguist will write the expected form in conformity with
-        # the table anyway.
+
+        # Build fuzzy-pairing map: id(original_form) → FuzzyForm.
+        # There's no reason to fuzzy exceptional (quirky) forms because
+        # the linguist writes the expected form in conformity with the table.
+        fuzzied_count = 0
+        fuzzied_map = {}
         if parameters.fuzzy:
-            fuzzied_forms, fuzzied_count = lexicon.fuzzied_forms(parameters.fuzzy)
-            statistics.add_note(f'{lexicon.language}: fuzzied {fuzzied_count} forms')
-            forms_to_parse += fuzzied_forms
+            fuzzied_list, fuzzied_count, fuzzy_usage = lexicon.fuzzied_forms(parameters.fuzzy)
+            statistics.fuzzy_usage.update(fuzzy_usage)
+            fuzzied_map = {id(ff.actual): ff for ff in fuzzied_list}
+
+        quirky_forms = []
         if parameters.table.quirks:
             quirky_forms = lexicon.quirky_forms(parameters.table.quirks)
             statistics.add_note(f'{lexicon.language}: found {len(quirky_forms)} forms with expected alternatives')
-            forms_to_parse += quirky_forms
-        for form in forms_to_parse:
+
+        failure_memo     = {}   # glyphs → deepest failure reasons
+        all_failure_memo = {}   # glyphs → all-depths {pos: [reasons]} dict
+
+        def get_parses(glyphs):
+            """Return list of (cs, history) for a glyph string, memoised."""
+            if glyphs in memo:
+                return memo[glyphs]
+            parses = []
+            for (stage_0_form, history) in apply_rules(glyphs):
+                parses += [(x, history) for x in tokenize(stage_0_form, statistics)]
+            memo[glyphs] = parses
+            if not parses:
+                # Capture failure reasons left by the last tokenize call.
+                failure_memo[glyphs] = getattr(
+                    statistics, '_pending_failure_reasons', None)
+                all_failure_memo[glyphs] = getattr(
+                    statistics, '_pending_all_failure_reasons', None)
+                statistics._pending_failure_reasons     = None
+                statistics._pending_all_failure_reasons = None
+            return parses
+
+        def commit_parses(form, parses):
+            """Add successful parses to reconstructions, incrementing count_of_parses."""
+            nonlocal count_of_parses
+            for (cs, history) in parses:
+                count_of_parses += 1
+                if history == []:
+                    reconstructions[cs].append(form)
+                else:
+                    reconstructions[cs].append(Stage0Form(form, history))
+
+        for form in list(lexicon.forms) + quirky_forms:
             if not form.glyphs or form.glyphs.strip() in ('', '?'):
                 continue
             statistics.add_debug_note(f'!Parsing {form}...')
-            if form.glyphs:
-                def all_tokenizations():
-                    parses = []
-                    for (stage_0_form, history) in apply_rules(form.glyphs):
-                        parses += [(x, history) for x in tokenize(stage_0_form, statistics)]
-                    return parses
-                if form.glyphs in memo:
-                    parses = memo[form.glyphs]
+
+            fuzzied = fuzzied_map.get(id(form))
+            if fuzzied is not None:
+                # Form was changed by fuzzying: use only the fuzzied form.
+                # The FuzzyForm retains a reference to the original for rendering.
+                fuzz_parses = get_parses(fuzzied.glyphs)
+                if fuzz_parses:
+                    commit_parses(fuzzied, fuzz_parses)
                 else:
-                    parses = all_tokenizations()
-                    memo[form.glyphs] = parses
+                    # Fuzzied form failed to parse; attach it so rendering can
+                    # show both the original and fuzzied glyphs.
+                    count_of_no_parses += 1
+                    form.fuzzied = fuzzied
+                    form.failure_reasons     = failure_memo.get(fuzzied.glyphs)
+                    form.all_failure_reasons = all_failure_memo.get(fuzzied.glyphs)
+                    statistics.failed_parses.append(form)
             else:
-                statistics.add_note(f'form missing: {form.language} {form.gloss}')
-                parses = None
-            if parses:
-                for (cs, history) in parses:
-                    count_of_parses += 1
-                    if history == []:
-                        reconstructions[cs].append(form)
-                    else:
-                        proto_stage_0_form = Stage0Form(form, history)
-                        reconstructions[cs].append(proto_stage_0_form)
-            else:
-                count_of_no_parses += 1
-                statistics.failed_parses.append(form)
+                # No fuzzied version: original behaviour.
+                orig_parses = get_parses(form.glyphs)
+                # Only a QuirkyForm's alternative glyphs are counted here;
+                # the raw attested original (a separate ModernForm, processed
+                # in its own iteration of this loop) never touches quirk_usage.
+                quirk = (parameters.table.quirks.get(
+                            (form.actual.language, form.actual.glyphs, form.actual.gloss))
+                         if isinstance(form, QuirkyForm) else None)
+                if quirk is not None:
+                    statistics.quirk_labels[quirk.id] = (
+                        f'{quirk.language} {quirk.form} ({quirk.gloss}) '
+                        f'→ {quirk.alternative}')
+                if orig_parses:
+                    commit_parses(form, orig_parses)
+                    if quirk is not None:
+                        statistics.quirk_usage[quirk.id]['seen'] += 1
+                        statistics.quirk_usage[quirk.id]['reconstructed'] += 1
+                else:
+                    count_of_no_parses += 1
+                    form.failure_reasons     = failure_memo.get(form.glyphs)
+                    form.all_failure_reasons = all_failure_memo.get(form.glyphs)
+                    statistics.failed_parses.append(form)
+                    if quirk is not None:
+                        statistics.quirk_usage[quirk.id]['seen'] += 1
+
         number_of_forms += len(lexicon.forms)
-        statistics.language_stats[lexicon.language] = {'forms': len(lexicon.forms), 'no_parses': count_of_no_parses, 'reconstructions': count_of_parses}
-        statistics.add_note(f'{lexicon.language}: {len(lexicon.forms)} forms, {count_of_no_parses} no parses, {count_of_parses} reconstructions')
+        statistics.language_stats[lexicon.language] = {
+            'forms':           len(lexicon.forms),
+            'no_parses':       count_of_no_parses,
+            'reconstructions': count_of_parses,
+        }
+        n = len(lexicon.forms)
+        fuzz_detail = (f' ({fuzzied_count} fuzzied, {n - fuzzied_count} unfuzzied)'
+                       if fuzzied_count else '')
+        statistics.add_note(
+            f'{lexicon.language}: {n} forms{fuzz_detail}, '
+            f'{count_of_no_parses} no parses, {count_of_parses} reconstructions')
     statistics.add_stat('lexicons', len(lexicons))
     statistics.add_stat('reflexes', number_of_forms)
     statistics.add_note(f'{number_of_forms} attested forms')
@@ -934,7 +1298,12 @@ def project_back(lexicons, parameters, statistics):
     return reconstructions, statistics
 
 # we create cognate sets by comparing meaning.
-def create_sets(projections, statistics, mels, only_with_mel, root=True):
+#
+# associated_mels_table is a single gloss->MEL lookup table (from
+# mel.compile_associated_mels), built once for the whole run over the
+# complete universe of attested glosses and shared by every level of the
+# reconstruction tree -- create_sets never rebuilds it itself.
+def create_sets(projections, statistics, associated_mels_table, only_with_mel, root=True):
     cognate_sets = set()
 
     attested_forms_memo = {}
@@ -949,30 +1318,66 @@ def create_sets(projections, statistics, mels, only_with_mel, root=True):
             attested_forms_memo[support] = freeze
             return freeze
 
-    def all_glosses(projections):
-        all_glosses = set()
-        for support in projections.values():
-            for supporting_form in support:
-                if isinstance(supporting_form, ModernForm):
-                    if supporting_form.gloss:
-                        all_glosses.add(supporting_form.gloss)
-        return all_glosses
-
-    associated_mels_table = mel.compile_associated_mels(mels,
-                                                        all_glosses(projections))
-
     for reconstruction, support in projections.items():
         distinct_mels = collections.defaultdict(list)
-        if mels:
+        # MEL-based grouping only happens at the root. Intermediate levels
+        # must pass every reconstruction upward as a single, undivided
+        # ProtoForm -- splitting them by gloss/MEL here would fragment one
+        # phonological reconstruction into several ProtoForms sharing the
+        # same glyphs but smaller, disjoint support sets. If that shape then
+        # fails to compose further up the tree, each fragment counts as its
+        # own failure even though the undivided form (full combined support)
+        # might have succeeded. (A ProtoForm's own .mel is never read by any
+        # downstream consumer except at the root -- coverage.py's walk_set
+        # attributes intermediate nodes using the *root* set's mel, and the
+        # next level's create_sets re-derives MEL matches from
+        # attested_support, not from a child ProtoForm's stored .mel -- so
+        # this is safe.)
+        if root and associated_mels_table is not None:
+            unmatched = []  # forms with no MEL match when only_with_mel is True
             for supporting_form in support:
                 # stage0 forms also have meaning
                 if isinstance(supporting_form, (ModernForm, Stage0Form, AlternateForm)):
-                    for associated_mel in mel.associated_mels(associated_mels_table,
-                                                              supporting_form.gloss,
-                                                              only_with_mel):
-                        distinct_mels[associated_mel].append(supporting_form)
+                    matched = mel.associated_mels(associated_mels_table,
+                                                  supporting_form.gloss,
+                                                  only_with_mel)
+                    if matched:
+                        for associated_mel in matched:
+                            distinct_mels[associated_mel].append(supporting_form)
+                    else:
+                        # No MEL match (only_with_mel=True): becomes an isolate.
+                        unmatched.append(supporting_form)
                 else:
-                    distinct_mels[mel.default_mel].append(supporting_form)
+                    # ProtoForm from an intermediate level.  ProtoForms carry no
+                    # gloss of their own; their semantic content is the union of
+                    # their attested daughters' glosses.  Look up each daughter
+                    # gloss in the association table and assign the ProtoForm to
+                    # every MEL bucket that any daughter matches.
+                    matched_mels = set()
+                    for attested_form in supporting_form.attested_support:
+                        if hasattr(attested_form, 'gloss') and attested_form.gloss:
+                            for m in mel.associated_mels(associated_mels_table,
+                                                         attested_form.gloss,
+                                                         only_with_mel):
+                                matched_mels.add(m)
+                    if matched_mels - {mel.default_mel}:
+                        for m in matched_mels - {mel.default_mel}:
+                            distinct_mels[m].append(supporting_form)
+                    elif mel.default_mel in matched_mels:
+                        distinct_mels[mel.default_mel].append(supporting_form)
+                    else:
+                        unmatched.append(supporting_form)
+            # A form whose gloss matches no MEL goes into no set of this
+            # reconstruction. Homophones are not kept together: each form goes
+            # wherever its own gloss puts it, so a same-language homophone of a
+            # matched form is NOT pulled into that form's set. (Forms that
+            # share the reconstruction share it, nothing more.) The unmatched
+            # forms parsed, so they are not failures: emit them as singletons
+            # so they reach the Isolates output.
+            for u in unmatched:
+                frozen_u = frozenset([u])
+                statistics.singleton_support.append(
+                    (reconstruction, frozen_u, attested_forms(frozen_u), mel.default_mel))
         else:
             distinct_mels[mel.default_mel] = support
         for distinct_mel, support in distinct_mels.items():
@@ -1030,80 +1435,303 @@ def filter_subsets(cognate_sets, statistics, root=True):
 # surface string
 def pick_derivation(cognate_sets, statistics, only_with_mel):
     uniques = {}
-    for cognate_set in cognate_sets:
-        uniques[(correspondences_as_proto_form_string(cognate_set[0]), cognate_set[1])] = cognate_set
+    # Sets with the same support and the same reconstruction string are
+    # collapsed to one. Break ties on the MEL's id as well as on the
+    # correspondences, or which MEL such a set is credited to would depend on
+    # the order in which the candidate sets happened to be produced.
+    for cognate_set in sorted(cognate_sets,
+                              key=lambda cs: (correspondences_as_ids(cs[0]),
+                                              str(getattr(cs[3], 'id', '') or ''))):
+        key = (correspondences_as_proto_form_string(cognate_set[0]), cognate_set[1])
+        uniques.setdefault(key, cognate_set)
     statistics.add_note(f'{len(uniques)} cognate sets with distinct reconstructions and distinct supporting forms')
     return uniques.values(), statistics
 
-def batch_upstream(lexicons, params, only_with_mel, root):
-    return pick_derivation(
-        *filter_subsets(
-            *create_sets(
-                *project_back(lexicons, params, Statistics()),
-                params.mels,
-                only_with_mel,
-                root),
-            root),
-            only_with_mel)
+# ── Usage accounting for cognate sets ────────────────────────────────────────
+#
+# Every count shown for the table of correspondences, its classes and the
+# fuzzy rules is a count of *reflexes in cognate sets*: a reflex (a form
+# directly supporting a set) adds at most 1 to any one counter, however
+# many times it uses the item within the word. Forms that end up as
+# isolates or failures are never counted.
+#
+# A set's reconstruction is the tuple of correspondences its supporting
+# forms were parsed with, so what each reflex used is known exactly except
+# for *which variant* ("seg") of each correspondence's cell matched.
+# align_parse recovers that by walking the parse against the reflex's
+# glyphs the same way the tokenizer matched them (the glyphs are those that
+# were parsed, i.e. already fuzzied; the table's tokens are matched as written).
 
-def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel):
+def align_parse(parse, glyphs, accessor):
+    """Return [(correspondence, variant_index), ...] aligning parse to glyphs,
+    or None when no alignment exists.
+
+    variant_index is the position of the matched token in accessor(c), i.e.
+    the index of the <seg> within the correspondence's <modern> cell. When
+    several segmentations fit, longer tokens are preferred.
+    """
+    def ordered_tokens(c):
+        tokens = []
+        for index, token in enumerate(accessor(c)):
+            if token == '':
+                break      # same as partition_correspondences: ignore the rest
+            tokens.append((index, token))
+        tokens.sort(key=lambda t: -len(t[1]))
+        return tokens
+
+    options = [ordered_tokens(c) for c in parse]
+    n = len(glyphs)
+
+    def walk(i, position):
+        if i == len(parse):
+            return [] if position == n else None
+        for (index, token) in options[i]:
+            if token == '∅':           # epenthesis: consumes no text
+                rest = walk(i + 1, position)
+                if rest is not None:
+                    return [(parse[i], index)] + rest
+            elif glyphs.startswith(token, position):
+                rest = walk(i + 1, position + len(token))
+                if rest is not None:
+                    return [(parse[i], index)] + rest
+        return None
+
+    return walk(0, 0)
+
+def tally_set_usage(root_forms, param_tree, statistics):
+    """Count the reflexes in the final cognate sets against the table of
+    correspondences (rows, cells and segs). (Fuzzy rules are not counted here:
+    they are counted over the input forms, see Lexicon.fuzzied_forms.)
+
+    root_forms are the root-level ProtoForms, one per derivation of each final
+    set (a set whose support can be derived in several ways appears once per
+    derivation). A set is identified by its supporting forms; a reflex counts
+    once for each set it belongs to, however many derivations the set has or
+    times it uses an item, and counts under an item if ANY derivation of the
+    set uses it for that reflex. At every level of the tree, the forms
+    directly supporting a ProtoForm are its reflexes, counted against that
+    level's table.
+    """
+    def usage_for(level):
+        return statistics.toc_usage.setdefault(
+            level,
+            {'rows': collections.Counter(),
+             'cells': collections.Counter(),
+             'segs': collections.Counter()})
+
+    derivations_of = collections.defaultdict(list)
+    for proto_form in root_forms:
+        derivations_of[proto_form.supporting_forms].append(proto_form)
+
+    for derivations in derivations_of.values():
+        # (level, reflex) -> what that reflex used, over all derivations of this set
+        used = {}
+
+        def walk(proto_form):
+            parameters = param_tree[proto_form.language]
+            level = parameters.proto_language_name
+            seen_here = set()
+            # a reconstruction of a merged set derives only part of the set
+            own = proto_form.own_support
+            for form in (own if own is not None else proto_form.supporting_forms):
+                # the same attested reflex can support a set through more than
+                # one form (e.g. a quirk's alternative and the original): once
+                if form.attested_support in seen_here:
+                    continue
+                seen_here.add(form.attested_support)
+                language = form.language
+                item = used.setdefault((level, form.attested_support),
+                                       {'language': language, 'corrs': set(),
+                                        'segs': set(), 'unaligned': False})
+                aligned = align_parse(
+                    proto_form.correspondences, form.glyphs,
+                    lambda c, language=language: c.daughter_forms.get(language) or [])
+                item['corrs'].update(c.id for c in proto_form.correspondences)
+                if aligned is None:
+                    item['unaligned'] = True
+                else:
+                    item['segs'].update((c.id, index) for (c, index) in aligned)
+                if isinstance(form, ProtoForm):
+                    walk(form)
+
+        for proto_form in derivations:
+            walk(proto_form)
+
+        for (level, _reflex), item in used.items():
+            usage = usage_for(level)
+            language = item['language']
+            for c_id in item['corrs']:
+                usage['rows'][c_id] += 1
+                usage['cells'][(c_id, language)] += 1
+            for (c_id, index) in item['segs']:
+                usage['segs'][(c_id, language, index)] += 1
+            if item['unaligned']:
+                statistics.alignment_failures += 1
+
+def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table):
+    projections, statistics = project_back(lexicons, params, Statistics())
+
+    # Collect every original ModernForm that has at least one parse.
+    # These must all appear somewhere in the output (set / isolate / failure).
+    forms_in_projections = set()
+    for support in projections.values():
+        for sf in support:
+            forms_in_projections |= sf.attested_support
+
+    cognate_sets, statistics = create_sets(
+        projections, statistics, associated_mels_table, only_with_mel, root)
+    cognate_sets, statistics = filter_subsets(cognate_sets, statistics, root)
+    final_sets, statistics = pick_derivation(cognate_sets, statistics, only_with_mel)
+
+    # ── Checksum (invariant, not rescue) ──────────────────────────────────────
+    # create_sets now emits every parsed-but-unmatched form directly to
+    # singleton_support, so the residue must be empty.  If it isn't, the
+    # pipeline has a new gap and we want to know about it loudly.
+    forms_accounted_for = set(statistics.failed_parses)
+    for (_, _, attested_support, _) in final_sets:
+        forms_accounted_for |= attested_support
+    for (_, _, attested_support, _) in statistics.singleton_support:
+        forms_accounted_for |= attested_support
+
+    silent_drops = forms_in_projections - forms_accounted_for
+    if silent_drops:
+        for form in sorted(silent_drops, key=lambda f: (f.language, f.glyphs)):
+            print(f'WARNING: {form.language} {form.glyphs!r} ({form.gloss!r}) '
+                  f'parsed but reached no output bucket — pipeline gap!')
+
+    return final_sets, statistics
+
+def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
+                  associated_mels_table, merge_decisions=None):
     # batch upstream repeatedly up the action graph tree from leaves,
     # which are necessarily attested. we filter forms with singleton
     # supporting sets for the root language
     accumulated_language_stats = {}
+    accumulated_debug_notes = []
+    accumulated_fuzzy_usage = collections.Counter()
 
     def rec(target, root):
         if target in attested_lexicons:
             return attested_lexicons[target]
         daughter_lexicons = [rec(daughter, False)
                              for daughter in tree[target]]
+        # MEL involvement -- both strict filtering (only_with_mel) and the
+        # semantic splitting create_sets does when a MEL is loaded at all --
+        # is root-only: intermediate proto-languages must pass all valid
+        # reconstructions upward as single, undivided ProtoForms so the root
+        # has the full set of candidates to group against the MEL. Doing
+        # either at intermediate levels prematurely fragments or discards
+        # reconstructions, producing incomplete or artificially-split
+        # cognate sets at the root (see create_sets).
         forms, statistics = batch_upstream(daughter_lexicons,
                                            param_tree[target],
-                                           only_with_mel,
-                                           root)
-        # Accumulate language stats from every level so the top-level
-        # Statistics object reflects the full tree, not just the root level.
+                                           only_with_mel if root else False,
+                                           root,
+                                           associated_mels_table)
+        # Accumulate stats from every level so the top-level Statistics object
+        # reflects the full tree, not just the root level.
         accumulated_language_stats.update(statistics.language_stats)
+        accumulated_debug_notes.extend(statistics.debug_notes)
+        accumulated_fuzzy_usage.update(statistics.fuzzy_usage)
         sort_dict = {daughter: i for (i, daughter) in enumerate(tree[target])}
-        return Lexicon(
-            target,
-            [ProtoForm(target, correspondences, supporting_forms,
-                       attested_support, mel,
-                       sort_key=lambda form: sort_dict[form.language])
-             for (correspondences, supporting_forms, attested_support, mel)
-             in forms],
-            statistics).finalize_statistics(param_tree[target])
+        proto_forms = [ProtoForm(target, correspondences, supporting_forms,
+                                 attested_support, mel,
+                                 sort_key=lambda form: sort_dict[form.language])
+                       for (correspondences, supporting_forms, attested_support, mel)
+                       in forms]
+        # Decisions to merge overlapping sets apply to the root's final sets.
+        if root and merge_decisions:
+            proto_forms, statistics.merge_report = merge_decisions_module.apply_merges(
+                proto_forms, merge_decisions)
+            counts = collections.Counter(entry['status'] for entry in statistics.merge_report)
+            statistics.add_note(
+                f"{len(statistics.merge_report)} merge decisions: {counts[merge_decisions_module.APPLIED]} applied, "
+                f"{counts[merge_decisions_module.PARTIAL]} partly, {counts[merge_decisions_module.STALE]} not found")
+        return Lexicon(target, proto_forms, statistics).finalize_statistics(param_tree[target])
 
     result = rec(target, True)
     result.statistics.language_stats = accumulated_language_stats
+    result.statistics.debug_notes = accumulated_debug_notes
+    result.statistics.fuzzy_usage = accumulated_fuzzy_usage
+    # Usage counts are reporting only: if they cannot be made, say so in the
+    # log rather than losing the reconstruction itself.
+    try:
+        tally_set_usage(result.forms, param_tree, result.statistics)
+    except Exception as exc:
+        result.statistics.add_note(
+            f'WARNING: usage counts for cognate sets could not be made: {exc!r}')
+    if result.statistics.alignment_failures:
+        result.statistics.add_note(
+            f'WARNING: {result.statistics.alignment_failures} reflexes in sets could not '
+            f'be aligned to their correspondences; their segment counts are missing')
     return result
 
 # Return a mapping from protolanguage to its associated parameter object.
-def parameter_tree_from_settings(settings):
+# `mels` is the run's already-parsed MEL list (or None), read once by the
+# caller and shared by every proto-language node -- this no longer re-reads
+# the MEL file per node.
+def parameter_tree_from_settings(settings, mels):
     return {language:
             read.read_correspondence_file(os.path.join(settings.directory_path,
                                                        correspondence_filename),
                                           language,
-                                          settings.mel_filename,
-                                          settings.fuzzy_filename)
+                                          mels,
+                                          settings.fuzzy_filename,
+                                          settings.context_match_type)
             for (language, correspondence_filename)
             in settings.proto_languages.items()}
 
-def batch_all_upstream(settings, only_with_mel=False):
-    attested_lexicons = read.read_attested_lexicons(settings)
-    return upstream_tree(settings.upstream_target,
-                         settings.upstream,
-                         parameter_tree_from_settings(settings),
-                         attested_lexicons,
-                         only_with_mel)
+# Read the MEL file once and compile the single gloss->MEL association table
+# for the whole run, over the complete universe of attested glosses. Every
+# tree level, plus later coverage reporting, reuses this same table instead
+# of rebuilding it.
+def semantic_setup(settings, attested_lexicons):
+    mels = (read.read_mel_file(settings.mel_filename)
+            if settings.mel_filename else None)
+    associated_mels_table = mel.compile_associated_mels(
+        mels, utils.all_glosses(attested_lexicons))
+    return mels, associated_mels_table
 
-def interactive_upstream(settings, attested_lexicons, only_with_mel=False):
-    # attested_lexicons are passed in for this type of upstream...
-    return upstream_tree(settings.upstream_target,
-                         settings.upstream,
-                         parameter_tree_from_settings(settings),
-                         attested_lexicons,
-                         only_with_mel)
+def is_tree(upstream_graph):
+    """True if the action graph (proto-language -> daughters) has a daughter
+    that is itself a proto-language, i.e. there is a mesolanguage."""
+    return any(daughter in upstream_graph
+               for daughters in upstream_graph.values() for daughter in daughters)
+
+def upstream(settings, attested_lexicons=None, only_with_mel=False):
+    # attested_lexicons may be passed in already read (e.g. REwww's
+    # interactive runs); otherwise read them from settings.
+    if attested_lexicons is None:
+        attested_lexicons = read.read_attested_lexicons(settings)
+    mels, associated_mels_table = semantic_setup(settings, attested_lexicons)
+    result = upstream_tree(settings.upstream_target,
+                           settings.upstream,
+                           parameter_tree_from_settings(settings, mels),
+                           attested_lexicons,
+                           only_with_mel,
+                           associated_mels_table,
+                           merge_decisions_module.read_merges(
+                               getattr(settings, 'merges_filename', None)))
+    # A tree has at least one proto-language below the target (a
+    # mesolanguage). Anything else, including an Upstream that just lists a
+    # subset of the attested languages, is flat: sets get integer ids.
+    result.statistics.is_tree = is_tree(settings.upstream)
+    # Stash the shared, already-computed objects on the statistics so the
+    # coverage report can reuse them without re-reading or re-normalizing.
+    result.statistics.mels = mels
+    result.statistics.associated_mels_table = associated_mels_table
+    result.statistics.attested_lexicons = attested_lexicons
+    # Reporting only, like the usage counts: never lose the reconstruction.
+    try:
+        result.statistics.overlap = overlaps.analyze(
+            *overlaps.sets_from_forms(result.forms)).metrics()
+        o = result.statistics.overlap
+        result.statistics.add_note(
+            f"{o['reflexes_in_multiple_sets']} of {o['reflexes']} reflexes are in more than one set; "
+            f"{o['sets_overlapping']} of {o['sets']} sets overlap another, in {o['clusters']} clusters")
+    except Exception as exc:
+        result.statistics.add_note(f'WARNING: overlap statistics could not be made: {exc!r}')
+    return result
 
 def print_form(form, level):
     if isinstance(form, (ModernForm, AlternateForm)):
@@ -1308,13 +1936,18 @@ def extract_isolates(lexicon):
         non_isolate_forms |= proto_form.attested_support
     isolates = collections.defaultdict(list)
     for (correspondences, supporting_forms, attested_support, mel) in lexicon.statistics.singleton_support:
+        # Build a map from original ModernForm → FuzzyForm for this set,
+        # so that isolates rendered via fuzzying carry both forms.
+        fuzzied_by_actual = {sf.actual: sf for sf in supporting_forms
+                             if isinstance(sf, FuzzyForm)}
         for form in attested_support:
             if form not in non_isolate_forms:
-                isolates[form].append(ProtoForm(lexicon.language,
-                                                correspondences,
-                                                supporting_forms,
-                                                attested_support,
-                                                mel))
+                effective_form = fuzzied_by_actual.get(form, form)
+                isolates[effective_form].append(ProtoForm(lexicon.language,
+                                                          correspondences,
+                                                          supporting_forms,
+                                                          attested_support,
+                                                          mel))
     return isolates
 
 # Given a lexicon of protoforms, return a mapping between cognate sets

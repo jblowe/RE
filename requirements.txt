@@ -2,3 +2,6 @@ regex
 lxml
 matplotlib_venn
 tomli
+nltk
+numpy
+scipy

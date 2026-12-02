@@ -6,29 +6,27 @@
             indent="yes"
             encoding="utf-8"/>
 
+    <!-- diff marks for the Browse pane's "Compare local with an earlier commit";
+         no effect on a file that has no diff annotations -->
+    <xsl:include href="diff-common.xsl"/>
+    <!-- a headword with its cross-references (xcr) -->
+    <xsl:include href="lex-common.xsl"/>
+
     <xsl:template match="/">
-        <html>
-            <head>
-            </head>
-            <body>
-                <a name="{@dialecte}"/>
-                <h5>
-                    <xsl:value-of select="@dialecte"/>
-                </h5>
-                <div style="float: left; width:60px;">
-                    <b>n =
-                        <xsl:value-of select="count(lexicon/entry)"/>
-                    </b>
-                </div>
-                <div style="float: left; width:300px;">
-                    <i>created at:
-                        <xsl:value-of select=".//createdat"/>
-                    </i>
-                </div>
-                <div style="clear:both;"></div>
-                <xsl:apply-templates select=".//lexicon"/>
-            </body>
-        </html>
+        <div>
+            <div style="float: left; width:60px;">
+                <b>n =
+                    <xsl:value-of select="count(lexicon/entry[not(@diff = 'deleted')])"/>
+                </b>
+            </div>
+            <div style="float: left; width:300px;">
+                <i>created at:
+                    <xsl:value-of select=".//createdat"/>
+                </i>
+            </div>
+            <div style="clear:both;"></div>
+            <xsl:apply-templates select=".//lexicon"/>
+        </div>
     </xsl:template>
 
     <xsl:template match="lexicon">
@@ -45,14 +43,24 @@
                 </thead>
                 <xsl:for-each select="entry">
                     <tr>
-                        <td><xsl:apply-templates select="hw"/></td>
+                        <xsl:call-template name="rowclass"/>
                         <td>
+                            <xsl:call-template name="dattrs"><xsl:with-param name="f" select="'hw'"/></xsl:call-template>
+                            <xsl:call-template name="dmark"/>
+                            <xsl:call-template name="dold"><xsl:with-param name="f" select="'hw'"/></xsl:call-template>
+                            <xsl:apply-templates select="hw"/>
+                        </td>
+                        <td>
+                            <xsl:call-template name="dattrs"><xsl:with-param name="f" select="'gl'"/></xsl:call-template>
+                            <xsl:call-template name="dold"><xsl:with-param name="f" select="'gl'"/></xsl:call-template>
                             <xsl:for-each select="gl">
                                 <i><xsl:value-of select="." /></i>
                                 <xsl:if test="position() != last()">, </xsl:if>
                             </xsl:for-each>
                         </td>
                         <td>
+                            <xsl:call-template name="dattrs"><xsl:with-param name="f" select="'ngl'"/></xsl:call-template>
+                            <xsl:call-template name="dold"><xsl:with-param name="f" select="'ngl'"/></xsl:call-template>
                             <xsl:for-each select="ngl">
                                 <i><xsl:value-of select="." /></i>
                                 <xsl:if test="position() != last()">, </xsl:if>
@@ -66,7 +74,11 @@
         </div>
     </xsl:template>
 
-    <xsl:template match="gl|hw">
+    <xsl:template match="hw">
+        <xsl:call-template name="hw-inline"/>
+    </xsl:template>
+
+    <xsl:template match="gl">
             <xsl:apply-templates/>
     </xsl:template>
 

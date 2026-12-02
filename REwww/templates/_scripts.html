@@ -2,6 +2,8 @@
 <script src="/static/asset/js/jquery.min.js"></script>
 <script src="/static/asset/js/popper.min.js"></script>
 <script src="/static/asset/js/bootstrap.min.js"></script>
+<script src="/static/asset/js/overlaps.js?v={{ css_version }}"></script>
+<script src="/static/asset/js/lexhover.js?v={{ css_version }}"></script>
 
 <!-- ── Table sorter (replaces broken bootstrap-sortable) ──────────────────── -->
 <style>
@@ -9,6 +11,210 @@
   table.sortable thead th::after { content: ' \00a0\25bd'; opacity: 0.35; font-size: .7em; }
   table.sortable thead th.sort-asc::after  { content: ' \25b2'; opacity: 1; }
   table.sortable thead th.sort-desc::after { content: ' \25bc'; opacity: 1; }
+
+  /* ── Research pane ─────────────────────────────────────────────────────── */
+  #research-grid {
+    display: grid;
+    /* 6px tracks hold the drag-to-resize splitters (see "Pane splitters" in
+       reconengine.css / script).  The fr tracks are rewritten by the script
+       once the user drags a splitter. */
+    grid-template-columns: minmax(0, 2fr) 6px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 6px minmax(0, 1fr);
+    grid-template-areas: "params vsplit stats" "hsplit hsplit hsplit" "sets sets sets";
+    height: calc(100vh - 108px);  /* navbar + tabs only — no toolbar row */
+    gap: 0;
+    margin-top: 4px;
+  }
+  #research-params-panel { grid-area: params; }
+  #research-stats-panel  { grid-area: stats; }
+  #research-sets-panel   { grid-area: sets; }
+  #research-split-v      { grid-area: vsplit; }
+  #research-split-h      { grid-area: hsplit; }
+
+  /* Each panel is a flex column: fixed header + scrolling content */
+  #research-params-panel,
+  #research-stats-panel,
+  #research-sets-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+    border-radius: .25rem;
+  }
+
+  /* Panel header bar — contains title + controls */
+  .research-panel-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .3rem;
+    padding: .3rem .6rem;
+    background: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    font-size: .875rem;
+  }
+  .research-panel-title {
+    font-weight: 600;
+    white-space: nowrap;
+    margin-right: .15rem;
+  }
+
+  /* Content areas inside research panels scroll, filling the flex remainder */
+  #research-parameters-view-content,
+  #research-stats-content,
+  #research-sets-content {
+    flex: 1;
+    overflow: auto;
+    min-height: 0;    /* required for flex children to shrink below content size */
+    max-height: none; /* flex layout controls height; override .content-area cap */
+    padding: .5rem;
+  }
+
+  /* Section headers in the Sets and Research-sets panes stick as you scroll */
+  #sets-content h5,
+  #research-sets-content h5 {
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 5;
+    padding: .2rem 0;
+    margin-top: .2rem;
+    border-bottom: 1px solid #dee2e6;
+  }
+
+  /* ── Correspondences sub-tabs inside Research Parameters panel ─────────── */
+  .params-corr-tabs {
+    font-size: .80rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .params-corr-tabs .nav-link {
+    padding: .2rem .6rem;
+  }
+
+  /* ── rcn → ToC cross-links ──────────────────────────────────────────────── */
+  a.rcn-link {
+    color: inherit;
+    text-decoration: underline dotted;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  a.rcn-link:hover { color: #EC5800; }
+
+  .toc-row-highlight { background-color: #fff3cd !important; }
+
+  /* ── Interactive pane ─────────────────────────────────────────────────────── */
+  #interactive-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6px minmax(0, 1fr) 6px minmax(0, 1fr);
+    height: calc(100vh - 108px);
+    gap: 0;
+    margin-top: 4px;
+  }
+
+  #interactive-input-panel,
+  #interactive-process-panel,
+  #interactive-results-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+    border-radius: .25rem;
+  }
+
+  .interactive-panel-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .3rem;
+    padding: .3rem .6rem;
+    background: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    font-size: .875rem;
+  }
+  .interactive-panel-title {
+    font-weight: 600;
+    white-space: nowrap;
+    margin-right: .15rem;
+  }
+
+  #interactive-input-content,
+  #interactive-process-content,
+  #interactive-results-content {
+    flex: 1;
+    overflow: auto;
+    min-height: 0;
+    max-height: none; /* flex layout controls height; override .content-area cap */
+    padding: .5rem;
+  }
+
+  /* Input table */
+  #interactive-input-table td { vertical-align: middle; }
+  #interactive-input-table .lang-cell { font-size: .85rem; white-space: nowrap; }
+  .int-row-clear { color: #a87070; opacity: .65; line-height: 1; }
+  .int-row-clear:hover { opacity: 1; color: #c05050; text-decoration: none; }
+
+  /* Process pane */
+  .process-form-block  { margin-bottom: .75rem; }
+  .process-form-label  {
+    font-size: .85rem;
+    padding: .15rem .4rem;
+    margin-bottom: .25rem;
+    background: #f0f0f0;
+    border-radius: .2rem;
+  }
+  .process-parse-table { font-size: .82rem; margin-bottom: 0; }
+  .process-summary     { font-size: .85rem; }
+
+  /* ── Parse-tree failure table ──────────────────────────────────── */
+  .process-tree-table  { font-size: .82rem; margin-bottom: 0; }
+  /* Position header cells */
+  .process-tree-pos-hdr {
+    font-size: .72em; white-space: nowrap; text-align: center;
+    min-width: 5rem; background: #e9ecef;
+  }
+  /* A successfully consumed step (normal weight) */
+  .process-tree-step   { white-space: nowrap; font-size: .82em; }
+  /* Same step repeated from the row above — dimmed to show shared prefix */
+  .process-tree-shared {
+    white-space: nowrap; font-size: .82em;
+    color: #bbb; border-top: 1px dashed #dee2e6 !important;
+  }
+  .process-tree-shared code { color: #bbb; }
+  /* The failing element — light red background */
+  .process-tree-fail   {
+    white-space: nowrap; font-size: .82em;
+    background: #fff0f0;
+  }
+
+  /* ── Project edit table — drag-to-reorder ───────────────────────────────── */
+  .drag-handle {
+    cursor: grab;
+    color: #bbb;
+    user-select: none;
+    font-size: 1.1em;
+    padding: 0 .25rem 0 0;
+    vertical-align: middle;
+  }
+  .drag-handle:active { cursor: grabbing; }
+  #projects-edit-body tr.drag-over-top    { box-shadow: inset 0  2px 0 #0d6efd; }
+  #projects-edit-body tr.drag-over-bottom { box-shadow: inset 0 -2px 0 #0d6efd; }
+  #projects-edit-body tr.drag-source      { opacity: .45; }
+
+  /* Set / Isolate / Failure → Interactive links */
+  .set-interactive-link,
+  .rfx-interactive-link,
+  .lx-interactive-link {
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+  }
+  .set-interactive-link:hover,
+  .rfx-interactive-link:hover,
+  .lx-interactive-link:hover { color: #EC5800; }
 </style>
 <script>
 /* Vanilla table sorter — works on any table.sortable, including dynamically
@@ -32,7 +238,11 @@
       const av = cellText(a, col), bv = cellText(b, col);
       const an = parseFloat(av), bn = parseFloat(bv);
       if (!isNaN(an) && !isNaN(bn)) return asc ? an - bn : bn - an;
-      return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+      // KWIC table: natural order, so MEL id es9 sorts before es14
+      const opts = table.classList.contains('kwic-table')
+        ? { numeric: true, sensitivity: 'base' } : undefined;
+      return asc ? av.localeCompare(bv, undefined, opts)
+                 : bv.localeCompare(av, undefined, opts);
     });
     rows.forEach(r => tbody.appendChild(r));
   }
@@ -52,6 +262,10 @@ let currentRunName = null;
 let currentProject = null;
 let pollTimer      = null;
 let logLinesShown  = 0;
+let runFromResearch  = false;  // true when Run Again was clicked from Research
+let interactiveLoadedForRunId    = null;  // tracks which run the Interactive input table was built for
+let _interactivePaneReadyPromise = null;  // pending Promise while the input table is being fetched
+let interactivePaneProject       = null;  // project whose results are currently in the Process/Results panes
 
 /* ── About panel toggle ── */
 function showAbout() {
@@ -73,6 +287,22 @@ function setTabEnabled(tabNavId, enabled) {
   if (enabled) link.classList.remove('disabled');
   else         link.classList.add('disabled');
 }
+
+/* Show or hide the non-Projects result tabs and the Batch Upstream button.
+   Called with false on page load (Projects, no run) and whenever the user
+   returns to Projects with no run loaded; called with true as soon as any
+   run is loaded or any other tab is activated. */
+function setRunTabsVisible(visible) {
+  ['tab-browse-nav','tab-research-nav','tab-interactive-nav','tab-parameters-nav',
+   'tab-sets-nav','tab-stats-nav','tab-lexicons-nav'].forEach(navId => {
+    const li = document.getElementById(navId);
+    if (li) li.closest('li').style.display = visible ? '' : 'none';
+  });
+  const ctrl = document.getElementById('nav-batch-upstream');
+  if (ctrl) ctrl.style.display = visible ? '' : 'none';
+}
+/* Initial state: Projects tab active, no run loaded → hide result tabs */
+setRunTabsVisible(false);
 
 /* Custom tab switcher — avoids Bootstrap tab plugin quirks with
    dynamically-enabled tabs.  All nav links carry data-re-tab (not
@@ -97,17 +327,285 @@ function basename(path) {
   return path ? String(path).split(/[/\\]/).pop() : '';
 }
 
-function loadTabContent(tab, mode) {
+/* Re-open Bootstrap collapse sections by ID after a content reload.
+   Also updates the toggle button's aria-expanded / collapsed class. */
+function _restoreCollapseIds(ids) {
+  ids.forEach(id => {
+    const panel = document.getElementById(id);
+    if (!panel || !panel.classList.contains('collapse')) return;
+    panel.classList.add('show');
+    const btn = document.querySelector(
+      `[data-bs-target="#${CSS.escape(id)}"], [data-target="#${CSS.escape(id)}"]`);
+    if (btn) {
+      btn.classList.remove('collapsed');
+      btn.setAttribute('aria-expanded', 'true');
+    }
+  });
+}
+
+function loadTabContent(tab, mode, afterLoad) {
   if (!currentRunId) return;
-  const url = `/api/tab/${currentRunId}/${tab}?mode=${mode || 'paragraph'}`;
+  /* Sets: always request lazy stubs for isolates/failures so large projects
+     don't generate a massive DOM on first load. */
+  const extra = tab === 'sets' ? '&lazy=1' : '';
+  const url = `/api/tab/${currentRunId}/${tab}?mode=${mode || 'paragraph'}${extra}`;
   const viewEl = document.getElementById(`${tab}-view-content`)
               || document.getElementById(`${tab}-content`);
   if (!viewEl) return;
   viewEl.innerHTML = `<p class="text-muted">${spinnerHtml()}Loading…</p>`;
   fetch(url)
     .then(r => r.text())
-    .then(html => { viewEl.innerHTML = html; })
+    .then(html => {
+      viewEl.innerHTML = html;
+      if (tab === 'sets') postProcessSets(viewEl);
+      if (afterLoad) afterLoad(viewEl);
+    })
     .catch(e  => { viewEl.innerHTML = `<p class="text-danger">Error: ${e}</p>`; });
+}
+
+/* Load one Research sub-pane: apiTab is the /api/tab/ endpoint name,
+   targetId is the explicit content-div ID to populate.
+   After loading, postProcessResearch strips the XSLT-generated section
+   header (now shown in the panel's own header bar) and wires jump links. */
+function loadResearchContent(apiTab, targetId, mode, afterLoad) {
+  if (!currentRunId) return;
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.innerHTML = `<p class="text-muted">${spinnerHtml()}Loading…</p>`;
+  /* Request subpaned layout for parameters; lazy stubs for isolates/failures
+     in the sets panel so large projects don't stall the initial render. */
+  const extra = apiTab === 'parameters' ? '&subpanes=1'
+              : apiTab === 'sets'       ? '&lazy=1'
+              : '';
+  fetch(`/api/tab/${currentRunId}/${apiTab}?mode=${mode || 'paragraph'}${extra}`)
+    .then(r => r.text())
+    .then(html => {
+      el.innerHTML = html;
+      postProcessResearch(apiTab);
+      if (afterLoad) afterLoad(el);
+    })
+    .catch(e  => { el.innerHTML = `<p class="text-danger">Error: ${e}</p>`; });
+}
+
+function loadResearchPane() {
+  if (!currentRunId) return;
+  /* Reset Sets panel header buttons before new content arrives */
+  ['research-link-sets-top','research-link-isolates','research-link-failures']
+    .forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.style.display = 'none'; el.textContent = ''; }
+    });
+  loadResearchContent('parameters', 'research-parameters-view-content');
+  loadResearchContent('stats',      'research-stats-content');
+  loadResearchContent('sets',       'research-sets-content', modes.sets || 'tabular');
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   rcn → ToC cross-linking
+   toc2html-view.xsl stamps id="toc-corr-{num}" on each ToC body row.
+   sets2tabular.xsl / sets2html.xsl / sets-isolates-failures.xsl emit
+   <a class="rcn-link" data-corr-id="…"> for every rcn token.
+   The handlers below scroll to the matching row and flash it.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Currently highlighted ToC row — cleared when a new link is clicked or
+   the user clicks anywhere outside an rcn-link. */
+let _highlightedTocRow = null;
+
+/* Scroll containerEl to the ToC row for corrId and highlight it persistently.
+   If containerEl is independently scrollable (Research sub-panel) the scroll
+   stays within it; otherwise falls back to page-level scrollIntoView. */
+function _doScrollToTocCorr(target, containerEl) {
+  if (containerEl.scrollHeight > containerEl.clientHeight + 1) {
+    /* Contained scroll — Research Parameters sub-panel */
+    const cRect = containerEl.getBoundingClientRect();
+    const tRect = target.getBoundingClientRect();
+    containerEl.scrollBy({ top: tRect.top - cRect.top - containerEl.clientHeight / 2 + tRect.height / 2,
+                           behavior: 'smooth' });
+  } else {
+    /* Page-level scroll — standalone Parameters tab */
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  /* Clear previous highlight, set new one */
+  if (_highlightedTocRow) _highlightedTocRow.classList.remove('toc-row-highlight');
+  _highlightedTocRow = target;
+  target.classList.add('toc-row-highlight');
+}
+
+function scrollToTocCorr(corrId, containerEl) {
+  if (!containerEl) return;
+  const target = containerEl.querySelector('#' + CSS.escape('toc-corr-' + corrId));
+  if (!target) return;
+  /* If the row is inside a hidden Bootstrap tab-pane (multi-file Research pane),
+     activate that tab first, then scroll after the transition completes. */
+  const pane = target.closest('.tab-pane');
+  if (pane && !pane.classList.contains('active')) {
+    const tabBtn = containerEl.querySelector(
+      `[data-bs-toggle="tab"][data-bs-target="#${CSS.escape(pane.id)}"]`);
+    if (tabBtn) {
+      tabBtn.addEventListener('shown.bs.tab', () => _doScrollToTocCorr(target, containerEl),
+                              { once: true });
+      tabBtn.click();
+      return;
+    }
+  }
+  _doScrollToTocCorr(target, containerEl);
+}
+
+/* Clear the highlight when the user clicks anywhere other than an rcn-link. */
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('a.rcn-link') && _highlightedTocRow) {
+    _highlightedTocRow.classList.remove('toc-row-highlight');
+    _highlightedTocRow = null;
+  }
+});
+
+/* Research pane: rcn-link click → scroll within the Parameters sub-panel.
+   iso-fail-load-btn click → lazy-load that section. */
+document.getElementById('research-sets-content').addEventListener('click', function (e) {
+  const loadBtn = e.target.closest('.iso-fail-load-btn');
+  if (loadBtn) {
+    const stub = loadBtn.closest('.iso-fail-stub');
+    if (stub) loadIsoFail(stub.dataset.section, this);
+    return;
+  }
+  const link = e.target.closest('a.rcn-link');
+  if (!link) return;
+  e.preventDefault();
+  scrollToTocCorr(link.dataset.corrId,
+                  document.getElementById('research-parameters-view-content'));
+});
+
+/* Standalone Sets tab: rcn-link click → switch to Parameters tab then scroll. */
+document.getElementById('sets-content').addEventListener('click', function (e) {
+  const link = e.target.closest('a.rcn-link');
+  if (!link) return;
+  e.preventDefault();
+  const corrId = link.dataset.corrId;
+  activateTab('tab-parameters');
+  scrollToTocCorr(corrId, document.getElementById('parameters-view-content'));
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Research post-processing
+   Strips the XSLT-generated section title from each sub-pane's content
+   (it is already shown in the panel header bar) and, for Sets, extracts
+   counts/jump-link wiring from the stats block the XSLT renders at the top.
+   ══════════════════════════════════════════════════════════════════════════ */
+function postProcessResearch(tab) {
+  if (tab === 'parameters') {
+    const content = document.getElementById('research-parameters-view-content');
+    if (!content) return;
+    /* Multi-file projects: file labels are now Bootstrap tab buttons, not h5/h6.
+       The querySelectorAll below is a harmless no-op in the subpanes layout but
+       retained for safety in any legacy fallback path. */
+    content.querySelectorAll(':scope > h5, :scope > h6').forEach(h => h.remove());
+
+  } else if (tab === 'sets') {
+    const content = document.getElementById('research-sets-content');
+    if (!content) return;
+
+    /* ── Extract counts (from data-count attrs) and wire panel jump buttons ── */
+    const isoBtn   = content.querySelector('button[data-target="isolates"]');
+    const failBtn  = content.querySelector('button[data-target="failures"]');
+    const setsBtn  = content.querySelector('button[data-target="sets-top"]');
+    const setsJump = document.getElementById('research-link-sets-top');
+    const isoJump  = document.getElementById('research-link-isolates');
+    const failJump = document.getElementById('research-link-failures');
+
+    if (setsBtn && setsJump) {
+      setsJump.textContent = setsBtn.dataset.count + ' sets';
+      setsJump.style.display = '';
+      setsJump.onclick = () => {
+        const target = content.querySelector('[name="sets-top"]');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const st = content.querySelector('.re-scroll-table');
+        if (st) st.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+    }
+    if (isoBtn && isoJump) {
+      isoJump.textContent = isoBtn.dataset.count + ' isolates';
+      isoJump.style.display = '';
+      /* Lazy-load section if not yet rendered, then scroll */
+      isoJump.onclick = () => loadIsoFail('isolates', content);
+    }
+    if (failBtn && failJump) {
+      failJump.textContent = failBtn.dataset.count + ' failures';
+      failJump.style.display = '';
+      failJump.onclick = () => loadIsoFail('failures', content);
+    }
+
+    /* ── Remove the XSLT-generated header block (panel has its own header) ──
+       Tabular: h5 + toolbar are inside .row:first-child → remove that row.
+       Paragraph: h5 followed directly by .tab-toolbar → remove both. */
+    const firstRow = content.querySelector('.row');
+    if (firstRow) {
+      firstRow.remove();
+    } else {
+      const h5 = content.querySelector('h5');
+      if (h5) {
+        const next = h5.nextElementSibling;
+        h5.remove();
+        if (next && next.classList.contains('tab-toolbar')) next.remove();
+      }
+    }
+  }
+}
+
+/* Wire up the .sets-nav-btn buttons in the standalone Sets tab.
+   Each button carries data-target (named anchor) and data-count.
+   Clicks scroll to the matching [name="..."] anchor within the container;
+   for "sets-top" the re-scroll-table is also reset to its own top. */
+/* Lazy-load an isolates or failures section into a container.
+   If the section is already loaded (stub gone), just scroll to the anchor. */
+function loadIsoFail(section, containerEl) {
+  if (!currentRunId) return;
+  const stub = containerEl.querySelector(`.iso-fail-stub[data-section="${section}"]`);
+  if (!stub) {
+    /* Already loaded — scroll to anchor */
+    const anchor = containerEl.querySelector(`[name="${section}"]`);
+    if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  stub.innerHTML = `<p class="text-muted py-2">${spinnerHtml()}Loading ${section}…</p>`;
+  fetch(`/api/tab/${currentRunId}/${section}`)
+    .then(r => r.text())
+    .then(html => {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      stub.replaceWith(...tmp.childNodes);
+      /* Scroll to the newly revealed anchor */
+      requestAnimationFrame(() => {
+        const anchor = containerEl.querySelector(`[name="${section}"]`);
+        if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    })
+    .catch(err => { stub.innerHTML = `<p class="text-danger py-2">Error: ${err}</p>`; });
+}
+
+function postProcessSets(containerEl) {
+  containerEl.querySelectorAll('.sets-nav-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const targetName = this.dataset.target;
+      /* Isolates / failures: lazy-load if not yet present, then scroll */
+      if (targetName === 'isolates' || targetName === 'failures') {
+        loadIsoFail(targetName, containerEl);
+        return;
+      }
+      const anchor = containerEl.querySelector('[name="' + targetName + '"]');
+      if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (targetName === 'sets-top') {
+        const st = containerEl.querySelector('.re-scroll-table');
+        if (st) st.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+  /* Wire stub "Load N …" buttons */
+  containerEl.querySelectorAll('.iso-fail-load-btn').forEach(btn => {
+    const stub = btn.closest('.iso-fail-stub');
+    if (!stub) return;
+    btn.addEventListener('click', () => loadIsoFail(stub.dataset.section, containerEl));
+  });
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -157,11 +655,11 @@ document.getElementById('main-tab-content').addEventListener('click', function (
   const btn = e.target.closest('.run-btn');
   if (!btn) return;
 
-  const project  = btn.dataset.project;
-  const recon    = document.getElementById(`sel-recon-${project}`).value    || null;
-  const mel      = document.getElementById(`sel-mel-${project}`).value      || null;
-  const fuzzy    = document.getElementById(`sel-fuzzy-${project}`).value    || null;
-  const upstream = document.getElementById(`inp-upstream-${project}`).value.trim() || null;
+  const project           = btn.dataset.project;
+  const recon             = document.getElementById(`sel-recon-${project}`).value    || null;
+  const mel               = document.getElementById(`sel-mel-${project}`).value      || null;
+  const fuzzy             = document.getElementById(`sel-fuzzy-${project}`).value    || null;
+  const upstream          = document.getElementById(`inp-upstream-${project}`).value.trim() || null;
 
   currentProject = project;
 
@@ -190,22 +688,24 @@ document.getElementById('main-tab-content').addEventListener('click', function (
     /* Build a compact but informative run badge from the selected parameters. */
     (function() {
       const parts = [`project ${project}`];
-      if (data.recon)    parts.push(`ToC: ${data.recon}`);
-      if (data.mel)      parts.push(`MEL: ${data.mel}`);
-      if (data.fuzzy)    parts.push(`fuzzy: ${data.fuzzy}`);
-      if (data.upstream) parts.push(`↑ ${data.upstream}`);
+      if (data.recon)              parts.push(`ToC: ${data.recon}`);
+      if (data.mel)                parts.push(`MEL: ${data.mel}`);
+      if (data.fuzzy)              parts.push(`fuzzy: ${data.fuzzy}`);
+      if (data.upstream)           parts.push(`↑ ${data.upstream}`);
       document.getElementById('run-badge').textContent = parts.join('  ·  ');
     })();
 
-    ['tab-parameters-nav','tab-sets-nav','tab-stats-nav',
+    ['tab-browse-nav','tab-parameters-nav','tab-research-nav','tab-sets-nav','tab-stats-nav',
      'tab-lexicons-nav','tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
       .forEach(id => setTabEnabled(id, false));
+    OverlapsPane.clear();
 
     document.getElementById('nav-mel').style.display      = 'none';
     document.getElementById('nav-fuzzy').style.display    = 'none';
     document.getElementById('nav-coverage').style.display = 'none';
     document.getElementById('nav-compare').style.display  = 'none';
     setTabEnabled('tab-compare-nav', false);
+    document.getElementById('btn-run-again').disabled = true;
 
     startPolling();
   })
@@ -266,7 +766,7 @@ document.getElementById('main-tab-content').addEventListener('click', function (
     const tbody = document.querySelector('#projects-view .projects-table tbody');
     if (!tbody) return;
     tbody.innerHTML = '';
-    Object.entries(data).sort((a,b) => a[0].localeCompare(b[0])).forEach(([name, info]) => {
+    Object.entries(data).forEach(([name, info]) => {
       const tr = document.createElement('tr');
       tr.id = `proj-row-${name}`;
       tr.dataset.projectPath = info.path;
@@ -293,11 +793,19 @@ document.getElementById('main-tab-content').addEventListener('click', function (
       inp.type = 'text';
       inp.className = 'form-control form-control-sm';
       inp.id = `inp-upstream-${name}`;
-      inp.placeholder = 'e.g. Protolg: Lg1, Lg2, ... LgN';
+      inp.placeholder = info.upstream_suggestion || '';
       // Restore last-used upstream value and save on change
       const savedUp = lsGet(name, 'upstream');
       if (savedUp) inp.value = savedUp;
       inp.addEventListener('input', () => lsSet(name, 'upstream', inp.value.trim()));
+      // Clicking/tabbing into an empty field fills it with the suggestion so
+      // the user can accept or edit it rather than having to retype it.
+      inp.addEventListener('focus', () => {
+        if (!inp.value && inp.placeholder) {
+          inp.value = inp.placeholder;
+          lsSet(name, 'upstream', inp.value.trim());
+        }
+      });
       tdUp.appendChild(inp);
       tr.appendChild(tdUp);
 
@@ -331,7 +839,7 @@ document.getElementById('main-tab-content').addEventListener('click', function (
       histRow.id = `hist-row-${name}`;
       histRow.style.display = 'none';
       const histTd = document.createElement('td');
-      histTd.colSpan = 6;
+      histTd.colSpan = 7;
       histTd.style.cssText = 'padding:0;background:#f8f9fa;border-top:none';
       const histDiv = document.createElement('div');
       histDiv.id = `hist-content-${name}`;
@@ -367,12 +875,18 @@ document.getElementById('main-tab-content').addEventListener('click', function (
    Post-run tab wiring  (shared by live polling and historical load)
    data must have: has_mel, has_fuzzy, has_coverage
    ══════════════════════════════════════════════════════════════════════════ */
-function handleRunDone(data) {
-  const always = ['parameters', 'sets', 'stats', 'lexicons'];
+/* activateAfter: tab id to show on completion; defaults to 'tab-research' */
+function handleRunDone(data, activateAfter) {
+  setRunTabsVisible(true);
+  const always = ['parameters', 'sets', 'stats'];
   always.forEach(t => {
     setTabEnabled(`tab-${t}-nav`, true);
     loadTabContent(t, modes[t] || 'paragraph');
   });
+  setTabEnabled('tab-lexicons-nav', true);
+  loadLexiconTabs();
+  setTabEnabled('tab-browse-nav', true);
+  initBrowse();
   document.getElementById('btn-freq-parameters').style.display = '';
   document.getElementById('btn-edit-parameters').style.display = '';
 
@@ -381,6 +895,8 @@ function handleRunDone(data) {
   document.getElementById('nav-coverage').style.display = 'none';
   ['tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
     .forEach(id => setTabEnabled(id, false));
+  /* Overlaps tab: shown only when the run has overlapping cognate sets */
+  OverlapsPane.reset(currentRunId);
 
   if (data.has_mel) {
     document.getElementById('nav-mel').style.display = '';
@@ -397,9 +913,42 @@ function handleRunDone(data) {
   if (data.has_coverage) {
     document.getElementById('nav-coverage').style.display = '';
     setTabEnabled('tab-coverage-nav', true);
-    loadTabContent('coverage');
+    loadTabContent('coverage', 'paragraph', syncCoverageGlossToggle);
   }
-  activateTab('tab-sets');
+  /* Update run badge with Match Type / Supers now that we have them. */
+  if (data.context_match_type != null) {
+    const badge = document.getElementById('run-badge');
+    let text = badge.textContent;
+    text += `  ·  Match Type: ${data.context_match_type || '—'}`;
+    text += `  ·  Supers: ${data.spec || '—'}`;
+    badge.textContent = text;
+  }
+
+  /* ── Research pane wiring ── */
+  setTabEnabled('tab-research-nav', true);
+  document.getElementById('btn-freq-research-parameters').style.display = '';
+  document.getElementById('btn-edit-research-parameters').style.display = '';
+
+  /* ── Interactive pane wiring ── */
+  setTabEnabled('tab-interactive-nav', true);
+  // Clear Process/Results if the new run belongs to a different project
+  if (interactivePaneProject !== null && currentProject !== interactivePaneProject) {
+    document.getElementById('interactive-process-content').innerHTML =
+      '<p class="text-muted">Enter forms and click Run.</p>';
+    document.getElementById('interactive-results-content').innerHTML =
+      '<p class="text-muted">Results will appear here.</p>';
+    interactivePaneProject = null;
+  }
+  interactiveLoadedForRunId    = null;   // force input-table rebuild on next visit
+  _interactivePaneReadyPromise = null;
+  document.getElementById('btn-run-interactive').disabled   = false;
+  document.getElementById('btn-clear-interactive').disabled = false;
+
+  /* Enable Run Again */
+  document.getElementById('btn-run-again').disabled = false;
+
+  loadResearchPane();
+  activateTab(activateAfter || 'tab-research');
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -428,20 +977,87 @@ function doPoll() {
         const el = document.getElementById('run-log');
         el.textContent += '\n─── ERROR ───\n' + (data.error || '');
         el.scrollTop = el.scrollHeight;
+        document.getElementById('btn-run-again').disabled = false;
+        runFromResearch = false;
         return;
       }
 
       /* ── Success ── */
       setRunStatusBadge('done', 'done');
-      handleRunDone(data);
-      /* Increment History button count for this project */
+      const _goToResearch = runFromResearch;
+      runFromResearch = false;
+      handleRunDone(data, _goToResearch ? 'tab-research' : null);
+      if (_goToResearch) loadResearchPane();
+      /* Increment History button count for this project, and refresh the
+         history list if the panel is already open so the new run appears
+         immediately without requiring the user to close and reopen it. */
       if (currentProject) {
         const btn = document.querySelector(`.hist-btn[data-project="${currentProject}"]`);
         const prev = btn ? (parseInt(btn.dataset.count, 10) || 0) : 0;
         setHistoryBtnCount(currentProject, prev + 1);
+        const histRow = document.getElementById(`hist-row-${currentProject}`);
+        if (histRow && histRow.style.display !== 'none') {
+          fetch(`/api/history/${currentProject}`)
+            .then(r => r.json())
+            .then(d => renderHistoryTable(currentProject, d.runs || []))
+            .catch(err => console.error('History refresh error:', err));
+        }
       }
     })
     .catch(err => console.error('Poll error:', err));
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Lexicons — per-language sub-tabs (lazy loaded on demand)
+   ══════════════════════════════════════════════════════════════════════════ */
+function loadLexiconTabs() {
+  if (!currentRunId) return;
+  const nav     = document.getElementById('lexicons-lang-tabs');
+  const content = document.getElementById('lexicons-content');
+  nav.innerHTML     = '';
+  content.innerHTML = `<p class="text-muted">${spinnerHtml()} Loading languages…</p>`;
+
+  fetch(`/api/lexicon_langs/${currentRunId}`)
+    .then(r => r.json())
+    .then(data => {
+      const langs = data.languages || [];
+      if (!langs.length) {
+        content.innerHTML = '<p class="text-muted">No lexicons.</p>';
+        return;
+      }
+      langs.forEach((lg, i) => {
+        const li = document.createElement('li');
+        li.className = 'nav-item';
+        const a = document.createElement('a');
+        a.className = 'nav-link' + (i === 0 ? ' active' : '');
+        a.href = '#';
+        a.dataset.lang = lg;
+        a.textContent = lg;
+        a.addEventListener('click', function (e) {
+          e.preventDefault();
+          nav.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+          this.classList.add('active');
+          loadLexiconLang(lg);
+        });
+        li.appendChild(a);
+        nav.appendChild(li);
+      });
+      loadLexiconLang(langs[0]);
+    })
+    .catch(e => {
+      content.innerHTML = `<p class="text-danger">Error loading languages: ${e}</p>`;
+    });
+}
+
+function loadLexiconLang(lang) {
+  if (!currentRunId) return;
+  const mode    = modes.lexicons || 'paragraph';
+  const content = document.getElementById('lexicons-content');
+  content.innerHTML = `<p class="text-muted">${spinnerHtml()} Loading…</p>`;
+  fetch(`/api/tab/${currentRunId}/lexicons?mode=${mode}&lang=${encodeURIComponent(lang)}`)
+    .then(r => r.text())
+    .then(html => { content.innerHTML = html; })
+    .catch(e  => { content.innerHTML = `<p class="text-danger">Error: ${e}</p>`; });
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -458,8 +1074,36 @@ function setupModeToggle(groupId, tab) {
     });
   });
 }
-setupModeToggle('sets-mode-btns',     'sets');
-setupModeToggle('lexicons-mode-btns', 'lexicons');
+setupModeToggle('sets-mode-btns', 'sets');
+
+/* Research Sets mode toggle — updates shared modes.sets and keeps both
+   the Research buttons and the original Sets buttons visually in sync. */
+document.querySelectorAll('#research-sets-mode-btns button').forEach(btn => {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('#research-sets-mode-btns button')
+            .forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    const mode = this.dataset.mode;
+    modes.sets = mode;
+    loadResearchContent('sets', 'research-sets-content', mode);
+    /* Mirror active state onto the original Sets tab buttons */
+    document.querySelectorAll('#sets-mode-btns button').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+  });
+});
+
+/* Lexicons mode toggle — reloads whichever language sub-tab is active */
+document.querySelectorAll('#lexicons-mode-btns button').forEach(btn => {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('#lexicons-mode-btns button')
+            .forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    modes.lexicons = this.dataset.mode;
+    const activeLink = document.querySelector('#lexicons-lang-tabs .nav-link.active');
+    if (activeLink) loadLexiconLang(activeLink.dataset.lang);
+  });
+});
 
 /* ══════════════════════════════════════════════════════════════════════════
    Tabular sets: Show / Hide glosses toggle
@@ -478,27 +1122,368 @@ setupModeToggle('lexicons-mode-btns', 'lexicons');
   });
 })();
 
+/* Research Sets glosses toggle — mirrors the original Sets gloss toggle */
+(function () {
+  const btn       = document.getElementById('btn-toggle-research-glosses');
+  const container = document.getElementById('research-sets-content');
+  if (!btn || !container) return;
+  btn.addEventListener('click', function () {
+    const nowHidden = container.classList.toggle('glosses-hidden');
+    btn.textContent = nowHidden ? 'Show glosses' : 'Hide glosses';
+  });
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Coverage/MEL annotated table: expand toggles and two gloss-visibility
+   buttons ("Show/Hide MEL glosses", "Show/Hide form glosses").
+
+   - Each cell (.cov-hm-cell) tracks its own expanded/collapsed state and its
+     own "+N"/"−" button -- setCellExpanded() keeps the two in sync.
+   - "Show/Hide MEL glosses" bulk-sets every Gloss-column cell (.cov-gl-hm)
+     via mel-glosses-hidden on the container.
+   - "Show/Hide form glosses" toggles form-glosses-hidden on the container;
+     CSS hides all .cov-gloss spans when that class is present.
+   - "KWIC" (MEL pane only) toggles kwic-view on the container; CSS then shows
+     the KWIC table in place of the MEL table (the heading and its buttons stay).
+   - The Protoform column (.cov-pf-hm) expand/collapse is per-row only.
+   - Both container classes persist across AJAX tab reloads; syncCoverageGlossToggle()
+     re-applies them and is wired as the afterLoad callback.
+   - Everything is delegated on the persistent container.
+   ══════════════════════════════════════════════════════════════════════════ */
+function setCellExpanded(cell, expanded) {
+  cell.classList.toggle('cov-hm-expanded', expanded);
+  const btn = cell.querySelector('.cov-hm-toggle');
+  if (!btn) return;
+  btn.textContent = expanded ? '−' : ('+' + (btn.dataset.moreCount || ''));
+}
+
+function syncCoverageGlossToggle(container) {
+  if (!container) return;
+  const melHidden  = container.classList.contains('mel-glosses-hidden');
+  const formHidden = container.classList.contains('form-glosses-hidden');
+  const melBtn  = container.querySelector('#btn-toggle-mel-glosses');
+  const formBtn = container.querySelector('#btn-toggle-form-glosses');
+  if (melBtn)  melBtn.textContent  = melHidden  ? 'Show MEL glosses'  : 'Hide MEL glosses';
+  if (formBtn) formBtn.textContent = formHidden ? 'Show form glosses' : 'Hide form glosses';
+  const kwicBtn = container.querySelector('#btn-toggle-kwic');
+  if (kwicBtn) {
+    const on = container.classList.contains('kwic-view');
+    kwicBtn.classList.toggle('active', on);
+    kwicBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    /* Show exactly one of the two tables. Set directly (not only via the
+       kwic-view CSS rules) so it holds even if an older stylesheet is cached. */
+    const melTable  = container.querySelector('.cov-annotated-wrap');
+    const kwicTable = container.querySelector('.cov-kwic-wrap');
+    if (melTable)  melTable.style.display  = on ? 'none' : '';
+    if (kwicTable) kwicTable.style.display = on ? 'block' : 'none';
+  }
+  container.querySelectorAll('.cov-gl-hm').forEach(cell => setCellExpanded(cell, !melHidden));
+}
+
+(function () {
+  ['coverage-content', 'mel-view-content'].forEach(function (id) {
+    const container = document.getElementById(id);
+    if (!container) return;
+    container.addEventListener('click', function (e) {
+      const melBtn = e.target.closest('#btn-toggle-mel-glosses');
+      if (melBtn) {
+        container.classList.toggle('mel-glosses-hidden');
+        syncCoverageGlossToggle(container);
+        return;
+      }
+      const formBtn = e.target.closest('#btn-toggle-form-glosses');
+      if (formBtn) {
+        container.classList.toggle('form-glosses-hidden');
+        syncCoverageGlossToggle(container);
+        return;
+      }
+      const kwicBtn = e.target.closest('#btn-toggle-kwic');
+      if (kwicBtn) {
+        container.classList.toggle('kwic-view');
+        syncCoverageGlossToggle(container);
+        return;
+      }
+      const toggleBtn = e.target.closest('.cov-hm-toggle');
+      if (toggleBtn) {
+        const cell = toggleBtn.closest('.cov-hm-cell');
+        if (cell) setCellExpanded(cell, !cell.classList.contains('cov-hm-expanded'));
+      }
+    });
+  });
+})();
+
+/* Fix: Bootstrap collapse doesn't update toggle button text automatically */
+document.addEventListener('show.bs.collapse', function (e) {
+  const btn = document.querySelector('[data-bs-target="#' + CSS.escape(e.target.id) + '"]');
+  if (!btn) return;
+  if (btn.classList.contains('iso-more-btn'))  btn.textContent = '−';
+  if (btn.classList.contains('cov-hm-toggle')) btn.textContent = '−';
+});
+document.addEventListener('hide.bs.collapse', function (e) {
+  const btn = document.querySelector('[data-bs-target="#' + CSS.escape(e.target.id) + '"]');
+  if (!btn) return;
+  if (btn.classList.contains('iso-more-btn'))  btn.textContent = '+';
+  if (btn.classList.contains('cov-hm-toggle')) btn.textContent = '+' + (btn.dataset.moreCount || '');
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Browse pane — the XML files of the loaded run's project, by type.
+
+   initBrowse() (called when a run is loaded) fetches the file list into a
+   dropdown grouped by type; choosing a file renders it with the standard
+   stylesheet for its type. Types with alternative views (lexicon: paragraph /
+   table; sets: also isolates / failures when the file has any) get small
+   toggle buttons. The last file chosen per project is remembered.
+   ══════════════════════════════════════════════════════════════════════════ */
+const browseState = { project: null, files: [], view: null, runId: null, commits: {} };
+
+function _browseRemembered(project) {
+  try { return localStorage.getItem('re.browse.' + project) || ''; } catch (e) { return ''; }
+}
+function _browseRemember(project, name) {
+  try { localStorage.setItem('re.browse.' + project, name); } catch (e) { /* optional */ }
+}
+
+function _browseSizeLabel(bytes) {
+  if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+  if (bytes >= 1024)    return Math.round(bytes / 1024) + ' KB';
+  return bytes + ' B';
+}
+
+function initBrowse() {
+  if (!currentRunId) return;
+  const runId = currentRunId;
+  const sel   = document.getElementById('browse-file');
+  const body  = document.getElementById('browse-content');
+  browseState.runId = runId;
+  sel.disabled = true;
+  fetch(`/api/browse/${runId}/files`)
+    .then(r => r.json())
+    .then(data => {
+      if (runId !== currentRunId) return;           // a newer run was loaded meanwhile
+      if (data.error) { body.innerHTML = `<p class="text-danger">${data.error}</p>`; return; }
+      browseState.project = data.project;
+      browseState.files   = data.files;
+      browseState.view    = null;
+      browseState.commits = {};
+      sel.innerHTML = '<option value="">Choose a file…</option>';
+      let group = null, optgroup = null;
+      data.files.forEach(f => {
+        if (f.group !== group) {
+          group = f.group;
+          optgroup = document.createElement('optgroup');
+          optgroup.label = group;
+          sel.appendChild(optgroup);
+        }
+        const o = document.createElement('option');
+        o.value = f.name;
+        o.textContent = `${f.name}  (${_browseSizeLabel(f.size)})`;
+        optgroup.appendChild(o);
+      });
+      sel.disabled = data.files.length === 0;
+      document.getElementById('browse-note').textContent =
+        data.files.length ? '' : 'No XML files in this project directory.';
+      const remembered = _browseRemembered(data.project);
+      sel.value = data.files.some(f => f.name === remembered) ? remembered : '';
+      loadBrowse();
+    })
+    .catch(e => { body.innerHTML = `<p class="text-danger">Error: ${e}</p>`; });
+}
+
+function _browseButtons(entry) {
+  const box = document.getElementById('browse-views');
+  box.innerHTML = '';
+  if (!entry || entry.views.length < 2) { box.style.display = 'none'; return; }
+  entry.views.forEach(v => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-outline-secondary' + (v.key === browseState.view ? ' active' : '');
+    b.dataset.view = v.key;
+    b.textContent = v.label;
+    box.appendChild(b);
+  });
+  box.style.display = '';
+}
+
+function loadBrowse() {
+  const sel   = document.getElementById('browse-file');
+  const body  = document.getElementById('browse-content');
+  const note  = document.getElementById('browse-note');
+  const name  = sel.value;
+  const entry = browseState.files.find(f => f.name === name);
+  _browseDiffSetup(entry);
+  if (!entry) {
+    _browseButtons(null);
+    note.textContent = '';
+    body.innerHTML = '<p class="text-muted">Choose a file to view.</p>';
+    return;
+  }
+  _browseRemember(browseState.project, name);
+  if (!entry.views.some(v => v.key === browseState.view)) {
+    browseState.view = entry.views.length ? entry.views[0].key : null;
+  }
+  _browseButtons(entry);
+  note.textContent = entry.type === 'other' ? 'no stylesheet: source shown' : '';
+  const runId = browseState.runId;
+  body.innerHTML = `<p class="text-muted">${spinnerHtml()}Loading…</p>`;
+  const q = `file=${encodeURIComponent(name)}` +
+            (browseState.view ? `&view=${encodeURIComponent(browseState.view)}` : '');
+  fetch(`/api/browse/${runId}/render?${q}`)
+    .then(r => r.text())
+    .then(html => {
+      if (document.getElementById('browse-file').value !== name) return;   // user moved on
+      body.innerHTML = html;
+    })
+    .catch(e => { body.innerHTML = `<p class="text-danger">Error: ${e}</p>`; });
+}
+
+/* Compare the chosen file with another file of the same type in this project,
+   or with an earlier commit of it (browse_diff.py). The dropdown lists both: the
+   files at once, the commits once git has answered. Types with a differ ('ready')
+   get the control; types where it is only planned ('stub') show it disabled;
+   others do not show it. Option values: "file:<name>" or a commit sha. */
+function _browseDiffSetup(entry) {
+  const box = document.getElementById('browse-diffbox');
+  const sel = document.getElementById('browse-commit');
+  const btn = document.getElementById('browse-diff-btn');
+  sel.innerHTML = '<option value="">file or commit…</option>';
+  sel.disabled = true; btn.disabled = true;
+  sel.title = ''; btn.title = '';
+  if (!entry || !entry.diff) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  if (entry.diff === 'stub') {
+    sel.title = btn.title = 'Diff is not implemented yet for this kind of file';
+    return;
+  }
+  const name = entry.name, runId = browseState.runId;
+  const others = browseState.files.filter(f => f.type === entry.type && f.name !== name);
+
+  const build = commits => {
+    const keep = sel.value;
+    sel.innerHTML = '<option value="">file or commit…</option>';
+    const group = (label, items) => {
+      if (!items.length) return;
+      const g = document.createElement('optgroup');
+      g.label = label;
+      items.forEach(([value, text]) => {
+        const o = document.createElement('option');
+        o.value = value; o.textContent = text;
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    };
+    group('Other files in this project', others.map(f => ['file:' + f.name, f.name]));
+    if (commits && !commits.error) {
+      group('Earlier commits', commits.commits.map(
+        c => [c.sha, `${c.short} · ${c.date} · ${c.subject}`]));
+    }
+    if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+    sel.disabled = sel.options.length < 2;
+    btn.disabled = !sel.value;
+    if (sel.disabled) sel.title = btn.title = 'No other file of this type, and no commit history';
+    // Say why there are no commits where it can be seen (not just in a tooltip).
+    if (commits && commits.error)
+      document.getElementById('browse-note').textContent = 'No commit history: ' + commits.error;
+  };
+
+  build(null);                                       // files are known at once
+  const cached = browseState.commits[name];
+  if (cached) { setTimeout(() => build(cached), 0); return; }
+  fetch(`/api/browse/${runId}/commits?file=${encodeURIComponent(name)}`)
+    .then(r => r.json())
+    .then(data => {
+      if (document.getElementById('browse-file').value !== name) return;
+      browseState.commits[name] = data;
+      build(data);
+    })
+    .catch(e => { document.getElementById('browse-note').textContent = 'No commit history: ' + e; });
+}
+
+document.getElementById('browse-commit').addEventListener('change', e => {
+  document.getElementById('browse-diff-btn').disabled = !e.target.value;
+});
+document.getElementById('browse-diff-btn').addEventListener('click', () => {
+  const name = document.getElementById('browse-file').value;
+  const what = document.getElementById('browse-commit').value;
+  const body = document.getElementById('browse-content');
+  if (!name || !what) return;
+  document.getElementById('browse-views').style.display = 'none';   // views do not apply to a diff
+  body.innerHTML = `<p class="text-muted">${spinnerHtml()}Comparing…</p>`;
+  const against = what.startsWith('file:')
+    ? `other=${encodeURIComponent(what.slice(5))}` : `commit=${encodeURIComponent(what)}`;
+  fetch(`/api/browse/${browseState.runId}/diff?file=${encodeURIComponent(name)}&${against}`)
+    .then(r => r.text())
+    .then(html => {
+      if (document.getElementById('browse-file').value !== name) return;
+      body.innerHTML = html;
+    })
+    .catch(e => { body.innerHTML = `<p class="text-danger">Error: ${e}</p>`; });
+});
+document.getElementById('browse-content').addEventListener('click', e => {
+  if (e.target.id === 'browse-diff-close') loadBrowse();
+});
+
+document.getElementById('browse-file').addEventListener('change', () => {
+  browseState.view = null;           // each file opens in its standard view
+  loadBrowse();
+});
+document.getElementById('browse-views').addEventListener('click', e => {
+  const b = e.target.closest('button[data-view]');
+  if (!b) return;
+  browseState.view = b.dataset.view;
+  loadBrowse();
+});
+
 /* ══════════════════════════════════════════════════════════════════════════
    Parameters Freq  — toggle frequency-annotated view of the ToC
+   idPrefix: 'parameters' (original tab) or 'research-parameters' (Research)
    ══════════════════════════════════════════════════════════════════════════ */
-(function setupParamsFreq() {
-  const viewEl  = document.getElementById('parameters-view-content');
-  const btnFreq = document.getElementById('btn-freq-parameters');
+function setupParamsFreq(idPrefix) {
+  const p       = idPrefix || 'parameters';
+  const viewEl  = document.getElementById(`${p}-view-content`);
+  const btnFreq = document.getElementById(`btn-freq-${p}`);
   if (!btnFreq) return;
 
-  let savedViewHTML = null;
+  let savedViewHTML     = null;
+  let savedCollapseIdxs = [];  // ordinal positions of open .collapse sections
+
+  /* Capture which .collapse sections are currently open (by position,
+     not by ID — Normal and Freq have different generate-id() values). */
+  function _captureCollapse() {
+    return [...viewEl.querySelectorAll('.collapse')]
+      .reduce((acc, el, i) => { if (el.classList.contains('show')) acc.push(i); return acc; }, []);
+  }
+
+  /* Re-open sections at the saved ordinal positions in the current view. */
+  function _applyCollapse(indices) {
+    const all = [...viewEl.querySelectorAll('.collapse')];
+    indices.forEach(i => {
+      const panel = all[i];
+      if (!panel) return;
+      panel.classList.add('show');
+      const id  = panel.id;
+      const btn = viewEl.querySelector(
+        `[data-bs-target="#${CSS.escape(id)}"], [data-target="#${CSS.escape(id)}"]`);
+      if (btn) { btn.classList.remove('collapsed'); btn.setAttribute('aria-expanded', 'true'); }
+    });
+  }
 
   btnFreq.addEventListener('click', () => {
     if (!currentRunId) return;
 
     if (savedViewHTML !== null) {
+      // ← switching back to Normal view
       viewEl.innerHTML = savedViewHTML;
-      savedViewHTML = null;
-      btnFreq.textContent = '';
+      _applyCollapse(savedCollapseIdxs);
+      savedViewHTML     = null;
+      savedCollapseIdxs = [];
       btnFreq.innerHTML = '<i class="fas fa-chart-bar"></i> Freq';
       btnFreq.classList.remove('active');
       return;
     }
+
+    // → switching to Freq view: snapshot open sections now (before the fetch)
+    savedCollapseIdxs = _captureCollapse();
 
     btnFreq.disabled = true;
     fetch(`/api/tab/${currentRunId}/parameters?mode=freq`)
@@ -506,22 +1491,27 @@ setupModeToggle('lexicons-mode-btns', 'lexicons');
       .then(html => {
         savedViewHTML = viewEl.innerHTML;
         viewEl.innerHTML = html;
+        _applyCollapse(savedCollapseIdxs);   // apply same open state in Freq view
         btnFreq.innerHTML = '<i class="fas fa-times"></i> Back to view';
         btnFreq.classList.add('active');
       })
       .catch(err => alert('Freq error: ' + err))
       .finally(() => { btnFreq.disabled = false; });
   });
-})();
+}
+setupParamsFreq();                    // original Parameters tab
+setupParamsFreq('research-parameters'); // Research sub-pane
 
 /* ══════════════════════════════════════════════════════════════════════════
    Parameters Edit / Save / Cancel  (XSLT form approach)
+   idPrefix: 'parameters' (original tab) or 'research-parameters' (Research)
    ══════════════════════════════════════════════════════════════════════════ */
-(function setupParamsEdit() {
-  const viewEl    = document.getElementById('parameters-view-content');
-  const btnEdit   = document.getElementById('btn-edit-parameters');
-  const btnSave   = document.getElementById('btn-save-parameters');
-  const btnCancel = document.getElementById('btn-cancel-parameters');
+function setupParamsEdit(idPrefix) {
+  const p         = idPrefix || 'parameters';
+  const viewEl    = document.getElementById(`${p}-view-content`);
+  const btnEdit   = document.getElementById(`btn-edit-${p}`);
+  const btnSave   = document.getElementById(`btn-save-${p}`);
+  const btnCancel = document.getElementById(`btn-cancel-${p}`);
   if (!btnEdit) return;
 
   let savedViewHTML    = null;
@@ -567,8 +1557,13 @@ setupModeToggle('lexicons-mode-btns', 'lexicons');
   btnSave.addEventListener('click', () => {
     if (!currentRunId || !currentReconFile) return;
 
+    // Snapshot which collapse sections are open so we can re-open them after reload
+    const openCollapseIds = [...viewEl.querySelectorAll('.collapse.show')]
+      .map(el => el.id).filter(Boolean);
+
     const fields = {};
     viewEl.querySelectorAll('input[name]').forEach(inp => {
+      if (inp.type === 'radio' && !inp.checked) return;
       fields[inp.name] = inp.value;
     });
 
@@ -601,7 +1596,12 @@ setupModeToggle('lexicons-mode-btns', 'lexicons');
       btnSave.disabled        = false;
       btnSave.innerHTML       = '<i class="fas fa-save"></i> Save';
       btnCancel.style.display = 'none';
-      loadTabContent('parameters', 'paragraph');
+      const restoreCollapse = () => _restoreCollapseIds(openCollapseIds);
+      if (idPrefix) {
+        loadResearchContent('parameters', `${p}-view-content`, undefined, restoreCollapse);
+      } else {
+        loadTabContent('parameters', 'paragraph', restoreCollapse);
+      }
     })
     .catch(err => {
       alert(`Save error: ${err}`);
@@ -609,16 +1609,21 @@ setupModeToggle('lexicons-mode-btns', 'lexicons');
       btnSave.innerHTML = '<i class="fas fa-save"></i> Save';
     });
   });
-})();
+}
+setupParamsEdit();                    // original Parameters tab
+setupParamsEdit('research-parameters'); // Research sub-pane
 
 /* ══════════════════════════════════════════════════════════════════════════
    MEL / Fuzzy Edit / Save / Cancel  (XSLT form approach — mirrors Parameters)
    ══════════════════════════════════════════════════════════════════════════ */
-function setupXsltEdit(tab, dataAttr, saveEndpoint) {
-  const viewEl    = document.getElementById(`${tab}-view-content`);
-  const btnEdit   = document.getElementById(`btn-edit-${tab}`);
-  const btnSave   = document.getElementById(`btn-save-${tab}`);
-  const btnCancel = document.getElementById(`btn-cancel-${tab}`);
+/* idPrefix: when supplied, element IDs use idPrefix instead of tab,
+   while the API endpoint still uses tab.  Used for Research sub-panes. */
+function setupXsltEdit(tab, dataAttr, saveEndpoint, idPrefix) {
+  const p         = idPrefix !== undefined ? idPrefix : tab;
+  const viewEl    = document.getElementById(`${p}-view-content`);
+  const btnEdit   = document.getElementById(`btn-edit-${p}`);
+  const btnSave   = document.getElementById(`btn-save-${p}`);
+  const btnCancel = document.getElementById(`btn-cancel-${p}`);
   if (!btnEdit) return;
 
   let savedViewHTML = null;
@@ -628,7 +1633,7 @@ function setupXsltEdit(tab, dataAttr, saveEndpoint) {
     if (!currentRunId) return;
     btnEdit.disabled  = true;
     btnEdit.innerHTML = `${spinnerHtml()}Loading…`;
-    fetch(`/api/tab/${currentRunId}/${tab}?mode=edit`)
+    fetch(`/api/tab/${currentRunId}/${tab}?mode=edit`)  // tab = API endpoint name
       .then(r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.text();
@@ -637,7 +1642,7 @@ function setupXsltEdit(tab, dataAttr, saveEndpoint) {
         savedViewHTML = viewEl.innerHTML;
         viewEl.innerHTML = html;
         reExecuteScripts(viewEl);
-        const wrapper = viewEl.querySelector(`[${dataAttr}]`);
+          const wrapper = viewEl.querySelector(`[${dataAttr}]`);
         currentFile = wrapper ? wrapper.getAttribute(dataAttr) : null;
         btnEdit.style.display   = 'none';
         btnSave.style.display   = '';
@@ -663,8 +1668,11 @@ function setupXsltEdit(tab, dataAttr, saveEndpoint) {
 
   btnSave.addEventListener('click', () => {
     if (!currentRunId || !currentFile) return;
+    const openCollapseIds = [...viewEl.querySelectorAll('.collapse.show')]
+      .map(el => el.id).filter(Boolean);
     const fields = {};
     viewEl.querySelectorAll('input[name]').forEach(inp => {
+      if (inp.type === 'radio' && !inp.checked) return;
       fields[inp.name] = inp.value;
     });
     btnSave.disabled  = true;
@@ -691,7 +1699,12 @@ function setupXsltEdit(tab, dataAttr, saveEndpoint) {
       btnSave.disabled        = false;
       btnSave.innerHTML       = '<i class="fas fa-save"></i> Save';
       btnCancel.style.display = 'none';
-      loadTabContent(tab, 'paragraph');
+      const restoreCollapse = () => _restoreCollapseIds(openCollapseIds);
+      if (idPrefix !== undefined) {
+        loadResearchContent(tab, `${p}-view-content`, undefined, restoreCollapse);
+      } else {
+        loadTabContent(tab, 'paragraph', restoreCollapse);
+      }
     })
     .catch(err => {
       alert(`Save error: ${err}`);
@@ -721,6 +1734,7 @@ setupXsltEdit('fuzzy', 'data-fuz-file', '/api/save_fuz');
     const tr = document.createElement('tr');
     tr.innerHTML =
       '<td style="width:1%;white-space:nowrap">' +
+        '<span class="drag-handle" draggable="true" title="Drag to reorder">&#x2807;</span>' +
         '<button type="button" class="btn btn-outline-danger btn-sm" style="padding:.1rem .4rem;line-height:1" title="Delete row">&#x2212;</button>' +
       '</td>' +
       '<td><input type="text" class="form-control form-control-sm" placeholder="NAME" value="' + name.replace(/"/g, '&quot;') + '"></td>' +
@@ -728,6 +1742,55 @@ setupXsltEdit('fuzzy', 'data-fuz-file', '/api/save_fuz');
     tr.querySelector('button').addEventListener('click', () => tr.remove());
     return tr;
   }
+
+  /* ── Drag-to-reorder ──────────────────────────────────────────────────── */
+  let _dragRow = null;
+
+  tbody.addEventListener('dragstart', e => {
+    const handle = e.target.closest('.drag-handle');
+    if (!handle) { e.preventDefault(); return; }
+    _dragRow = handle.closest('tr');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', '');   // required by Firefox
+    requestAnimationFrame(() => { if (_dragRow) _dragRow.classList.add('drag-source'); });
+  });
+
+  tbody.addEventListener('dragover', e => {
+    if (!_dragRow) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const row = e.target.closest('#projects-edit-body tr');
+    tbody.querySelectorAll('tr').forEach(r =>
+      r.classList.remove('drag-over-top', 'drag-over-bottom'));
+    if (row && row !== _dragRow) {
+      const above = e.clientY < row.getBoundingClientRect().top + row.offsetHeight / 2;
+      row.classList.add(above ? 'drag-over-top' : 'drag-over-bottom');
+    }
+  });
+
+  tbody.addEventListener('dragleave', e => {
+    /* Only clear when leaving the tbody entirely, not when crossing row borders */
+    if (!tbody.contains(e.relatedTarget)) {
+      tbody.querySelectorAll('tr').forEach(r =>
+        r.classList.remove('drag-over-top', 'drag-over-bottom'));
+    }
+  });
+
+  tbody.addEventListener('drop', e => {
+    e.preventDefault();
+    const row = e.target.closest('#projects-edit-body tr');
+    tbody.querySelectorAll('tr').forEach(r =>
+      r.classList.remove('drag-over-top', 'drag-over-bottom'));
+    if (!row || !_dragRow || row === _dragRow) return;
+    const above = e.clientY < row.getBoundingClientRect().top + row.offsetHeight / 2;
+    tbody.insertBefore(_dragRow, above ? row : row.nextSibling);
+  });
+
+  tbody.addEventListener('dragend', () => {
+    if (_dragRow) { _dragRow.classList.remove('drag-source'); _dragRow = null; }
+    tbody.querySelectorAll('tr').forEach(r =>
+      r.classList.remove('drag-over-top', 'drag-over-bottom'));
+  });
 
   btnEdit.addEventListener('click', () => {
     tbody.innerHTML = '';
@@ -858,7 +1921,7 @@ function renderHistoryTable(project, runs) {
     <thead class="thead-light"><tr>
       <th style="width:1%"></th>
       <th>Timestamp</th><th>Recon</th><th>MEL</th><th>Fuzzy</th>
-      <th>Sets</th><th>Isolates</th><th>Failures</th><th>Cov</th><th></th>
+      <th>Sets</th><th>Isolates</th><th>Failures</th><th>Cov</th><th>Match Type</th><th>Supers</th><th></th>
     </tr></thead><tbody>`;
   runs.forEach(run => {
     const ts  = (run.run_name || '').replace(
@@ -876,6 +1939,8 @@ function renderHistoryTable(project, runs) {
       <td>${run.isolates  ?? '?'}</td>
       <td>${run.failures  ?? '?'}</td>
       <td>${cov}</td>
+      <td>${p.context_match_type || '—'}</td>
+      <td>${p.spec || '—'}</td>
       <td style="white-space:nowrap">
         <button class="btn btn-outline-primary hist-load-btn py-0 px-1"
                 data-run-id="${run.run_id}" data-project="${project}"
@@ -924,10 +1989,12 @@ function loadHistRun(runId, project) {
     /* Update navbar badge */
     const p = data.params || {};
     const parts = [`project ${data.project}`];
-    if (p.recon)    parts.push(`ToC: ${basename(p.recon)}`);
-    if (p.mel)      parts.push(`MEL: ${basename(p.mel)}`);
-    if (p.fuzzy)    parts.push(`fuzzy: ${basename(p.fuzzy)}`);
-    if (p.upstream) parts.push(`↑ ${p.upstream}`);
+    if (p.recon)              parts.push(`ToC: ${basename(p.recon)}`);
+    if (p.mel)                parts.push(`MEL: ${basename(p.mel)}`);
+    if (p.fuzzy)              parts.push(`fuzzy: ${basename(p.fuzzy)}`);
+    if (p.upstream)           parts.push(`↑ ${p.upstream}`);
+    if (p.context_match_type) parts.push(`Match Type: ${p.context_match_type}`);
+    if (p.spec)               parts.push(`Supers: ${p.spec}`);
     document.getElementById('run-badge').textContent = parts.join('  ·  ');
     /* Populate Log tab from persisted log file */
     const logEl = document.getElementById('run-log');
@@ -940,9 +2007,10 @@ function loadHistRun(runId, project) {
     document.getElementById('nav-compare').style.display = 'none';
     setTabEnabled('tab-compare-nav', false);
     /* Reset disabled tabs before wiring */
-    ['tab-parameters-nav','tab-sets-nav','tab-stats-nav',
+    ['tab-browse-nav','tab-parameters-nav','tab-research-nav','tab-sets-nav','tab-stats-nav',
      'tab-lexicons-nav','tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
       .forEach(id => setTabEnabled(id, false));
+    OverlapsPane.clear();
     handleRunDone(data);
   })
   .catch(err => alert(`Load error: ${err}`));
@@ -988,10 +2056,579 @@ document.querySelectorAll('#main-tabs .nav-link[data-re-tab]').forEach(link => {
     const targetId = this.getAttribute('href').substring(1);
     activateTab(targetId);
     const tabName = targetId.replace(/^tab-/, '');
-    if (tabName === 'projects' || tabName === 'log' || tabName === 'compare' || !currentRunId) return;
+    if (tabName === 'projects') {
+      /* Return to Projects: hide result tabs only when no run is loaded */
+      if (!currentRunId) setRunTabsVisible(false);
+      return;
+    }
+    /* Any non-Projects tab: ensure result tabs are visible */
+    setRunTabsVisible(true);
+    if (tabName === 'log' || tabName === 'compare' || !currentRunId) return;
+    if (tabName === 'lexicons') return;  // sub-tabs manage their own content
+    if (tabName === 'browse') return;    // filled by initBrowse(), not /api/tab
+    if (tabName === 'research')     { loadResearchPane();     return; }
+    if (tabName === 'interactive')  { loadInteractivePane();  return; }
+    if (tabName === 'overlaps')     { OverlapsPane.show();    return; }
     const saveBtn = document.getElementById(`btn-save-${tabName}`);
     if (saveBtn && saveBtn.style.display !== 'none') return;
-    loadTabContent(tabName, modes[tabName] || 'paragraph');
+    const afterLoad = (tabName === 'coverage' || tabName === 'mel') ? syncCoverageGlossToggle : undefined;
+    loadTabContent(tabName, modes[tabName] || 'paragraph', afterLoad);
   });
 });
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Run Again button — re-submits current project with its current parameters
+   ══════════════════════════════════════════════════════════════════════════ */
+(function setupRunAgain() {
+  const btn = document.getElementById('btn-run-again');
+  if (!btn) return;
+
+  btn.addEventListener('click', () => {
+    if (!currentProject || !currentRunId) return;
+
+    const reconSel    = document.getElementById(`sel-recon-${currentProject}`);
+    const melSel      = document.getElementById(`sel-mel-${currentProject}`);
+    const fuzzySel    = document.getElementById(`sel-fuzzy-${currentProject}`);
+    const upstreamInp = document.getElementById(`inp-upstream-${currentProject}`);
+    if (!reconSel) {
+      alert('Project row not found. Go to the Projects tab to re-run.');
+      return;
+    }
+
+    const recon    = reconSel.value                          || null;
+    const mel      = melSel      ? melSel.value      || null : null;
+    const fuzzy    = fuzzySel    ? fuzzySel.value    || null : null;
+    const upstream = upstreamInp ? upstreamInp.value.trim() || null : null;
+
+    runFromResearch = true;
+    btn.disabled = true;
+    document.querySelectorAll('.run-btn').forEach(b => b.disabled = true);
+
+    ['tab-browse-nav','tab-parameters-nav','tab-research-nav','tab-sets-nav','tab-stats-nav',
+     'tab-lexicons-nav','tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav']
+      .forEach(id => setTabEnabled(id, false));
+    OverlapsPane.clear();
+    document.getElementById('nav-mel').style.display      = 'none';
+    document.getElementById('nav-fuzzy').style.display    = 'none';
+    document.getElementById('nav-coverage').style.display = 'none';
+    document.getElementById('nav-compare').style.display  = 'none';
+    setTabEnabled('tab-compare-nav', false);
+
+    document.getElementById('nav-log').style.display = '';
+    document.getElementById('run-log').textContent   = '';
+    logLinesShown = 0;
+    setRunStatusBadge('running', 'running');
+    activateTab('tab-log');
+
+    fetch('/api/run', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ project: currentProject, recon, mel, fuzzy, upstream }),
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        alert(`Server error: ${data.error}`);
+        btn.disabled    = false;
+        runFromResearch = false;
+        document.querySelectorAll('.run-btn').forEach(b => b.disabled = false);
+        return;
+      }
+      currentRunId   = data.run_id;
+      currentRunName = data.run_name;
+      const parts = [`project ${currentProject}`];
+      if (data.recon)    parts.push(`ToC: ${data.recon}`);
+      if (data.mel)      parts.push(`MEL: ${data.mel}`);
+      if (data.fuzzy)    parts.push(`fuzzy: ${data.fuzzy}`);
+      if (data.upstream) parts.push(`↑ ${data.upstream}`);
+      document.getElementById('run-badge').textContent = parts.join('  ·  ');
+      startPolling();
+    })
+    .catch(err => {
+      alert(`Failed to start run: ${err}`);
+      btn.disabled    = false;
+      runFromResearch = false;
+      document.querySelectorAll('.run-btn').forEach(b => b.disabled = false);
+    });
+  });
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Interactive pane — load, build input table, Run / Clear buttons
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Populate the Input sub-pane when the Interactive tab is first opened for
+   a given run.  Returns a Promise that resolves once the table is ready.
+   Calling again for the same run returns a resolved Promise immediately.
+   While a fetch is in-flight, subsequent calls reuse the same Promise. */
+function loadInteractivePane() {
+  if (!currentRunId) return Promise.resolve();
+  if (interactiveLoadedForRunId === currentRunId) return Promise.resolve();
+  if (_interactivePaneReadyPromise) return _interactivePaneReadyPromise;
+
+  interactiveLoadedForRunId = currentRunId;
+  const inputEl = document.getElementById('interactive-input-content');
+  inputEl.innerHTML = `<p class="text-muted">${spinnerHtml()} Loading languages…</p>`;
+
+  _interactivePaneReadyPromise = fetch(`/api/interactive_langs/${currentRunId}`)
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        inputEl.innerHTML = `<p class="text-danger">${data.error}</p>`;
+        interactiveLoadedForRunId = null;
+        throw new Error(data.error);
+      }
+      buildInteractiveInputTable(data.languages);
+    })
+    .catch(err => {
+      if (_interactivePaneReadyPromise) {   // not already reset by a new run
+        inputEl.innerHTML = `<p class="text-danger">Error loading languages: ${err}</p>`;
+        interactiveLoadedForRunId = null;
+      }
+      throw err;
+    })
+    .finally(() => { _interactivePaneReadyPromise = null; });
+
+  return _interactivePaneReadyPromise;
+}
+
+function buildInteractiveInputTable(languages) {
+  const inputEl = document.getElementById('interactive-input-content');
+  if (!languages || !languages.length) {
+    inputEl.innerHTML = '<p class="text-muted">No attested languages found.</p>';
+    return;
+  }
+
+  const proj = currentProject || '';
+
+  let html = '<table class="table table-sm table-bordered mb-0" id="interactive-input-table">'
+           + '<thead class="thead-light"><tr>'
+           + '<th>Language</th><th>Reflex</th><th>Gloss</th>'
+           + '<th style="width:1.6rem;padding:0;border-left:none"></th>'
+           + '</tr></thead><tbody>';
+
+  languages.forEach(lang => {
+    const lsRef = localStorage.getItem(`re:int:${proj}:${lang}:reflex`) || '';
+    const lsGls = localStorage.getItem(`re:int:${proj}:${lang}:gloss`)  || '';
+    function escAttr(s) {
+      return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;')
+              .replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+    html += `<tr>
+      <td class="lang-cell align-middle">${escAttr(lang)}</td>
+      <td><input type="text" class="form-control form-control-sm interactive-reflex"
+                 data-lang="${escAttr(lang)}" value="${escAttr(lsRef)}" autocomplete="off"></td>
+      <td><input type="text" class="form-control form-control-sm interactive-gloss"
+                 data-lang="${escAttr(lang)}" value="${escAttr(lsGls)}" autocomplete="off"></td>
+      <td class="text-center align-middle" style="padding:.1rem .2rem;border-left:none">
+        <button class="btn btn-link int-row-clear p-0 border-0"
+                data-lang="${escAttr(lang)}" title="Delete contents"
+                type="button" tabindex="-1">
+          <i class="fas fa-times-circle fa-sm"></i>
+        </button>
+      </td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  inputEl.innerHTML = html;
+
+  /* Persist each keystroke to localStorage */
+  inputEl.querySelectorAll('.interactive-reflex, .interactive-gloss').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const lang  = inp.dataset.lang;
+      const field = inp.classList.contains('interactive-reflex') ? 'reflex' : 'gloss';
+      const key   = `re:int:${proj}:${lang}:${field}`;
+      if (inp.value.trim()) localStorage.setItem(key, inp.value);
+      else                  localStorage.removeItem(key);
+    });
+  });
+
+  /* Row clear buttons — erase reflex + gloss for one language */
+  inputEl.addEventListener('click', e => {
+    const btn = e.target.closest('.int-row-clear');
+    if (!btn) return;
+    const lang  = btn.dataset.lang;
+    const esc   = CSS.escape(lang);
+    const table = document.getElementById('interactive-input-table');
+    if (!table) return;
+    const rInp = table.querySelector(`.interactive-reflex[data-lang="${esc}"]`);
+    const gInp = table.querySelector(`.interactive-gloss[data-lang="${esc}"]`);
+    if (rInp) { rInp.value = ''; localStorage.removeItem(`re:int:${proj}:${lang}:reflex`); }
+    if (gInp) { gInp.value = ''; localStorage.removeItem(`re:int:${proj}:${lang}:gloss`); }
+  });
+}
+
+/* Run button */
+document.getElementById('btn-run-interactive').addEventListener('click', function () {
+  const table = document.getElementById('interactive-input-table');
+  if (!table || !currentRunId) return;
+
+  const forms = [];
+  table.querySelectorAll('tbody tr').forEach(tr => {
+    const reflexInp = tr.querySelector('.interactive-reflex');
+    const glossInp  = tr.querySelector('.interactive-gloss');
+    if (!reflexInp) return;
+    const reflex = reflexInp.value.trim();
+    if (!reflex) return;
+    forms.push({
+      language: reflexInp.dataset.lang,
+      reflex,
+      gloss: glossInp ? glossInp.value.trim() : '',
+    });
+  });
+
+  if (!forms.length) {
+    alert('Please enter at least one reflex before running.');
+    return;
+  }
+
+  const processEl = document.getElementById('interactive-process-content');
+  const resultsEl = document.getElementById('interactive-results-content');
+  processEl.innerHTML = `<p class="text-muted">${spinnerHtml()} Running…</p>`;
+  resultsEl.innerHTML = `<p class="text-muted">${spinnerHtml()} Running…</p>`;
+  this.disabled = true;
+
+  fetch('/api/interactive_run', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ run_id: currentRunId, forms }),
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) {
+      processEl.innerHTML = `<p class="text-danger">Error: ${data.error}</p>`;
+      resultsEl.innerHTML = '<p class="text-muted">No results.</p>';
+      return;
+    }
+    processEl.innerHTML = data.process_html || '<p class="text-muted">No process output.</p>';
+    resultsEl.innerHTML = data.sets_html    || '<p class="text-muted">No sets produced.</p>';
+    interactivePaneProject = currentProject;   // remember which project owns these results
+  })
+  .catch(err => {
+    processEl.innerHTML = `<p class="text-danger">Request failed: ${err}</p>`;
+    resultsEl.innerHTML = '';
+  })
+  .finally(() => { this.disabled = false; });
+});
+
+/* Clear button */
+document.getElementById('btn-clear-interactive').addEventListener('click', function () {
+  const proj = currentProject || '';
+  document.querySelectorAll('#interactive-input-table input').forEach(inp => {
+    inp.value = '';
+    const lang  = inp.dataset.lang;
+    const field = inp.classList.contains('interactive-reflex') ? 'reflex' : 'gloss';
+    localStorage.removeItem(`re:int:${proj}:${lang}:${field}`);
+  });
+  document.getElementById('interactive-process-content').innerHTML =
+    '<p class="text-muted">Enter forms and click Run.</p>';
+  document.getElementById('interactive-results-content').innerHTML =
+    '<p class="text-muted">Results will appear here.</p>';
+  interactivePaneProject = null;   // pane is now empty
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Set → Interactive link
+   Clicking a .set-interactive-link (rendered by sets2html/sets2tabular XSLT)
+   fetches the set's forms, populates the Interactive input table, then runs.
+   Works from both the Sets tab and the Research pane's Sets panel.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Fill the Interactive input table with the given forms array
+   [{language, reflex, gloss}, ...], clearing any previous values first. */
+function populateInteractiveInputs(forms) {
+  const table = document.getElementById('interactive-input-table');
+  if (!table) return;
+  const proj = currentProject || '';
+
+  /* Clear all inputs and remove their localStorage entries */
+  table.querySelectorAll('.interactive-reflex, .interactive-gloss').forEach(inp => {
+    inp.value = '';
+    const lang  = inp.dataset.lang;
+    const field = inp.classList.contains('interactive-reflex') ? 'reflex' : 'gloss';
+    localStorage.removeItem(`re:int:${proj}:${lang}:${field}`);
+  });
+
+  /* Fill in provided forms */
+  forms.forEach(({language, reflex, gloss}) => {
+    const esc  = CSS.escape(language);
+    const rInp = table.querySelector(`.interactive-reflex[data-lang="${esc}"]`);
+    const gInp = table.querySelector(`.interactive-gloss[data-lang="${esc}"]`);
+    if (rInp && reflex) {
+      rInp.value = reflex;
+      localStorage.setItem(`re:int:${proj}:${language}:reflex`, reflex);
+    }
+    if (gInp && gloss) {
+      gInp.value = gloss;
+      localStorage.setItem(`re:int:${proj}:${language}:gloss`, gloss);
+    }
+  });
+}
+
+/* Shared: ensure the Interactive input table is ready, fill it, switch tab, run. */
+function _runInteractiveWithForms(forms) {
+  return loadInteractivePane().then(() => {
+    populateInteractiveInputs(forms);
+    const navLink = document.getElementById('tab-interactive-nav');
+    if (navLink && !navLink.classList.contains('disabled')) navLink.click();
+    const runBtn = document.getElementById('btn-run-interactive');
+    if (runBtn && !runBtn.disabled) runBtn.click();
+  });
+}
+
+/* Fill a single language row in the Interactive input table without clearing
+   any other rows, then switch to the Interactive tab and run. */
+function _fillSingleLanguage(language, reflex, gloss) {
+  return loadInteractivePane().then(() => {
+    const table = document.getElementById('interactive-input-table');
+    if (!table) return;
+    const proj = currentProject || '';
+    const esc  = CSS.escape(language);
+    const rInp = table.querySelector(`.interactive-reflex[data-lang="${esc}"]`);
+    const gInp = table.querySelector(`.interactive-gloss[data-lang="${esc}"]`);
+    if (rInp) {
+      rInp.value = reflex || '';
+      localStorage.setItem(`re:int:${proj}:${language}:reflex`, reflex || '');
+    }
+    if (gInp) {
+      gInp.value = gloss || '';
+      localStorage.setItem(`re:int:${proj}:${language}:gloss`, gloss || '');
+    }
+    const navLink = document.getElementById('tab-interactive-nav');
+    if (navLink && !navLink.classList.contains('disabled')) navLink.click();
+    const runBtn = document.getElementById('btn-run-interactive');
+    if (runBtn && !runBtn.disabled) runBtn.click();
+  });
+}
+
+/* Event delegation: handle clicks on .set-interactive-link (set IDs) and
+   .rfx-interactive-link (isolate/failure row IDs) in the Sets tab and the
+   Research pane's sets panel. */
+['sets-content', 'research-sets-content'].forEach(containerId => {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.addEventListener('click', function (e) {
+    if (!currentRunId) return;
+
+    /* ── Set ID: fetch all forms in the set from the server ── */
+    const setLink = e.target.closest('.set-interactive-link');
+    if (setLink) {
+      const setNum = setLink.dataset.setNum;
+      if (!setNum) return;
+      e.preventDefault();
+      fetch(`/api/run/${currentRunId}/set_forms?num=${encodeURIComponent(setNum)}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.error) { alert(`Could not load set ${setNum}: ${data.error}`); return; }
+          return _runInteractiveWithForms(data.forms);
+        })
+        .catch(err => alert(`Error loading set ${setNum}: ${err}`));
+      return;
+    }
+
+    /* ── Isolate / Failure ID: fill only this form, clear others, run ── */
+    const rfxLink = e.target.closest('.rfx-interactive-link');
+    if (rfxLink) {
+      const language = rfxLink.dataset.lang;
+      const reflex   = rfxLink.dataset.reflex;
+      const gloss    = rfxLink.dataset.gloss || '';
+      if (!language || !reflex) return;
+      e.preventDefault();
+      _runInteractiveWithForms([{language, reflex, gloss}])
+        .catch(err => alert(`Error: ${err}`));
+      return;
+    }
+
+    /* ── Isolate / Failure lx cell: update only that language, leave others ── */
+    const lxLink = e.target.closest('.lx-interactive-link');
+    if (lxLink) {
+      const language = lxLink.dataset.lang;
+      const reflex   = lxLink.dataset.reflex;
+      const gloss    = lxLink.dataset.gloss || '';
+      if (!language || !reflex) return;
+      e.preventDefault();
+      _fillSingleLanguage(language, reflex, gloss)
+        .catch(err => alert(`Error: ${err}`));
+    }
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Back-to-top button — appears after scrolling down, hidden on Projects tab
+   ══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  const btn = document.getElementById('btn-back-to-top');
+  if (!btn) return;
+
+  function updateTopBtn() {
+    const scrolled    = window.scrollY > 150;
+    const onProjects  = document.getElementById('tab-projects')
+                          .classList.contains('active');
+    btn.classList.toggle('visible', scrolled && !onProjects);
+  }
+
+  window.addEventListener('scroll', updateTopBtn, { passive: true });
+
+  /* Patch activateTab so switching tabs also re-evaluates visibility. */
+  const _origActivateTab = activateTab;
+  activateTab = function (targetId) {
+    _origActivateTab(targetId);
+    updateTopBtn();
+  };
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Resizable panes
+   1. Research / Interactive tabs: drag the splitters between panes.
+   2. Single-pane tabs: drag the native bottom-right grip of .content-area.
+   Sizes persist in localStorage; double-click a splitter / the grip to reset.
+   ══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  const SPLIT = 6;                       /* px — must match the grid splitter tracks */
+  const store = {
+    get(k)    { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k)    { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+
+  /* ── 1. Splitters ─────────────────────────────────────────────────────── */
+  /* panelIds: the panes along `axis`, in order; handleIds[i] sits between
+     panelIds[i] and panelIds[i+1].  Sizes are stored as fr ratios, so they
+     keep their proportions when the window is resized. */
+  function setupSplitters(gridId, axis, panelIds, handleIds) {
+    const grid    = document.getElementById(gridId);
+    const panels  = panelIds.map(id => document.getElementById(id));
+    const handles = handleIds.map(id => document.getElementById(id));
+    if (!grid || panels.some(p => !p) || handles.some(h => !h)) return;
+
+    const prop = axis === 'col' ? 'gridTemplateColumns' : 'gridTemplateRows';
+    const key  = `re-split:${gridId}:${axis}`;
+    const min  = axis === 'col' ? 140 : 80;           /* smallest pane, px */
+    const size = el => { const r = el.getBoundingClientRect();
+                         return axis === 'col' ? r.width : r.height; };
+    const apply = sizes => {
+      grid.style[prop] = sizes.map(s => `minmax(0, ${s}fr)`).join(` ${SPLIT}px `);
+    };
+
+    const saved = store.get(key);
+    if (Array.isArray(saved) && saved.length === panels.length &&
+        saved.every(n => typeof n === 'number' && n > 0 && isFinite(n))) {
+      apply(saved);
+    }
+
+    handles.forEach((handle, i) => {
+      handle.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        const sizes0 = panels.map(size);
+        if (sizes0.some(s => s <= 0)) return;          /* tab not visible */
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        handle.classList.add('dragging');
+        document.body.classList.add('re-splitting', `re-splitting-${axis}`);
+
+        const start = axis === 'col' ? e.clientX : e.clientY;
+        const total = sizes0[i] + sizes0[i + 1];
+
+        const move = ev => {
+          const pos = axis === 'col' ? ev.clientX : ev.clientY;
+          const a   = Math.max(min, Math.min(total - min, sizes0[i] + pos - start));
+          const s   = sizes0.slice();
+          s[i] = a;  s[i + 1] = total - a;
+          apply(s);
+        };
+        const done = () => {
+          handle.removeEventListener('pointermove', move);
+          handle.removeEventListener('pointerup', done);
+          handle.removeEventListener('pointercancel', done);
+          handle.classList.remove('dragging');
+          document.body.classList.remove('re-splitting', `re-splitting-${axis}`);
+          store.set(key, panels.map(size));
+        };
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('pointerup', done);
+        handle.addEventListener('pointercancel', done);
+      });
+
+      handle.addEventListener('dblclick', () => {      /* reset this grid axis */
+        grid.style[prop] = '';
+        store.del(key);
+      });
+    });
+  }
+
+  setupSplitters('research-grid', 'col',
+    ['research-params-panel', 'research-stats-panel'], ['research-split-v']);
+  setupSplitters('research-grid', 'row',
+    ['research-params-panel', 'research-sets-panel'],  ['research-split-h']);
+  setupSplitters('interactive-grid', 'col',
+    ['interactive-input-panel', 'interactive-process-panel', 'interactive-results-panel'],
+    ['interactive-split-1', 'interactive-split-2']);
+
+  /* ── 2. Single-pane tabs: native resize grip ──────────────────────────── */
+  const GRIP = 18;                                     /* px — grip hit area */
+  const sizedAreas = () =>
+    Array.from(document.querySelectorAll('.tab-pane > .content-area[id]'));
+  const sizeKey = el => `re-size:${el.id}`;
+
+  function markSized(el, w, h) {
+    el.classList.add('re-user-sized');                 /* lifts the default max-height */
+    if (h) el.style.height = h;
+    if (w) el.style.width  = w;
+  }
+  function resetSized(el) {
+    el.classList.remove('re-user-sized');
+    el.style.height = '';
+    el.style.width  = '';
+    store.del(sizeKey(el));
+  }
+  const inGrip = (el, e) => {
+    const r = el.getBoundingClientRect();
+    return e.clientX > r.right - GRIP && e.clientY > r.bottom - GRIP;
+  };
+
+  sizedAreas().forEach(el => {
+    const s = store.get(sizeKey(el));
+    if (s && (s.h || s.w)) markSized(el, s.w, s.h);
+  });
+
+  /* Pressing the grip: freeze the current height first, so lifting the cap
+     doesn't make the pane jump.  If the press turns out to be a plain click
+     (no size change) put things back as they were. */
+  document.addEventListener('pointerdown', e => {
+    const el = e.target;
+    if (!(el instanceof Element) || !el.matches('.tab-pane > .content-area[id]')) return;
+    if (!inGrip(el, e)) return;
+
+    const r0   = el.getBoundingClientRect();
+    const prev = { cls: el.classList.contains('re-user-sized'),
+                   h: el.style.height, w: el.style.width };
+    el.classList.add('re-user-sized');
+    el.style.height = r0.height + 'px';
+
+    const finish = () => {
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('mouseup', finish);
+      window.removeEventListener('pointercancel', finish);
+      const r = el.getBoundingClientRect();
+      if (Math.abs(r.height - r0.height) < 2 && Math.abs(r.width - r0.width) < 2) {
+        el.classList.toggle('re-user-sized', prev.cls);   /* just a click */
+        el.style.height = prev.h;
+        el.style.width  = prev.w;
+      } else {
+        store.set(sizeKey(el), { h: el.style.height, w: el.style.width });
+      }
+    };
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('mouseup', finish);
+    window.addEventListener('pointercancel', finish);
+  }, true);
+
+  document.addEventListener('dblclick', e => {
+    const el = e.target;
+    if (el instanceof Element && el.matches('.tab-pane > .content-area[id]') && inGrip(el, e)) {
+      resetSized(el);
+    }
+  });
+})();
 </script>

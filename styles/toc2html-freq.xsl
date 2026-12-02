@@ -3,57 +3,110 @@
 
 <xsl:output method="html" indent="yes" encoding="utf-8"/>
 
-<!-- Reusable named template: compute background-color style for a freq value -->
+<!-- Reusable named template: compute style string for a freq value.
+     Always emits the padding so every seg span has consistent spacing;
+     adds a background/color only for low frequencies. -->
 <xsl:template name="freq-style">
   <xsl:param name="freq"/>
   <xsl:choose>
-    <xsl:when test="number($freq) = 0">background-color:#dc3545;color:white;</xsl:when>
-    <xsl:when test="number($freq) = 1">background-color:#f8d7da;</xsl:when>
-    <xsl:otherwise></xsl:otherwise>
+    <xsl:when test="number($freq) = 0">padding:0 3px;background-color:#dc3545;color:white;</xsl:when>
+    <xsl:when test="number($freq) = 1">padding:0 3px;background-color:#f8d7da;</xsl:when>
+    <xsl:otherwise>padding:0 3px;</xsl:otherwise>
   </xsl:choose>
+</xsl:template>
+
+<!-- Gray subscript count after a value, for two or more occurrences. Zero is
+     shown by the red style and one by the light red style (see freq-style),
+     so neither needs a number. Every counted value in this view (segments,
+     fuzzy sources, class members) renders its count through this template. -->
+<xsl:template name="freq-sub">
+  <xsl:param name="freq"/>
+  <xsl:if test="number($freq) &gt; 1">
+    <sub class="cov-uses">&#160;<xsl:value-of select="$freq"/></sub>
+  </xsl:if>
 </xsl:template>
 
 <xsl:template match="/">
   <xsl:apply-templates select=".//tableOfCorr"/>
 </xsl:template>
 
+<!-- Recursive template: tokenize comma-separated class @value, look up
+     each member's total freq (sum of @freq across all corr rows whose
+     proto text equals this member), and render a coloured span + subscript
+     count (when freq > 1) using the same conventions as the ToC seg cells. -->
+<xsl:template name="class-member-spans">
+  <xsl:param name="text"/>        <!-- remaining comma-separated members -->
+  <xsl:param name="all-corrs"/>   <!-- node-set of all corr elements      -->
+  <xsl:variable name="t" select="normalize-space($text)"/>
+  <xsl:choose>
+    <xsl:when test="contains($t, ',')">
+      <xsl:variable name="token" select="normalize-space(substring-before($t, ','))"/>
+      <xsl:call-template name="render-class-member">
+        <xsl:with-param name="token"      select="$token"/>
+        <xsl:with-param name="all-corrs" select="$all-corrs"/>
+      </xsl:call-template>
+      <xsl:text>, </xsl:text>
+      <xsl:call-template name="class-member-spans">
+        <xsl:with-param name="text"      select="normalize-space(substring-after($t, ','))"/>
+        <xsl:with-param name="all-corrs" select="$all-corrs"/>
+      </xsl:call-template>
+    </xsl:when>
+    <xsl:when test="$t != ''">
+      <xsl:call-template name="render-class-member">
+        <xsl:with-param name="token"      select="$t"/>
+        <xsl:with-param name="all-corrs" select="$all-corrs"/>
+      </xsl:call-template>
+    </xsl:when>
+  </xsl:choose>
+</xsl:template>
+
+<xsl:template name="render-class-member">
+  <xsl:param name="token"/>
+  <xsl:param name="all-corrs"/>
+  <xsl:variable name="freq"
+    select="sum($all-corrs[proto = $token]/@freq)"/>
+  <xsl:variable name="span-style">
+    <xsl:call-template name="freq-style">
+      <xsl:with-param name="freq" select="$freq"/>
+    </xsl:call-template>
+  </xsl:variable>
+  <span style="{$span-style}"><xsl:value-of select="$token"/></span>
+  <xsl:call-template name="freq-sub">
+    <xsl:with-param name="freq" select="$freq"/>
+  </xsl:call-template>
+</xsl:template>
+
 <xsl:template match="tableOfCorr">
+  <xsl:variable name="uid" select="generate-id(.)"/>
   <div>
-    <!-- Scoped styles for compact column widths.
-         Must live in the body fragment (head is stripped by xml_to_html). -->
-    <style>
-      /* Tighter cell padding for the frequency table */
-      .toc-freq-table td, .toc-freq-table th { padding: .15rem .3rem !important; font-size: 0.8rem; }
-      /* Col 1 = uses, col 2 = num */
-      .toc-freq-table th:nth-child(1), .toc-freq-table td:nth-child(1) { width: 4ch; }
-      .toc-freq-table th:nth-child(2), .toc-freq-table td:nth-child(2) { width: 3ch; }
-      /* Col 4 = syll */
-      .toc-freq-table th:nth-child(4), .toc-freq-table td:nth-child(4) { width: 4ch; }
-      /* Cols 5-6 = left / right context */
-      .toc-freq-table th:nth-child(5), .toc-freq-table td:nth-child(5),
-      .toc-freq-table th:nth-child(6), .toc-freq-table td:nth-child(6) { width: 5ch; }
-      /* Cols 7+ = dialect forms */
-      .toc-freq-table th:nth-child(n+7), .toc-freq-table td:nth-child(n+7) { width: 5ch; }
-    </style>
-    <h6>Parameters</h6>
-    <table>
-      <xsl:if test="parameters/canon">
-        <tr>
-          <td><b>Syllable canon</b></td>
-          <td><xsl:value-of select="parameters/canon/@value"/></td>
-        </tr>
-      </xsl:if>
-      <xsl:if test="parameters/context_match_type">
-        <tr>
-          <td><b>Context match type</b></td>
-          <td><xsl:value-of select="parameters/context_match_type/@value"/></td>
-        </tr>
-      </xsl:if>
-    </table>
-    <p/>
-    <h6>Macro-classes (used in Contexts)</h6>
-    <div>
-      <table class="table table-sm table-striped sortable">
+
+    <!-- ── Controls ──────────────────────────────────────────────────────── -->
+    <button type="button" class="params-sec-hdr collapsed"
+            data-bs-toggle="collapse" data-bs-target="#{$uid}-controls"
+            aria-expanded="false">Controls</button>
+    <div class="collapse" id="{$uid}-controls">
+      <table class="table table-sm table-striped">
+        <xsl:if test="parameters/canon">
+          <tr>
+            <td><b>Syllable canon</b></td>
+            <td><xsl:value-of select="parameters/canon/@value"/></td>
+          </tr>
+        </xsl:if>
+        <xsl:if test="parameters/context_match_type">
+          <tr>
+            <td><b>Context match type</b></td>
+            <td><xsl:value-of select="parameters/context_match_type/@value"/></td>
+          </tr>
+        </xsl:if>
+      </table>
+    </div>
+
+    <!-- ── Classes ───────────────────────────────────────────────────────── -->
+    <button type="button" class="params-sec-hdr collapsed"
+            data-bs-toggle="collapse" data-bs-target="#{$uid}-classes"
+            aria-expanded="false">Classes</button>
+    <div class="collapse" id="{$uid}-classes">
+      <table class="table table-sm table-striped sortable toc-classes-table">
         <thead>
           <tr>
             <th>Class</th>
@@ -63,23 +116,32 @@
         <xsl:for-each select="parameters/class">
           <tr>
             <td><xsl:value-of select="@name"/></td>
-            <td><xsl:value-of select="@value"/></td>
+            <td>
+              <xsl:call-template name="class-member-spans">
+                <xsl:with-param name="text"      select="@value"/>
+                <xsl:with-param name="all-corrs" select="../../corr"/>
+              </xsl:call-template>
+            </td>
           </tr>
         </xsl:for-each>
       </table>
     </div>
 
-    <h6>Table of correspondences
-      <small class="text-muted ml-2" style="font-size:0.8em; font-weight:normal;">
+    <!-- ── Table of correspondences ──────────────────────────────────────── -->
+    <button type="button" class="params-sec-hdr collapsed"
+            data-bs-toggle="collapse" data-bs-target="#{$uid}-toc"
+            aria-expanded="false">Table of correspondences
+      <small class="text-muted" style="font-size:0.8em; font-weight:normal; margin-left:.5rem;">
+        <span style="background:#dc3545;color:white;padding:1px 5px;border-radius:3px;">0</span>
         &#160;
-        <span style="background:#dc3545;color:white;padding:1px 6px;border-radius:3px;">0 uses</span>
+        <span style="background:#f8d7da;padding:1px 5px;border-radius:3px;">1</span>
         &#160;
-        <span style="background:#f8d7da;padding:1px 6px;border-radius:3px;">1 use</span>
+        <span style="padding:1px 5px;">2+ <sub class="cov-uses">n</sub></span>
       </small>
-    </h6>
-    <div>
+    </button>
+    <div class="collapse" id="{$uid}-toc">
       <table class="table table-sm table-hover table-bordered sets sortable toc-freq-table">
-        <thead class="sticky-top top-0">
+        <thead>
           <tr>
             <th>uses</th>
             <th>num</th>
@@ -94,7 +156,7 @@
         </thead>
         <xsl:for-each select="corr">
           <xsl:variable name="row-freq" select="@freq"/>
-          <tr>
+          <tr id="toc-corr-{@num}">
             <!-- "uses" column: coloured by row frequency -->
             <xsl:variable name="uses-style">
               <xsl:call-template name="freq-style">
@@ -112,20 +174,41 @@
 
             <!-- Dialect cells: iterate over the CANONICAL column list so that
                  missing <modern> elements produce an empty cell in the right
-                 column rather than shifting subsequent cells left. -->
+                 column rather than shifting subsequent cells left.
+                 Each <seg> is wrapped in a <span> coloured by its own @freq
+                 so individual values can be highlighted independently. -->
             <xsl:variable name="this-corr" select="."/>
             <xsl:for-each select="../corr[1]/modern">
               <xsl:variable name="d"    select="@dialecte"/>
               <xsl:variable name="cell" select="$this-corr/modern[@dialecte = $d]"/>
-              <xsl:variable name="cell-style">
-                <xsl:call-template name="freq-style">
-                  <xsl:with-param name="freq" select="$cell/@freq"/>
-                </xsl:call-template>
-              </xsl:variable>
-              <td style="{$cell-style}">
+              <td>
                 <xsl:for-each select="$cell/seg">
-                  <xsl:if test="@statut='doute'">=</xsl:if>
-                  <xsl:value-of select="."/>
+                  <xsl:variable name="seg-style">
+                    <xsl:call-template name="freq-style">
+                      <xsl:with-param name="freq" select="@freq"/>
+                    </xsl:call-template>
+                  </xsl:variable>
+                  <span style="{$seg-style}"><xsl:if test="@statut='doute'">=</xsl:if><xsl:value-of select="."/></span>
+                  <xsl:call-template name="freq-sub">
+                    <xsl:with-param name="freq" select="@freq"/>
+                  </xsl:call-template>
+                  <!-- one "«" then fuzz forms for THIS seg -->
+                  <xsl:variable name="sv" select="normalize-space(.)"/>
+                  <xsl:if test="../fuzz[@to = $sv]">
+                    <span class="toc-fuzz-sep">&#171;</span>
+                    <xsl:for-each select="../fuzz[@to = $sv]">
+                      <xsl:if test="position() &gt; 1"><xsl:text> </xsl:text></xsl:if>
+                      <xsl:variable name="fuzz-style">
+                        <xsl:call-template name="freq-style">
+                          <xsl:with-param name="freq" select="@count"/>
+                        </xsl:call-template>
+                      </xsl:variable>
+                      <span style="{$fuzz-style}"><xsl:value-of select="@from"/></span>
+                      <xsl:call-template name="freq-sub">
+                        <xsl:with-param name="freq" select="@count"/>
+                      </xsl:call-template>
+                    </xsl:for-each>
+                  </xsl:if>
                   <xsl:if test="(position()!=last()) or (@statut!='doute')">,</xsl:if>
                 </xsl:for-each>
               </td>
@@ -135,10 +218,13 @@
       </table>
     </div>
 
-    <h5>Rules</h5>
-    <div>
+    <!-- ── Rules ─────────────────────────────────────────────────────────── -->
+    <button type="button" class="params-sec-hdr collapsed"
+            data-bs-toggle="collapse" data-bs-target="#{$uid}-rules"
+            aria-expanded="false">Rules</button>
+    <div class="collapse" id="{$uid}-rules">
       <table class="table table-sm table-hover table-bordered sets sortable">
-        <thead class="sticky-top top-0">
+        <thead>
           <tr>
             <th>num</th>
             <th>input</th>
@@ -162,6 +248,7 @@
         </xsl:for-each>
       </table>
     </div>
+
   </div>
 </xsl:template>
 

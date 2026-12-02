@@ -61,6 +61,14 @@ Source: "msys2-installer.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 Source: "setup-packages.sh"; DestDir: "{#Msys2Dir}\tmp"; \
   DestName: "re-setup.sh"; Flags: ignoreversion
 
+; ── NLTK installer ────────────────────────────────────────────────────────────
+; install-nltk.bat calls bootstrap-nltk.py via the UCRT64 python.exe.
+; bootstrap-nltk.py calls os.add_dll_directory() (os/nt is a built-in module,
+; not a .pyd) before importing anything, so C-extension DLL deps in ucrt64/bin
+; are found even when Python's SetDefaultDllDirectories restriction is active.
+Source: "install-nltk.bat";   DestDir: "{#Msys2Dir}\tmp"; Flags: ignoreversion
+Source: "bootstrap-nltk.py";  DestDir: "{#Msys2Dir}\tmp"; Flags: ignoreversion
+
 ; ── Project pipeline runner ───────────────────────────────────────────────────
 ; Copied to MSYS2's /tmp so bash can reach it as /tmp/run-pipelines.sh
 Source: "run-pipelines.sh"; DestDir: "{#Msys2Dir}\tmp"; \
@@ -77,6 +85,8 @@ Source: "run-bash.vbs"; DestDir: "{#Msys2Dir}\tmp"; \
 Source: "..\src\*";    DestDir: "{app}\src";    Flags: ignoreversion recursesubdirs
 Source: "..\REwww\*";  DestDir: "{app}\REwww";  Flags: ignoreversion recursesubdirs
 Source: "..\styles\*"; DestDir: "{app}\styles"; Flags: ignoreversion recursesubdirs
+; VERSION is read by src/version.py (installed copies have no .git to describe)
+Source: "..\VERSION";  DestDir: "{app}";         Flags: ignoreversion skipifsourcedoesntexist
 
 ; ── Bundled example projects ─────────────────────────────────────────────────
 ; Timestamped run outputs (NAME.YYYYMMDD-HHMMSS.*) and compiled Python files
@@ -103,7 +113,7 @@ Filename: "{tmp}\msys2-installer.exe"; \
   StatusMsg: "Installing MSYS2..."; \
   Check: ShouldInstallMsys2
 
-; ── Step 2: Install all packages (pacman + pip) ───────────────────────────────
+; ── Step 2: Install all packages (pacman + pip + NLTK corpora) ───────────────
 ; Routed through run-bash.vbs so WScript.Shell.Run passes CREATE_NO_WINDOW to
 ; bash, preventing the empty MSYS2 console window that SW_HIDE/runhidden alone
 ; cannot suppress for Cygwin-family binaries.

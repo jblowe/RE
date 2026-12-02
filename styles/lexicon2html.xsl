@@ -6,29 +6,24 @@
             indent="yes"
             encoding="utf-8"/>
 
+    <!-- a headword with its cross-references (xcr) -->
+    <xsl:include href="lex-common.xsl"/>
+
     <xsl:template match="/">
-        <html>
-            <head>
-            </head>
-            <body>
-                <a name="{@dialecte}"/>
-                <h5>
-                    <xsl:value-of select="@dialecte"/>
-                </h5>
-                <div style="float: left; width:60px;">
-                    <b>n =
-                        <xsl:value-of select="count(lexicon/entry)"/>
-                    </b>
-                </div>
-                <div style="float: left; width:300px;">
-                    <i>created at:
-                        <xsl:value-of select=".//createdat"/>
-                    </i>
-                </div>
-                <div style="clear:both;"></div>
-                <xsl:apply-templates select=".//lexicon"/>
-            </body>
-        </html>
+        <div>
+            <div style="float: left; width:60px;">
+                <b>n =
+                    <xsl:value-of select="count(lexicon/entry)"/>
+                </b>
+            </div>
+            <div style="float: left; width:300px;">
+                <i>created at:
+                    <xsl:value-of select=".//createdat"/>
+                </i>
+            </div>
+            <div style="clear:both;"></div>
+            <xsl:apply-templates select=".//lexicon"/>
+        </div>
     </xsl:template>
 
     <xsl:template match="lexicon">
@@ -42,7 +37,8 @@
                         <xsl:apply-templates select="@id"/>
                         </th>
                         <th>
-                        <b><xsl:value-of select="hw"/></b>
+                        <b><xsl:call-template name="hw-headword"><xsl:with-param name="hw" select="hw"/></xsl:call-template></b>
+                        <xsl:call-template name="hw-xcrs"><xsl:with-param name="hw" select="hw"/></xsl:call-template>
                         </th>
                         <th>
                             <xsl:for-each select="ngl">
@@ -58,13 +54,20 @@
         </div>
     </xsl:template>
 
+    <xsl:template match="hw">
+        <tr>
+            <td>hw</td>
+            <td colspan="2"><xsl:call-template name="hw-inline"/></td>
+        </tr>
+    </xsl:template>
+
     <xsl:template match="*">
         <tr>
             <td>
                 <xsl:value-of select="name(.)" />
             </td>
             <td colspan="2">
-                <xsl:value-of select="." />
+                <xsl:call-template name="field-value"/>
             </td>
         </tr>
     </xsl:template>

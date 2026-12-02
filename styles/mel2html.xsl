@@ -11,35 +11,31 @@
     <xsl:strip-space
             elements="*"/>
 
+    <!-- diff marks for the Browse pane's "Compare local with an earlier commit";
+         no effect on a file that has no diff annotations -->
+    <xsl:include href="diff-common.xsl"/>
+
+
     <xsl:template match="/">
-        <html>
-            <head>
-                <link rel="stylesheet" type="text/css" href="/static/reconengine.css"/>
-            </head>
-            <body>
-                <a name="top">
-                    <h4>Meaning Equivalence List</h4>
+        <div>
+            <a name="top">
+                <h4>Meaning Equivalence List</h4>
+            </a>
+            <xsl:if test="$mel_filename != ''">
+              <p style="font-size:0.8rem; font-style:italic; margin-bottom:.5rem;">
+                <xsl:value-of select="$mel_filename"/>
+              </p>
+            </xsl:if>
+            <div style="float: right; width:200px;">
+                <a href="#unmatched">
+                    <xsl:value-of select="count(.//unmatched/mel/gl)"/>
+                    unmatched glosses by language
                 </a>
-                <xsl:if test="$mel_filename != ''">
-                  <p style="font-size:0.8rem; font-style:italic; margin-bottom:.5rem;">
-                    <xsl:value-of select="$mel_filename"/>
-                  </p>
-                </xsl:if>
-                <div style="float: right; width:200px;">
-                    <a href="#unmatched">
-                        <xsl:value-of select="count(.//unmatched/mel/gl)"/>
-                        unmatched glosses by language
-                    </a>
-                </div>
-                <xsl:apply-templates select=".//totals"/>
-                <xsl:apply-templates select=".//semantics"/>
-                <!-- e.g.
-                <mel id="wn1">
-                    <gl>ginseng</gl>
-                -->
-                <xsl:apply-templates select=".//unmatched"/>
-            </body>
-        </html>
+            </div>
+            <xsl:apply-templates select=".//totals"/>
+            <xsl:apply-templates select=".//semantics"/>
+            <xsl:apply-templates select=".//unmatched"/>
+        </div>
     </xsl:template>
 
     <xsl:template match="totals">
@@ -54,8 +50,13 @@
             </thead>
             <xsl:for-each select="./*">
                 <tr>
-                    <td><xsl:value-of select ="name(.)"/></td>
-                    <td><xsl:value-of select ="@value"/></td>
+                    <xsl:call-template name="rowclass"/>
+                    <td><xsl:call-template name="dmark"/><xsl:value-of select ="name(.)"/></td>
+                    <td>
+                        <xsl:call-template name="dattrs"><xsl:with-param name="f" select="'value'"/></xsl:call-template>
+                        <xsl:call-template name="dold"><xsl:with-param name="f" select="'value'"/></xsl:call-template>
+                        <xsl:value-of select ="@value"/>
+                    </td>
                 </tr>
             </xsl:for-each>
         </table>
@@ -95,12 +96,17 @@
 
     <xsl:template match="mel">
         <tr>
+            <xsl:call-template name="rowclass"/>
             <td style="vertical-align: top">
+                <xsl:call-template name="dmark"/>
                 <xsl:value-of select="@id"/>
             </td>
-            <td class="col-gloss">
+            <td class="mel-gl-col">
                 <xsl:for-each select=".//gl">
+                  <xsl:call-template name="dspan"><xsl:with-param name="content">
                     <xsl:choose>
+                    <!-- a diff mark (colour) replaces the usual background -->
+                    <xsl:when test="@diff"><xsl:value-of select="."/></xsl:when>
                     <xsl:when test="@pivot">
                         <span style="background-color: lightgreen;color: black"><xsl:value-of select="."/></span>
                     </xsl:when>
@@ -117,6 +123,7 @@
                     <xsl:if test="@uses">
                         &#160;<xsl:value-of select="@uses"/>
                     </xsl:if>
+                  </xsl:with-param></xsl:call-template>
                     <xsl:if test="position() != last()">; </xsl:if>
                 </xsl:for-each>
             </td>

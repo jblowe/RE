@@ -5,46 +5,49 @@
                 xmlns:re="http://exslt.org/re"
 >
 
+  <xsl:include href="sets-isolates-failures.xsl"/>
+
   <xsl:output
           method="html"
           indent="yes"
           encoding="utf-8"/>
 
+  <!-- When lazy='1' the isolates and failures sections are replaced with
+       lightweight stubs; the client fetches them on demand. -->
+  <xsl:param name="lazy" select="'0'"/>
+
   <xsl:template match="/">
-    <html>
-      <head>
-        <link rel="stylesheet" type="text/css" href="/static/reconengine.css"/>
-      </head>
-      <body>
-        <h5>Regular cognate sets</h5>
-        <div style="float: left; width:60px;">
-          <b>n =
-            <xsl:value-of select="count(.//sets/set)"/>
-          </b>
-        </div>
-        <div style="float: left; width:300px;">
-          <i>created at:
-            <xsl:value-of select=".//createdat"/>
-          </i>
-        </div>
-        <div style="float: left; width:180px;">
-          <a href="#isolates">
-            <xsl:value-of select="count(.//isolates/rfx)"/>
-            isolates
-          </a>
-        </div>
-        <div style="float: left; width:180px;">
-          <a href="#failures">
-            <xsl:value-of select="count(.//failures/rfx)"/>
-            failures
-          </a>
-        </div>
-        <div style="clear:both;"></div>
-        <xsl:apply-templates select=".//sets"/>
-        <xsl:apply-templates select=".//isolates"/>
-        <xsl:apply-templates select=".//failures"/>
-      </body>
-    </html>
+    <div>
+      <h5>Regular cognate sets</h5>
+      <xsl:call-template name="sets-stats-toolbar">
+        <xsl:with-param name="n-sets"     select="count(.//sets/set)"/>
+        <xsl:with-param name="n-isolates" select="count(.//isolates/rfx)"/>
+        <xsl:with-param name="n-failures" select="count(.//failures/rfx)"/>
+        <xsl:with-param name="createdat"  select=".//createdat"/>
+      </xsl:call-template>
+      <a name="sets-top"/>
+      <xsl:apply-templates select=".//sets"/>
+      <xsl:choose>
+        <xsl:when test="$lazy = '1'">
+          <a name="isolates"/>
+          <div class="iso-fail-stub" data-section="isolates">
+            <button class="btn btn-sm btn-outline-secondary iso-fail-load-btn mt-2">
+              <xsl:text>Load </xsl:text><xsl:value-of select="count(.//isolates/rfx)"/><xsl:text> isolates</xsl:text>
+            </button>
+          </div>
+          <a name="failures"/>
+          <div class="iso-fail-stub" data-section="failures">
+            <button class="btn btn-sm btn-outline-secondary iso-fail-load-btn mt-2">
+              <xsl:text>Load </xsl:text><xsl:value-of select="count(.//failures/rfx)"/><xsl:text> failures</xsl:text>
+            </button>
+          </div>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:apply-templates select=".//isolates"/>
+          <xsl:apply-templates select=".//failures"/>
+        </xsl:otherwise>
+      </xsl:choose>
+    </div>
   </xsl:template>
 
   <xsl:param name="isolates" select="'null'"/>
@@ -55,73 +58,30 @@
     </ul>
   </xsl:template>
 
-  <xsl:template match="isolates">
-    <a name="isolates"/>
-    <h5>Isolates
-      <small class="text-muted" style="font-size:0.8em; font-weight:normal;">
-        n = <xsl:value-of select="count(rfx)"/>
-      </small>
-    </h5>
-    <table class="table table-sm table-striped table-hover table-bordered sortable">
-      <thead>
-        <tr>
-          <th>lg</th>
-          <th>lx</th>
-          <th>gl</th>
-          <th>id</th>
-        </tr>
-      </thead>
-      <tbody>
-        <xsl:for-each select="rfx">
-          <tr>
-            <td><xsl:value-of select="lg"/></td>
-            <td><xsl:value-of select="lx"/></td>
-            <td><xsl:value-of select="gl"/></td>
-            <td><xsl:value-of select="@id"/></td>
-          </tr>
-        </xsl:for-each>
-      </tbody>
-    </table>
-  </xsl:template>
-
-  <xsl:template match="failures">
-    <a name="failures"/>
-    <h5>Failures
-      <small class="text-muted" style="font-size:0.8em; font-weight:normal;">
-        n = <xsl:value-of select="count(rfx)"/>
-      </small>
-    </h5>
-    <table class="table table-sm table-striped table-hover table-bordered sortable">
-      <thead>
-        <tr>
-          <th>lg</th>
-          <th>lx</th>
-          <th>gl</th>
-          <th>id</th>
-        </tr>
-      </thead>
-      <tbody>
-        <xsl:for-each select="rfx">
-          <tr>
-            <td><xsl:value-of select="lg"/></td>
-            <td><xsl:value-of select="lx"/></td>
-            <td><xsl:value-of select="gl"/></td>
-            <td><xsl:value-of select="@id"/></td>
-          </tr>
-        </xsl:for-each>
-      </tbody>
-    </table>
-  </xsl:template>
-
   <xsl:template match="set">
     <li class="sf">
       <div class="wrapper etymonrow">
         <div class="id">
-          <xsl:value-of select="id"/>
+          <span class="set-interactive-link" data-set-num="{id}" title="Load in Interactive tab">
+            <xsl:value-of select="id"/>
+          </span>
         </div>
         <xsl:choose>
           <xsl:when test="multi">
-            <xsl:apply-templates select="multi"/>
+            <xsl:if test="count(multi) &gt; 1">
+              <button type="button" class="cov-hm-toggle"
+                      data-bs-toggle="collapse"
+                      data-bs-target="{concat('#set-multi-', generate-id(.))}"
+                      data-more-count="{count(multi) - 1}"
+                      aria-expanded="false"
+                      title="Show all reconstructions">+<xsl:value-of select="count(multi) - 1"/></button>
+            </xsl:if>
+            <xsl:apply-templates select="multi[1]"/>
+            <xsl:if test="count(multi) &gt; 1">
+              <div class="collapse" id="{concat('set-multi-', generate-id(.))}">
+                <xsl:apply-templates select="multi[position() &gt; 1]"/>
+              </div>
+            </xsl:if>
           </xsl:when>
           <xsl:otherwise>
             <div class="plg">
@@ -133,7 +93,7 @@
             <div class="pgl">
               <xsl:value-of select="pgl"/>
             </div>
-            <div class="rcn">[<xsl:value-of select="rcn"/>]
+            <div class="rcn">[<xsl:call-template name="linkify-rcn"><xsl:with-param name="text" select="rcn"/></xsl:call-template>]
             </div>
           </xsl:otherwise>
         </xsl:choose>
@@ -146,10 +106,15 @@
   </xsl:template>
 
   <xsl:template match="sf">
-    <ul class="list-unstyled">
-      <xsl:apply-templates select="rfx"/>
-      <xsl:apply-templates select="subset"/>
-    </ul>
+    <!-- rfx rows rendered as a real table so columns align -->
+    <xsl:if test="rfx">
+      <table class="sfx-table">
+        <tbody>
+          <xsl:apply-templates select="rfx"/>
+        </tbody>
+      </table>
+    </xsl:if>
+    <xsl:apply-templates select="subset"/>
   </xsl:template>
 
   <xsl:template match="multi">
@@ -170,55 +135,54 @@
 
   <xsl:template match="subset">
     <div class="level{@level}">
-      <li>
-        <div class="wrapper subsetrow">
-          <div class="id">
-            <xsl:value-of select="id"/>
-          </div>
-          <div class="plg">
-            <xsl:value-of select="plg"/>
-          </div>
-          <div class="pfm">
-            <xsl:value-of select="pfm"/>
-          </div>
-          <div class="pgl">
-            <xsl:value-of select="pgl"/>
-          </div>
-          <div class="rcn">[<xsl:value-of select="rcn"/>]
-          </div>
+      <div class="wrapper subsetrow">
+        <div class="id">
+          <xsl:value-of select="id"/>
         </div>
-      </li>
-      <ul class="list-unstyled">
-        <xsl:apply-templates select="sf"/>
-      </ul>
+        <div class="plg">
+          <xsl:value-of select="plg"/>
+        </div>
+        <div class="pfm">
+          <xsl:value-of select="pfm"/>
+        </div>
+        <div class="pgl">
+          <xsl:value-of select="pgl"/>
+        </div>
+        <div class="rcn">[<xsl:value-of select="rcn"/>]
+        </div>
+      </div>
+      <xsl:apply-templates select="sf"/>
     </div>
   </xsl:template>
 
   <xsl:template match="rfx">
-    <li>
-      <div class="wrapper {membership}">
-        <div class="lg">
-          <xsl:apply-templates select="lg"/>
-        </div>
-        <div class="lx">
-          <xsl:apply-templates select="lx"/>
-        </div>
-        <div class="gl">
-          <xsl:apply-templates select="gl"/>
-        </div>
+    <tr class="{membership}">
+      <td class="lg"><xsl:apply-templates select="lg"/></td>
+      <td class="lx">
+        <xsl:if test="id != ''"><xsl:attribute name="data-lex"><xsl:value-of select="id"/></xsl:attribute></xsl:if>
         <xsl:choose>
-          <xsl:when test="hn">
-            <div class="nn">[<xsl:apply-templates select="hn"/>]
-            </div>
+          <xsl:when test="lxf">
+            <xsl:value-of select="lx"/>
+            <small style="color:#888;"> &#187; <xsl:value-of select="lxf"/></small>
           </xsl:when>
-          <xsl:when test="id">
-            <div class="nn">[<xsl:apply-templates select="id"/>]
-            </div>
+          <xsl:when test="lxq">
+            <xsl:value-of select="lx"/>
+            <small style="color:#888;"> &#8674; <xsl:value-of select="lxq"/></small>
           </xsl:when>
+          <xsl:otherwise>
+            <xsl:apply-templates select="lx"/>
+          </xsl:otherwise>
+        </xsl:choose>
+      </td>
+      <td class="gl"><xsl:apply-templates select="gl"/></td>
+      <td class="nn">
+        <xsl:choose>
+          <xsl:when test="hn">[<xsl:apply-templates select="hn"/>]</xsl:when>
+          <xsl:when test="id">[<xsl:apply-templates select="id"/>]</xsl:when>
           <xsl:otherwise/>
         </xsl:choose>
-      </div>
-    </li>
+      </td>
+    </tr>
   </xsl:template>
 
   <xsl:template match="gl|hw">

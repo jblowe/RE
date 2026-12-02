@@ -2,15 +2,7 @@
 <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
   <xsl:output method="html" encoding="UTF-8" omit-xml-declaration="yes"/>
   <xsl:template match="/">
-    <html lang="en">
-      <head>
-        <meta charset="utf-8"/>
-        <style>
-          .actions-col { width: 1%; white-space: nowrap; }
-          .btn-icon { padding: .1rem .4rem; line-height: 1; }
-        </style>
-      </head>
-      <body>
+    <div>
         <div class="card mb-3">
           <div class="card-header fw-semibold">Fuzzy Mappings</div>
           <div class="card-body p-0">
@@ -75,11 +67,15 @@
 (function(){
   function reindex(){
     var rows = document.querySelectorAll('#fuz-body tr');
+    var keys = ['dial','from','to'];
     rows.forEach(function(tr, i){
       var n = i + 1;
-      ['dial','from','to'].forEach(function(key){
-        var inp = tr.querySelector('input[name$="-' + key + '"]');
-        if(inp){ inp.name = 'item-' + n + '-' + key; inp.id = 'item-' + n + '-' + key; }
+      var inputs = tr.querySelectorAll('input');
+      inputs.forEach(function(inp, j){
+        if(keys[j]){
+          inp.name = 'item-' + n + '-' + keys[j];
+          inp.id   = 'item-' + n + '-' + keys[j];
+        }
       });
     });
   }
@@ -100,7 +96,6 @@
   });
 })();
         ]]></script>
-      </body>
-    </html>
+    </div>
   </xsl:template>
 </xsl:stylesheet>

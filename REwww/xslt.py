@@ -1,6 +1,5 @@
 """REwww/xslt.py – XSLT/XML rendering helpers for the Flask front-end."""
 
-import collections
 import copy
 import os
 
@@ -10,35 +9,25 @@ import lxml.etree as ET
 STYLES_DIR: str = ''
 
 
-def xml_to_html_from_tree(tree, stylesheet_name: str) -> str:
+def xml_to_html_from_tree(tree, stylesheet_name: str,
+                          params: dict | None = None) -> str:
     """Apply a named XSLT stylesheet to an already-parsed lxml ElementTree.
-    Returns an HTML fragment (body inner content only)."""
+    Returns an HTML fragment string. Optional *params* maps XSLT parameter
+    names to string values."""
     xsl_path = os.path.join(STYLES_DIR, stylesheet_name)
     if not os.path.isfile(xsl_path):
         return f'<p class="text-danger">Stylesheet not found: <code>{stylesheet_name}</code></p>'
     try:
-        result    = ET.XSLT(ET.parse(xsl_path))(tree)
-        html_root = ET.HTML(bytes(result), parser=ET.HTMLParser(encoding='utf-8'))
-        if html_root is not None:
-            body = html_root.find('.//body')
-            if body is not None:
-                parts = [body.text or '']
-                for child in body:
-                    parts.append(ET.tostring(child, encoding='unicode', method='html'))
-                return ''.join(parts)
-        return str(result)
+        xslt_kwargs = {k: ET.XSLT.strparam(v) for k, v in (params or {}).items()}
+        result = ET.XSLT(ET.parse(xsl_path))(tree, **xslt_kwargs)
+        return bytes(result).decode('utf-8')
     except Exception as exc:
         return f'<pre class="text-danger">XSLT error ({stylesheet_name}):\n{exc}</pre>'
 
 
 def xml_to_html(xml_path: str, stylesheet_name: str,
                 params: dict | None = None) -> str:
-    """Apply a named XSLT stylesheet to an XML file; return HTML fragment.
-
-    The XSLT stylesheets produce full HTML pages (html/head/body).  We extract
-    only the body's inner content so the fragment can be safely injected into a
-    div without duplicate html/head/body wrappers or stray <link> elements that
-    confuse the browser's CSS loader.
+    """Apply a named XSLT stylesheet to an XML file; return an HTML fragment.
 
     Optional *params* dict maps XSLT parameter names to string values.
     """
@@ -48,58 +37,56 @@ def xml_to_html(xml_path: str, stylesheet_name: str,
     if not os.path.isfile(xsl_path):
         return f'<p class="text-danger">Stylesheet not found: <code>{stylesheet_name}</code></p>'
     try:
-        dom       = ET.parse(xml_path)
-        xslt      = ET.parse(xsl_path)
+        dom = ET.parse(xml_path)
         xslt_kwargs = {k: ET.XSLT.strparam(v) for k, v in (params or {}).items()}
-        result    = ET.XSLT(xslt)(dom, **xslt_kwargs)
-
-        # Parse output as HTML and pull out <body> inner content.
-        # Pass explicit UTF-8 parser so that IPA / special chars survive
-        # (lxml's default HTML parser assumes ISO-8859-1 when there is no
-        # charset meta tag, which turns UTF-8 bytes into mojibake).
-        html_root = ET.HTML(bytes(result),
-                            parser=ET.HTMLParser(encoding='utf-8'))
-        if html_root is not None:
-            body = html_root.find('.//body')
-            if body is not None:
-                parts = [body.text or '']
-                for child in body:
-                    parts.append(ET.tostring(child, encoding='unicode',
-                                             method='html'))
-                return ''.join(parts)
-
-        return str(result)          # fallback: full page as-is
+        result = ET.XSLT(ET.parse(xsl_path))(dom, **xslt_kwargs)
+        return bytes(result).decode('utf-8')
     except Exception as exc:
         return f'<pre class="text-danger">XSLT error ({stylesheet_name}):\n{exc}</pre>'
 
 
-def compute_corr_freq(sets_path: str, corr_path: str):
-    """Return a deep-copied corr ElementTree with freq stamped on every <corr> and <modern>.
+def compute_corr_freq(stats_path: str, corr_path: str):
+    """Return a deep-copied corr ElementTree with freq stamped on every <corr>,
+    <modern> and <seg>, or None when the run's statistics file has no usage
+    counts for this table (runs made before counts were recorded).
 
-    Each <corr freq="N"> carries row-level frequency (how many sets used that rule).
-    Each <modern freq="N"> carries cell-level frequency (how many sets used that rule
-    AND had a member from that dialect).
+    The counts are written at run time by the engine (RE.tally_set_usage ->
+    serialize.serialize_stats, <toc_usage>) and count REFLEXES IN COGNATE SETS,
+    each reflex at most once per item:
+      - <corr freq>   reflexes whose derivation uses this correspondence;
+      - <modern freq> of those, the reflexes of this language;
+      - <seg freq>    of those, the reflexes where this particular variant
+                      (identified by its position in the cell) matched.
+    Anything the run did not record is 0. Isolates and failures never count.
     """
-    row_freq  = collections.Counter()   # corr_num -> count
-    cell_freq = collections.Counter()   # (corr_num, dialect) -> count
+    usage_root = ET.parse(stats_path).getroot().find('toc_usage')
+    if usage_root is None:
+        return None
+    base = os.path.basename(corr_path)
+    levels = usage_root.findall('level')
+    level = next((l for l in levels if l.get('file') == base), None)
+    if level is None:
+        return None
 
-    for s in ET.parse(sets_path).getroot().iter('set'):
-        rcn_el = s.find('rcn')
-        if rcn_el is None or not rcn_el.text:
-            continue
-        nums     = rcn_el.text.split()          # keep as strings — num values may be non-integer
-        dialects = [lg.text for lg in s.findall('.//rfx/lg') if lg.text]
-        row_freq.update(nums)
-        for num in nums:
-            cell_freq.update((num, d) for d in dialects)
+    row_freq, cell_freq, seg_freq = {}, {}, {}
+    for corr in level.findall('corr'):
+        num = corr.get('num', '')
+        row_freq[num] = corr.get('uses', '0')
+        for modern in corr.findall('modern'):
+            lg = modern.get('dialecte', '')
+            cell_freq[(num, lg)] = modern.get('uses', '0')
+            for seg in modern.findall('seg'):
+                seg_freq[(num, lg, int(seg.get('idx', '0')))] = seg.get('uses', '0')
 
     tree = copy.deepcopy(ET.parse(corr_path))
     for corr_el in tree.getroot().findall('corr'):
         num = corr_el.get('num', '')
-        corr_el.set('freq', str(row_freq.get(num, 0)))
+        corr_el.set('freq', row_freq.get(num, '0'))
         for modern_el in corr_el.findall('modern'):
-            dialect = modern_el.get('dialecte', '')
-            modern_el.set('freq', str(cell_freq.get((num, dialect), 0)))
+            lg = modern_el.get('dialecte', '')
+            modern_el.set('freq', cell_freq.get((num, lg), '0'))
+            for idx, seg_el in enumerate(modern_el.findall('seg')):
+                seg_el.set('freq', seg_freq.get((num, lg, idx), '0'))
     return tree
 
 

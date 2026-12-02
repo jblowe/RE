@@ -2,13 +2,15 @@ import os
 import time
 import collections
 import lxml.etree as ET
-from xml.dom import minidom
 import RE
+import mel as mel_mod
 import utils
+from utils import spec_display, spec_for_storage
 import inspect
 import pickle
 import json
 import csv
+import unicodedata
 
 run_date = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
 
@@ -24,7 +26,7 @@ def serialize_correspondence_file(filename, parameters):
     ET.SubElement(params, 'canon', name='syllabe',
                   value=syllable_canon.regex.pattern)
     ET.SubElement(params, 'spec', name='supra_segmentals',
-                  value=','.join(syllable_canon.supra_segmentals))
+                  value=spec_for_storage(syllable_canon))
     ET.SubElement(params, 'context_match_type', name='context_match_type',
                   value=syllable_canon.context_match_type)
     for correspondence in parameters.table.correspondences:
@@ -83,8 +85,7 @@ def serialize_correspondence_file(filename, parameters):
             ET.SubElement(entry, 'note').text = note
 
     with open(filename, 'w', encoding='utf-8') as f:
-        f.write(minidom.parseString(ET.tostring(root))
-                .toprettyxml(indent='   '))
+        f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
 
 
 def serialize_csv_correspondences(table, filename):
@@ -139,25 +140,106 @@ def serialize_lexicon(lexicon, filename):
         f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
 
 
+def _same_normalization(new_text, old_text):
+    # keep the file's Unicode normalization: the form shown in the GUI may
+    # have been decomposed (NFD) on reading, while the file is usually NFC
+    for nf in ('NFC', 'NFD'):
+        if old_text and unicodedata.is_normalized(nf, old_text):
+            return unicodedata.normalize(nf, new_text)
+    return new_text
+
+
+def update_lexicon_in_place(filename, old_lexicon, new_lexicon):
+    """Write the forms of new_lexicon that differ from old_lexicon (the
+    lexicon as read from filename) into filename, entry by entry (matched
+    by id), leaving everything else in the file as it is.
+
+    The form goes into the .text of <hw> (child elements such as <suffix>
+    are kept); the gloss into <ngl> if the entry has one, else <gl> -- the
+    same elements read.read_lexicon takes them from. Returns the ids
+    updated; ids not found in the file are reported on stdout."""
+    old_forms = {form.id: form for form in old_lexicon.forms}
+    changed = [form for form in new_lexicon.forms
+               if form.id not in old_forms or form != old_forms[form.id]]
+    if not changed:
+        return []
+    tree = ET.parse(filename)
+    entries = {entry.get('id'): entry for entry in tree.iterfind('entry')}
+    updated = []
+    for form in changed:
+        entry = entries.get(form.id)
+        if entry is None:
+            print(f'{filename}: no entry with id {form.id}; '
+                  f'{form.glyphs} "{form.gloss}" not saved')
+            continue
+        hw = entry.find('hw')
+        if hw is None:
+            hw = ET.Element('hw')
+            entry.insert(0, hw)
+        old_text = hw.text or ''
+        # keep the whitespace that separates the headword from a <suffix>
+        trailing = old_text[len(old_text.rstrip()):]
+        if form.glyphs != (old_text.strip() if form.id not in old_forms
+                           else old_forms[form.id].glyphs):
+            hw.text = _same_normalization(form.glyphs, old_text.strip()) + trailing
+        gloss = entry.find('ngl')
+        if gloss is None:
+            gloss = entry.find('gl')
+        if gloss is None:
+            gloss = ET.SubElement(entry, 'gl')
+        if form.gloss != (old_forms[form.id].gloss if form.id in old_forms
+                          else gloss.text):
+            gloss.text = form.gloss
+        updated.append(form.id)
+    if updated:
+        # keep the file's own XML declaration (lxml would rewrite it with
+        # single quotes) and end with a newline, so only edited lines change
+        with open(filename, 'rb') as f:
+            first_line = f.readline().rstrip(b'\r\n')
+        declaration = (first_line if first_line.startswith(b'<?xml')
+                       else b'<?xml version="1.0" encoding="UTF-8"?>')
+        body = ET.tostring(tree.getroot(), encoding='utf-8')
+        with open(filename, 'wb') as f:
+            f.write(declaration + b'\n' + body + b'\n')
+    return updated
+
+
 def add_entry(root, form, number):
     rfx = ET.SubElement(root, 'rfx')
     if isinstance(form, RE.ModernForm):
         rfx.set('id', form.id)
         ET.SubElement(rfx, 'lx').text = form.glyphs
+        # A failure carries the fuzzied form when neither version parsed.
+        fuzzied = getattr(form, 'fuzzied', None)
+        if fuzzied is not None:
+            ET.SubElement(rfx, 'lxf').text = fuzzied.glyphs
     elif isinstance(form, RE.FuzzyForm):
         rfx.set('id', form.actual.id)
         ET.SubElement(rfx, 'lx').text = form.actual.glyphs
-        ET.SubElement(rfx, 'fz').text = form.glyphs
+        ET.SubElement(rfx, 'lxf').text = form.glyphs
+    elif isinstance(form, RE.QuirkyForm):
+        rfx.set('id', form.actual.id)
+        ET.SubElement(rfx, 'lx').text = form.actual.glyphs
+        ET.SubElement(rfx, 'lxq').text = form.glyphs
+    elif isinstance(form, RE.ProtoForm):
+        ET.SubElement(rfx, 'lx').text = form.glyphs
     ET.SubElement(rfx, 'lg').text = form.language
     try:
         ET.SubElement(rfx, 'gl').text = form.gloss
     except:
         ET.SubElement(rfx, 'gl').text = 'missing'
-        # print(f'gloss missing in {form.language} {number} {form.glyphs}')
+    reasons = getattr(form, 'failure_reasons', None)
+    if reasons:
+        reasons_el = ET.SubElement(rfx, 'reasons')
+        for r in reasons:
+            ET.SubElement(reasons_el, 'reason').text = r
     return
 
 
-def render_sets(forms, sets, languages, set_type):
+def render_sets(forms, sets, languages, set_type, integer_ids=False):
+    """integer_ids: number the sets 1, 2, 3 ... instead of 1.0, 2.0 ... (the
+    part after the point is the level in a tree of proto-languages, so it is
+    only worth writing when the run has one)."""
     def sort_forms(form, sf, level):
         # we need to output the supporting forms in the order specified by "languages"
         unfrozenset = [x for x in form.supporting_forms]
@@ -182,10 +264,23 @@ def render_sets(forms, sets, languages, set_type):
         ET.SubElement(element, 'plg').text = protoform.language
         ET.SubElement(element, 'pfm').text = protoform.glyphs
         ET.SubElement(element, 'rcn').text = RE.correspondences_as_ids(protoform.correspondences).strip()
+        # In a set made by merging overlapping sets, a reconstruction derives
+        # only some of the set's reflexes: say which.
+        own = getattr(protoform, 'own_support', None)
+        if own is not None:
+            derived = frozenset().union(*(f.attested_support for f in own))
+            if derived != protoform.attested_support:
+                sup = ET.SubElement(element, 'sup')
+                for f in sorted(derived, key=lambda f: (f.language, f.glyphs, f.gloss or '')):
+                    ET.SubElement(sup, 'ref', attrib={'lg': f.language, 'lx': f.glyphs,
+                                                      'gl': f.gloss or '', 'id': f.id or ''})
         try:
             ET.SubElement(element, 'venn').text = form.venn
         except:
             pass
+
+    def set_id(number, level):
+        return str(number + 1) if integer_ids else f'{number + 1}.{level}'
 
     def render_xml(element, form, level):
 
@@ -194,7 +289,7 @@ def render_sets(forms, sets, languages, set_type):
         if isinstance(form, tuple):
             if level != 0:
                 element = ET.SubElement(element, 'subset', attrib={'level': str(level)})
-            ET.SubElement(element, 'id').text = f'%s.%s' % (number + 1, level)
+            ET.SubElement(element, 'id').text = set_id(number, level)
             if len(form[1]) > 1:
                 for protoform in form[1]:
                     reconstruction_block = ET.SubElement(element, 'multi')
@@ -204,6 +299,11 @@ def render_sets(forms, sets, languages, set_type):
             if form[1][0].mel and form[1][0].mel.glosses:
                 ET.SubElement(element, 'mel').text = ', '.join(form[1][0].mel.glosses)
                 ET.SubElement(element, 'melid').text = form[1][0].mel.id
+            if getattr(form[1][0], 'merge_id', None) is not None:
+                merged = ET.SubElement(element, 'merged', attrib={'id': str(form[1][0].merge_id)})
+                for merged_mel in form[1][0].merged_mels:
+                    from_el = ET.SubElement(merged, 'from', attrib={'melid': merged_mel.id or ''})
+                    from_el.text = ', '.join(merged_mel.glosses)
             sf = ET.SubElement(element, 'sf')
             sort_forms(form[1][0], sf, level)
 
@@ -217,10 +317,38 @@ def render_sets(forms, sets, languages, set_type):
                 ET.SubElement(rfx, 'membership').text = form.membership
             except:
                 pass
+        elif isinstance(form, RE.FuzzyForm):
+            # Fuzzied reflex: <lx> carries the original glyphs (preserved for
+            # display / XSLT compatibility); <lxf> carries the fuzzied glyphs
+            # that were actually used for parsing.  XSLT renders as "lx » lxf" (lxf grayed).
+            rfx = ET.SubElement(element, 'rfx')
+            ET.SubElement(rfx, 'lg').text = form.language
+            ET.SubElement(rfx, 'lx').text = form.actual.glyphs
+            ET.SubElement(rfx, 'lxf').text = form.glyphs
+            ET.SubElement(rfx, 'gl').text = form.gloss
+            ET.SubElement(rfx, 'id').text = form.actual.id
+            try:
+                ET.SubElement(rfx, 'membership').text = form.membership
+            except:
+                pass
+        elif isinstance(form, RE.QuirkyForm):
+            # Quirky reflex: <lx> carries the attested original glyphs;
+            # <lxq> carries the quirk's alternative glyphs that were actually
+            # used for parsing. XSLT renders as "lx <- lxq".
+            rfx = ET.SubElement(element, 'rfx')
+            ET.SubElement(rfx, 'lg').text = form.language
+            ET.SubElement(rfx, 'lx').text = form.actual.glyphs
+            ET.SubElement(rfx, 'lxq').text = form.glyphs
+            ET.SubElement(rfx, 'gl').text = form.gloss
+            ET.SubElement(rfx, 'id').text = form.actual.id
+            try:
+                ET.SubElement(rfx, 'membership').text = form.membership
+            except:
+                pass
         elif isinstance(form, RE.ProtoForm):
             if level != 0:
                 element = ET.SubElement(element, 'subset', attrib={'level': str(level)})
-            ET.SubElement(element, 'id').text = f'%s.%s' % (number + 1, level)
+            ET.SubElement(element, 'id').text = set_id(number, level)
             add_protoform_element(element, form)
             # Emit MEL gloss and id when a real MEL is associated (glosses is
             # non-empty for real Mel objects; default_mel has glosses=[]).
@@ -230,12 +358,11 @@ def render_sets(forms, sets, languages, set_type):
             sf = ET.SubElement(element, 'sf')
             sort_forms(form, sf, level)
 
-    number = 0
     for number, form in enumerate(forms):
         entry = ET.SubElement(sets, 'set')
         render_xml(entry, form, 0)
 
-    print(f'number of "{set_type}" {number}')
+    print(f'number of "{set_type}" {len(forms)}')
     return sets
 
 
@@ -276,12 +403,20 @@ def create_xml_sets(reconstruction, languages, only_with_mel):
     for form in sorted(reconstruction.forms, key=lambda corrs: RE.correspondences_as_ids(corrs.correspondences)):
         uniques[form.supporting_forms].append(form)
 
+    # No tree (no mesolanguages) means no levels, so plain integer set ids.
+    # (Anything that did not come through RE.upstream has no flag: keep n.level.)
+    flat = getattr(getattr(reconstruction, 'statistics', None), 'is_tree', True) is False
     render_sets(sorted(uniques.items(), key=lambda recons: RE.correspondences_as_ids(recons[1][0].correspondences)),
-                sets, languages, 'sets')
+                sets, languages, 'sets', integer_ids=flat)
 
     isolates = ET.SubElement(root, 'isolates')
+    # mel="no" tells the XSLT to suppress "No matching MEL" badges when the
+    # project has no MEL file configured.  Absent attribute → assume yes (safe
+    # default for XML files generated before this attribute was added).
+    if not getattr(reconstruction, 'mel_used', True):
+        isolates.set('mel', 'no')
     if hasattr(reconstruction, 'isolates_dict'):
-        serialize_isolates_dict(reconstruction.isolates_dict, isolates)
+        serialize_isolates_dict(reconstruction.isolates_dict, isolates, reconstruction)
     else:
         serialize_isolates_and_failures(reconstruction.isolates, isolates, 'isolates')
 
@@ -298,8 +433,39 @@ def serialize_sets(reconstruction, languages, filename, only_with_mel):
         f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
 
 
+def add_overlap_element(root, metrics):
+    """Append an <overlap> element describing the overlapping cognate sets
+    (see overlaps.Overlaps.metrics) to root. All counts are over the final
+    cognate sets; a reflex "overlaps" when it belongs to more than one set."""
+    scalars = ('sets', 'reflexes', 'reflexes_in_multiple_sets', 'sets_overlapping',
+               'clusters', 'largest_cluster_sets', 'largest_cluster_reflexes',
+               'max_sets_per_reflex', 'redundancy', 'pairs', 'pairs_mostly_shared')
+    el = ET.SubElement(root, 'overlap', attrib={k: str(metrics[k]) for k in scalars})
+    dist = ET.SubElement(el, 'sets_per_reflex')
+    for n, reflexes in metrics['sets_per_reflex'].items():
+        ET.SubElement(dist, 'bin', attrib={'sets': str(n), 'reflexes': str(reflexes)})
+    sizes = ET.SubElement(el, 'cluster_sizes')
+    for n, clusters in metrics['cluster_sizes'].items():
+        ET.SubElement(sizes, 'bin', attrib={'sets': str(n), 'clusters': str(clusters)})
+    causes = ET.SubElement(el, 'causes')
+    for cause, pairs in metrics['causes'].items():
+        ET.SubElement(causes, 'cause', attrib={'key': cause, 'pairs': str(pairs)})
+    languages = ET.SubElement(el, 'languages')
+    for language, counts in metrics['languages'].items():
+        ET.SubElement(languages, 'lg', attrib={'name': language,
+                                               'reflexes': str(counts['reflexes']),
+                                               'multiple': str(counts['multiple'])})
+    hubs = ET.SubElement(el, 'hubs')
+    for hub in metrics['hubs']:
+        hub_el = ET.SubElement(hubs, 'reflex', attrib={'id': hub['id'], 'lg': hub['language'],
+                                                       'sets': str(hub['sets'])})
+        ET.SubElement(hub_el, 'lx').text = hub['glyphs']
+        ET.SubElement(hub_el, 'gl').text = hub['gloss']
+    return el
+
+
 def serialize_stats(stats, settings, args, filename):
-    root = ET.Element('stats', attrib={'project': 'foo'})
+    root = ET.Element('mel_analysis', attrib={'project': 'foo'})
     ET.SubElement(root, 'createdat').text = run_date
 
     settings_element = ET.SubElement(root, 'settings')
@@ -318,13 +484,21 @@ def serialize_stats(stats, settings, args, filename):
             ET.SubElement(settings_element, 'parm', attrib={
                 'key': 'context_match_type', 'value': str(sc.context_match_type)})
             ET.SubElement(settings_element, 'parm', attrib={
-                'key': 'spec', 'value': ', '.join(sc.supra_segmentals)})
+                'key': 'spec', 'value': spec_for_storage(sc)})
         except Exception:
             pass
     except:
         pass
     # for s in settings.other:
     #     ET.SubElement(settings_element, s).set('value', settings.other[s])
+
+    # Present only on the coverage report's Statistics object (built by
+    # coverage.build_coverage_statistics): the full language list, in tree
+    # order, that the annotated <semantics> table below is keyed against.
+    if getattr(stats, 'languages', None):
+        langs_element = ET.SubElement(root, 'languages')
+        for language in stats.languages:
+            ET.SubElement(langs_element, 'lg').text = language
 
     lexicons = ET.SubElement(root, 'lexicons')
     totals = collections.Counter()
@@ -352,18 +526,147 @@ def serialize_stats(stats, settings, args, filename):
     except Exception:
         pass
 
+    try:
+        rule_index = getattr(stats, 'rule_index', None)
+        if rule_index:
+            rules_used = sum(1 for forms in rule_index.values() if len(forms) != 0)
+            if rules_used > 0:
+                rules_el = ET.SubElement(root, 'rules')
+                for (r, forms) in sorted(rule_index.items(), key=lambda u: len(u[1])):
+                    rule_el = ET.SubElement(rules_el, 'rule', attrib={'value': r.brief_summary()})
+                    ET.SubElement(rule_el, 'used_in_reconstructions').set('value', str(len(forms)))
+                ET.SubElement(rules_el, 'rules_used').set('value', str(rules_used))
+    except Exception:
+        pass
+
+    try:
+        quirk_usage = getattr(stats, 'quirk_usage', None)
+        if quirk_usage:
+            quirks_el = ET.SubElement(root, 'quirks')
+            for qid in sorted(quirk_usage.keys()):
+                counts = quirk_usage[qid]
+                quirk_el = ET.SubElement(quirks_el, 'quirk', attrib={
+                    'id': qid,
+                    'value': stats.quirk_labels.get(qid, qid),
+                })
+                ET.SubElement(quirk_el, 'seen').set('value', str(counts['seen']))
+                ET.SubElement(quirk_el, 'reconstructed').set('value', str(counts['reconstructed']))
+            ET.SubElement(quirks_el, 'quirks_used').set('value', str(len(quirk_usage)))
+    except Exception:
+        pass
+
+    # Reflexes in cognate sets counted against each table of correspondences
+    # (see RE.tally_set_usage). Only non-zero counts are written; anything
+    # absent is 0. A <seg> is identified by its position (idx) within its
+    # <modern> cell, so the counts do not depend on how the table's glyphs are
+    # normalized. REwww stamps these onto a copy of the table for display.
+    toc_usage = getattr(stats, 'toc_usage', None)
+    if toc_usage:
+        usage_el = ET.SubElement(root, 'toc_usage')
+        files = {}
+        try:
+            files = {proto: os.path.basename(path)
+                     for proto, path in settings.proto_languages.items()}
+        except Exception:
+            pass
+        for proto in sorted(toc_usage):
+            counts = toc_usage[proto]
+            attrs = {'proto': proto}
+            if proto in files:
+                attrs['file'] = files[proto]
+            level_el = ET.SubElement(usage_el, 'level', attrib=attrs)
+            by_row = collections.defaultdict(dict)    # num -> {language: {idx: n}}
+            for (num, language, idx), n in counts['segs'].items():
+                by_row[num].setdefault(language, {})[idx] = n
+            for (num, language) in counts['cells']:
+                by_row[num].setdefault(language, {})
+            for num in sorted(counts['rows'], key=lambda x: (len(x), x)):
+                row_el = ET.SubElement(level_el, 'corr', attrib={
+                    'num': num, 'uses': str(counts['rows'][num])})
+                for language in sorted(by_row.get(num, {})):
+                    cell_el = ET.SubElement(row_el, 'modern', attrib={
+                        'dialecte': language,
+                        'uses': str(counts['cells'].get((num, language), 0))})
+                    for idx in sorted(by_row[num][language]):
+                        ET.SubElement(cell_el, 'seg', attrib={
+                            'idx': str(idx), 'uses': str(by_row[num][language][idx])})
+
+    overlap = getattr(stats, 'overlap', None)
+    if overlap:
+        add_overlap_element(root, overlap)
+    merge_report = getattr(stats, 'merge_report', None)
+    if merge_report:
+        merges_el = ET.SubElement(root, 'merges')
+        for entry in merge_report:
+            ET.SubElement(merges_el, 'merge', attrib={k: str(v) for k, v in entry.items()})
+
     for name, value in stats.summary_stats.items():
         ET.SubElement(runstats, name).set('value', str(stats.summary_stats[name]))
+
+    # mel_forms/pseudo_forms (present only on the coverage report's Statistics
+    # object) carry the annotated per-language, per-status breakdown -- which
+    # actual reflex landed under which MEL, and whether it ended up in a set,
+    # an isolate, or a failure. Built once, directly from the run's finished
+    # sets/isolates/failures (see coverage.build_annotated_coverage); nothing
+    # here re-derives that from the XML.
+    mel_forms = getattr(stats, 'mel_forms', None)
+    languages = getattr(stats, 'languages', None)
+    # The root-level reconstruction(s) (the Protoform itself) matched to each
+    # MEL -- see coverage.build_annotated_coverage. Colored the same way as
+    # mesolanguage badges (status: set|isolate).
+    mel_reconstructions = getattr(stats, 'mel_reconstructions', None)
+    # {mel_id: {gloss_text: xml:lang value}}, straight from the MEL file --
+    # see mel.Mel.gloss_langs. Rendered on <gl> the same way mel2html.xsl
+    # renders it directly from the MEL file itself.
+    mel_gloss_langs = getattr(stats, 'mel_gloss_langs', None) or {}
+    XML_LANG = '{http://www.w3.org/XML/1998/namespace}lang'
 
     try:
         if len(stats.mel_usage.items()) > 0:
             semantics = ET.SubElement(root, 'semantics')
             for mel in stats.mel_usage.items():
-                entry = ET.SubElement(semantics, 'mel', attrib={'id': mel[0]})
+                mel_id = mel[0]
+                entry = ET.SubElement(semantics, 'mel', attrib={'id': mel_id})
+                gloss_langs = mel_gloss_langs.get(mel_id, {})
                 for gl in mel[1]:
                     if gl == 'usage': continue
                     gl_element = ET.SubElement(entry, 'gl', attrib={'uses': str(mel[1][gl])})
                     gl_element.text = gl
+                    lang = gloss_langs.get(gl)
+                    if lang:
+                        gl_element.set(XML_LANG, lang)
+                if mel_reconstructions is not None:
+                    for (glyphs, status) in mel_reconstructions.get(mel_id, []):
+                        r_element = ET.SubElement(entry, 'reconstruction', attrib={'status': status})
+                        r_element.text = glyphs
+                if mel_forms is not None and languages:
+                    for language in languages:
+                        lg_element = ET.SubElement(entry, 'lg', attrib={'name': language})
+                        for (glyphs, status, gl, ids) in mel_forms.get((mel_id, language), []):
+                            form_element = ET.SubElement(lg_element, 'form', attrib={'status': status})
+                            if gl:
+                                form_element.set('gl', gl)
+                            if ids:
+                                form_element.set('lex', ' '.join(ids))
+                            form_element.text = glyphs
+            if mel_forms is not None and languages:
+                pseudo_forms = getattr(stats, 'pseudo_forms', {}) or {}
+                for gloss_text in sorted(pseudo_forms.keys()):
+                    entry = ET.SubElement(semantics, 'mel', attrib={'id': '', 'pseudo': 'true'})
+                    gl_element = ET.SubElement(entry, 'gl', attrib={'pseudo': 'true'})
+                    gl_element.text = gloss_text
+                    lang_forms = collections.defaultdict(list)
+                    for (lang, glyphs, status, gl, ids) in pseudo_forms[gloss_text]:
+                        lang_forms[lang].append((glyphs, status, gl, ids))
+                    for language in languages:
+                        lg_element = ET.SubElement(entry, 'lg', attrib={'name': language})
+                        for (glyphs, status, gl, ids) in lang_forms.get(language, []):
+                            form_element = ET.SubElement(lg_element, 'form', attrib={'status': status})
+                            if gl:
+                                form_element.set('gl', gl)
+                            if ids:
+                                form_element.set('lex', ' '.join(ids))
+                            form_element.text = glyphs
     except:
         pass
 
@@ -387,6 +690,24 @@ def serialize_stats(stats, settings, args, filename):
             for g in sorted(stats.unmatched_glosses):
                 gl_element = ET.SubElement(list_of_unmatched_glosses, 'gl')
                 gl_element.text = g
+    except:
+        pass
+
+    try:
+        if hasattr(stats, 'unmatched_by_language') and len(stats.unmatched_by_language) > 0:
+            # Count how many languages each gloss appears in, to flag repeated ones.
+            gloss_lang_count = collections.Counter()
+            for language, glosses in stats.unmatched_by_language.items():
+                for g in glosses:
+                    gloss_lang_count[g] += 1
+            unmatched_by_language = ET.SubElement(root, 'unmatched_by_language')
+            for language in sorted(stats.unmatched_by_language):
+                lg_element = ET.SubElement(unmatched_by_language, 'lg', attrib={'id': language})
+                for g in sorted(stats.unmatched_by_language[language]):
+                    gl_element = ET.SubElement(lg_element, 'gl')
+                    gl_element.text = g
+                    if gloss_lang_count[g] > 1:
+                        gl_element.set('repeated', 'true')
     except:
         pass
 
@@ -472,6 +793,88 @@ def serialize_evaluation(stats, filename, languages):
         f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
 
 
+def serialize_mel_lexicon_annotated(mels, attested_lexicons, association, all_languages, mel_path, filename):
+    """Write a MEL file annotated with matching forms from the raw lexicons.
+
+    Each MEL row lists, per language, every lexicon entry whose gloss matches
+    that MEL via the association table.  No set/isolate/failure status -- these
+    are raw lexicon entries, not cognate-set members.
+
+    attested_lexicons: {language: Lexicon} dict (same format coverage.py uses).
+    """
+    mel_basename = os.path.basename(mel_path) if mel_path else ''
+    root = ET.Element('mel_analysis', attrib={'basedon': mel_basename})
+    ET.SubElement(root, 'createdat').text = run_date
+
+    langs_el = ET.SubElement(root, 'languages')
+    for lg in all_languages:
+        ET.SubElement(langs_el, 'lg').text = lg
+
+    XML_LANG = '{http://www.w3.org/XML/1998/namespace}lang'
+
+    # mel_id -> {language: [(glyphs, gl_text, ids)]}; ids are the lexicon entry
+    # ids behind the pill (entries with the same form share one pill), for the
+    # hover that shows the lexical record.
+    mel_lex_forms = collections.defaultdict(lambda: collections.defaultdict(list))
+    seen_keys = {}
+    # (mel_id, mel_gloss) -> count of lexicon forms matched via that synonym
+    synonym_usage: dict[tuple, int] = {}
+
+    for language in all_languages:
+        lex = attested_lexicons.get(language)
+        if not lex:
+            continue
+        for form in lex.forms:
+            gl = form.gloss or ''
+            for mel_obj in (association.get(gl) or {}):
+                key = (mel_obj.id, language, form.glyphs)
+                if key not in seen_keys:
+                    seen_keys[key] = []
+                    mel_lex_forms[mel_obj.id][language].append((form.glyphs, gl, seen_keys[key]))
+                if form.id and form.id not in seen_keys[key]:
+                    seen_keys[key].append(form.id)
+                for syn in mel_mod.matched_synonyms(association, gl, mel_obj):
+                    k = (mel_obj.id, syn)
+                    synonym_usage[k] = synonym_usage.get(k, 0) + 1
+
+    semantics = ET.SubElement(root, 'semantics')
+    for mel_obj in mels:
+        mid = mel_obj.id
+        if not mid:
+            continue
+        lang_forms = mel_lex_forms.get(mid, {})
+        has_forms = any(lang_forms.get(lg) for lg in all_languages)
+        entry = ET.SubElement(semantics, 'mel', attrib={'id': mid})
+        if not has_forms:
+            entry.set('unused', 'true')
+        for gl_text in mel_obj.glosses:
+            uses = synonym_usage.get((mid, gl_text), 0)
+            gl_el = ET.SubElement(entry, 'gl', attrib={'uses': str(uses)})
+            gl_el.text = gl_text
+            lang = mel_obj.gloss_langs.get(gl_text)
+            if lang:
+                gl_el.set(XML_LANG, lang)
+        # The normalized keys of each gloss (the candidates glosses are matched
+        # on, see mel.normalize_gloss), one <norm> per <gl> in the same order,
+        # for the MEL pane's KWIC view.
+        for gl_text in mel_obj.glosses:
+            norm_el = ET.SubElement(entry, 'norm')
+            for key in mel_mod.normalize_gloss(gl_text):
+                ET.SubElement(norm_el, 'k').text = key
+        for language in all_languages:
+            lg_el = ET.SubElement(entry, 'lg', attrib={'name': language})
+            for (glyphs, gl_text, ids) in lang_forms.get(language, []):
+                form_el = ET.SubElement(lg_el, 'form')
+                if gl_text:
+                    form_el.set('gl', gl_text)
+                if ids:
+                    form_el.set('lex', ' '.join(ids))
+                form_el.text = glyphs
+
+    with open(filename, 'w', encoding='utf-8') as f:
+        f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
+
+
 def serialize_mels(mel_sets, mel_name, filename):
     '''
     <semantics>
@@ -506,8 +909,47 @@ def serialize_isolates_and_failures(re_items, re_element, item_name):
     return
 
 
-def serialize_isolates_dict(isolates_dict, re_element):
-    """Serialize isolates with pfm/rcn from the dict returned by extract_isolates."""
+def serialize_isolates_dict(isolates_dict, re_element, reconstruction=None):
+    """Serialize isolates with all reconstructions and structured reason annotations.
+
+    Each reconstruction is emitted as a <recon> child:
+      <recon><pfm>…</pfm><rcn>…</rcn></recon>   (one per distinct pfm/rcn pair)
+
+    Reason elements:
+      <matched_mel id="mN" glosses="gloss1, gloss2"/>
+          One element per matched MEL.  Absent when no MEL matched ("No matching MEL").
+      <in_set num="N" pfm="…" rcn="…" melid="mN" mel="gloss1, gloss2"/>
+          One element per real cognate set that shares a reconstruction with this
+          isolate.  Absent when no set shares a reconstruction ("No matching set").
+
+    Derived display logic in XSLT (from presence/absence of the above):
+      No matching MEL       no <matched_mel> children
+      No matching set       no <in_set> children
+      Found in set          one or more <in_set> elements (with hover summary)
+      Matched a MEL         one or more <matched_mel> elements (with hover glosses)
+      Excluded by semantics both <in_set> and <matched_mel> present
+    """
+    # Build pfm-glyphs → list of set-info dicts, in the same sort order that
+    # render_sets uses when emitting <id> values, so set numbers match the output.
+    pfm_to_sets: dict[str, list[dict]] = collections.defaultdict(list)
+    if reconstruction is not None and hasattr(reconstruction, 'forms'):
+        uniques: dict = collections.defaultdict(list)
+        for form in sorted(reconstruction.forms,
+                           key=lambda f: RE.correspondences_as_ids(f.correspondences)):
+            uniques[form.supporting_forms].append(form)
+        sorted_items = sorted(
+            uniques.items(),
+            key=lambda x: RE.correspondences_as_ids(x[1][0].correspondences))
+        for set_num, (_, pfs) in enumerate(sorted_items, 1):
+            for pf in pfs:
+                pfm_to_sets[pf.glyphs].append({
+                    'num':   str(set_num),
+                    'pfm':   pf.glyphs,
+                    'rcn':   RE.correspondences_as_ids(pf.correspondences).strip(),
+                    'melid': pf.mel.id if pf.mel and pf.mel.glosses else '',
+                    'mel':   ', '.join(pf.mel.glosses) if pf.mel and pf.mel.glosses else '',
+                })
+
     ET.SubElement(re_element, 'createdat').text = run_date
     print(f'number of "isolates" {len(isolates_dict)}')
     for number, (form, proto_forms) in enumerate(
@@ -516,13 +958,74 @@ def serialize_isolates_dict(isolates_dict, re_element):
         if isinstance(form, RE.ModernForm):
             rfx.set('id', form.id)
             ET.SubElement(rfx, 'lx').text = form.glyphs
+        elif isinstance(form, RE.FuzzyForm):
+            rfx.set('id', form.actual.id)
+            ET.SubElement(rfx, 'lx').text = form.actual.glyphs
+            ET.SubElement(rfx, 'lxf').text = form.glyphs
+        elif isinstance(form, RE.QuirkyForm):
+            rfx.set('id', form.actual.id)
+            ET.SubElement(rfx, 'lx').text = form.actual.glyphs
+            ET.SubElement(rfx, 'lxq').text = form.glyphs
         ET.SubElement(rfx, 'lg').text = form.language
         try:
             ET.SubElement(rfx, 'gl').text = form.gloss
         except Exception:
             ET.SubElement(rfx, 'gl').text = 'missing'
-        if proto_forms:
-            pf = proto_forms[0]
-            ET.SubElement(rfx, 'pfm').text = pf.glyphs
-            ET.SubElement(rfx, 'rcn').text = RE.correspondences_as_ids(
-                pf.correspondences).strip()
+
+        # All reconstructions — deduplicated by (pfm, rcn) pair to avoid
+        # emitting the same reconstruction twice when the same correspondences
+        # appear under different MELs in singleton_support.
+        seen_recons: dict[tuple, None] = {}
+        for pf in proto_forms:
+            rcn_str = RE.correspondences_as_ids(pf.correspondences).strip()
+            key = (pf.glyphs, rcn_str)
+            if key not in seen_recons:
+                seen_recons[key] = None
+                recon_el = ET.SubElement(rfx, 'recon')
+                ET.SubElement(recon_el, 'pfm').text = pf.glyphs
+                ET.SubElement(recon_el, 'rcn').text = rcn_str
+
+        # Reason: Matched a MEL — deduplicated by MEL id
+        seen_mel_ids: dict[str, None] = {}
+        for pf in proto_forms:
+            if pf.mel and pf.mel.glosses and pf.mel.id not in seen_mel_ids:
+                seen_mel_ids[pf.mel.id] = None
+                mel_el = ET.SubElement(rfx, 'matched_mel')
+                mel_el.set('id', pf.mel.id)
+                mel_el.set('glosses', ', '.join(pf.mel.glosses))
+
+        # Reason: Found in set — one <in_set> per real cognate set that shares
+        # a reconstruction with this isolate; deduplicated by set number.
+        seen_set_nums: dict[str, None] = {}
+        for pf in proto_forms:
+            for info in pfm_to_sets.get(pf.glyphs, []):
+                if info['num'] not in seen_set_nums:
+                    seen_set_nums[info['num']] = None
+                    in_el = ET.SubElement(rfx, 'in_set')
+                    in_el.set('num',   info['num'])
+                    in_el.set('pfm',   info['pfm'])
+                    in_el.set('rcn',   info['rcn'])
+                    in_el.set('melid', info['melid'])
+                    in_el.set('mel',   info['mel'])
+
+
+def serialize_fuzzy_coverage(fuzzy_filename, fuzzy_usage, output_filename):
+    """Write an annotated copy of the fuzzy XML with per-<from> use counts.
+
+    fuzzy_usage is a Counter keyed by (language, from_string).
+    Each <from> element gets a 'uses' attribute; each <item> gets a
+    'to_uses' attribute (sum of its <from> uses).
+    """
+    src = ET.parse(fuzzy_filename)
+    root = src.getroot()
+    for item in root.findall('item'):
+        dial = item.attrib.get('dial', '')
+        to_uses = 0
+        for from_el in item.findall('from'):
+            count = fuzzy_usage.get((dial, from_el.text or ''), 0)
+            from_el.set('uses', str(count))
+            to_uses += count
+        item.set('to_uses', str(to_uses))
+    with open(output_filename, 'wb') as f:
+        f.write(ET.tostring(root, pretty_print=True, xml_declaration=True,
+                            encoding='utf-8'))

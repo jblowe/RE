@@ -5,36 +5,59 @@ import RE
 import mel
 import pickle
 import json
-from utils import *
+from utils import *  # includes parse_spec_value, spec_display
 
-def read_correspondence_file(filename, name, mel_filename, fuzzy_filename):
-    "Return syllable canon and table of correspondences"
+def read_correspondence_file(filename, name, mels, fuzzy_filename,
+                             context_match_type=None):
+    """Return syllable canon and table of correspondences.
+
+    `mels` is the already-parsed MEL list (or None) for the whole run -- the
+    MEL file is read once, up front, and the same list is shared by every
+    proto-language node in the tree rather than being re-read/re-parsed here.
+    """
     tree = ET.parse(filename)
-    return RE.Parameters(read_correspondences(tree),
-                         read_syllable_canon(tree.find('parameters')),
+    syllable_canon = read_syllable_canon(tree.find('parameters'),
+                                        context_match_type_override=context_match_type)
+    norm = nfd if syllable_canon.context_match_type == 'glyphs' else nfc
+    return RE.Parameters(read_correspondences(tree, norm),
+                         syllable_canon,
                          name,
-                         read_mel_file(mel_filename)
-                         if mel_filename else None,
-                         read_fuzzy_file(fuzzy_filename)
+                         mels,
+                         read_fuzzy_file(fuzzy_filename, norm)
                          if fuzzy_filename else None)
 
 
-def read_syllable_canon(parameters):
-    sound_classes = {}
-    supra_segmentals = []
-    regex = None
+def read_syllable_canon(parameters, context_match_type_override=None):
+    raw_classes = {}
+    raw_supra = []
+    raw_spec_str = None   # verbatim <spec value="…"> string from XML
+    raw_regex = None
     context_match_type = 'constituent'
     for parameter in parameters:
         if parameter.tag == 'class':
-            sound_classes[parameter.attrib.get('name')] = \
+            raw_classes[parameter.attrib.get('name')] = \
                 [x.strip() for x in parameter.attrib.get('value').split(',')]
         if parameter.tag == 'canon':
-            regex = parameter.attrib.get('value')
+            raw_regex = parameter.attrib.get('value')
         if parameter.tag == 'spec':
-            supra_segmentals = parameter.attrib.get('value').split(',')
+            raw_spec_str = parameter.attrib.get('value', '')
+            raw_supra = parse_spec_value(raw_spec_str)
         if parameter.tag == 'context_match_type':
             context_match_type = parameter.attrib.get('value')
-    return RE.SyllableCanon(sound_classes, regex, supra_segmentals, context_match_type)
+    if context_match_type_override is not None:
+        context_match_type = context_match_type_override
+    norm = nfd if context_match_type == 'glyphs' else nfc
+    sound_classes = {k: [norm(x) for x in v] for k, v in raw_classes.items()}
+    if raw_regex is None:
+        raise ValueError(
+            "Correspondences file is missing a <canon> element inside <parameters>. "
+            "The file may be corrupted or incomplete. "
+            "Restore it from a backup or re-add the <canon value=\"…\"/> line."
+        )
+    regex = norm(raw_regex)
+    supra_segmentals = [norm(x) for x in raw_supra]
+    return RE.SyllableCanon(sound_classes, regex, supra_segmentals, context_match_type,
+                            raw_spec=raw_spec_str)
 
 # Compute all daughter languages referenced in the correspondence
 # section of tree.
@@ -46,14 +69,14 @@ def all_daughter_languages(tree):
             daughter_languages[dialect.attrib.get('dialecte')] = True
     return list(daughter_languages.keys())
 
-def read_correspondences(tree):
+def read_correspondences(tree, norm=nfc):
     daughter_languages = all_daughter_languages(tree)
     table = RE.TableOfCorrespondences(daughter_languages)
     for correspondence in tree.iterfind('corr'):
         daughter_forms = {name: '' for name in daughter_languages}
         for dialect in correspondence.iterfind('modern'):
             daughter_forms[dialect.attrib.get('dialecte')] = \
-                list(map(lambda seg: seg.text, dialect.iterfind('seg')))
+                list(map(lambda seg: norm(seg.text), dialect.iterfind('seg')))
         proto_form_info = correspondence.find('proto')
         contextL = proto_form_info.attrib.get('contextL')
         contextR = proto_form_info.attrib.get('contextR')
@@ -67,7 +90,7 @@ def read_correspondences(tree):
                 context,
                 [x.strip() for x
                  in proto_form_info.attrib.get('syll').split(',')],
-                proto_form_info.text,
+                norm(proto_form_info.text),
                 daughter_forms))
     for rule in tree.iterfind('rule'):
         daughter_forms = {name: '' for name in daughter_languages}
@@ -84,22 +107,22 @@ def read_correspondences(tree):
             RE.Rule(
                 rule.attrib.get('num'),
                 context,
-                input_info.text,
+                norm(input_info.text),
                 [x.strip() for x
-                 in outcome_info.text.split(',')],
+                 in norm(outcome_info.text).split(',')],
                 languages,
                 int(rule.attrib.get('stage'))))
     for quirk in tree.iterfind('quirk'):
         table.add_quirk(
             RE.Quirk(quirk.attrib.get('id') or '',
-                     quirk.find('source_id').text or '',
-                     quirk.find('lg').text or '',
-                     quirk.find('lx').text or '',
-                     quirk.find('gl').text or '',
-                     quirk.find('alternative').text or '',
-                     quirk.find('analysis_slot').text or '',
-                     quirk.find('analysis_value').text or '',
-                     [q.text for q in quirk.findall('note')]))
+                     norm(quirk.find('source_id').text) or '',
+                     norm(quirk.find('lg').text) or '',
+                     norm(quirk.find('lx').text) or '',
+                     norm(quirk.find('gl').text) or '',
+                     norm(quirk.find('alternative').text) or '',
+                     norm(quirk.find('analysis_slot').text) or '',
+                     norm(quirk.find('analysis_value').text) or '',
+                     [norm(q.text) for q in quirk.findall('note')]))
     return table
 
 def skip_comments(reader):
@@ -137,7 +160,7 @@ def parse_upstream(upstream_str):
         result[pl] = lgs
     return result
 
-def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy_token=None, upstream=None):
+def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy_token=None, upstream=None, context_match_type=None):
 # f read_settings(filename, mel=None, recon=None, fuzzy=None):
 
     """Build RE.ProjectSettings from project directory and parameters."""
@@ -220,6 +243,26 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
         'reconstructions': {},
     }
 
+    # 5) Auto-detect context_match_type from the upstream-target correspondences
+    #    file when the caller has not supplied an explicit override.  This
+    #    ensures that read_attested_lexicons later applies the same Unicode
+    #    normalisation (NFC vs NFD) as the correspondence table itself — without
+    #    this, a 'glyphs'-mode project loads lexicons in NFC while rule tokens
+    #    are NFD, causing every form with a combining character to fail.
+    if context_match_type is None:
+        first_corr = os.path.join(project_path,
+                                  next(iter(proto_languages.values())))
+        try:
+            _sc = read_syllable_canon(ET.parse(first_corr).find('parameters'))
+            context_match_type = _sc.context_match_type
+        except Exception:
+            pass
+
+    # Decisions to merge overlapping cognate sets, if the project has any
+    merges_file = f'{project_code}.merges.xml'
+    if not os.path.isfile(os.path.join(project_path, merges_file)):
+        merges_file = None
+
     return RE.ProjectSettings(
         project_path,
         mel_file,
@@ -230,15 +273,21 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
         downstream,
         other,
         fuzzy_filename=fuzzy_file,
+        context_match_type=context_match_type,
+        merges_filename=merges_file,
     )
 
 
 # returns a generator returning the modern form and its gloss
-def read_lexicon(xmlfile):
+def read_lexicon(xmlfile, norm=nfc):
     tree = ET.parse(xmlfile)
     language = tree.getroot().attrib.get('dialecte')
     forms = [RE.ModernForm(language,
-                           entry.find('hw').text
+                           # .text stops at the first child element, so a
+                           # headword like "¹hə <suffix>-nə</suffix>" yields
+                           # "¹hə " -- strip the trailing space or the form
+                           # can never parse.
+                           norm((entry.find('hw').text or '').strip())
                            if entry.find('hw') is not None
                            else '',
                            # fallback to provided gloss if there is no
@@ -261,8 +310,10 @@ def create_lexicon_from_parms(language_forms):
 
 
 def read_attested_lexicons(settings):
+    norm = nfd if getattr(settings, 'context_match_type', None) == 'glyphs' else nfc
     return {language: read_lexicon(os.path.join(settings.directory_path,
-                                                settings.attested[language]))
+                                                settings.attested[language]),
+                                   norm=norm)
             for language in settings.attested}
 
 
@@ -292,12 +343,30 @@ def read_header_line(filename, delimiter='\t'):
         return skip_comments(reader)
 
 
+_XML_LANG = '{http://www.w3.org/XML/1998/namespace}lang'
+
+
 def read_mel_file(filename):
     try:
         tree = ET.parse(filename)
-        return [mel.Mel([seg.text for seg in child.iterfind('gl')],
-                        child.attrib.get('id'))
-                for child in tree.iterfind('mel')]
+        mels = []
+        for child in tree.iterfind('mel'):
+            # Skip empty <gl/> elements (e.g. <gl pivot="notfound"/>): their
+            # text is None, which crashed gloss matching downstream.
+            gl_elements = [seg for seg in child.iterfind('gl')
+                           if seg.text and seg.text.strip()]
+            if not gl_elements:
+                continue
+            glosses = [seg.text for seg in gl_elements]
+            gloss_langs = {seg.text: seg.attrib[_XML_LANG]
+                           for seg in gl_elements if _XML_LANG in seg.attrib}
+            # Optional provenance, e.g. source="core" | "extra" (see
+            # docs/TGTM-mel-comparison.md). Carried, not yet used for matching.
+            gloss_sources = {seg.text: seg.attrib['source']
+                             for seg in gl_elements if 'source' in seg.attrib}
+            mels.append(mel.Mel(glosses, child.attrib.get('id'), gloss_langs,
+                                gloss_sources))
+        return mels
     except:
         print(f'could not process mel file: {filename}')
         return []
@@ -315,18 +384,18 @@ def get_element(language, entry, field):
 
 
 # Return a map from representatives to the class they map to.
-def read_fuzzy_file(filename):
+def read_fuzzy_file(filename, norm=nfc):
     mapping = dict()
     for child in ET.parse(filename).iterfind('item'):
         dialect = child.attrib.get('dial')
-        target = child.attrib.get('to')
+        target = norm(child.attrib.get('to'))
         for representative in child:
             previous_target = mapping.get(representative, False)
             if previous_target:
                 raise Exception(f'ambiguous fuzzing for {representative}',
                                 'it maps to both {target} and {previous_target}')
             else:
-                mapping[(dialect, representative.text)] = target
+                mapping[(dialect, norm(representative.text))] = target
     return mapping
 
 def read_proto_lexicon(filename):
