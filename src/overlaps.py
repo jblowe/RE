@@ -20,6 +20,7 @@ so the numbers in the statistics, the Stats pane and any future overlap view
 are computed by one piece of code.
 """
 
+import bisect
 import collections
 import itertools
 
@@ -171,7 +172,8 @@ class Overlaps:
     reflexes        Reflex.key -> Reflex
     sets_of         Reflex.key -> indexes of the sets it belongs to
     multi           the keys of reflexes in more than one set
-    pairs           every Pair of sets sharing at least one reflex
+    pairs           every Pair of sets sharing at least one reflex (made when
+                    first asked for: there can be very many of them)
     clusters        the connected components of two or more sets (chains of
                     overlapping sets), largest first; each a sorted index list
     """
@@ -185,32 +187,57 @@ class Overlaps:
                 self.sets_of[key].append(index)
         self.multi = sorted(key for key, owners in self.sets_of.items()
                             if len(owners) > 1)
-        self.pairs = self._pairs()
+        self._pairs = None
+        self._recons = [frozenset(cogset.recons) for cogset in self.sets]
         self.clusters = self._clusters()
 
-    def _pairs(self):
-        shared = collections.defaultdict(set)
-        for key in self.multi:
-            for a, b in itertools.combinations(self.sets_of[key], 2):
-                shared[(a, b)].add(key)
-        pairs = []
-        for (a, b), keys in sorted(shared.items()):
-            sa, sb = self.sets[a], self.sets[b]
-            same_mel = sa.mel == sb.mel
-            same_recon = bool(set(sa.recons) & set(sb.recons))
-            if same_mel and same_recon:
-                cause = CAUSE_SAME
-            elif same_mel:
-                cause = CAUSE_RECON
-            elif same_recon:
-                cause = CAUSE_MEL
-            else:
-                cause = CAUSE_BOTH
-            smaller = min(len(sa.reflexes), len(sb.reflexes)) or 1
-            pairs.append(Pair(a, b, frozenset(keys), len(keys) / smaller, cause))
-        return pairs
+    @property
+    def pairs(self):
+        if self._pairs is None:
+            shared = collections.defaultdict(set)
+            for key in self.multi:
+                for a, b in itertools.combinations(self.sets_of[key], 2):
+                    shared[(a, b)].add(key)
+            self._pairs = [Pair(a, b, frozenset(keys), self._fraction(a, b, len(keys)),
+                                self._cause(a, b))
+                           for (a, b), keys in sorted(shared.items())]
+        return self._pairs
+
+    def _cause(self, a, b):
+        sa, sb = self.sets[a], self.sets[b]
+        same_mel = sa.mel == sb.mel
+        same_recon = not self._recons[a].isdisjoint(self._recons[b])
+        if same_mel and same_recon:
+            return CAUSE_SAME
+        elif same_mel:
+            return CAUSE_RECON
+        elif same_recon:
+            return CAUSE_MEL
+        else:
+            return CAUSE_BOTH
+
+    def _fraction(self, a, b, shared):
+        smaller = min(len(self.sets[a].reflexes), len(self.sets[b].reflexes)) or 1
+        return shared / smaller
+
+    def _pair_counts(self):
+        """(a, b, number of shared reflexes) for every pair of sets sharing a
+        reflex, as pairs does, but one set a at a time, keeping nothing: the
+        pairs grow as the square of the number of sets a reflex is in (a run
+        with no MELs can have hundreds of millions of them)."""
+        for a, cogset in enumerate(self.sets):
+            shared = collections.Counter()
+            for key in cogset.reflexes:
+                owners = self.sets_of[key]
+                if len(owners) > 1:
+                    for b in owners[bisect.bisect_right(owners, a):]:
+                        shared[b] += 1
+            for b in sorted(shared):
+                yield a, b, shared[b]
 
     def _clusters(self):
+        # Two sets are in a pair exactly when they share a reflex, so the
+        # components are those of "shares a reflex with".
         parent = list(range(len(self.sets)))
 
         def find(x):
@@ -219,13 +246,16 @@ class Overlaps:
                 x = parent[x]
             return x
 
-        for pair in self.pairs:
-            parent[find(pair.b)] = find(pair.a)
-        members = collections.defaultdict(list)
-        for pair in self.pairs:
-            for index in (pair.a, pair.b):
-                members[find(index)].append(index)
-        clusters = [sorted(set(indexes)) for indexes in members.values()]
+        for key in self.multi:
+            owners = self.sets_of[key]
+            root = find(owners[0])
+            for index in owners[1:]:
+                parent[find(index)] = root
+        members = collections.defaultdict(set)
+        for key in self.multi:
+            for index in self.sets_of[key]:
+                members[find(index)].add(index)
+        clusters = [sorted(indexes) for indexes in members.values()]
         return sorted(clusters, key=lambda c: (-len(c), c))
 
     def cluster_reflexes(self, cluster):
@@ -285,7 +315,17 @@ class Overlaps:
         overlapping = self.overlapping_sets()
         per_set_count = collections.Counter(len(self.sets_of[k]) for k in self.multi)
         cluster_sizes = collections.Counter(len(c) for c in self.clusters)
-        causes = collections.Counter(pair.cause for pair in self.pairs)
+        causes = collections.Counter()
+        n_pairs = mostly_shared = 0
+        if self._pairs is not None:
+            pair_counts = ((p.a, p.b, len(p.shared)) for p in self._pairs)
+        else:
+            pair_counts = self._pair_counts()
+        for a, b, shared in pair_counts:
+            n_pairs += 1
+            if self._fraction(a, b, shared) >= MOSTLY_SHARED:
+                mostly_shared += 1
+            causes[self._cause(a, b)] += 1
 
         languages = {}
         for key, owners in self.sets_of.items():
@@ -316,8 +356,8 @@ class Overlaps:
             'largest_cluster_reflexes': len(self.cluster_reflexes(largest)) if largest else 0,
             'max_sets_per_reflex': max((len(self.sets_of[k]) for k in self.multi), default=0),
             'redundancy': sum(len(self.sets_of[k]) - 1 for k in self.multi),
-            'pairs': len(self.pairs),
-            'pairs_mostly_shared': sum(1 for p in self.pairs if p.fraction >= MOSTLY_SHARED),
+            'pairs': n_pairs,
+            'pairs_mostly_shared': mostly_shared,
             'sets_per_reflex': dict(sorted(per_set_count.items())),
             'cluster_sizes': dict(sorted(cluster_sizes.items())),
             'causes': {cause: causes.get(cause, 0) for cause in CAUSES},
