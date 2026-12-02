@@ -173,6 +173,39 @@ class TestLoadRunRestoresMelLexicon:
         assert files['mel_lexicon'] is None
 
 
+class TestResearchTocOpen:
+    """The Research pane (which asks for subpanes) shows the ToC section open;
+    the Parameters tab does not."""
+
+    @pytest.fixture
+    def run(self, tmp_path, monkeypatch):
+        import routes
+        toc = tmp_path / 'P.x.correspondences.xml'
+        toc.write_text('<tableOfCorr><parameters><canon value="CV"/></parameters>'
+                       '<corr num="1"><proto>a</proto>'
+                       '<modern dialecte="L"><seg>a</seg></modern></corr></tableOfCorr>',
+                       encoding='utf-8')
+        monkeypatch.setitem(routes._runs, 'tocrun', {
+            'status': 'done', 'project': 'P', 'files': {'recon': [str(toc)]}})
+        return 'tocrun'
+
+    @staticmethod
+    def _toc_open(html):
+        import lxml.etree as ET
+        page = ET.fromstring(html.encode('utf-8'), ET.HTMLParser(encoding='utf-8'))
+        header = page.xpath("//button[contains(@class,'params-sec-hdr')]"
+                            "[normalize-space()='Table of correspondences']")
+        return bool(header) and 'collapsed' not in header[0].get('class').split()
+
+    def test_research_pane_has_it_open(self, client, run):
+        r = client.get(f'/api/tab/{run}/parameters?mode=paragraph&subpanes=1')
+        assert r.status_code == 200 and self._toc_open(r.get_data(as_text=True))
+
+    def test_parameters_tab_keeps_it_collapsed(self, client, run):
+        r = client.get(f'/api/tab/{run}/parameters?mode=paragraph')
+        assert r.status_code == 200 and not self._toc_open(r.get_data(as_text=True))
+
+
 class TestDeleteRun:
     """Deleting a run removes every file the run wrote, and nothing else."""
 

@@ -9,14 +9,17 @@ import lxml.etree as ET
 STYLES_DIR: str = ''
 
 
-def xml_to_html_from_tree(tree, stylesheet_name: str) -> str:
+def xml_to_html_from_tree(tree, stylesheet_name: str,
+                          params: dict | None = None) -> str:
     """Apply a named XSLT stylesheet to an already-parsed lxml ElementTree.
-    Returns an HTML fragment string."""
+    Returns an HTML fragment string. Optional *params* maps XSLT parameter
+    names to string values."""
     xsl_path = os.path.join(STYLES_DIR, stylesheet_name)
     if not os.path.isfile(xsl_path):
         return f'<p class="text-danger">Stylesheet not found: <code>{stylesheet_name}</code></p>'
     try:
-        result = ET.XSLT(ET.parse(xsl_path))(tree)
+        xslt_kwargs = {k: ET.XSLT.strparam(v) for k, v in (params or {}).items()}
+        result = ET.XSLT(ET.parse(xsl_path))(tree, **xslt_kwargs)
         return bytes(result).decode('utf-8')
     except Exception as exc:
         return f'<pre class="text-danger">XSLT error ({stylesheet_name}):\n{exc}</pre>'

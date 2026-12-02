@@ -100,6 +100,39 @@ class TestViewTransform:
         assert 'constituent' in html
 
 
+class TestTocSectionOpen:
+    """The Table of correspondences section is collapsed unless asked for."""
+
+    @staticmethod
+    def _page(params=None):
+        tree = ET.ElementTree(ET.fromstring(MINIMAL_TOC_XML))
+        html = xslt.xml_to_html_from_tree(tree, 'toc2html-view.xsl', params)
+        return ET.fromstring(html.encode('utf-8'), ET.HTMLParser(encoding='utf-8'))
+
+    @staticmethod
+    def _state(page, label):
+        """(header collapsed?, body shown?) of the section headed by label."""
+        hdr = page.xpath(f"//button[contains(@class,'params-sec-hdr')][normalize-space()='{label}']")[0]
+        target = hdr.get('data-bs-target').lstrip('#')
+        body = page.xpath(f"//*[@id='{target}']")[0]
+        return ('collapsed' in hdr.get('class').split(),
+                'show' in body.get('class').split(),
+                hdr.get('aria-expanded'))
+
+    def test_collapsed_by_default(self):
+        page = self._page()
+        assert self._state(page, 'Table of correspondences') == (True, False, 'false')
+
+    def test_open_when_asked(self):
+        page = self._page({'toc-open': '1'})
+        assert self._state(page, 'Table of correspondences') == (False, True, 'true')
+
+    def test_other_sections_stay_collapsed(self):
+        page = self._page({'toc-open': '1'})
+        for label in ('Controls', 'Classes', 'Rules'):
+            assert self._state(page, label)[:2] == (True, False), label
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # xml_to_html_from_tree — edit stylesheet
 # ─────────────────────────────────────────────────────────────────────────────

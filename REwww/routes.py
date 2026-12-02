@@ -1311,6 +1311,8 @@ def api_tab(run_id, tab):
 
         fuz_path_v = files.get('fuzzy')
         use_subpanes = request.args.get('subpanes') and len(recon_files) > 1
+        # the Research pane (it asks for subpanes) shows the ToC section open
+        toc_params = {'toc-open': '1'} if request.args.get('subpanes') else None
 
         if use_subpanes:
             # Bootstrap tab per correspondences file (used in the Research pane)
@@ -1331,7 +1333,7 @@ def api_tab(run_id, tab):
                 recon_tree = ET.parse(recon_file)
                 if fuz_path_v and os.path.isfile(fuz_path_v):
                     _annotate_fuzzy(recon_tree, fuz_path_v, files.get('fuzzy_cov'))
-                pane_html = xslt.xml_to_html_from_tree(recon_tree, 'toc2html-view.xsl')
+                pane_html = xslt.xml_to_html_from_tree(recon_tree, 'toc2html-view.xsl', toc_params)
                 pane_items.append(
                     f'<div class="tab-pane fade {show} {active}" id="{pane_id}"'
                     f' role="tabpanel" aria-labelledby="research-corr-tab-{i}">'
@@ -1363,7 +1365,7 @@ def api_tab(run_id, tab):
             recon_tree = ET.parse(recon_file)
             if fuz_path_v and os.path.isfile(fuz_path_v):
                 _annotate_fuzzy(recon_tree, fuz_path_v, files.get('fuzzy_cov'))
-            parts.append(xslt.xml_to_html_from_tree(recon_tree, 'toc2html-view.xsl'))
+            parts.append(xslt.xml_to_html_from_tree(recon_tree, 'toc2html-view.xsl', toc_params))
         fuz_path = files.get('fuzzy')
         if fuz_path and os.path.isfile(fuz_path):
             fuz_cov = files.get('fuzzy_cov')

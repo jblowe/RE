@@ -8,6 +8,10 @@
 
 <xsl:include href="diff-common.xsl"/>
 
+<!-- "1": the Table of correspondences section starts open (the Research pane
+     asks for this); anything else leaves it collapsed unless it has a diff -->
+<xsl:param name="toc-open" select="''"/>
+
 <xsl:template match="/">
 	<xsl:apply-templates select=".//tableOfCorr"/>
 </xsl:template>
@@ -18,7 +22,7 @@
 	     column for every dialect in either version -->
 	<xsl:variable name="open-controls" select="boolean(parameters/*[@diff][not(self::class)])"/>
 	<xsl:variable name="open-classes"  select="boolean(parameters/class[@diff])"/>
-	<xsl:variable name="open-toc"      select="boolean(corr[@diff])"/>
+	<xsl:variable name="open-toc"      select="boolean(corr[@diff]) or $toc-open = '1'"/>
 	<xsl:variable name="open-rules"    select="boolean(rule[@diff])"/>
 	<xsl:variable name="open-quirks"   select="boolean(quirk[@diff])"/>
 	<xsl:variable name="cols" select="diff_dialects/d | corr[not(../diff_dialects)][1]/modern"/>
