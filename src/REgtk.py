@@ -652,6 +652,12 @@ class DisableableRowsMixin:
             iter_ = model.iter_next(iter_)
         self.view.queue_draw()
 
+def set_context_tooltip(sheet):
+    """Explain the notation of contexts on the Context column's header."""
+    for column in sheet.view.get_columns():
+        if column.get_title() == 'Context':
+            column.get_button().set_tooltip_markup(CONTEXT_TOOLTIP)
+
 class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
     def __init__(self, table, status_bar):
         store = Gtk.ListStore(*([str, str, str, str] +
@@ -667,6 +673,7 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
                          lambda: status_bar.add_dirty('correspondences'))
 
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
+        set_context_tooltip(self.sheet)
 
         # Duplicate: a button (next to Add) and an item in the right-click menu
         self.row_actions = [('Duplicate row', self.duplicate_row)]
@@ -701,6 +708,7 @@ class RuleSheet(ExpandableSheet, DisableableRowsMixin):
         super().__init__(table.rule_header_row(),
                          store, 'Rules', lambda: status_bar.add_dirty('rules'))
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
+        set_context_tooltip(self.sheet)
 
     def fill(self, table, serialize=False):
         for row in self.store:
@@ -2428,6 +2436,163 @@ class ReconstructionTreeDialog(Gtk.Dialog):
         context.finish(removed, False, time)
         view.stop_emission_by_name('drag-data-received')
 
+# ---------------------------------------------------------------------------
+# Help: Help > Reconstruction Engine Help (F1) opens a window with a topic
+# per page; the less discoverable parts (above all the notation of
+# contexts) are explained here.
+# ---------------------------------------------------------------------------
+
+CONTEXT_TOOLTIP = (
+    '<b>left_right</b>: where this row applies (blank: anywhere)\n'
+    '<tt>$_     word-initial\n'
+    '_#     word-final only\n'
+    '_V,#   before a vowel, or word-final\n'
+    'V_     after a V (a sound class)\n'
+    'V_V    between Vs\n'
+    '_i,e   before i or e</tt>\n'
+    'A right context without # keeps the row from ending a word.\n'
+    'Help ▸ Contexts and Markers explains more.')
+
+HELP_TOPICS = [
+    ('start', 'Getting Started', """<big><b>Getting started</b></big>
+
+A project is a folder holding one lexicon per language (<tt>PROJECT.<i>lang</i>.data.xml</tt>) and one or more tables of correspondences (<tt>PROJECT.<i>name</i>.correspondences.xml</tt>). <tt>projects.toml</tt> lists the projects.
+
+• <b>File ▸ Open Project…</b> lists them. Choose a table of correspondences (<b>ToC</b>), and if you like a <b>MEL</b> (a list of meanings grouping glosses: with one, only forms whose glosses share a meaning go into a set) and a <b>fuzzy</b> file. <b>New Project…</b> there makes a project from your lexicon files or from entries you type.
+• The window: the lexicons top left, with the syllable canon, correspondences, rules and exceptions below them; the cognate sets top right, with the log, isolates, failed parses and index below.
+• <b>Batch All Upstream</b> reconstructs: every form of every lexicon is parsed into correspondences, and forms whose parses give the same proto-form make a set.
+• Change the tables, run again, and compare: <b>View ▸ Show quick compare…</b> lists the sets lost and gained since the previous run.
+• <b>File ▸ Save Project</b> (Ctrl-S) writes the tables and lexicons back to the project. <b>Checkpoints</b> keep the whole state in one file, to go back to later.
+"""),
+    ('correspondences', 'Correspondences', """<big><b>The table of correspondences</b></big>
+
+Each row says how one proto-segment shows up in each daughter language.
+
+• <b>ID</b> names the row. The IDs column of the Sets pane lists the rows a reconstruction used; click one to jump to its row.
+• <b>Context</b> limits where the row applies (blank: anywhere). See <b>Contexts and Markers</b>.
+• <b>Slot</b>: the syllable position(s) the segment fills, e.g. <tt>C</tt>, <tt>V</tt>, or several: <tt>O,G,v</tt>. The slots of a whole form must fit the syllable canon.
+• <b>*</b>: the proto-segment.
+• then one column per daughter: its reflex. Alternatives are comma-separated (<tt>d, ∅</tt>). <tt>∅</tt> means the language has nothing there: the segment was lost. A blank cell means the row does not apply in that language.
+
+Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins (<i>Pāṇini’s principle</i>): word-finally, a row for <tt>_#</tt> wins over a row with no context.
+
+<b>Add</b>, <b>Duplicate Row</b> (a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu).
+"""),
+    ('contexts', 'Contexts and Markers', """<big><b>Contexts and markers</b></big>
+
+A context is written <tt><i>left</i>_<i>right</i></tt>: what must come before the segment, an underscore, and what must come after it. Either side may be empty, meaning anything; an empty context means anywhere.
+
+<tt>$_        word-initial: $ marks the start of the word
+_#        word-final only: # marks the end of the word
+_V,#      before a vowel, or word-final
+V_V       between vowels (V being a sound class)
+_i,e      before i or e: a side may list several items
+t,d,tʰ_   after t, d or tʰ
+$_#       the whole word</tt>
+
+• An item is a proto-segment or the name of a sound class (defined under <b>Syllable Canon ▸ Sound Classes</b>), which stands for each of its members.
+• Items are matched against the neighbouring proto-segments of the parse, not the daughter’s letters. With <b>Context match type</b> <tt>constituent</tt>, an item must be the whole neighbouring proto-segment; with <tt>glyphs</tt>, the proto-form before must end with it (or the one after must begin with it).
+• <b>Word-final position:</b> a row whose right context is given but does not include <tt>#</tt> cannot end a word. Write <tt>_V,#</tt>, not <tt>_V</tt>, if it can.
+• Segments listed as <b>Supra-segmentals</b> (stress, tone marks…) are looked past when the context after a segment is checked.
+• A <tt>/</tt> is ignored, so <tt>/ V_V</tt> works too.
+• Rules use the same notation, <tt>$</tt> and <tt>#</tt> included.
+"""),
+    ('canon', 'Syllable Canon', """<big><b>Syllable canon</b></big>
+
+• <b>Syllable regex</b>: a regular expression over the <b>Slot</b> letters of the correspondences. A parse is kept only if its sequence of slots matches it, e.g. <tt>(C*V)+C*</tt>, or for ROMANCE something like <tt>((S?C?C)?j?(vC?))*…</tt>. A new project starts with the placeholder <tt>(C*V)+C*</tt>.
+• <b>Sound Classes</b>: names for sets of proto-segments, e.g. <tt>V</tt> = <tt>a, e, i, o, u</tt>, to use in contexts.
+• <b>Supra-segmentals</b>: marks such as stress <tt>ˈ</tt> or tones, comma-separated. A combining mark can be written by its code point, <tt>U+0303</tt>.
+• <b>Context match type</b>: <tt>constituent</tt> or <tt>glyphs</tt>; see <b>Contexts and Markers</b>.
+"""),
+    ('rules', 'Rules', """<big><b>Rules</b></big>
+
+Rules undo sound changes that happened in some daughters only, before their forms are compared.
+
+• <b>Outcome</b>: what the language has now; <b>Input</b>: what it had before the change. Where a form has the outcome, it is read as the input.
+• <b>Languages</b>: the daughters the rule applies to (comma-separated).
+• <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest.
+• <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…).
+
+The Sets pane shows each stage of such a form (lines starting with <tt>&gt;</tt>), with the rules applied.
+"""),
+    ('exceptions', 'Exceptions', """<big><b>Exceptions</b></big>
+
+An exception has a form parsed as if it were another one: the <b>Alternative</b>, which you write the way the table expects. Use it for irregular forms, loans and the like.
+
+• <b>Language</b>, <b>Form</b>, <b>Gloss</b>: the lexicon entry. <b>Notes</b>: why.
+• To make one, right-click a form in any pane (lexicons, sets, isolates, failed parses…) and choose <b>Make new/find existing exception</b>, or select it and press Ctrl-E (⌘E on a Mac). This opens the exception, ready for its Alternative.
+• A form parsed through its exception reads <tt>!! <i>form</i> (expected ‡<i>alternative</i>)</tt> in the Sets pane, and is marked <tt>‡</tt> in Isolates and Failed Parses.
+"""),
+    ('lexicons', 'Lexicons', """<big><b>Lexicons</b></big>
+
+• The lexicons pane has a tab per language. Double-click a form or gloss to edit it.
+• <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> and <b>Delete</b>. New entries get the next ID of the file when you save.
+• Saving after deleting entries asks first: remove them from the lexicon files, keep them in the files, or cancel.
+• Right-click a form for its actions; <b>Show sets containing this form</b> filters the Sets pane down to them.
+"""),
+    ('tree', 'Reconstruction Trees', """<big><b>Reconstructing in stages</b></big>
+
+By default one proto-language is reconstructed from all the lexicons with the chosen ToC. To reconstruct in stages (as for ROMANCE: Proto-Ibero-Romance from Spanish and Portuguese, then Proto-Western-Romance from it and French, …), click <b>Tree…</b> beside <b>upstream</b> in the project list.
+
+• <b>New Proto-language</b> adds one under the selected proto-language; double-click it to rename it.
+• Drag languages from the list onto a proto-language, or select both and click <b>Add</b>. Drag rows to move them.
+• Each proto-language uses its own table, <tt>PROJECT.<i>name</i>.correspondences.xml</tt>, if the project has one, and the chosen ToC if not.
+
+The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt, oldpt</tt> (each proto-language with its daughters, the top one first), and remembered for the project.
+"""),
+    ('results', 'Results', """<big><b>Results</b></big>
+
+• <b>Sets</b>: each reconstruction with its supporting forms. Filter by an attested language, form or gloss. In the IDs column, click a correspondence to jump to its row.
+• <b>Log</b>: what the run did.
+• <b>Isolates</b>: forms that parsed but are in no set, with the reconstructions they allow.
+• <b>Failed Parses</b>: forms the table cannot parse at all.
+• <b>Correspondence/Rule index</b>: for each row, the sets that use it; rows used by none show what may be unneeded.
+• <b>View ▸ Show quick compare…</b>: sets lost and gained since the previous run.
+• <b>View ▸ Show sets indexed by lexicons…</b>: each attested form with the sets it is in.
+"""),
+    ('keys', 'Keyboard', """<big><b>Keyboard</b></big>
+
+<tt>Ctrl-S          Save Project
+Ctrl-E          Make or find the exception for the selected form
+Ctrl-+, Ctrl--  Zoom in, zoom out
+F1              This help
+Tab             In a table, move to the next cell while editing</tt>
+Typing in a list jumps to the first row containing what you type.
+
+On a Mac, use ⌘ instead of Ctrl.
+"""),
+]
+
+class HelpWindow(Gtk.Window):
+    """The help: a page per topic, chosen in a sidebar."""
+    def __init__(self, parent):
+        super().__init__(title='Reconstruction Engine Help', transient_for=parent)
+        self.set_default_size(820, 600)
+        self.stack = Gtk.Stack()
+        for name, title, markup in HELP_TOPICS:
+            label = Gtk.Label(xalign=0, yalign=0, margin=16)
+            label.set_line_wrap(True)
+            label.set_max_width_chars(80)
+            label.set_selectable(True)
+            label.set_markup(markup.strip())
+            scroller = Gtk.ScrolledWindow()
+            scroller.add(label)
+            self.stack.add_titled(scroller, name, title)
+        sidebar = Gtk.StackSidebar()
+        sidebar.set_stack(self.stack)
+        box = Gtk.Box()
+        box.pack_start(sidebar, False, False, 0)
+        box.pack_start(self.stack, True, True, 0)
+        self.add(box)
+        # closing hides it, so it opens again where it was
+        self.connect('delete-event', lambda window, event: window.hide_on_delete())
+
+    def show_topic(self, name=None):
+        self.show_all()
+        if name:
+            self.stack.set_visible_child_name(name)
+        self.present()
+
 class REMenuBar(Gtk.MenuBar):
     def __init__(self, window):
         super().__init__()
@@ -2486,6 +2651,10 @@ class REMenuBar(Gtk.MenuBar):
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
                 ("Zoom Out", self.window.zoom_out, "<Ctrl>minus"),
                 ("Reset Zoom", self.window.zoom_reset, None),
+            ],
+            "Help": [
+                ("Reconstruction Engine Help", self.window.show_help, "F1"),
+                ("Contexts and Markers", lambda w: self.window.show_help(w, 'contexts'), None),
             ],
         }
 
@@ -2967,6 +3136,11 @@ class REWindow(Gtk.Window):
             return True # prevent destruction
         self.diff_window.show_all()
         self.diff_window.connect("delete-event", _on_window_close)
+
+    def show_help(self, widget=None, topic=None):
+        if getattr(self, 'help_window', None) is None:
+            self.help_window = HelpWindow(self)
+        self.help_window.show_topic(topic)
 
     def show_lexicon_index(self, widget):
         def _on_window_close(window, event):
