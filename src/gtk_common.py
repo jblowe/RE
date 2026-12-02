@@ -130,6 +130,36 @@ def sort_indicators(view, column, descending):
     column.set_sort_order(Gtk.SortType.DESCENDING if descending
                           else Gtk.SortType.ASCENDING)
 
+class WrappingRow(Gtk.FlowBox):
+    """Widgets in a row that wraps onto more lines when there is not room
+    for it. It asks for room for one line (its natural width: the widgets
+    side by side), but needs only the widest of them (its minimum), so it
+    does not keep a pane from being made narrow. A plain Gtk.FlowBox asks
+    for one widget's width, so where it is given only what it asks for (as
+    a Gtk.SearchBar does), it is a column even when there is room."""
+
+    def __init__(self, widgets=(), spacing=6):
+        super().__init__(selection_mode=Gtk.SelectionMode.NONE, homogeneous=False,
+                         min_children_per_line=1, max_children_per_line=len(widgets) or 1,
+                         column_spacing=spacing, row_spacing=4)
+        for widget in widgets:
+            self.add(widget)
+            widget.get_parent().set_can_focus(False)   # Tab goes to the widgets
+
+    def _one_line(self):
+        shown = [child for child in self.get_children() if child.get_visible()]
+        return (sum(child.get_preferred_width()[1] for child in shown)
+                + self.get_column_spacing() * max(len(shown) - 1, 0))
+
+    def do_get_preferred_width(self):
+        minimum, natural = Gtk.FlowBox.do_get_preferred_width(self)
+        return minimum, max(natural, self._one_line())
+
+    def do_get_preferred_width_for_height(self, height):
+        # what a horizontal Gtk.Box (like a Gtk.SearchBar's) asks
+        minimum, natural = Gtk.FlowBox.do_get_preferred_width_for_height(self, height)
+        return minimum, max(natural, self._one_line())
+
 # A search function that searches over all columns for matches.
 def all_columns_search_func(model, column, key, iter_, data):
     key = key.lower()

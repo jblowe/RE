@@ -24,7 +24,7 @@ from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
-                        sort_indicators, CharacterPicker,
+                        sort_indicators, CharacterPicker, WrappingRow,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
@@ -398,8 +398,7 @@ class LexiconSearchBar(Gtk.SearchBar):
     def __init__(self, lexicons_widget, form_actions=None):
         super().__init__(show_close_button=True)
         self.lexicons_widget = lexicons_widget
-        self.entry = Gtk.SearchEntry(width_chars=24,
-                                     placeholder_text='Filter the lexicons')
+        self.entry = Gtk.SearchEntry(width_chars=12, placeholder_text='Filter the lexicons')
         self.field = Gtk.ComboBoxText()
         for field_id, label in self.FIELDS:
             self.field.append(field_id, label)
@@ -410,11 +409,12 @@ class LexiconSearchBar(Gtk.SearchBar):
         self.match.set_active_id('word')
         self.all_languages = Gtk.ToggleButton(label='All Languages')
         self.all_languages.set_tooltip_text('List what is found in every lexicon at once')
-        self.count = Gtk.Label()
+        self.count = Gtk.Label(ellipsize=Pango.EllipsizeMode.END, xalign=0)
         self.count.get_style_context().add_class('dim-label')
-        controls = Gtk.Box(spacing=6)
-        for widget in (self.entry, self.field, self.match, self.all_languages, self.count):
-            controls.pack_start(widget, False, False, 0)
+        # The controls wrap onto more lines rather than keep the lexicons
+        # pane from being made narrow (hidden, the bar is as wide as ever).
+        controls = WrappingRow([self.entry, self.field, self.match,
+                                self.all_languages, self.count])
 
         # what is found in every lexicon: language, form, gloss
         self.found = Gtk.ListStore(str, str, str)
