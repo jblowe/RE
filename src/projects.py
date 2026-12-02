@@ -11,6 +11,16 @@ def _config_path() -> str:
     return os.path.join(here, '..', 'projects.toml')
 
 
+def _resolve_config(cfg: str) -> str:
+    """The registry file to read: *cfg* if it exists, else the checked-in
+    projects.toml.example beside it (a fresh clone or CI has no projects.toml,
+    which is git-ignored). Returns *cfg* itself when neither exists."""
+    if os.path.isfile(cfg):
+        return cfg
+    example = cfg + '.example'
+    return example if os.path.isfile(example) else cfg
+
+
 def _normalize_path(path_value: str, base_dir: str) -> str:
     p = os.path.expandvars(os.path.expanduser(path_value))
     if not os.path.isabs(p):
@@ -21,9 +31,10 @@ def _normalize_path(path_value: str, base_dir: str) -> str:
 def get_dirs(root: str = 'projects'):
     """Return a mapping of project label -> directory path.
 
-    Primary source is projects.toml at repo root.
+    Primary source is projects.toml at repo root; when that is absent the
+    projects.toml.example beside it is used instead.
     """
-    cfg = _config_path()
+    cfg = _resolve_config(_config_path())
     try:
         if os.path.isfile(cfg):
             base_dir = os.path.abspath(os.path.dirname(cfg))

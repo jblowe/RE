@@ -555,6 +555,22 @@ class TestProjects:
         d = self._proj.get_dirs()
         assert 'POLYNESIAN' in d
 
+    def test_falls_back_to_example_when_no_projects_toml(self, tmp_path, monkeypatch):
+        """A fresh clone or CI has no (git-ignored) projects.toml: the
+        projects.toml.example beside it is used instead."""
+        (tmp_path / 'projects.toml.example').write_text('DIS = "projects/DIS"\n')
+        monkeypatch.setattr(self._proj, '_config_path',
+                            lambda: str(tmp_path / 'projects.toml'))
+        d = self._proj.get_dirs()
+        assert d == {'DIS': str(tmp_path / 'projects' / 'DIS')}
+
+    def test_projects_toml_wins_over_example(self, tmp_path, monkeypatch):
+        (tmp_path / 'projects.toml').write_text('MINE = "elsewhere"\n')
+        (tmp_path / 'projects.toml.example').write_text('DIS = "projects/DIS"\n')
+        monkeypatch.setattr(self._proj, '_config_path',
+                            lambda: str(tmp_path / 'projects.toml'))
+        assert list(self._proj.get_dirs()) == ['MINE']
+
 
 class TestSetIds:
     """Sets are numbered 1, 2, 3 ... unless the run has a tree of
