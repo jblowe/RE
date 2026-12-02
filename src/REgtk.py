@@ -388,12 +388,14 @@ class LexiconSearchBar(Gtk.SearchBar):
     Match: whole words (the default: 'go' finds "to go" but not "good"),
     the whole form or gloss, or any part of it. All Languages lists the
     entries found in every lexicon at once -- e.g. every form glossed
-    "water" -- and clicking one shows it in its lexicon."""
+    "water" -- and clicking one shows it in its lexicon. The list has the
+    form menu (right-click) and Ctrl-E (Cmd-E) of form_actions, like every
+    pane that shows forms."""
     FIELDS = [('both', 'Form or gloss'), ('form', 'Form'), ('gloss', 'Gloss')]
     MATCHES = [('word', 'Whole words'), ('exact', 'Whole form or gloss'),
                ('part', 'Part of a word')]
 
-    def __init__(self, lexicons_widget):
+    def __init__(self, lexicons_widget, form_actions=None):
         super().__init__(show_close_button=True)
         self.lexicons_widget = lexicons_widget
         self.entry = Gtk.SearchEntry(width_chars=24,
@@ -424,6 +426,9 @@ class LexiconSearchBar(Gtk.SearchBar):
             found_view.append_column(column)
         found_view.connect('row-activated', self._show_found)
         found_view.get_selection().connect('changed', self._on_found_selected)
+        if form_actions:   # its rows are (language, form, gloss): a form's key
+            form_actions.attach(found_view, lambda model, row: tuple(model[row][:3]))
+        self.found_view = found_view
         self.found_pane = Gtk.ScrolledWindow(min_content_height=150, max_content_height=250,
                                              propagate_natural_height=True)
         self.found_pane.add(found_view)
@@ -2301,7 +2306,7 @@ class REWindow(Gtk.Window):
         stack_switcher.set_stack(self.statistics_stack)
 
         # Add new widgets to layout
-        self.lexicon_search = LexiconSearchBar(self.lexicons_widget)
+        self.lexicon_search = LexiconSearchBar(self.lexicons_widget, self.form_actions)
         lexicons_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         lexicons_box.pack_start(self.lexicon_search, False, False, 0)
         lexicons_box.pack_start(self.lexicons_widget, True, True, 0)
