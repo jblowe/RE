@@ -22,7 +22,7 @@ import itertools
 from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
-                        show_message, ALL_FILES, editable_text_cell)
+                        show_message, ALL_FILES, editable_text_cell, sort_indicators)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
@@ -143,6 +143,15 @@ class SyllableCanonWidget(Gtk.Expander):
 class LexiconWidget(Pane):
     # on_change() is called when a Form or Gloss cell is edited. Right-click
     # and Ctrl-E (Cmd-E on macOS) come from form_actions (see FormActions).
+    #
+    # Rows stay where they are while they are edited: clicking a column
+    # header sorts the rows by it as they are then (see sort_by), and the
+    # filter shows the entries that matched it when it was set (see
+    # set_filter), so an edit neither moves a row nor hides it. An entry
+    # added since is shown, at the end.
+    #
+    # Rows are told apart by their store iters' user_data, which a
+    # Gtk.ListStore keeps for as long as the row exists (ids repeat).
     def __init__(self, lexicon, form_actions=None, on_change=lambda: None):
         super().__init__(vexpand=True)
         self.store = Gtk.ListStore(str, str, str)
@@ -152,10 +161,14 @@ class LexiconWidget(Pane):
         # The view shows the store filtered (see set_filter) and sorted
         # (by clicking a column header), leaving the store, which is what
         # gets saved, in the file's order.
-        self.filter_text, self.filter_field = '', 'both'
+        self.shown = None        # rows the filter shows (see _row); None: all
+        self.rank = {}           # row -> place, from the last sort
+        self.sorted_by = None    # (column, descending) of the last sort
         self.filtered = self.store.filter_new()
         self.filtered.set_visible_func(self._visible)
         self.sorted = Gtk.TreeModelSort(model=self.filtered)
+        self.sorted.set_sort_func(0, self._by_rank)
+        self.store.connect('row-inserted', self._on_row_inserted)
         view = Gtk.TreeView.new_with_model(self.sorted)
         self.view = view
 
@@ -174,7 +187,8 @@ class LexiconWidget(Pane):
             cell = editable_text_cell(store_edit_text(i))
             column = Gtk.TreeViewColumn(column_title, cell, text=i)
             column.set_resizable(True)
-            column.set_sort_column_id(i)
+            column.set_clickable(True)
+            column.connect('clicked', self.sort_by, i)
             view.append_column(column)
         self.add(view)
 
@@ -187,20 +201,56 @@ class LexiconWidget(Pane):
         return self.filtered.convert_iter_to_child_iter(row)
 
     @staticmethod
-    def _fold(text):
-        return unicodedata.normalize('NFC', text or '').casefold()
+    def _row(store_iter):
+        return store_iter.user_data
 
     def _visible(self, model, row, data=None):
-        if not self.filter_text:
-            return True
-        fields = {'form': (0,), 'gloss': (1,), 'both': (0, 1)}[self.filter_field]
-        return any(self.filter_text in self._fold(model[row][i]) for i in fields)
+        return self.shown is None or self._row(row) in self.shown
+
+    def _on_row_inserted(self, store, path, row):
+        """A new entry is shown (with a filter set) and goes last (if sorted)."""
+        key = self._row(row)
+        self.rank.pop(key, None)    # a deleted row's, if GTK reused it
+        if self.shown is not None and key not in self.shown:
+            self.shown.add(key)
+            store.row_changed(path, row)   # the filter shows it now
+
+    @staticmethod
+    def _fold(text):
+        return unicodedata.normalize('NFC', text or '').casefold()
 
     def set_filter(self, text, field='both'):
         """Show only the entries whose form and/or gloss (field: 'form',
         'gloss' or 'both') contain text, ignoring case; '' shows all."""
-        self.filter_text, self.filter_field = self._fold(text), field
+        text = self._fold(text)
+        if not text:
+            self.shown = None
+        else:
+            columns = {'form': (0,), 'gloss': (1,), 'both': (0, 1)}[field]
+            self.shown = {self._row(row.iter) for row in self.store
+                          if any(text in self._fold(row[i]) for i in columns)}
         self.filtered.refilter()
+
+    def _by_rank(self, model, a, b, data=None):
+        last = len(self.rank)
+        x, y = (self.rank.get(self._row(model.convert_iter_to_child_iter(row)), last)
+                for row in (a, b))
+        return (x > y) - (x < y)
+
+    def sort_by(self, column, i):
+        """Sort the entries by column i (the other way if they are sorted by
+        it already) as they are now; edits leave them where they are."""
+        descending = self.sorted_by == (i, False)
+        self.sorted_by = (i, descending)
+        keys = sorted(((natural_sort_key(row[i] or ''), self._row(row.iter)) for row in self.store),
+                      key=lambda key_row: key_row[0], reverse=descending)
+        self.rank = {row: place for place, (_, row) in enumerate(keys)}
+        self.sorted.set_sort_func(0, self._by_rank)   # sorts again if sorted by it
+        self.sorted.set_sort_column_id(0, Gtk.SortType.ASCENDING)
+        sort_indicators(self.view, column, descending)
+        path = self.view.get_cursor()[0]
+        if path is not None:
+            self.view.scroll_to_cell(path, None, False, 0, 0)
 
     def counts(self):
         """(entries shown, entries)"""
@@ -464,7 +514,6 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         store = Gtk.ListStore(*([str, str, str, str] +
                                 len(table.daughter_languages) * [str]
                                 + [bool]))
-        store.set_sort_func(0, natural_compare, store)
         for c in table.correspondences:
             store.append(c.as_row(table.daughter_languages) + [True])
         self.names = table.daughter_languages
@@ -502,7 +551,6 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 class RuleSheet(ExpandableSheet, DisableableRowsMixin):
     def __init__(self, table, status_bar):
         store = Gtk.ListStore(*([str, str, str, str, str, str, bool]))
-        store.set_sort_func(0, natural_compare, store)
         for rule in table.rules:
             store.append(rule.as_row() + [True])
         super().__init__(table.rule_header_row(),

@@ -5,6 +5,8 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib
 
+from utils import natural_sort_key
+
 
 class Pane(Gtk.ScrolledWindow):
     def __init__(self, vexpand=False, hexpand=False):
@@ -65,16 +67,26 @@ def plural(n, one, many=None):
     return f'{n} {one if n == 1 else (many or one + "s")}'
 
 def tab_key_press_handler(view, event):
+    """Tab moves to the next cell of the row being edited, and starts
+    editing it."""
     if Gdk.keyval_name(event.keyval) == 'Tab':
         path, column = view.get_cursor()
+        if path is None or column is None:
+            return False
         columns = view.get_columns()
         index = columns.index(column)
         next_column = columns[index + 1
                               if index + 1 < len(columns)
                               else 0]
+        # Go on to the row edited even if the edit moved it.
+        row = Gtk.TreeRowReference.new(view.get_model(), path)
+        def edit_next():
+            if row.valid():
+                view.set_cursor(row.get_path(), next_column, True)
+            return False
         # timeout needed to save cell contents
-        GLib.timeout_add(50, view.set_cursor,
-                         path, next_column, True)
+        GLib.timeout_add(50, edit_next)
+    return False
 
 def commit_on_focus_out(cell, commit):
     """GTK 3 throws away what was typed in a cell when the cell loses focus
@@ -105,6 +117,13 @@ def editable_text_cell(commit, editable=True):
     commit_on_focus_out(cell, commit)
     return cell
 
+def sort_indicators(view, column, descending):
+    """Show on its header that the view is sorted by column."""
+    for c in view.get_columns():
+        c.set_sort_indicator(c is column)
+    column.set_sort_order(Gtk.SortType.DESCENDING if descending
+                          else Gtk.SortType.ASCENDING)
+
 # A search function that searches over all columns for matches.
 def all_columns_search_func(model, column, key, iter_, data):
     key = key.lower()
@@ -114,6 +133,10 @@ def all_columns_search_func(model, column, key, iter_, data):
 
 # A sheet is an editable spreadsheet which has Add and Delete buttons
 # to add or remove rows. With editable=False it only shows the rows.
+#
+# Clicking a column header sorts the rows by it once (again: the other
+# way), reordering the store; the rows then stay where they are while they
+# are edited, instead of jumping to wherever the edit sorts them.
 class Sheet(Gtk.Box):
     def __init__(self, column_names, store, name,
                  on_change: lambda: None,
@@ -135,8 +158,10 @@ class Sheet(Gtk.Box):
             cell = editable_text_cell(store_edit_text(i), editable)
             column = Gtk.TreeViewColumn(column_title, cell, text=i)
             column.set_resizable(True)
-            column.set_sort_column_id(i)
+            column.set_clickable(True)
+            column.connect('clicked', self.sort_by, i)
             view.append_column(column)
+        self.sorted_by = None    # (column, descending) of the last sort
         pane = Pane(vexpand=True)
         pane.add(view)
         self.buttons_box = Gtk.Box(spacing=0)
@@ -151,6 +176,20 @@ class Sheet(Gtk.Box):
         self.store = store
         self.view = view
         self.pane = pane
+
+    def sort_by(self, column, i):
+        """Sort the rows by column i (natural order: c2 before c10), the
+        other way if they are sorted by it already."""
+        descending = self.sorted_by == (i, False)
+        self.sorted_by = (i, descending)
+        keys = [natural_sort_key(str(row[i] or '')) for row in self.store]
+        order = sorted(range(len(keys)), key=keys.__getitem__, reverse=descending)
+        if order != list(range(len(order))):
+            self.store.reorder(order)
+        sort_indicators(self.view, column, descending)
+        path = self.view.get_cursor()[0]
+        if path is not None:
+            self.view.scroll_to_cell(path, None, False, 0, 0)
 
     def add_button_clicked(self, widget):
         columns = self.view.get_columns()
