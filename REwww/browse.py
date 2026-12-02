@@ -25,15 +25,16 @@ import xslt
 # Group order is the order of this list. A view is (key, label, stylesheet);
 # the first view is the default and is the type's standard rendering.
 TYPES = [
-    ('toc',        'Tables of correspondences', 'tableOfCorr',    'toc2html-view.xsl',     []),
-    ('lexicon',    'Lexicons',                  'lexicon',        'lexicon2html.xsl',
+    ('toc',           'Tables of correspondences', 'tableOfCorr',    'toc2html-view.xsl',          []),
+    ('lexicon',       'Lexicons',                  'lexicon',        'lexicon2html.xsl',
         [('paragraph', 'Paragraph', 'lexicon2html.xsl'),
          ('table',     'Table',     'lexicon2table.xsl')]),
-    ('mel',        'MELs',                      'semantics',      'mel2html.xsl',          []),
-    ('fuzzy',      'Fuzzy rules',               'fuzzy',          'fuzzy2html.xsl',        []),
-    ('sets',       'Sets',                      'reconstruction', 'sets2html.xsl',
+    ('mel',           'MELs',                      'semantics',      'mel2html.xsl',               []),
+    ('fuzzy',         'Fuzzy rules',               'fuzzy',          'fuzzy2html.xsl',             []),
+    ('sets',          'Sets',                      'reconstruction', 'sets2html.xsl',
         [('paragraph', 'Paragraph', 'sets2html.xsl'),
          ('table',     'Table',     'sets2tabular.xsl')]),
+    ('slot_analysis', 'Slot analysis reports',     'slot_analysis',  'slot-analysis2html.xsl',     []),
 ]
 OTHER_KEY   = 'other'
 OTHER_LABEL = 'Other XML (shown as source)'
