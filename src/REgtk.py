@@ -30,6 +30,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
+from gtk_compare import CompareTablesWindow
 import mel_edit
 
 class WrappedTextBuffer():
@@ -1960,6 +1961,7 @@ class REMenuBar(Gtk.MenuBar):
                 for label, kind, _, write in csv_kinds],
             "View": [
                 ("Show quick compare...", self.window.show_quick_compare, None),
+                ("Compare Tables…", self.window.show_compare_tables, None),
                 ("Show sets indexed by lexicons...", self.window.show_lexicon_index, None),
                 ("—", None, None),
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
@@ -2568,6 +2570,32 @@ class REWindow(Gtk.Window):
 
     def show_quick_compare(self, widget):
         self.diff_window.show_all()
+
+    def show_compare_tables(self, widget=None):
+        """View > Compare Tables...: see gtk_compare."""
+        if getattr(self, 'compare_window', None) is None:
+            self.compare_window = CompareTablesWindow(self, self.open_tables, self.show_correspondence)
+        else:   # another project may be open now, or its tables edited
+            self.compare_window.fill_sources()
+            self.compare_window.refresh()
+        self.compare_window.show_all()
+        self.compare_window.present()
+
+    def open_tables(self):
+        """The open project's tables of correspondences, as edited (all their
+        rows, disabled ones too), by proto-language."""
+        tables = {}
+        for page in getattr(self, 'parameters_widget', None) or []:
+            try:
+                tables[page.proto_language_name] = page.parameters(serialize=True).table
+            except ValueError:   # a row cannot be read (see read_tables)
+                pass
+        return tables
+
+    def show_correspondence(self, proto_language, correspondence):
+        """Show a row of the open project's table of proto_language."""
+        self.parameters_widget.scroll_to(proto_language, correspondence)
+        self.present()
 
     def find_in_lexicons(self, widget=None):
         if getattr(self, 'lexicon_search', None) is not None:
