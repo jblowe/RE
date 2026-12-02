@@ -38,6 +38,8 @@ jobs:
           pip install pytest
           # NLTK: src/mel.py imports it at load time
           pip install nltk
+          # numpy + scipy: src/merge_mels.py (tests/test_merge_mels.py)
+          pip install numpy scipy
 
       - name: Download NLTK data (stopwords, WordNet)
         run: python -m nltk.downloader -d "$NLTK_DATA" stopwords wordnet omw-1.4
@@ -109,7 +111,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           pip install --upgrade pip
-          pip install regex lxml tomli-w flask werkzeug pytest nltk
+          pip install regex lxml tomli-w flask werkzeug pytest nltk numpy scipy
 
       - name: Download NLTK data (stopwords, WordNet)
         run: python -m nltk.downloader -d "$NLTK_DATA" stopwords wordnet omw-1.4
