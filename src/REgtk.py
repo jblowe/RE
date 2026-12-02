@@ -249,6 +249,45 @@ def make_clickable_button(label, action):
     button.connect('clicked', action)
     return button
 
+def make_tabs_scrollable(notebook):
+    """Keep a notebook with many tabs (one per language) usable.
+
+    The tab row scrolls (arrows at its ends) instead of widening the
+    notebook past its pane, and a ▾ button at its end lists every tab, so
+    any one is a click away; so does right-clicking the tab row."""
+    notebook.set_scrollable(True)
+    notebook.popup_enable()
+
+    button = Gtk.Button()
+    button.set_relief(Gtk.ReliefStyle.NONE)
+    button.set_tooltip_text('Go to…')
+    button.add(Gtk.Image.new_from_icon_name('pan-down-symbolic',
+                                            Gtk.IconSize.BUTTON))
+
+    def go_to(_item, page_num):
+        notebook.set_current_page(page_num)
+
+    def show_menu(_button):
+        menu = Gtk.Menu()
+        current = notebook.get_current_page()
+        for i in range(notebook.get_n_pages()):
+            text = notebook.get_tab_label_text(notebook.get_nth_page(i)) or str(i + 1)
+            item = Gtk.MenuItem(label=text)
+            if i == current:
+                item.get_child().set_markup(
+                    f'<b>{GLib.markup_escape_text(text)}</b>')
+            item.connect('activate', go_to, i)
+            menu.append(item)
+        menu.show_all()
+        menu.attach_to_widget(button, None)
+        menu.popup_at_widget(button, Gdk.Gravity.SOUTH_EAST,
+                             Gdk.Gravity.NORTH_EAST, None)
+
+    button.connect('clicked', show_menu)
+    button.show_all()
+    notebook.set_action_widget(button, Gtk.PackType.END)
+    return notebook
+
 def make_labeled_entry(entry, label='Insert text here'):
     box = Gtk.Box()
     label = Gtk.Label(label=label)
@@ -419,6 +458,7 @@ class LexiconsWidget(Gtk.Notebook):
         for lexicon in lexicons:
             self.append_page(LexiconWidget(lexicon, form_actions, on_change),
                              Gtk.Label(label=lexicon.language))
+        make_tabs_scrollable(self)
 
     def lexicons(self):
         return {lexicon_widget.language:
@@ -943,6 +983,7 @@ class ParameterTreeWidget(Gtk.Notebook):
         for (language, parameters) in initial_parameter_tree.items():
             self.append_page(ParameterWidget(parameters, status_bar),
                              Gtk.Label(label=language))
+        make_tabs_scrollable(self)
 
     # The serialize keyword here specifies whether the parameter tree
     # should include items that shouldn't be processed but should be
@@ -1544,6 +1585,7 @@ class LexiconIndicesWidget(Gtk.Notebook):
             self.append_page(LexiconIndexWidget(on_form_clicked, language,
                                                 form_actions),
                              Gtk.Label(label=language))
+        make_tabs_scrollable(self)
 
     def populate(self, proto_lexicon):
         for lexicon_widget in self:
@@ -3138,7 +3180,7 @@ class LexiconEditorWindow(Gtk.Window):
 
         # Reuse the existing LexiconsWidget, but display *shared stores*
         # so that editing here updates the main window’s view.
-        shared_notebook = Gtk.Notebook()
+        shared_notebook = make_tabs_scrollable(Gtk.Notebook())
         vbox.pack_start(shared_notebook, True, True, 0)
 
         for page_num in range(lexicons_widget.get_n_pages()):
