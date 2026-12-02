@@ -158,6 +158,7 @@ The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt
 • <b>Correspondence/Rule index</b>: for each row, the sets that use it; rows used by none show what may be unneeded.
 • <b>View ▸ Show quick compare…</b>: sets lost and gained since the previous run.
 • <b>View ▸ Show sets indexed by lexicons…</b>: each attested form with the sets it is in.
+• <b>View ▸ Overlapping Sets…</b>: the sets of the last run that share reflexes (a reflex is in several sets when their reconstructions or meanings differ), as the web interface’s Overlaps tab shows them. On the left, the reflexes in more than one set, or the clusters (chains of sets sharing reflexes), with a search and filters; on the right, the chosen cluster as a table: a column per set (its reconstruction and meaning), a row per reflex grouped by language, ● where the reflex is in the set, on yellow when it is in more than one of the sets shown. Click a set’s header for its details and <b>Show in the Sets pane</b>.
 """),
     ('keys', 'Keyboard', """<big><b>Keyboard</b></big>
 

@@ -31,6 +31,7 @@ from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
+from gtk_overlaps import OverlapsWindow
 import mel_edit
 
 class WrappedTextBuffer():
@@ -1248,6 +1249,26 @@ class SetsWidget(Gtk.Box):
         if form_actions:
             form_actions.attach(view, object_row_key(6), sets_widget=self)
 
+    def show_set(self, proto_form):
+        """Clear the filter and select the set of proto_form, scrolled to."""
+        for entry in (self.lang_entry, self.form_entry, self.gloss_entry):
+            entry.set_text('')
+        self.filter.refilter()
+        self.update_result_count()
+        for row in self.store:
+            if row[6] is proto_form:
+                path = self.sorted.convert_child_path_to_path(
+                    self.filter.convert_child_path_to_path(row.path))
+                if path is not None:
+                    self.view.expand_row(path, False)
+                    self.view.get_selection().select_path(path)
+                    self.view.scroll_to_cell(path, None, True, 0.2, 0)
+                    toplevel = self.get_toplevel()
+                    if isinstance(toplevel, Gtk.Window):
+                        toplevel.present()
+                return True
+        return False
+
     def update_result_count(self):
         total = sum(1 for _ in self.store)
         filtered = sum(1 for row in self.filter if self._filter_func(self.filter, row.iter))
@@ -1960,6 +1981,7 @@ class REMenuBar(Gtk.MenuBar):
             "View": [
                 ("Show quick compare...", self.window.show_quick_compare, None),
                 ("Compare Tables…", self.window.show_compare_tables, None),
+                ("Overlapping Sets…", self.window.show_overlaps, None),
                 ("Show sets indexed by lexicons...", self.window.show_lexicon_index, None),
                 ("—", None, None),
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
@@ -2228,6 +2250,8 @@ class REWindow(Gtk.Window):
 
         # Cache the last proto-lexicon generated for quick compare.
         self.last_proto_lexicon = None
+        self.overlaps_result = None   # the open project's last run, for Overlapping Sets
+        self.overlaps_window = None
         self.running = False   # a batch run is under way
         self.mel_document = None   # the project's MEL file, being edited
         self.mel_window = None
@@ -2337,6 +2361,9 @@ class REWindow(Gtk.Window):
                         f'{plural(len(sets_gained.forms), "set")} gained, '
                         f'{len(sets_lost.forms)} lost</a>.')
         self.last_proto_lexicon = proto_lexicon
+        self.overlaps_result = proto_lexicon
+        if self.overlaps_window is not None:
+            self.overlaps_window.set_result(proto_lexicon, self.lexicon_languages())
         self._show_run_status(
             f'<span foreground="#26a269">✓</span> Done at {datetime.now():%H:%M:%S} '
             f'in {seconds:.1f} s: {plural(len(proto_lexicon.forms), "set")}, '
@@ -2404,6 +2431,9 @@ class REWindow(Gtk.Window):
         if self.mel_window is not None:   # it shows the lexicons replaced here
             self.mel_window.destroy()
             self.mel_window = None
+        self.overlaps_result = None       # the sets of another project's run
+        if self.overlaps_window is not None:
+            self.overlaps_window.set_result(None)
         self.status_bar.clear_dirty()
 
         # Right-click menu and Ctrl-E for every pane that shows forms
@@ -2599,6 +2629,21 @@ class REWindow(Gtk.Window):
         CorrespondenceSheet.colours, CorrespondenceSheet.counts = colours, counts
         for page in getattr(self, 'parameters_widget', None) or []:
             page.correspondence_sheet.set_display(colours, counts)
+
+    def lexicon_languages(self):
+        """The languages, in the order of the lexicons' tabs."""
+        widget = getattr(self, 'lexicons_widget', None)
+        return [page.language for page in widget] if widget is not None else []
+
+    def show_overlaps(self, widget=None):
+        """View > Overlapping Sets...: see gtk_overlaps."""
+        if self.overlaps_window is None:
+            self.overlaps_window = OverlapsWindow(
+                self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form),
+                form_actions=self.form_actions)
+            self.overlaps_window.set_result(self.overlaps_result, self.lexicon_languages())
+        self.overlaps_window.show_all()
+        self.overlaps_window.present()
 
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""
