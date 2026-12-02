@@ -160,7 +160,7 @@ class ProjectManagerDialog(Gtk.Dialog):
             if saved.get('upstream'):
                 self.upstream_entry.set_text(saved['upstream'])
         except Exception as e:
-            print("Could not parse mel/recon/fuzzy options from", project_file, e)
+            print("Could not parse mel/recon/fuzzy options from", project, e)
 
 
     def get_selected(self):
