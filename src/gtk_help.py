@@ -1,0 +1,179 @@
+"""REgtk's help: Help > Reconstruction Engine Help (F1) opens a window with
+a topic per page, and CONTEXT_TOOLTIP explains the notation of contexts on
+the Context column of the correspondences and rules."""
+import gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk
+
+CONTEXT_TOOLTIP = (
+    '<b>left_right</b>: where this row applies (blank: anywhere)\n'
+    '<tt>$_     word-initial\n'
+    '_#     word-final only\n'
+    '_V,#   before a vowel, or word-final\n'
+    'V_     after a V (a sound class)\n'
+    'V_V    between Vs\n'
+    '_i,e   before i or e</tt>\n'
+    'A right context without # keeps the row from ending a word.\n'
+    'Help ▸ Contexts and Markers explains more.')
+
+HELP_TOPICS = [
+    ('start', 'Getting Started', """<big><b>Getting started</b></big>
+
+A project is a folder holding one lexicon per language (<tt>PROJECT.<i>lang</i>.data.xml</tt>) and one or more tables of correspondences (<tt>PROJECT.<i>name</i>.correspondences.xml</tt>). <tt>projects.toml</tt> lists the projects.
+
+• <b>File ▸ Open Project…</b> lists them. Choose a table of correspondences (<b>ToC</b>), and if you like a <b>MEL</b> (a list of meanings grouping glosses: with one, only forms whose glosses share a meaning go into a set) and a <b>fuzzy</b> file. <b>New Project…</b> there makes a project from your lexicon files or from entries you type. <b>Import Project…</b> adds a project folder you already have to the list (or every project in a folder of them, such as a repository of private projects); its files stay where they are.
+• The window: the lexicons top left, with the syllable canon, correspondences, rules and exceptions below them; the cognate sets top right, with the log, isolates, failed parses and index below.
+• <b>Batch All Upstream</b> reconstructs: every form of every lexicon is parsed into correspondences, and forms whose parses give the same proto-form make a set.
+• Change the tables, run again, and compare: <b>View ▸ Show quick compare…</b> lists the sets lost and gained since the previous run.
+• <b>File ▸ Save Project</b> (Ctrl-S) writes the tables and lexicons back to the project. <b>Checkpoints</b> keep the whole state in one file, to go back to later.
+"""),
+    ('correspondences', 'Correspondences', """<big><b>The table of correspondences</b></big>
+
+Each row says how one proto-segment shows up in each daughter language.
+
+• <b>ID</b> names the row. The IDs column of the Sets pane lists the rows a reconstruction used; click one to jump to its row.
+• <b>Context</b> limits where the row applies (blank: anywhere). See <b>Contexts and Markers</b>.
+• <b>Slot</b>: the syllable position(s) the segment fills, e.g. <tt>C</tt>, <tt>V</tt>, or several: <tt>O,G,v</tt>. The slots of a whole form must fit the syllable canon.
+• <b>*</b>: the proto-segment.
+• then one column per daughter: its reflex. Alternatives are comma-separated (<tt>d, ∅</tt>). <tt>∅</tt> means the language has nothing there: the segment was lost. A blank cell means the row does not apply in that language.
+
+Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins: see <b>Pāṇini’s Principle</b>.
+
+<b>Add</b>, <b>Duplicate Row</b> (a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu).
+"""),
+    ('contexts', 'Contexts and Markers', """<big><b>Contexts and markers</b></big>
+
+A context is written <tt><i>left</i>_<i>right</i></tt>: what must come before the segment, an underscore, and what must come after it. Either side may be empty, meaning anything; an empty context means anywhere.
+
+<tt>$_        word-initial: $ marks the start of the word
+_#        word-final only: # marks the end of the word
+_V,#      before a vowel, or word-final
+V_V       between vowels (V being a sound class)
+_i,e      before i or e: a side may list several items
+t,d,tʰ_   after t, d or tʰ
+$_#       the whole word</tt>
+
+• An item is a proto-segment or the name of a sound class (defined under <b>Syllable Canon ▸ Sound Classes</b>), which stands for each of its members.
+• Items are matched against the neighbouring proto-segments of the parse, not the daughter’s letters. With <b>Context match type</b> <tt>constituent</tt>, an item must be the whole neighbouring proto-segment; with <tt>glyphs</tt>, the proto-form before must end with it (or the one after must begin with it).
+• <b>Word-final position:</b> a row whose right context is given but does not include <tt>#</tt> cannot end a word. Write <tt>_V,#</tt>, not <tt>_V</tt>, if it can.
+• Segments listed as <b>Supra-segmentals</b> (stress, tone marks…) are looked past when the context after a segment is checked.
+• A <tt>/</tt> is ignored, so <tt>/ V_V</tt> works too.
+• Rules use the same notation, <tt>$</tt> and <tt>#</tt> included.
+"""),
+    ('panini', 'Pāṇini’s Principle', """<big><b>Pāṇini’s principle</b></big>
+
+When two rows reconstruct the same proto-segment and one has the narrower context, it wins wherever both fit: the other row is not used there. This lets you write a general row and its exceptions without spelling out every context for the general one.
+
+A context is narrower when it says more: any context against none, or a part of another (<tt>_i</tt> is narrower than <tt>_i,e</tt>; with <tt>V</tt> = a, e, i, o, <tt>_i,e</tt> is narrower than <tt>_V</tt>). It must be narrower on one side and the same on the other, or narrower on both. Rows for <tt>_i</tt> and <tt>_e</tt> do not block each other.
+
+<b>Example</b>: *k became tʃ before front vowels, as in Italian.
+
+<tt>ID   Context   Slot   *   it
+k1             C      k   k
+k2   _i,e      C      k   tʃ</tt>
+
+• <b>tʃena</b> reconstructs as *kena, with k2.
+• <b>kana</b> reconstructs as *kana, with k1: before a only k1 fits.
+• <b>kena</b> does not parse: before e both rows fit, k2 is the narrower, so k1 is blocked there, and by k2 *ke should be tʃe. (Without the principle, kena would parse as *kena with k1, although the table says *k became tʃ before e.) Give such a form an exception, or a row of its own.
+
+It works the same with a left context (a row for <tt>V_</tt> blocks a context-free row after a vowel) and with both (<tt>V_V</tt> blocks it between vowels).
+
+<b>At word boundaries too</b>: a row for <tt>$_</tt> blocks a context-free row word-initially, and a row for <tt>_#</tt> blocks it word-finally. So at the end of a word <tt>_#</tt> beats <tt>_V,#</tt>, and after a vowel at the end of a word <tt>V_#</tt> beats a row with no context.
+"""),
+    ('canon', 'Syllable Canon', """<big><b>Syllable canon</b></big>
+
+• <b>Syllable regex</b>: a regular expression over the <b>Slot</b> letters of the correspondences. A parse is kept only if its sequence of slots matches it, e.g. <tt>(C*V)+C*</tt>, or for ROMANCE something like <tt>((S?C?C)?j?(vC?))*…</tt>. A new project starts with the placeholder <tt>(C*V)+C*</tt>.
+• <b>Sound Classes</b>: names for sets of proto-segments, e.g. <tt>V</tt> = <tt>a, e, i, o, u</tt>, to use in contexts.
+• <b>Supra-segmentals</b>: marks such as stress <tt>ˈ</tt> or tones, comma-separated. A combining mark can be written by its code point, <tt>U+0303</tt>.
+• <b>Context match type</b>: <tt>constituent</tt> or <tt>glyphs</tt>; see <b>Contexts and Markers</b>.
+"""),
+    ('rules', 'Rules', """<big><b>Rules</b></big>
+
+Rules undo sound changes that happened in some daughters only, before their forms are compared.
+
+• <b>Outcome</b>: what the language has now; <b>Input</b>: what it had before the change. Where a form has the outcome, it is read as the input.
+• <b>Languages</b>: the daughters the rule applies to (comma-separated).
+• <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest.
+• <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…).
+
+The Sets pane shows each stage of such a form (lines starting with <tt>&gt;</tt>), with the rules applied.
+"""),
+    ('exceptions', 'Exceptions', """<big><b>Exceptions</b></big>
+
+An exception has a form parsed as if it were another one: the <b>Alternative</b>, which you write the way the table expects. Use it for irregular forms, loans and the like.
+
+• <b>Language</b>, <b>Form</b>, <b>Gloss</b>: the lexicon entry. <b>Notes</b>: why.
+• To make one, right-click a form in any pane (lexicons, sets, isolates, failed parses…) and choose <b>Make new/find existing exception</b>, or select it and press Ctrl-E (⌘E on a Mac). This opens the exception, ready for its Alternative.
+• A form parsed through its exception reads <tt>!! <i>form</i> (expected ‡<i>alternative</i>)</tt> in the Sets pane, and is marked <tt>‡</tt> in Isolates and Failed Parses.
+"""),
+    ('lexicons', 'Lexicons', """<big><b>Lexicons</b></big>
+
+• The lexicons pane has a tab per language. Double-click a form or gloss to edit it.
+• <b>Ctrl-F</b> (<b>Edit ▸ Find in Lexicons…</b>) opens a search bar above the lexicons: what you type filters every lexicon at once, by form, gloss or both, until you close it (Escape). Click a column header to sort.
+• <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> and <b>Delete</b>. New entries get the next ID of the file when you save.
+• Saving after deleting entries asks first: remove them from the lexicon files, keep them in the files, or cancel.
+• Right-click a form for its actions; <b>Show sets containing this form</b> filters the Sets pane down to them.
+"""),
+    ('tree', 'Reconstruction Trees', """<big><b>Reconstructing in stages</b></big>
+
+By default one proto-language is reconstructed from all the lexicons with the chosen ToC. To reconstruct in stages (as for ROMANCE: Proto-Ibero-Romance from Spanish and Portuguese, then Proto-Western-Romance from it and French, …), click <b>Tree…</b> beside <b>upstream</b> in the project list.
+
+• <b>New Proto-language</b> adds one under the selected proto-language; double-click it to rename it.
+• Drag languages from the list onto a proto-language, or select both and click <b>Add</b>. Drag rows to move them.
+• Each proto-language uses its own table, <tt>PROJECT.<i>name</i>.correspondences.xml</tt>, if the project has one, and the chosen ToC if not.
+
+The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt, oldpt</tt> (each proto-language with its daughters, the top one first), and remembered for the project.
+"""),
+    ('results', 'Results', """<big><b>Results</b></big>
+
+• <b>Sets</b>: each reconstruction with its supporting forms. Filter by an attested language, form or gloss. In the IDs column, click a correspondence to jump to its row.
+• <b>Log</b>: what the run did.
+• <b>Isolates</b>: forms that parsed but are in no set, with the reconstructions they allow.
+• <b>Failed Parses</b>: forms the table cannot parse at all.
+• <b>Correspondence/Rule index</b>: for each row, the sets that use it; rows used by none show what may be unneeded.
+• <b>View ▸ Show quick compare…</b>: sets lost and gained since the previous run.
+• <b>View ▸ Show sets indexed by lexicons…</b>: each attested form with the sets it is in.
+"""),
+    ('keys', 'Keyboard', """<big><b>Keyboard</b></big>
+
+<tt>Ctrl-S          Save Project
+Ctrl-E          Make or find the exception for the selected form
+Ctrl-F          Filter the lexicons (Escape closes the search bar)
+Ctrl-+, Ctrl--  Zoom in, zoom out
+F1              This help
+Tab             In a table, move to the next cell while editing</tt>
+Typing in a list jumps to the first row containing what you type.
+
+On a Mac, use ⌘ instead of Ctrl.
+"""),
+]
+
+class HelpWindow(Gtk.Window):
+    """The help: a page per topic, chosen in a sidebar."""
+    def __init__(self, parent):
+        super().__init__(title='Reconstruction Engine Help', transient_for=parent)
+        self.set_default_size(820, 600)
+        self.stack = Gtk.Stack()
+        for name, title, markup in HELP_TOPICS:
+            label = Gtk.Label(xalign=0, yalign=0, margin=16)
+            label.set_line_wrap(True)
+            label.set_max_width_chars(80)
+            label.set_selectable(True)
+            label.set_markup(markup.strip())
+            scroller = Gtk.ScrolledWindow()
+            scroller.add(label)
+            self.stack.add_titled(scroller, name, title)
+        sidebar = Gtk.StackSidebar()
+        sidebar.set_stack(self.stack)
+        box = Gtk.Box()
+        box.pack_start(sidebar, False, False, 0)
+        box.pack_start(self.stack, True, True, 0)
+        self.add(box)
+        # closing hides it, so it opens again where it was
+        self.connect('delete-event', lambda window, event: window.hide_on_delete())
+
+    def show_topic(self, name=None):
+        self.show_all()
+        if name:
+            self.stack.set_visible_child_name(name)
+        self.present()

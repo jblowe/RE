@@ -1,0 +1,185 @@
+"""Small GTK widgets and helpers shared by REgtk's windows and dialogs."""
+import re
+
+import gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, Gdk, GLib
+
+
+class Pane(Gtk.ScrolledWindow):
+    def __init__(self, vexpand=False, hexpand=False):
+        super().__init__()
+        self.set_vexpand(vexpand)
+        self.set_hexpand(hexpand)
+
+def make_clickable_button(label, action):
+    button = Gtk.Button(label=label)
+    button.connect('clicked', action)
+    return button
+
+def make_labeled_entry(entry, label='Insert text here'):
+    box = Gtk.Box()
+    label = Gtk.Label(label=label)
+    box.add(label)
+    box.add(entry)
+    return box
+
+def show_message(parent, text, detail='', kind=Gtk.MessageType.INFO):
+    """A message box with a Close button."""
+    dialog = Gtk.MessageDialog(transient_for=parent, flags=0, message_type=kind,
+                               buttons=Gtk.ButtonsType.CLOSE, text=text)
+    if detail:
+        dialog.format_secondary_text(detail)
+    dialog.run()
+    dialog.destroy()
+
+ALL_FILES = ('All Files', ['*'])
+
+def choose_file(parent, title, action, folder, filters=(), name=None, multiple=False):
+    """Run a file chooser opening in folder. filters: (name, [pattern, ...])
+    pairs; name: the file name to suggest when saving. Returns the file
+    chosen (a list of them with multiple), or None if cancelled."""
+    dialog = Gtk.FileChooserDialog(title=title, transient_for=parent, action=action)
+    dialog.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                       Gtk.STOCK_SAVE if action == Gtk.FileChooserAction.SAVE
+                       else Gtk.STOCK_OPEN, Gtk.ResponseType.OK)
+    dialog.set_default_size(800, 400)
+    for filter_name, patterns in filters:
+        file_filter = Gtk.FileFilter()
+        file_filter.set_name(filter_name)
+        for pattern in patterns:
+            file_filter.add_pattern(pattern)
+        dialog.add_filter(file_filter)
+    dialog.set_current_folder(folder)
+    dialog.set_select_multiple(multiple)
+    if name:
+        dialog.set_current_name(name)
+    try:
+        if dialog.run() != Gtk.ResponseType.OK:
+            return None
+        return dialog.get_filenames() if multiple else dialog.get_filename()
+    finally:
+        dialog.destroy()
+
+def plural(n, one, many=None):
+    return f'{n} {one if n == 1 else (many or one + "s")}'
+
+def tab_key_press_handler(view, event):
+    if Gdk.keyval_name(event.keyval) == 'Tab':
+        path, column = view.get_cursor()
+        columns = view.get_columns()
+        index = columns.index(column)
+        next_column = columns[index + 1
+                              if index + 1 < len(columns)
+                              else 0]
+        # timeout needed to save cell contents
+        GLib.timeout_add(50, view.set_cursor,
+                         path, next_column, True)
+
+# A search function that searches over all columns for matches.
+def all_columns_search_func(model, column, key, iter_, data):
+    key = key.lower()
+    values = [model.get_value(iter_, i)
+              for i in range(model.get_n_columns())]
+    return not any(key in (str(v) or "").lower() for v in values)
+
+# A sheet is an editable spreadsheet which has Add and Delete buttons
+# to add or remove rows. With editable=False it only shows the rows.
+class Sheet(Gtk.Box):
+    def __init__(self, column_names, store, name,
+                 on_change: lambda: None,
+                 search_func=all_columns_search_func,
+                 editable=True):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        view = Gtk.TreeView.new_with_model(store)
+        view.connect('key-press-event', tab_key_press_handler)
+        view.set_search_equal_func(search_func, None)
+        view.set_search_column(0)
+        self.on_change = on_change
+        def store_edit_text(i):
+            def f(widget, path, text):
+                if store[path][i] != text:
+                    self.on_change()
+                    store[path][i] = text
+            return f
+        for i, column_title in enumerate(column_names):
+            cell = Gtk.CellRendererText()
+            cell.set_property('editable', editable)
+            cell.connect('edited', store_edit_text(i))
+            column = Gtk.TreeViewColumn(column_title, cell, text=i)
+            column.set_resizable(True)
+            column.set_sort_column_id(i)
+            view.append_column(column)
+        pane = Pane(vexpand=True)
+        pane.add(view)
+        self.buttons_box = Gtk.Box(spacing=0)
+        self.buttons_box.add(make_clickable_button('Add', self.add_button_clicked))
+        self.buttons_box.add(make_clickable_button('Delete', self.delete_button_clicked))
+        self.add(pane)
+        hscroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
+                             vscrollbar_policy=Gtk.PolicyType.NEVER)
+        hscroll.add(self.buttons_box)
+        if editable:
+            self.add(hscroll)
+        self.store = store
+        self.view = view
+        self.pane = pane
+
+    def add_button_clicked(self, widget):
+        columns = self.view.get_columns()
+        row = self.store.append(self.store.get_n_columns() * [''])
+        path = self.store.get_path(row)
+        self.view.set_cursor(path, columns[0], True)
+        self.on_change()
+
+    def delete_button_clicked(self, widget):
+        path = self.view.get_cursor()[0]
+        if path is None:   # no row selected
+            return
+        self.store.remove(self.store.get_iter(path))
+        self.on_change()
+
+    def duplicate_row(self, path, id_column=None):
+        """Put a copy of the row at path right after it and select the copy.
+        With id_column, the copy gets an unused id in that column, numbered
+        after the original's: c12 (or c12.1) -> c12.1, c12.2, ..."""
+        original = self.store[path]
+        values = list(original)
+        if id_column is not None and values[id_column]:
+            base = re.sub(r'\.\d+$', '', values[id_column])
+            ids = {row[id_column] for row in self.store}
+            n = 1
+            while f'{base}.{n}' in ids:
+                n += 1
+            values[id_column] = f'{base}.{n}'
+        copy = self.store.insert_after(original.iter, values)
+        copy_path = self.store.get_path(copy)
+        self.view.set_cursor(copy_path)
+        self.view.scroll_to_cell(copy_path, None, False, 0, 0)
+        self.on_change()
+        return copy
+
+    def scroll_to_row_matching(self, predicate):
+        """Scroll to the first row for which predicate(model_row) is True."""
+        treeview = self.view
+        model = treeview.get_model()
+
+        for row in model:
+            if predicate(row):
+                path = model.get_path(row.iter)
+                treeview.scroll_to_cell(path, None, True, 0.5, 0.0)
+                treeview.set_cursor(path)
+                return True
+        return False
+
+def wrapped_label(markup=''):
+    label = Gtk.Label(xalign=0)
+    label.set_line_wrap(True)
+    label.set_max_width_chars(90)
+    label.set_markup(markup)
+    return label
+
+def problem_markup(problem):
+    if not problem:
+        return ''
+    return f'<span foreground="#c01c28">{GLib.markup_escape_text(problem)}</span>'
