@@ -594,7 +594,7 @@
   </entry>
   <entry id="ocs.149">
     <gl>to wipe</gl>
-    <hw>----</hw>
+    <hw>brysati</hw>
   </entry>
   <entry id="ocs.150">
     <gl>to pull</gl>
@@ -722,7 +722,11 @@
   </entry>
   <entry id="ocs.181">
     <gl>ash</gl>
-    <hw>----</hw>
+    <hw>pepelŭ</hw>
+  </entry>
+  <entry id="ocs.181.5">
+    <gl>ash</gl>
+    <hw>popelŭ</hw>
   </entry>
   <entry id="ocs.182">
     <gl>to burn</gl>
@@ -754,7 +758,7 @@
   </entry>
   <entry id="ocs.189">
     <gl>black</gl>
-    <hw>črŭnŭ</hw>
+    <hw>črĭnŭ</hw>
   </entry>
   <entry id="ocs.190">
     <gl>night</gl>
@@ -818,7 +822,7 @@
   </entry>
   <entry id="ocs.205">
     <gl>round</gl>
-    <hw>----</hw>
+    <hw>kruglŭ</hw>
   </entry>
   <entry id="ocs.206">
     <gl>sharp (as a knife)</gl>
@@ -907,5 +911,13 @@
   <entry id="ocs.227">
     <gl>other</gl>
     <hw>drugŭ</hw>
+  </entry>
+  <entry id="ocs.228">
+    <gl>husband</gl>
+    <hw>sǫprǫgŭ</hw>
+  </entry>
+  <entry id="ocs.229">
+    <gl>wife</gl>
+    <hw>sǫprǫga</hw>
   </entry>
 </lexicon>
