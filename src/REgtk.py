@@ -6,6 +6,7 @@ import read
 import mel
 from utils import parse_spec_value, spec_for_storage, all_glosses
 import threading
+import time
 import unicodedata
 import sys
 import serialize
@@ -1754,6 +1755,9 @@ class REWindow(Gtk.Window):
 
         # Cache the last proto-lexicon generated for quick compare.
         self.last_proto_lexicon = None
+        self.running = False   # a batch run is under way
+        self.loads = 0         # projects (and checkpoints) loaded so far
+        self.connect('focus-in-event', lambda *_: self.set_urgency_hint(False))
 
         # -----------------------------
         # Menu
@@ -1792,30 +1796,24 @@ class REWindow(Gtk.Window):
         return window
 
     def on_batch_all_upstream(self):
-        """Run the batch process in a thread."""
-        thread = threading.Thread(target=self._batch_upstream)
-        thread.daemon = True
+        """Run the batch process in a thread. Beside the button, a spinner
+        shows it running, and a line says what it made when it is done."""
+        if self.running:
+            return
+        # read the widgets here: GTK may only be used from its own thread
+        lexicons = self.lexicons_widget.lexicons()
+        parameter_tree = self.parameters_widget.parameter_tree()
+        self.running = True
+        self._show_running()
+        thread = threading.Thread(target=self._batch_upstream, daemon=True,
+                                  args=(lexicons, parameter_tree,
+                                        time.monotonic(), self.loads))
         thread.start()
 
-    def _batch_upstream(self):
-        def update_model():
-            self.sets_widget.populate(proto_lexicon)
-            statistics = proto_lexicon.statistics
-            self.isolates_widget.populate(RE.extract_isolates(proto_lexicon))
-            self.failed_parses_widget.populate(statistics.failed_parses)
-            self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index)
-            self.lexicon_index_widget.populate(proto_lexicon)
-            if (self.last_proto_lexicon and
-                    self.last_proto_lexicon.language == proto_lexicon.language):
-                (sets_lost, sets_gained) = RE.compare_proto_lexicons_modulo_details(
-                    self.last_proto_lexicon,
-                    proto_lexicon)
-                self.diff_widget.populate(sets_lost, sets_gained)
-            self.last_proto_lexicon = proto_lexicon
+    def _batch_upstream(self, lexicons, parameter_tree, started, loads):
         out = sys.stdout
         sys.stdout = self.log_widget.get_buffer()
         try:
-            lexicons = self.lexicons_widget.lexicons()
             # Rebuilt each run (not cached) since glosses may have been
             # edited in the lexicon widgets since the last run.
             associated_mels_table = mel.compile_associated_mels(
@@ -1823,14 +1821,74 @@ class REWindow(Gtk.Window):
             proto_lexicon = RE.upstream_tree(
                 self.settings.upstream_target,
                 self.settings.upstream,
-                self.parameters_widget.parameter_tree(),
+                parameter_tree,
                 lexicons,
                 True,   # only_with_mel — strict mode is the default for REgtk
                 associated_mels_table,
             )
-            GLib.idle_add(update_model)
+        except Exception:
+            GLib.idle_add(self._run_failed, sys.exc_info(), loads)
+            return
         finally:
             sys.stdout = out
+        GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads)
+
+    def _run_done(self, proto_lexicon, seconds, loads):
+        self.running = False
+        if loads != self.loads:   # another project was opened during the run
+            self._show_run_status('')
+            return False
+        self.sets_widget.populate(proto_lexicon)
+        statistics = proto_lexicon.statistics
+        self.isolates_widget.populate(RE.extract_isolates(proto_lexicon))
+        self.failed_parses_widget.populate(statistics.failed_parses)
+        self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index)
+        self.lexicon_index_widget.populate(proto_lexicon)
+        compared = ''
+        if (self.last_proto_lexicon and
+                self.last_proto_lexicon.language == proto_lexicon.language):
+            (sets_lost, sets_gained) = RE.compare_proto_lexicons_modulo_details(
+                self.last_proto_lexicon,
+                proto_lexicon)
+            self.diff_widget.populate(sets_lost, sets_gained)
+            compared = (f' Since the last run: <a href="compare">'
+                        f'{plural(len(sets_gained.forms), "set")} gained, '
+                        f'{len(sets_lost.forms)} lost</a>.')
+        self.last_proto_lexicon = proto_lexicon
+        self._show_run_status(
+            f'<span foreground="#26a269">✓</span> Done at {datetime.now():%H:%M:%S} '
+            f'in {seconds:.1f} s: {plural(len(proto_lexicon.forms), "set")}, '
+            f'{plural(len(statistics.failed_parses), "failed parse")}.{compared}')
+        if not self.is_active():   # in the background: flash it in the taskbar
+            self.set_urgency_hint(True)
+        return False
+
+    def _run_failed(self, exc_info, loads):
+        self.running = False
+        if loads != self.loads:
+            self._show_run_status('')
+            return False
+        self._show_run_status(f'<span foreground="#c01c28">✗ The run failed at '
+                              f'{datetime.now():%H:%M:%S}:</span> '
+                              f'{GLib.markup_escape_text(str(exc_info[1]))}')
+        self.dialog_excepthook(*exc_info)
+        return False
+
+    def _show_running(self):
+        self.upstream_button.set_sensitive(False)
+        self.run_spinner.start()
+        self.run_status.set_markup('Running…')
+
+    def _show_run_status(self, markup):
+        self.upstream_button.set_sensitive(True)
+        self.run_spinner.stop()
+        self.run_status.set_markup(markup)
+        self.run_status.set_tooltip_markup(markup or None)
+
+    def _on_run_status_link(self, _label, uri):
+        if uri == 'compare':
+            self.show_quick_compare(None)
+        return True
 
     # --------- Zoom handling (DPI-based) ---------
     def _apply_zoom(self):
@@ -1859,6 +1917,7 @@ class REWindow(Gtk.Window):
     # Load lexicons and parameters into widgets.
     def load(self, attested_lexicons, initial_parameter_tree):
         # Clear old widgets.
+        self.loads += 1
         self.clear_widgets()
         self.status_bar.clear_dirty()
 
@@ -1894,9 +1953,16 @@ class REWindow(Gtk.Window):
                                                          self.form_actions)
         self.lexicon_index_window.add(self.lexicon_index_widget)
 
-        # Upstream button.
-        upstream_button = make_clickable_button("Batch All Upstream",
-                                                lambda w: self.on_batch_all_upstream())
+        # Upstream button, with a spinner and what the last run made beside it
+        self.upstream_button = make_clickable_button("Batch All Upstream",
+                                                     lambda w: self.on_batch_all_upstream())
+        self.run_spinner = Gtk.Spinner()
+        self.run_status = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        self.run_status.connect('activate-link', self._on_run_status_link)
+        run_row = Gtk.Box(spacing=8, margin=4)
+        run_row.pack_start(self.upstream_button, False, False, 0)
+        run_row.pack_start(self.run_spinner, False, False, 0)
+        run_row.pack_start(self.run_status, True, True, 0)
 
         # -----------------------------
         # Stack-based statistics pane
@@ -1926,7 +1992,7 @@ class REWindow(Gtk.Window):
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.add(self.sets_widget)
-        box.add(upstream_button)
+        box.add(run_row)
         self.right_pane.add1(box)
 
         stats_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -1937,6 +2003,8 @@ class REWindow(Gtk.Window):
         self.left_pane.add2(self.parameters_widget)
 
         self.show_all()
+        if self.running:   # a run of the project opened before is still going
+            self._show_running()
 
     # Initially load widgets from a settings file.
     def open_from_settings(self, settings):
