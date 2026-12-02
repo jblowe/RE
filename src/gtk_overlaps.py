@@ -6,15 +6,19 @@ sets linked by shared reflexes (overlaps.py does the analysis, for this
 window, the statistics and the web interface alike). Left, the overlapping
 reflexes, or the clusters; right, the chosen cluster as a table: a column per
 set (its reconstruction and meaning), a row per reflex, grouped by language,
-with ● where the reflex is in the set. Below it, the details of a set whose
-header was clicked.
+with ● where the reflex is in the set; or as an Euler diagram of two to ten
+of its sets, each region with its reflexes written in it (overlaps.euler_layout:
+the web interface draws the same one).
+Below it, the details of a set whose header was clicked, or of a region.
 """
 import collections
 import itertools
+import math
 
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, GLib, Pango
+gi.require_version('PangoCairo', '1.0')
+from gi.repository import Gtk, Gdk, GLib, Pango, PangoCairo
 
 import RE
 import overlaps
@@ -24,12 +28,18 @@ IN = '●'
 SHARED_GROUND = '#fdf1c7'     # a reflex in more than one of the sets shown
 LANGUAGE_GROUND = '#ececec'   # a language's heading row
 FOOT_GROUND = '#f6f6f6'
+VENN_GROW_MAX = 1.5           # a diagram drawn at most this many times the size its words need
 BIG_CLUSTER = 8   # a reflex chosen in a larger cluster first shows its own sets only
 MIN_SETS = (2, 3, 4, 5, 10)
 
 
 def esc(text):
     return GLib.markup_escape_text(text or '')
+
+
+def rgb(colour):
+    """'#rrggbb' as cairo's (r, g, b), each 0 to 1."""
+    return tuple(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
 
 
 def _walk(form):
@@ -127,6 +137,7 @@ class Model:
     def reconstructions(self, index):
         return sorted({proto_form.glyphs for proto_form in self.groups[index]})
 
+
     def mel_gloss(self, index):
         mel = getattr(self.groups[index][0], 'mel', None)
         glosses = getattr(mel, 'glosses', None) or []
@@ -156,6 +167,13 @@ class OverlapsWindow(Gtk.Window):
         self.cluster = None       # the chosen cluster (its number), or None
         self.scope = 'cluster'    # with a reflex chosen: 'reflex', 'neighbours', 'cluster'
         self.focus = None         # the set whose details are shown (its index)
+        self.view_mode = 'table'  # or 'venn'
+        self.venn_sets = []       # the sets in the Euler diagram (indexes), at most EULER_MAX
+        self.venn_region = None   # the region whose reflexes are shown (its mask)
+        self._venn = None         # (layout, regions) drawn, or None
+        self._venn_words = None   # (scale, lines, where they go) of the regions' words
+        self._venn_for = None     # what venn_sets were chosen for (cluster, reflex, sets shown)
+        self._venn_transform = (0, 0, 1)
         self._filling = False
 
         # the list, left
@@ -226,7 +244,22 @@ class OverlapsWindow(Gtk.Window):
         self.only_shared = Gtk.CheckButton(label='Only shared reflexes')
         self.only_shared.set_tooltip_text('Leave out the reflexes in only one of the sets shown')
         self.only_shared.connect('toggled', lambda _: self.show_table())
+        view_box = Gtk.Box()
+        view_box.get_style_context().add_class('linked')
+        self.view_buttons = {}
+        first = None
+        for mode, text in (('table', 'Table'), ('venn', 'Euler')):
+            button = Gtk.RadioButton(label=text, group=first, draw_indicator=False)
+            first = first or button
+            button.connect('toggled', self._on_view, mode)
+            view_box.pack_start(button, False, False, 0)
+            self.view_buttons[mode] = button
+        self.view_buttons['venn'].set_tooltip_text(
+            f'An Euler diagram of two to {overlaps.EULER_MAX} of the sets shown: only the '
+            'combinations of sets that have reflexes, with the reflexes written in them')
+        self.view_box = view_box
         tools = Gtk.Box(spacing=12)
+        tools.pack_start(view_box, False, False, 0)
         tools.pack_start(scope_box, False, False, 0)
         tools.pack_start(self.only_shared, False, False, 0)
         self.table_pane = Pane(vexpand=True, hexpand=True)
@@ -248,7 +281,8 @@ class OverlapsWindow(Gtk.Window):
         hint = wrapped_label(
             '<small>A reflex is in several sets when their reconstructions or their meanings '
             '(MELs) differ. Rows on yellow are in more than one of the sets shown. Click a '
-            'set’s header for its details; right-click a reflex for its actions.</small>')
+            'set’s header for its details; right-click a reflex for its actions. Euler: each region lists the reflexes in exactly '
+            'those sets; click it for their meanings.</small>')
         hint.get_style_context().add_class('dim-label')
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         for widget, expand in ((self.summary, False), (self.title, False), (tools, False),
@@ -415,6 +449,7 @@ class OverlapsWindow(Gtk.Window):
                                 'Choose a reflex or a cluster on the left to see the sets it belongs to.')
             self.scope_box.hide()
             self.only_shared.hide()
+            self.view_box.hide()
             self.show_details()
             return
         ov, cluster = model.ov, model.cluster(self.cluster)
@@ -434,9 +469,14 @@ class OverlapsWindow(Gtk.Window):
         self._filling = False
         self.scope_box.set_visible(self.reflex is not None
                                    and len(cluster) > len(ov.sets_of[self.reflex]))
-        self.only_shared.show()
+        self.view_box.show()
+        self.only_shared.set_visible(self.view_mode == 'table')
         if self.focus not in sets:
             self.focus = None
+        if self.view_mode == 'venn':
+            self.show_venn(sets)
+            self.show_details()
+            return
 
         members = [ov.sets[index].reflexes for index in sets]
         keys = ov.order_rows(sets, model.languages)
@@ -547,6 +587,279 @@ class OverlapsWindow(Gtk.Window):
             self.reflex = row[1]
             self.show_table()
 
+    # -- the Euler diagram ------------------------------------------------------
+
+    def _on_view(self, button, mode):
+        if button.get_active() and not self._filling:
+            self.view_mode = mode
+            self.show_table()
+
+    def set_name(self, index):
+        """A set as the diagram names it: its (first) reconstruction, and
+        its meaning too if another set shown has the same reconstruction."""
+        def name(i):
+            recons = self.model.reconstructions(i)
+            return '*' + recons[0] + (f' +{len(recons) - 1}' if len(recons) > 1 else '')
+        own = name(index)
+        if any(name(i) == own for i in self.shown_sets() if i != index):
+            gloss = self.model.mel_gloss(index)
+            return f'{own} ({gloss})' if gloss else f'{own} (set {self.model.ov.sets[index].id})'
+        return own
+
+    def set_gloss(self, index):
+        """The meaning shown under a set's name, unless the name has it."""
+        gloss = self.model.mel_gloss(index)
+        return '' if self.set_name(index).endswith(f'({gloss})') else gloss
+
+    def show_venn(self, sets):
+        """The Euler diagram of venn_sets, with a check box per set shown to
+        choose them (at first: the chosen reflex's sets, if two to EULER_MAX,
+        else the first EULER_MAX)."""
+        ov = self.model.ov
+        context = (self.cluster, self.reflex, tuple(sets))
+        if self._venn_for != context:
+            self._venn_for = context
+            own = [i for i in sets if self.reflex is not None and self.reflex in ov.sets[i].reflexes]
+            self.venn_sets = (own if 2 <= len(own) <= overlaps.EULER_MAX else sets)[:overlaps.EULER_MAX]
+            self.venn_region = None
+        chosen = self.venn_sets
+        layout = None
+        if 2 <= len(chosen) <= overlaps.EULER_MAX:
+            regions = {mask: self.in_language_order(keys) for mask, keys
+                       in overlaps.venn_regions([ov.sets[i].reflexes for i in chosen]).items()}
+            # each region's reflexes written in it, a line each, as in the 1994 paper
+            lines = {mask: self._venn_lines(keys) for mask, keys in regions.items()}
+            widths = {mask: [self._venn_width(line) for line in ls] for mask, ls in lines.items() if ls}
+            labels = [self._venn_size(self._venn_label(index, '#000000'), 15) for index in chosen]
+            layout = overlaps.euler_layout(len(chosen), widths, labels)
+        if layout is not None:
+            scale, placed = overlaps.venn_arrange(layout, widths, lambda k: self._venn_width(self._venn_more(k)))
+            self._venn, self._venn_words = (layout, regions), (scale, lines, placed)
+        else:
+            self._venn, self._venn_words, self.venn_region = None, None, None
+
+        picker = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=False,
+                             max_children_per_line=8, column_spacing=14, row_spacing=2)
+        for index in sets:
+            check = Gtk.CheckButton()
+            label = Gtk.Label()
+            swatch = (f'<span foreground="{overlaps.VENN_COLOURS[chosen.index(index)]}">■</span> '
+                      if index in chosen else '')
+            label.set_markup(f'{swatch}<b>{esc(self.set_name(index))}</b> '
+                             f'<small>{esc(self.set_gloss(index))}</small>')
+            check.add(label)
+            check.set_active(index in chosen)
+            check.connect('toggled', self._on_venn_set, index)
+            picker.add(check)
+        area = Gtk.DrawingArea(hexpand=True, vexpand=True)
+        # big enough for the words to be VENN_TEXT_MIN pixels or more (the pane scrolls)
+        grow = (self._venn_words[0] if self._venn_words else 1) * overlaps.VENN_TEXT_MIN / overlaps.VENN_TEXT
+        size = (self._venn[0]['width'], self._venn[0]['height']) if self._venn else overlaps.VENN_SIZE
+        area.set_size_request(int(size[0] * grow), int(size[1] * grow))
+        area.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+        area.connect('draw', self._draw_venn)
+        area.connect('button-press-event', self._on_venn_click)
+        area.connect('motion-notify-event', self._on_venn_motion)
+        self.venn_area = area
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.pack_start(picker, False, False, 0)
+        box.pack_start(area, True, True, 0)
+        if self._venn is not None and self._venn[0].get('missing'):
+            # combinations no room was found for: their reflexes, under the diagram
+            regions = self._venn[1]
+            missing = wrapped_label('<span alpha="70%">Not drawn: no room was found for these.</span>\n'
+                                    + '\n'.join(f'<b>{esc(self._region_text(mask))}</b>: '
+                                                + ', '.join(self._venn_lines(regions[mask]))
+                                                for mask in self._venn[0]['missing']))
+            missing.set_margin_start(6)
+            box.pack_start(missing, False, False, 0)
+        self.table_pane.add(box)
+        box.show_all()
+
+    def in_language_order(self, keys):
+        rank = {language: n for n, language in enumerate(self.model.languages)}
+        return sorted(keys, key=lambda k: (rank.get(self.model.reflex(k).language, len(rank)),
+                                           self.model.reflex(k).glyphs))
+
+    def _venn_font(self, size):
+        """The window's font, size units high (in the diagram's units)."""
+        font = self.get_pango_context().get_font_description().copy()
+        font.set_absolute_size(size * Pango.SCALE)
+        return font
+
+    def _venn_line(self, key, gloss=False):
+        """A reflex as a region shows it: 'language form' (and its meaning,
+        if gloss), bold if it is the chosen one."""
+        reflex = self.model.reflex(key)
+        markup = f'<span alpha="60%">{esc(reflex.language)}</span> {esc(reflex.glyphs)}'
+        if gloss and reflex.gloss:
+            text = reflex.gloss if len(reflex.gloss) <= 24 else reflex.gloss[:23] + '…'
+            markup += f' <i><span alpha="60%">‘{esc(text)}’</span></i>'
+        return f'<b>{markup}</b>' if key == self.reflex else markup
+
+    def _venn_lines(self, keys):
+        """A region's lines: reflexes that read the same (homophones, which
+        correspondences cannot tell apart) with their meanings."""
+        reads = collections.Counter((self.model.reflex(k).language, self.model.reflex(k).glyphs) for k in keys)
+        return [self._venn_line(k, reads[self.model.reflex(k).language, self.model.reflex(k).glyphs] > 1)
+                for k in keys]
+
+    @staticmethod
+    def _venn_more(k):
+        return f'<i><span alpha="60%">+{k} more</span></i>'
+
+    def _venn_size(self, markup, size):
+        """How wide and high markup is in the window's font, size units high."""
+        layout = self.create_pango_layout('')
+        layout.set_font_description(self._venn_font(size))
+        layout.set_alignment(Pango.Alignment.CENTER)
+        layout.set_markup(markup, -1)
+        return tuple(v / Pango.SCALE for v in layout.get_size())
+
+    def _venn_width(self, markup):
+        """How wide markup is in the regions' font, at overlaps.VENN_TEXT."""
+        return self._venn_size(markup, overlaps.VENN_TEXT)[0]
+
+    def _venn_label(self, index, colour):
+        """A set's name as the diagram shows it, with its meaning under it."""
+        gloss = self.set_gloss(index)
+        return (f'<span foreground="{colour}">■</span> <b>{esc(self.set_name(index))}</b>'
+                + (f'\n<small><span alpha="70%">{esc(gloss)}</span></small>' if gloss else ''))
+
+    def _on_venn_set(self, check, index):
+        if check.get_active() and index not in self.venn_sets:
+            self.venn_sets.append(index)
+            if len(self.venn_sets) > overlaps.EULER_MAX:
+                self.venn_sets.pop(0)
+        elif not check.get_active() and index in self.venn_sets:
+            self.venn_sets.remove(index)
+        self.venn_region = None
+        GLib.idle_add(lambda: self.show_table() and False)   # not while the box is toggling
+
+    def _region_text(self, mask):
+        """'In *A and *B, not in *C' for a region ('not in the other 5' past two)."""
+        names = [self.set_name(i) for i in self.venn_sets]
+        inside = [n for b, n in enumerate(names) if mask >> b & 1]
+        outside = [n for b, n in enumerate(names) if not mask >> b & 1]
+
+        def listed(items, conjunction):
+            return items[0] if len(items) == 1 else ', '.join(items[:-1]) + f' {conjunction} ' + items[-1]
+        if not outside:
+            return f'In all {len(inside)} sets' if len(inside) > 2 else f'In both {listed(inside, "and")}'
+        if len(inside) == 1:
+            return f'Only in {inside[0]}'
+        rest = listed(outside, 'or') if len(outside) <= 2 else f'the other {len(outside)}'
+        return f'In {listed(inside, "and")}, not in {rest}'
+
+    def _venn_point(self, x, y):
+        ox, oy, scale = self._venn_transform
+        return (x - ox) / scale, (y - oy) / scale
+
+    def _draw_venn(self, area, cr):
+        width, height = area.get_allocated_width(), area.get_allocated_height()
+        if self._venn is None:
+            layout = area.create_pango_layout('')
+            layout.set_markup(f'<span alpha="70%">Tick two to {overlaps.EULER_MAX} sets above.</span>', -1)
+            w, h = layout.get_pixel_size()
+            cr.move_to((width - w) / 2, (height - h) / 2)
+            PangoCairo.show_layout(cr, layout)
+            return
+        venn, regions = self._venn
+        grow = self._venn_words[0]
+        # as big as the room allows, but a small diagram not blown up
+        scale = min(width / venn['width'], height / venn['height'], VENN_GROW_MAX * grow)
+        ox, oy = (width - venn['width'] * scale) / 2, (height - venn['height'] * scale) / 2
+        self._venn_transform = (ox, oy, scale)
+        cr.translate(ox, oy)
+        cr.scale(scale, scale)
+
+        def ellipse(shape):
+            cr.save()
+            cr.translate(shape['cx'], shape['cy'])
+            cr.rotate(math.radians(shape['angle']))
+            cr.scale(shape['rx'], shape['ry'])
+            cr.new_path()
+            cr.arc(0, 0, 1, 0, 2 * math.pi)
+            cr.restore()
+
+        for shape in venn['shapes']:
+            ellipse(shape)
+            cr.set_source_rgba(*rgb(shape['colour']), 0.13)
+            cr.fill()
+        if self.venn_region:   # the region chosen, as the selection is drawn
+            cr.save()
+            for b, shape in enumerate(venn['shapes']):
+                if self.venn_region >> b & 1:
+                    ellipse(shape)
+                else:                              # outside it
+                    cr.new_path()
+                    cr.rectangle(-venn['width'], -venn['height'], 3 * venn['width'], 3 * venn['height'])
+                    cr.save()
+                    cr.translate(shape['cx'], shape['cy'])
+                    cr.rotate(math.radians(shape['angle']))
+                    cr.scale(shape['rx'], shape['ry'])
+                    cr.arc_negative(0, 0, 1, 2 * math.pi, 0)
+                    cr.restore()
+                    cr.set_fill_rule(1)            # cairo.FILL_RULE_EVEN_ODD
+                cr.clip()
+            cr.set_source_rgb(*rgb('#dde7f5'))
+            cr.paint()
+            cr.restore()
+        for shape in venn['shapes']:
+            ellipse(shape)
+            cr.set_source_rgba(*rgb(shape['colour']), 0.9)
+            cr.set_line_width(2 / scale)
+            cr.stroke()
+
+        _, lines, placed = self._venn_words
+
+        def text(markup, x, y, size):
+            # the diagram is drawn grow times its layout's size or more, so
+            # size / grow units are size pixels or more
+            layout = area.create_pango_layout('')     # in the window's font
+            layout.set_font_description(self._venn_font(size / grow))
+            layout.set_alignment(Pango.Alignment.CENTER)
+            layout.set_markup(markup, -1)
+            w, h = (v / Pango.SCALE for v in layout.get_size())
+            cr.move_to(x - w / 2, y - h / 2)
+            PangoCairo.show_layout(cr, layout)
+
+        cr.set_source_rgb(0.12, 0.12, 0.12)
+        for index, shape in zip(self.venn_sets, venn['shapes']):
+            text(self._venn_label(index, shape['colour']), shape['label_x'], shape['label_y'], 15)
+        for mask, spots in placed.items():
+            for i, x, y in spots:
+                if i is not None:
+                    markup = lines[mask][i]
+                elif len(spots) > 1:                       # "+k more" after the lines shown
+                    markup = self._venn_more(len(regions[mask]) - len(spots) + 1)
+                else:                                      # no room for words: how many
+                    markup = f'<b>{len(regions[mask])}</b>'
+                text(markup, x, y, overlaps.VENN_TEXT)
+
+    def _on_venn_click(self, area, event):
+        if self._venn is None:
+            return False
+        mask = overlaps.venn_mask_at(self._venn[0], *self._venn_point(event.x, event.y))
+        self.venn_region = mask or None
+        area.queue_draw()
+        self.show_details()
+        return True
+
+    def _on_venn_motion(self, area, event):
+        mask = (overlaps.venn_mask_at(self._venn[0], *self._venn_point(event.x, event.y))
+                if self._venn else 0)
+        if mask:
+            n = len(self._venn[1][mask])
+            area.set_tooltip_text(f'{self._region_text(mask)}: {n} reflex{"" if n == 1 else "es"}'
+                                  + ('\nClick to list them' if n else ''))
+        else:
+            area.set_tooltip_text(None)
+        window = area.get_window()
+        if window is not None:
+            window.set_cursor(Gdk.Cursor.new_from_name(area.get_display(), 'pointer') if mask else None)
+        return False
+
     # -- a set's details ------------------------------------------------------
 
     def focus_set(self, index):
@@ -554,6 +867,20 @@ class OverlapsWindow(Gtk.Window):
         self.show_table()
 
     def show_details(self):
+        if self.model is not None and self.view_mode == 'venn' and self.cluster is not None:
+            self.show_button.hide()
+            if not self.venn_region or self._venn is None:
+                self.details.set_markup('<span alpha="70%">Click a region for its reflexes.</span>')
+                return
+            keys = self._venn[1][self.venn_region]       # in language order
+            lines = [f'<b>{esc(self._region_text(self.venn_region))}</b>: '
+                     f'{len(keys)} reflex{"" if len(keys) == 1 else "es"}']
+            for key in keys:
+                reflex = self.model.reflex(key)
+                lines.append(f'{esc(reflex.language)}  <b>{esc(self.model.label(key))}</b>  '
+                             f'<span alpha="70%">‘{esc(reflex.gloss)}’</span>')
+            self.details.set_markup('\n'.join(lines))
+            return
         if self.model is None or self.focus is None:
             self.details.set_markup('<span alpha="70%">Click a set’s header for its details.</span>'
                                     if self.cluster is not None else '')
