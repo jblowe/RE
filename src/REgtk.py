@@ -2570,7 +2570,7 @@ Each row says how one proto-segment shows up in each daughter language.
 • <b>*</b>: the proto-segment.
 • then one column per daughter: its reflex. Alternatives are comma-separated (<tt>d, ∅</tt>). <tt>∅</tt> means the language has nothing there: the segment was lost. A blank cell means the row does not apply in that language.
 
-Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins (<i>Pāṇini’s principle</i>): word-finally, a row for <tt>_#</tt> wins over a row with no context.
+Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins: see <b>Pāṇini’s Principle</b>.
 
 <b>Add</b>, <b>Duplicate Row</b> (a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu).
 """),
@@ -2592,6 +2592,26 @@ $_#       the whole word</tt>
 • Segments listed as <b>Supra-segmentals</b> (stress, tone marks…) are looked past when the context after a segment is checked.
 • A <tt>/</tt> is ignored, so <tt>/ V_V</tt> works too.
 • Rules use the same notation, <tt>$</tt> and <tt>#</tt> included.
+"""),
+    ('panini', 'Pāṇini’s Principle', """<big><b>Pāṇini’s principle</b></big>
+
+When two rows reconstruct the same proto-segment and one has the narrower context, it wins wherever both fit: the other row is not used there. This lets you write a general row and its exceptions without spelling out every context for the general one.
+
+A context is narrower when it says more: any context against none, or a part of another (<tt>_i</tt> is narrower than <tt>_i,e</tt>; with <tt>V</tt> = a, e, i, o, <tt>_i,e</tt> is narrower than <tt>_V</tt>). It must be narrower on one side and the same on the other, or narrower on both. Rows for <tt>_i</tt> and <tt>_e</tt> do not block each other.
+
+<b>Example</b>: *k became tʃ before front vowels, as in Italian.
+
+<tt>ID   Context   Slot   *   it
+k1             C      k   k
+k2   _i,e      C      k   tʃ</tt>
+
+• <b>tʃena</b> reconstructs as *kena, with k2.
+• <b>kana</b> reconstructs as *kana, with k1: before a only k1 fits.
+• <b>kena</b> does not parse: before e both rows fit, k2 is the narrower, so k1 is blocked there, and by k2 *ke should be tʃe. (Without the principle, kena would parse as *kena with k1, although the table says *k became tʃ before e.) Give such a form an exception, or a row of its own.
+
+It works the same with a left context (a row for <tt>V_</tt> blocks a context-free row after a vowel) and with both (<tt>V_V</tt> blocks it between vowels).
+
+<b>Not at word boundaries</b>: <tt>$</tt> and <tt>#</tt> do not block. A row for <tt>$_</tt> does not keep a context-free row from also applying word-initially, nor does <tt>_#</tt> word-finally. To keep the general row away from the boundary, give it a context without the marker, naming what may stand there, e.g. <tt>C,V_</tt> (not word-initial) or <tt>_C,V</tt> (not word-final).
 """),
     ('canon', 'Syllable Canon', """<big><b>Syllable canon</b></big>
 
