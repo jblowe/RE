@@ -186,6 +186,7 @@ class FamiliesWindow(Gtk.Window):
             self._level_buttons[level] = button
             self.level_buttons.pack_start(button, False, False, 0)
             button.show()
+        self._sync_hide()
         if families is None:
             self._message(message or NO_RUN)
         elif not levels:
@@ -197,6 +198,7 @@ class FamiliesWindow(Gtk.Window):
         if level == self.level or level not in (self.families or {}):
             return
         self.level = level
+        self._sync_hide()
         button = self._level_buttons.get(level)
         if button is not None and not button.get_active():
             button.set_active(True)
@@ -228,8 +230,20 @@ class FamiliesWindow(Gtk.Window):
             entry = self._entries[id(family)] = Entry(family)
         return entry
 
+    def _sync_hide(self):
+        """The hide option says what it hides at the level shown: a stem
+        family that is one set, a root family that is one stem family."""
+        levels = list(self.families or ())
+        if self.level in levels:
+            i = levels.index(self.level)
+            held = 'set' if i == 0 else f'{levels[i - 1]} family'
+            self.hide_single.set_label(f'Hide {self.level} families that are only one {held}')
+            self.hide_single.set_tooltip_text(
+                f'A {self.level} family that holds one {held}, and no reflex outside it, '
+                f'says no more than the {held} does: those are hidden')
+
     def _shown(self, family):
-        if self.hide_single.get_active() and not morphology.worth_showing(family):
+        if self.hide_single.get_active() and not morphology.interesting(family):
             return False
         text = fold(self.search.get_text()).strip()
         return not text or text in self._entry(family).haystack
@@ -280,7 +294,7 @@ class FamiliesWindow(Gtk.Window):
         if not shown:
             self.buffer.insert_with_tags_by_name(
                 self.buffer.get_end_iter(), 'No family is shown: clear the search, or untick '
-                'Hide families that are only one set.', 'message')
+                'the Hide box.', 'message')
         self.count.set_text(f'{len(shown)} / {len(all_families)}')
 
     # -- an entry ----------------------------------------------------------

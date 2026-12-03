@@ -439,6 +439,8 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     window = FamiliesWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
     assert window.level == 'root'
+    # a root that is one stem family is hidden, as in the Sets pane
+    assert window.hide_single.get_label() == 'Hide root families that are only one stem family'
     text = text_of(window)
     # a reflex in no set has a line as a set does, under its reconstruction
     assert '*tapa-' in text and '*tapa-ti  infinitive   x tapati' in text and '*kuku' not in text
