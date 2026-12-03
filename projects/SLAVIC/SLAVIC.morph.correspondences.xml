@@ -1826,7 +1826,7 @@
       <proto>nǫ</proto>
     </morph>
     <morph id="ADJ.LONG" slot="END" function="definite adj.">
-      <proto>ĭjĭ</proto>
+      <proto>ŭjĭ</proto>
       <modern dialecte="cz">
         <seg>ý</seg>
       </modern>
@@ -1841,8 +1841,22 @@
         <seg>oj</seg>
       </modern>
       <modern dialecte="ocs">
-        <seg>ii</seg>
         <seg>yi</seg>
+      </modern>
+    </morph>
+    <morph id="ADJ.LONG.1" slot="END" function="definite adj.">
+      <proto>ĭjĭ</proto>
+      <modern dialecte="cz">
+        <seg>í</seg>
+      </modern>
+      <modern dialecte="pl">
+        <seg>i</seg>
+      </modern>
+      <modern dialecte="rus">
+        <seg>ij</seg>
+      </modern>
+      <modern dialecte="ocs">
+        <seg>ii</seg>
       </modern>
     </morph>
     <morph id="ADJ.LONG.Y" slot="END" function="definite adj., contracted">
