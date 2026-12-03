@@ -585,6 +585,14 @@ span.diff-old { margin-right: .2em; }
 .ov-key.ov-cause-same  { border-color: var(--ov-same); }
 .ov-title { margin: .4rem 0 .2rem; }
 .ov-tools { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .5rem; }
+/* how to read the tab, behind a ? button */
+.ov-help { position: relative; margin-left: auto; }
+.ov-help > summary { list-style: none; padding: .1rem .55rem; }
+.ov-help > summary::-webkit-details-marker { display: none; }
+.ov-help-body { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: min(32rem, 80vw);
+                background: var(--ov-bg); box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .18); font-size: .85rem; }
+.ov-help-body p { margin: 0 0 .4rem; }
+.ov-help-body p:last-child { margin-bottom: 0; }
 .ov-check { margin: 0; font-size: .85rem; }
 .ov-hint { padding: 1rem 0; }
 .ov-matrix-wrap { border: 1px solid var(--ov-line); border-radius: .25rem; width: max-content; min-width: 100%; }
@@ -625,7 +633,42 @@ table.ov-matrix { border-collapse: separate; border-spacing: 0; font-size: .85re
 .ov-node:focus circle { stroke-width: 3; }
 .ov-node-id { fill: currentColor; font-size: 11px; font-weight: 700; }
 .ov-node-pfm { fill: var(--ov-muted); font-size: 11px; }
-.ov-graph-hint { margin: .25rem .5rem; font-size: .8rem; }
+.ov-venn-wrap { position: relative; display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box;
+                border: 1px solid var(--ov-line); border-radius: .25rem; padding: .25rem .5rem; }
+.ov-venn-pick { flex: none; display: flex; flex-wrap: wrap; gap: .1rem 1rem; max-height: 6.5em; overflow: auto; margin-bottom: .25rem; }
+.ov-venn-pick .ov-check { cursor: pointer; }
+.ov-venn-swatch { margin-right: .25em; }
+.ov-venn { display: block; flex: 1 1 0; width: 100%; min-height: 260px; }   /* the viewBox keeps its shape */
+.ov-venn.ov-venn-over { cursor: pointer; }
+.ov-venn-fill { fill-opacity: .13; }
+.ov-venn-hl { fill: var(--ov-selected); }
+.ov-venn-edge { fill: none; stroke-width: 2; stroke-opacity: .9; }
+.ov-venn-edge.hover, .ov-venn-edge.chosen { stroke-width: 4; }   /* the name under the pointer; the sets compared */
+.ov-venn-name { fill: currentColor; font-weight: 700; cursor: pointer; }
+.ov-venn-name:hover, .ov-venn-name:focus { text-decoration: underline; outline: none; }
+.ov-venn-gloss { fill: var(--ov-muted); }
+.ov-venn-words { fill: currentColor; outline: none; }
+.ov-venn-words text { white-space: pre; }
+.ov-venn-words:focus text { text-decoration: underline; }
+.ov-venn-lg { fill: var(--ov-muted); }
+.ov-venn-line.mine { font-weight: 700; }
+.ov-venn-more { fill: var(--ov-muted); font-style: italic; }
+.ov-venn-count { font-weight: 700; }
+.ov-venn-gl { font-style: italic; fill: var(--ov-muted); }
+.ov-venn-missing { flex: none; margin: .4rem .5rem 0; font-size: .85rem; }
+/* the diagram, and beside it its reflexes with their meanings, region by region */
+.ov-venn-body { display: flex; gap: .5rem; flex: 1 1 0; min-height: 260px; }
+.ov-venn-body > .ov-venn { flex: 1 1 0; min-width: 0; }
+.ov-venn-side { flex: 0 0 17rem; overflow: auto; font-size: .8rem; border-left: 1px solid var(--ov-line); padding-left: .4rem;
+                position: sticky; right: 0; background: var(--ov-bg); }   /* in view when a big diagram scrolls */
+.ov-side-row { padding: .2rem .35rem; border-radius: .2rem; cursor: pointer; outline: none; }
+.ov-side-row:hover, .ov-side-row:focus { background: var(--ov-shared); }
+.ov-side-row.chosen { background: var(--ov-selected); }
+.ov-side-sq { font-size: .75rem; }
+.ov-side-word .ov-gl { font-style: italic; }
+.ov-side-word.mine { font-weight: 700; }
+.ov-venn-missing p { margin: 0 0 .15rem; }
+.ov-members tr.ov-mine td { font-weight: 700; }
 .ov-canvas { flex: 1.2 1 0; min-height: 80px; overflow: auto; }
 .ov-detail { flex: 1 1 0; min-height: 80px; overflow: auto; }
 .ov-card { padding: .5rem .75rem; border: 1px solid var(--ov-line); border-radius: .25rem; }
@@ -641,6 +684,23 @@ table.ov-matrix { border-collapse: separate; border-spacing: 0; font-size: .85re
 .ov-diffcol h6 { margin: 0 0 .3rem; font-size: .8rem; text-transform: uppercase; color: var(--ov-muted); }
 .ov-diffitem { font-size: .85rem; }
 tr.ov-flash > td, tr.ov-flash { background: var(--ov-selected) !important; }
+/* while a run is under way, the last run's overlaps stay in view, dimmed */
+#overlaps-root.ov-stale > :not(.ov-stale-note) { opacity: .5; pointer-events: none; }
+.ov-stale-note { margin: 0 0 .25rem; font-size: .8rem; }
+.ov-note { color: #1a7f37; }   /* what the last run changed of what is shown */
+/* what keeps sets apart: their ids (those they differ in marked) and MELs */
+.ov-apart { margin: 0 0 .4rem; font-size: .85rem; }
+.ov-compare td { vertical-align: top; }
+.ov-ids { font-family: var(--bs-font-monospace, SFMono-Regular, Menlo, Consolas, monospace); white-space: pre; }
+.ov-differ { background: #fde9a9; color: #4a3500 !important; font-weight: 700; border-radius: .15rem; }
+.ov-mel-cell { color: var(--ov-muted); }
+.ov-region-words { margin-top: .4rem; font-size: .85rem; }
+.ov-region-words summary { color: var(--ov-muted); cursor: pointer; }
+/* a set's popover, on its name in the Euler diagram */
+.ov-pop { position: absolute; z-index: 20; max-width: min(36rem, 100%); background: var(--ov-bg, #fff);
+          box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .18); }
+.ov-pop .ov-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.ov-pop-close { margin-left: auto; line-height: 1; }
 
 /* a set made by merging overlapping sets (Sets tab) */
 .set-merged { display: inline-block; padding: 0 .35em; border-radius: .2rem; background: var(--ov-both, #8e5db5);

@@ -1084,6 +1084,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             '''We generate context and "phonotactic" sensitive parses recursively,
             making sure to skip over suprasegmental features when matching
             contexts.
+
+            parse is the path so far: one list for the whole search, which
+            each step appends to before going deeper and pops after.
             '''
             # we can abandon parses that we know can't be completed
             # to satisfy the syllable canon. for DEMO93 this cuts the
@@ -1145,14 +1148,15 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 if c in successors:
                     blocked_given = blocked.get(c)
                     if blocked_given is None or not blocked_given(lastlast):
-                        next_parse = parse + [c]
+                        parse.append(c)
                         if c.proto_form in supra:
                             next_last, next_lastlast = last, lastlast
                         else:
                             next_last, next_lastlast = c, last
                         for syllable_type in c.syllable_types:
-                            gen(position, next_parse, next_last, next_lastlast,
+                            gen(position, parse, next_last, next_lastlast,
                                 syllable_parse + syllable_type)
+                        parse.pop()
             if position >= form_length:
                 return
             text_matched_corrs = []   # (c, next_pos) pairs whose daughter form matches here
@@ -1167,14 +1171,15 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         blocked_given = blocked.get(c)
                         if blocked_given is None or not blocked_given(lastlast):
                             text_progress = True
-                            next_parse = parse + [c]
+                            parse.append(c)
                             if c.proto_form in supra:
                                 next_last, next_lastlast = last, lastlast
                             else:
                                 next_last, next_lastlast = c, last
                             for syllable_type in c.syllable_types:
-                                gen(next_position, next_parse, next_last, next_lastlast,
+                                gen(next_position, parse, next_last, next_lastlast,
                                     syllable_parse + syllable_type)
+                            parse.pop()
             if track and not text_progress:
                 if text_matched_corrs:
                     # Reason 2: constituent exists but every candidate was context-blocked.
@@ -1374,25 +1379,38 @@ def project_back(lexicons, parameters, statistics):
             if not form.glyphs or form.glyphs.strip() in ('', '?'):
                 continue
             statistics.add_debug_note(f'!Parsing {form}...')
+            orig_parses = get_parses(form.glyphs)
 
+            # A form fuzzying changed is parsed both as it is and fuzzied
+            # (fuzzying only adds a way to read a form; it never takes away
+            # one the table already allows), and whichever parses is kept.
             fuzzied = fuzzied_map.get(id(form))
             if fuzzied is not None:
-                # Form was changed by fuzzying: use only the fuzzied form.
-                # The FuzzyForm retains a reference to the original for rendering.
                 fuzz_parses = get_parses(fuzzied.glyphs)
-                if fuzz_parses:
+                if orig_parses and fuzz_parses:
+                    # Both succeed: keep both.
+                    commit_parses(form, orig_parses)
+                    # but a reconstruction the form gives as it is does not
+                    # get it again fuzzied, which would list it twice in a set
+                    own = {cs for cs, _ in orig_parses}
+                    commit_parses(fuzzied, [(cs, history) for cs, history in fuzz_parses
+                                            if cs not in own])
+                elif orig_parses:
+                    # Only original parsed; fuzzied silently discarded.
+                    commit_parses(form, orig_parses)
+                elif fuzz_parses:
+                    # Only fuzzied parsed; original silently discarded (not a failure).
                     commit_parses(fuzzied, fuzz_parses)
                 else:
-                    # Fuzzied form failed to parse; attach it so rendering can
-                    # show both the original and fuzzied glyphs.
+                    # Neither parsed: original is a failure; attach the fuzzied
+                    # form so serialization can show both.
                     count_of_no_parses += 1
                     form.fuzzied = fuzzied
-                    form.failure_reasons     = failure_memo.get(fuzzied.glyphs)
-                    form.all_failure_reasons = all_failure_memo.get(fuzzied.glyphs)
+                    form.failure_reasons     = failure_memo.get(form.glyphs)
+                    form.all_failure_reasons = all_failure_memo.get(form.glyphs)
                     statistics.failed_parses.append(form)
             else:
                 # No fuzzied version: original behaviour.
-                orig_parses = get_parses(form.glyphs)
                 # Only a QuirkyForm's alternative glyphs are counted here;
                 # the raw attested original (a separate ModernForm, processed
                 # in its own iteration of this loop) never touches quirk_usage.
@@ -1456,6 +1474,16 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
             attested_forms_memo[support] = freeze
             return freeze
 
+    # A form is in the support of each of its parses, so the same glosses
+    # are looked up over and over: look each up once.
+    mels_by_gloss = {}
+    def mels_for(gloss):
+        found = mels_by_gloss.get(gloss)
+        if found is None:
+            found = mels_by_gloss[gloss] = tuple(
+                mel.associated_mels(associated_mels_table, gloss, only_with_mel))
+        return found
+
     for reconstruction, support in projections.items():
         distinct_mels = collections.defaultdict(list)
         # MEL-based grouping only happens at the root. Intermediate levels
@@ -1476,9 +1504,9 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
             for supporting_form in support:
                 # stage0 forms also have meaning
                 if isinstance(supporting_form, (ModernForm, Stage0Form, AlternateForm)):
-                    matched = mel.associated_mels(associated_mels_table,
-                                                  supporting_form.gloss,
-                                                  only_with_mel)
+                    matched = mels_by_gloss.get(supporting_form.gloss)
+                    if matched is None:
+                        matched = mels_for(supporting_form.gloss)
                     if matched:
                         for associated_mel in matched:
                             distinct_mels[associated_mel].append(supporting_form)
@@ -1494,10 +1522,7 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
                     matched_mels = set()
                     for attested_form in supporting_form.attested_support:
                         if hasattr(attested_form, 'gloss') and attested_form.gloss:
-                            for m in mel.associated_mels(associated_mels_table,
-                                                         attested_form.gloss,
-                                                         only_with_mel):
-                                matched_mels.add(m)
+                            matched_mels.update(mels_for(attested_form.gloss))
                     if matched_mels - {mel.default_mel}:
                         for m in matched_mels - {mel.default_mel}:
                             distinct_mels[m].append(supporting_form)
@@ -1749,6 +1774,15 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
     accumulated_debug_notes = []
     accumulated_fuzzy_usage = collections.Counter()
 
+    # A set's forms go in the order the user gave them -- languages as the
+    # columns of the table, a language's forms as the entries of its
+    # lexicon -- and only then by spelling (see ProtoForm.sorted_supporting_forms).
+    entry_order = {id(form): i for lexicon in attested_lexicons.values()
+                   for i, form in enumerate(lexicon.forms)}
+    def input_order(form):
+        return min((entry_order.get(id(attested), len(entry_order))
+                    for attested in form.attested_support), default=len(entry_order))
+
     def rec(target, root):
         if target in attested_lexicons:
             return attested_lexicons[target]
@@ -1772,10 +1806,14 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
         accumulated_language_stats.update(statistics.language_stats)
         accumulated_debug_notes.extend(statistics.debug_notes)
         accumulated_fuzzy_usage.update(statistics.fuzzy_usage)
-        sort_dict = {daughter: i for (i, daughter) in enumerate(tree[target])}
+        columns = list(param_tree[target].table.daughter_languages)
+        language_order = {language: i for i, language in
+                          enumerate(columns + [d for d in tree[target] if d not in columns])}
+        def sort_key(form, language_order=language_order):
+            return (language_order.get(form.language, len(language_order)),
+                    input_order(form), form.glyphs)
         proto_forms = [ProtoForm(target, correspondences, supporting_forms,
-                                 attested_support, mel,
-                                 sort_key=lambda form: sort_dict[form.language])
+                                 attested_support, mel, sort_key=sort_key)
                        for (correspondences, supporting_forms, attested_support, mel)
                        in forms]
         # Decisions to merge overlapping sets apply to the root's final sets.

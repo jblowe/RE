@@ -139,15 +139,37 @@ def sort_indicators(view, column, descending):
     column.set_sort_order(Gtk.SortType.DESCENDING if descending
                           else Gtk.SortType.ASCENDING)
 
+# The selection, in every list and table of every window: a pale blue band
+# with dark text, as the comparison window had it first, rather than the
+# theme's dark blue with light text, on which coloured text (links, the
+# usage colours, a comparison's red and green) could not be read.
+SELECTION_CSS = b"""
+treeview.view:selected, treeview.view:selected:focus, treeview.view:selected:backdrop,
+list row:selected, list row:selected:focus, list row:selected:backdrop,
+flowboxchild:selected, iconview:selected,
+selection, selection:focus, selection:backdrop {
+    background-color: #dde7f5;
+    color: #1f1f1f;
+}
+"""
+_light_selection = False
+
+def use_light_selection():
+    """Draw the selection as SELECTION_CSS says, from now on, everywhere."""
+    global _light_selection
+    if not _light_selection:
+        provider = Gtk.CssProvider()
+        provider.load_from_data(SELECTION_CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        _light_selection = True
+
 _link_color = None
 
-def link_color(view, row):
-    """The colour of a link in view's row: the theme's link colour -- but
-    None on a selected row, so the link takes the selection's own text
-    colour, since a blue link on the blue highlight cannot be read."""
+def link_color(view):
+    """The colour of a link in view: the theme's link colour (which reads on
+    the light selection too, see SELECTION_CSS)."""
     global _link_color
-    if view.get_selection().iter_is_selected(row):
-        return None
     if _link_color is None:
         found, rgba = view.get_style_context().lookup_color('link_color')
         _link_color = ('#%02x%02x%02x' % tuple(round(255 * c) for c in (rgba.red, rgba.green, rgba.blue))
@@ -398,8 +420,11 @@ class CharacterPicker(Gtk.MenuButton):
     project_characters(): more characters to offer, under "In this
     project" (e.g. those of the project's tables and lexicons)."""
 
-    CSS = b'''button.phonetic-key { padding: 0 2px; min-width: 28px; min-height: 26px;
-                                 font-size: 15px; }'''
+    # in em, so the keys follow the window's font, which View > Zoom scales
+    # (it changes the DPI, which sizes in px ignore): half as big again, for
+    # superscripts and diacritics to be legible
+    CSS = b'''button.phonetic-key { padding: 0 2px; min-width: 1.25em; min-height: 1.15em;
+                                 font-size: 1.5em; }'''
     _styled = False
 
     def __init__(self, project_characters=None):
@@ -415,12 +440,11 @@ class CharacterPicker(Gtk.MenuButton):
         self.popover = Gtk.Popover(relative_to=self, modal=False)
         self.set_popover(self.popover)
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=8)
-        scrolled = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                      propagate_natural_height=True,
-                                      max_content_height=420)
-        scrolled.add(self.box)
-        self.popover.add(scrolled)
-        scrolled.show_all()     # a popover does not show what it holds
+        self.scrolled = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                           propagate_natural_height=True)
+        self.scrolled.add(self.box)
+        self.popover.add(self.scrolled)
+        self.scrolled.show_all()     # a popover does not show what it holds
         self.status = Gtk.Label(xalign=0)
         self.status.get_style_context().add_class('dim-label')
         self.popover.connect('show', lambda _: self._fill())
@@ -432,6 +456,7 @@ class CharacterPicker(Gtk.MenuButton):
         extra = self.project_characters() if self.project_characters else []
         if extra:
             groups.insert(0, ('In this project', ' '.join(extra)))
+        flows = []
         for title, characters in groups:
             label = Gtk.Label(xalign=0)
             label.set_markup(f'<small><b>{GLib.markup_escape_text(title)}</b></small>')
@@ -448,9 +473,22 @@ class CharacterPicker(Gtk.MenuButton):
                 button.connect('clicked', lambda _, text=text: self.type(text))
                 flow.add(button)
             self.box.pack_start(flow, False, False, 0)
+            flows.append(flow)
         self.status.set_text('Click a character to type it where the cursor is.')
         self.box.pack_start(self.status, False, False, 0)
         self.box.show_all()
+        # as many keys a row as fit in the window (the keys grow with the zoom),
+        # and the popup no taller than three quarters of the window
+        window = self.get_toplevel()
+        width = window.get_allocated_width() if window.get_realized() else 900
+        height = window.get_allocated_height() if window.get_realized() else 700
+        key = max((child.get_preferred_width()[1] for flow in flows for child in flow.get_children()),
+                  default=1)
+        columns = max(6, min(16, int((width * 0.9 - 40) / max(key, 1))))
+        for flow in flows:
+            flow.set_min_children_per_line(columns)
+            flow.set_max_children_per_line(columns)
+        self.scrolled.set_max_content_height(max(240, int(height * 0.75)))
 
     def type(self, text):
         """Type text where the cursor is in this window (else copy it)."""

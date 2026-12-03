@@ -1,4 +1,4 @@
-"""REwww/diff_lexicon.py – annotate a lexicon (<lexicon><entry id><hw/><gl/>
+"""src/diff_lexicon.py – annotate a lexicon (<lexicon><entry id><hw/><gl/>
 <ngl/></entry>) with its differences. Rendered by lexicon2table.xsl.
 
 Entries are matched by (headword, glosses), then by headword alone (glosses

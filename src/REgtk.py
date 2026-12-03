@@ -25,12 +25,13 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
                         sort_indicators, CharacterPicker, WrappingRow, link_color,
-                        link_markup,
+                        link_markup, use_light_selection,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
+from gtk_overlaps import OverlapsWindow
 import mel_edit
 
 class WrappedTextBuffer():
@@ -356,6 +357,16 @@ class LexiconWidget(Pane):
         for row, form in zip(self.store, lexicon.forms):
             if row[2] != form.id:
                 row[2] = form.id
+
+def table_order(languages, parameter_tree):
+    """languages in the order of the tables' columns (those of the first
+    table first), then those in no table, as they were."""
+    order = []
+    for parameters in parameter_tree.values():
+        for language in parameters.table.daughter_languages:
+            if language in languages and language not in order:
+                order.append(language)
+    return order + [language for language in languages if language not in order]
 
 class LexiconsWidget(Gtk.Notebook):
     def __init__(self, lexicons, form_actions=None, on_change=lambda: None, norm=None):
@@ -696,12 +707,9 @@ class DisableableRowsMixin:
 USED_NEVER = '#f2b8b5'
 USED_ONCE = '#fbe3e1'
 
-def used_markup(text, count, selected=False, counts=False):
+def used_markup(text, count, counts=False):
     """Markup for text used by count reflexes in the sets (None: not known),
-    in a row that is selected or not, with the count of text used more than
-    once after it if counts: the text on a red ground is dark even on a
-    selected row (whose text is light), and on one the count takes the row's
-    colour, as grey would not show on the selection's."""
+    with the count of text used more than once after it if counts."""
     text = GLib.markup_escape_text(text)
     if count is None:
         return text
@@ -711,16 +719,13 @@ def used_markup(text, count, selected=False, counts=False):
         return f'<span background="{USED_ONCE}" foreground="#1f1f1f">{text}</span>'
     if not counts:
         return text
-    colour = '' if selected else ' foreground="#767676"'
-    return f'{text}<span size="smaller"{colour} rise="-1500"> {count}</span>'
+    return f'{text}<span size="smaller" foreground="#767676" rise="-1500"> {count}</span>'
 
-def constituents_markup(text, count_of, selected=False, counts=False):
+def constituents_markup(text, count_of, counts=False):
     """used_markup for each comma-separated constituent of text."""
-    return ', '.join(used_markup(part, count_of(part), selected, counts)
+    return ', '.join(used_markup(part, count_of(part), counts)
                      for part in (p.strip() for p in text.split(',')))
 
-USAGE_LEGEND = (f'<small>Coloured by the last run: <span background="{USED_NEVER}"> used in no set </span>'
-                f'  <span background="{USED_ONCE}"> in one set </span></small>')
 
 def set_context_tooltip(sheet):
     """Explain the notation of contexts on the Context column's header."""
@@ -747,21 +752,9 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 
         # how often the last run's sets used each row and variant (set_usage)
         self.uses, self.usage_norm = None, None
-        self.show_counts = False
-        self.on_show_counts = lambda show: None   # e.g. the sound classes follow
-        legend = Gtk.Label(xalign=0, margin_start=4)
-        legend.set_markup(USAGE_LEGEND)
-        counts = Gtk.CheckButton(label='Show counts')
-        counts.set_tooltip_text('Each value’s count after it (when used more than once)')
-        counts.connect('toggled', lambda button: self.set_show_counts(button.get_active()))
-        self.usage_legend = Gtk.Box(spacing=12)
-        self.usage_legend.pack_start(legend, False, False, 0)
-        self.usage_legend.pack_start(counts, False, False, 0)
-        for widget in (legend, counts):
-            widget.show()
-        self.usage_legend.set_no_show_all(True)
-        self.sheet.pack_start(self.usage_legend, False, False, 2)
-        self.sheet.reorder_child(self.usage_legend, 0)
+        # whether to colour, and show counts: as last chosen in the View menu
+        self.show_colours, self.show_counts = CorrespondenceSheet.colours, CorrespondenceSheet.counts
+        self.on_display = lambda colours, counts: None   # e.g. the sound classes follow
 
     # After a run the table shows, as the web interface does, what the sets
     # used (see used_markup): each variant in a cell, and on its ID each row.
@@ -774,13 +767,16 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         (id, language, variant) -> how many used that variant; norm: how the
         table's text is normalized (see normalizer). None: no colours."""
         self.uses, self.usage_norm = uses, norm
-        self.usage_legend.set_visible(uses is not None)
         self.sheet.view.queue_draw()
 
-    def set_show_counts(self, show):
-        self.show_counts = show
+    colours, counts = False, False   # the View menu's choice (off at first), for the sheets made later
+
+    def set_display(self, colours, counts):
+        """Colour the table by the last run's use of it, or not, and show the
+        counts, or not (View > Colour Tables by Last Run, Show Usage Counts)."""
+        self.show_colours, self.show_counts = colours, counts
         self.sheet.view.queue_draw()
-        self.on_show_counts(show)
+        self.on_display(colours, counts)
 
     _used_markup = staticmethod(used_markup)
 
@@ -790,21 +786,19 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 
     def _style_row(self, column, cell, model, iter_, col_index):
         DisableableRowsMixin._style_row(self, column, cell, model, iter_, col_index)
-        if self.uses is None or not model.get_value(iter_, self.enabled_index):
+        if self.uses is None or not self.show_colours or not model.get_value(iter_, self.enabled_index):
             return
         row_id = self.usage_norm(model.get_value(iter_, 0) or '')
         language = self._language_at(col_index)
-        selected = self.sheet.view.get_selection().iter_is_selected(iter_)
         if col_index == 0:
             cell.set_property('markup', self._used_markup(model.get_value(iter_, 0) or '',
-                                                          self.uses.get((row_id,)), selected,
-                                                          self.show_counts))
+                                                          self.uses.get((row_id,)), self.show_counts))
         elif language is not None:
             text = model.get_value(iter_, col_index) or ''
             if text.strip():
                 cell.set_property('markup', constituents_markup(
                     text, lambda variant: self.uses.get((row_id, language, self.usage_norm(variant))),
-                    selected, self.show_counts))
+                    self.show_counts))
 
     def fill(self, table, serialize=False, norm=None):
         for row in self.store:
@@ -845,7 +839,8 @@ class SoundClassSheet(ExpandableSheet):
         super().__init__(['Class', 'Constituents'],
                          store, 'Sound Classes', lambda: status_bar.add_dirty('sound_classes'))
         # after a run, each member coloured by how often its rows were used
-        self.uses, self.usage_norm, self.show_counts = None, None, False
+        self.uses, self.usage_norm = None, None
+        self.show_colours, self.show_counts = True, False
         column = self.sheet.view.get_columns()[1]
         column.set_cell_data_func(column.get_cells()[0], self._render_members)
 
@@ -856,18 +851,18 @@ class SoundClassSheet(ExpandableSheet):
         self.uses, self.usage_norm = uses, norm
         self.sheet.view.queue_draw()
 
-    def set_show_counts(self, show):
-        self.show_counts = show
+    def set_display(self, colours, counts):
+        """As the table of correspondences: colour the members, show counts."""
+        self.show_colours, self.show_counts = colours, counts
         self.sheet.view.queue_draw()
 
     def _render_members(self, column, cell, model, row, data=None):
         text = model[row][1] or ''
-        if self.uses is None or not text.strip():
+        if self.uses is None or not self.show_colours or not text.strip():
             cell.set_property('text', text)
             return
         cell.set_property('markup', constituents_markup(
-            text, lambda member: self.uses.get(self.usage_norm(member), 0),
-            self.sheet.view.get_selection().iter_is_selected(row), self.show_counts))
+            text, lambda member: self.uses.get(self.usage_norm(member), 0), self.show_counts))
 
     def sound_classes(self):
         return {row[0]: [x.strip() for x in row[1].split(',')]
@@ -937,7 +932,9 @@ class ParameterWidget(Gtk.Box):
         self.rule_sheet = RuleSheet(parameters.table, status_bar)
         self.canon_widget = SyllableCanonWidget(parameters.syllable_canon, status_bar)
         # the sound classes show counts when the correspondences do
-        self.correspondence_sheet.on_show_counts = self.canon_widget.sound_class_widget.set_show_counts
+        classes = self.canon_widget.sound_class_widget
+        self.correspondence_sheet.on_display = classes.set_display
+        classes.set_display(self.correspondence_sheet.show_colours, self.correspondence_sheet.show_counts)
         self.quirks_sheet = QuirksSheet(parameters.table, status_bar)
         self.proto_language_name = parameters.proto_language_name
         self.mels = parameters.mels
@@ -1139,7 +1136,7 @@ class SetsWidget(Gtk.Box):
             text = model.get_value(iter_, 1)
             # highlight children as a link
             if ids:
-                color = link_color(view, iter_)   # readable on a selected row
+                color = link_color(view)
                 cell.set_property("markup", ' '.join(
                     link_markup(c_str, color, monospace=True) for c_str in text.split()))
             else:
@@ -1150,7 +1147,7 @@ class SetsWidget(Gtk.Box):
             form = model.get_value(iter_, 6)
             if on_mel_clicked and _has_mel(form):
                 cell.set_property("markup",
-                    link_markup(form.mel.id, link_color(view, iter_)) + '  '
+                    link_markup(form.mel.id, link_color(view)) + '  '
                     + GLib.markup_escape_text(', '.join(form.mel.glosses)))
             else:
                 cell.set_property("text", model.get_value(iter_, 3))
@@ -1252,6 +1249,26 @@ class SetsWidget(Gtk.Box):
         if form_actions:
             form_actions.attach(view, object_row_key(6), sets_widget=self)
 
+    def show_set(self, proto_form):
+        """Clear the filter and select the set of proto_form, scrolled to."""
+        for entry in (self.lang_entry, self.form_entry, self.gloss_entry):
+            entry.set_text('')
+        self.filter.refilter()
+        self.update_result_count()
+        for row in self.store:
+            if row[6] is proto_form:
+                path = self.sorted.convert_child_path_to_path(
+                    self.filter.convert_child_path_to_path(row.path))
+                if path is not None:
+                    self.view.expand_row(path, False)
+                    self.view.get_selection().select_path(path)
+                    self.view.scroll_to_cell(path, None, True, 0.2, 0)
+                    toplevel = self.get_toplevel()
+                    if isinstance(toplevel, Gtk.Window):
+                        toplevel.present()
+                return True
+        return False
+
     def update_result_count(self):
         total = sum(1 for _ in self.store)
         filtered = sum(1 for row in self.filter if self._filter_func(self.filter, row.iter))
@@ -1279,8 +1296,81 @@ class SetsWidget(Gtk.Box):
 
         return True
 
+    def _row_names(self, iter_):
+        """A row of the store as it can be found again after another run:
+        the (text, ids, MEL) of it and of each row above it."""
+        names = []
+        while iter_ is not None:
+            names.append(tuple(self.store.get(iter_, 0, 1, 3)))
+            iter_ = self.store.iter_parent(iter_)
+        return tuple(reversed(names))
+
+    def _store_iter(self, path):
+        """The store's iter of a path of the view (sorted and filtered), or None."""
+        filtered = self.sorted.convert_path_to_child_path(path)
+        child = self.filter.convert_path_to_child_path(filtered) if filtered is not None else None
+        return self.store.get_iter(child) if child is not None else None
+
+    def _view_path(self, names):
+        """The view's path of the row named names (see _row_names), or None."""
+        if not names:
+            return None
+        iter_ = None
+        for name in names:
+            child = self.store.iter_children(iter_)
+            while child is not None and tuple(self.store.get(child, 0, 1, 3)) != name:
+                child = self.store.iter_next(child)
+            if child is None:
+                return None
+            iter_ = child
+        filtered = self.filter.convert_child_path_to_path(self.store.get_path(iter_))
+        return self.sorted.convert_child_path_to_path(filtered) if filtered is not None else None
+
+    def _place(self):
+        """Where the view is: the sets expanded, the row selected, the first
+        row in view (by their names) and how far it is from the top, and how
+        far the view is scrolled."""
+        expanded = []
+        self.view.map_expanded_rows(lambda _view, path: expanded.append(self._row_names(self._store_iter(path))))
+        model, selected = self.view.get_selection().get_selected()
+        visible = self.view.get_visible_range()
+        return {'expanded': expanded,
+                'selected': self._row_names(self._store_iter(model.get_path(selected)))
+                            if selected is not None else None,
+                'first': self._row_names(self._store_iter(visible[0])) if visible else None,
+                'offset': self.view.get_background_area(visible[0], None).y if visible else 0,
+                'scrolled': self.window.get_vadjustment().get_value()}
+
+    def _restore_place(self, place):
+        """Put the view back where _place found it, as far as the rows are still there."""
+        for names in place['expanded']:
+            path = self._view_path(names)
+            if path is not None:
+                self.view.expand_row(path, False)
+        if place['selected']:
+            path = self._view_path(place['selected'])
+            if path is not None:
+                self.view.get_selection().select_path(path)
+
+        def scroll():
+            path = self._view_path(place['first']) if place['first'] else None
+            adjustment = self.window.get_vadjustment()
+            if path is not None:   # that row as far from the top as it was
+                adjustment.set_value(adjustment.get_value() + self.view.get_background_area(path, None).y
+                                     - place['offset'])
+            else:
+                adjustment.set_value(place['scrolled'])
+            return False
+        GLib.idle_add(scroll)   # once the rows are laid out
+
     def populate(self, proto_lexicon):
-        """Populate this store with forms."""
+        """Populate this store with forms. After another run of the same
+        proto-language, the sets that were expanded or selected still are,
+        and the view is scrolled as it was."""
+        language = getattr(proto_lexicon, 'language', None)
+        place = (self._place() if len(self.store) and language == getattr(self, '_language', None)
+                 else None)
+        self._language = language
         self.store.clear()
 
         def store_row(parent, form, parent_language):
@@ -1341,6 +1431,8 @@ class SetsWidget(Gtk.Box):
             store_row(None, form, None)
 
         self.update_result_count()
+        if place is not None:
+            self._restore_place(place)
 
     def scroll_to_form(self, form):
         """Scroll and select the row with the given form."""
@@ -1478,7 +1570,7 @@ class HyperLinkMixin:
             text = model.get_value(iter_, text_column)
             # highlight children as a link
             if target:
-                cell.set_property("markup", link_markup(text, link_color(view, iter_)))
+                cell.set_property("markup", link_markup(text, link_color(view)))
             else:
                 cell.set_property("text", text)
 
@@ -1964,6 +2056,7 @@ class REMenuBar(Gtk.MenuBar):
             "View": [
                 ("Show quick compare...", self.window.show_quick_compare, None),
                 ("Compare Tables…", self.window.show_compare_tables, None),
+                ("Overlapping Sets…", self.window.show_overlaps, None),
                 ("Show sets indexed by lexicons...", self.window.show_lexicon_index, None),
                 ("—", None, None),
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
@@ -1994,6 +2087,28 @@ class REMenuBar(Gtk.MenuBar):
 
             if menu_name == "Edit":
                 self.insert(self._build_form_menu(), len(self.get_children()))
+            if menu_name == "View":
+                self._add_usage_items(menu)
+
+    def _add_usage_items(self, menu):
+        """View > Colour Tables by Last Run and Show Usage Counts (see
+        REWindow.set_usage_display)."""
+        menu.append(Gtk.SeparatorMenuItem())
+        colours = Gtk.CheckMenuItem(label='Colour Tables by Last Run',
+                                    active=CorrespondenceSheet.colours)
+        colours.set_tooltip_text('After a run: a value of the table of correspondences that no '
+                                 'reflex in the sets used on a red ground, one used by a single '
+                                 'reflex on a light red one (and so for the sound classes)')
+        counts = Gtk.CheckMenuItem(label='Show Usage Counts', active=CorrespondenceSheet.counts,
+                                   sensitive=CorrespondenceSheet.colours)
+        counts.set_tooltip_text('Each value’s count after it, when used more than once')
+        def toggled(_item):
+            counts.set_sensitive(colours.get_active())
+            self.window.set_usage_display(colours.get_active(), counts.get_active())
+        for item in (colours, counts):
+            item.connect('toggled', toggled)
+            menu.append(item)
+        self.window.usage_items = (colours, counts)
 
     def _build_form_menu(self):
         """The Form menu: the same actions as the right-click menu of any
@@ -2199,6 +2314,7 @@ class REWindow(Gtk.Window):
     def __init__(self):
         Gtk.Window.__init__(self, title='The Reconstruction Engine',
                             default_height=800, default_width=1400)
+        use_light_selection()   # in every window
         sys.excepthook = self.dialog_excepthook
         # Track zoom state
         self.zoom_level = 1.0
@@ -2209,6 +2325,8 @@ class REWindow(Gtk.Window):
 
         # Cache the last proto-lexicon generated for quick compare.
         self.last_proto_lexicon = None
+        self.overlaps_result = None   # the open project's last run, for Overlapping Sets
+        self.overlaps_window = None
         self.running = False   # a batch run is under way
         self.mel_document = None   # the project's MEL file, being edited
         self.mel_window = None
@@ -2318,6 +2436,9 @@ class REWindow(Gtk.Window):
                         f'{plural(len(sets_gained.forms), "set")} gained, '
                         f'{len(sets_lost.forms)} lost</a>.')
         self.last_proto_lexicon = proto_lexicon
+        self.overlaps_result = proto_lexicon
+        if self.overlaps_window is not None:
+            self.overlaps_window.set_result(proto_lexicon, self.lexicon_languages())
         self._show_run_status(
             f'<span foreground="#26a269">✓</span> Done at {datetime.now():%H:%M:%S} '
             f'in {seconds:.1f} s: {plural(len(proto_lexicon.forms), "set")}, '
@@ -2385,6 +2506,9 @@ class REWindow(Gtk.Window):
         if self.mel_window is not None:   # it shows the lexicons replaced here
             self.mel_window.destroy()
             self.mel_window = None
+        self.overlaps_result = None       # the sets of another project's run
+        if self.overlaps_window is not None:
+            self.overlaps_window.set_result(None)
         self.status_bar.clear_dirty()
 
         # Right-click menu and Ctrl-E for every pane that shows forms
@@ -2396,7 +2520,8 @@ class REWindow(Gtk.Window):
         match_type = (settings.context_match_type if settings is not None
                       else next(iter(initial_parameter_tree.values())).syllable_canon.context_match_type)
         self.lexicons_widget = LexiconsWidget(
-            attested_lexicons.values(),
+            [attested_lexicons[language]
+             for language in table_order(attested_lexicons, initial_parameter_tree)],
             form_actions=self.form_actions,
             on_change=lambda: self.status_bar.add_dirty('lexicons'),
             norm=normalizer(match_type))
@@ -2573,26 +2698,49 @@ class REWindow(Gtk.Window):
     def show_quick_compare(self, widget):
         self.diff_window.show_all()
 
+    def set_usage_display(self, colours, counts):
+        """Colour the tables by the last run's use of them, or not, and show
+        the counts, or not: the open project's, and those opened later."""
+        CorrespondenceSheet.colours, CorrespondenceSheet.counts = colours, counts
+        for page in getattr(self, 'parameters_widget', None) or []:
+            page.correspondence_sheet.set_display(colours, counts)
+
+    def lexicon_languages(self):
+        """The languages, in the order of the lexicons' tabs."""
+        widget = getattr(self, 'lexicons_widget', None)
+        return [page.language for page in widget] if widget is not None else []
+
+    def show_overlaps(self, widget=None):
+        """View > Overlapping Sets...: see gtk_overlaps."""
+        if self.overlaps_window is None:
+            self.overlaps_window = OverlapsWindow(
+                self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form),
+                form_actions=self.form_actions)
+            self.overlaps_window.set_result(self.overlaps_result, self.lexicon_languages())
+        self.overlaps_window.show_all()
+        self.overlaps_window.present()
+
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""
         if getattr(self, 'compare_window', None) is None:
-            self.compare_window = CompareTablesWindow(self, self.open_tables, self.show_correspondence)
+            self.compare_window = CompareTablesWindow(self, self.open_parameters, self.show_correspondence)
         else:   # another project may be open now, or its tables edited
             self.compare_window.fill_sources()
             self.compare_window.refresh()
         self.compare_window.show_all()
         self.compare_window.present()
 
-    def open_tables(self):
-        """The open project's tables of correspondences, as edited (all their
-        rows, disabled ones too), by proto-language."""
-        tables = {}
+    def open_parameters(self):
+        """The open project's tables of correspondences and syllable canons
+        (RE.Parameters), as edited (all their rows, disabled ones too), by
+        proto-language."""
+        parameters = {}
         for page in getattr(self, 'parameters_widget', None) or []:
             try:
-                tables[page.proto_language_name] = page.parameters(serialize=True).table
+                parameters[page.proto_language_name] = page.parameters(serialize=True)
             except ValueError:   # a row cannot be read (see read_tables)
                 pass
-        return tables
+        return parameters
 
     def show_correspondence(self, proto_language, correspondence):
         """Show a row of the open project's table of proto_language."""

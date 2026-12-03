@@ -3,8 +3,16 @@ by language columns, and within a changed value by characters.
 
 Rows are matched by their ID -- tables of related projects keep them, e.g.
 DEMO93's C794DEM and TGTM's C794 share all their IDs -- and rows left over
-by proto-form, context and slot; with match='proto', by those alone (for
-tables whose IDs mean nothing to each other). Languages are matched by name.
+by proto-form, context and slot; with match='content', by proto-form,
+context and slot first and the rest by ID (as the web interface's diff of two
+versions of a table matches them, so a row renumbered is the same row); with
+match='proto', by proto-form, context and slot alone (for tables whose IDs
+mean nothing to each other). An ID used more than once in a table (TGTM's
+C2023-09-14 has three) says little: the rows sharing it are paired by what
+they hold (diff_common.likeness), and those it pairs with nothing are matched
+like the rest. Languages are matched by name. The pairing, the order of the
+rows and the diff of a cell's items are diff_common's, which the web's
+differs use too.
 
 Everything comma-separated is compared item by item, as the web interface
 counts a table's usage: a cell's variants ("d, ∅"), each side of a context
@@ -16,8 +24,12 @@ differently (NFD to match glyphs, NFC otherwise) compare as they read.
 
 compare() gives a Comparison: its rows (RowPair) in the left table's order,
 each row only in the right table after the row it follows there, and a
-summary; Comparison.write_csv writes it out. GTK-free: see gtk_compare.py
-for the window.
+summary; Comparison.write_csv writes it out.
+
+compare_parts() compares the rest of two tables -- rules, exceptions, sound
+classes, the syllable canon -- as the web interface's diff does (diff_toc),
+each value shown as a cell is (ValueDiff). GTK-free: see gtk_compare.py for
+the window.
 """
 import collections
 import contextlib
@@ -30,11 +42,17 @@ import unicodedata
 import regex
 
 import RE
+import diff_common
+import diff_toc
 import read
+import serialize
 import utils
 
 SAME, CHANGED, LEFT, RIGHT = 'same', 'changed', 'left', 'right'   # RowPair.status
 FIELDS = ['ID', '*', 'Context', 'Slot']
+MATCHES = {'id': 'Rows matched by ID',          # compare(match=...): how rows are matched
+           'content': 'Rows matched by proto-form, context and slot, then ID',
+           'proto': 'Rows matched by proto-form, context and slot'}
 
 
 def nfc(text):
@@ -81,19 +99,14 @@ def variants_diff(left, right):
     if sorted(left) == sorted(right):
         return ValueDiff(left, right, [('same', v) for v in left])
     ops = []
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, left, right, autojunk=False).get_opcodes():
-        if tag == 'equal':
-            ops += [('same', v) for v in left[i1:i2]]
-        elif tag == 'delete':
-            ops += [('removed', v) for v in left[i1:i2]]
-        elif tag == 'insert':
-            ops += [('added', v) for v in right[j1:j2]]
-        else:   # replace: pair them off, the rest removed or added
-            pairs = min(i2 - i1, j2 - j1)
-            for a, b in zip(left[i1:i1 + pairs], right[j1:j1 + pairs]):
-                ops.append(('changed', a, b, char_diff(a, b)))
-            ops += [('removed', v) for v in left[i1 + pairs:i2]]
-            ops += [('added', v) for v in right[j1 + pairs:j2]]
+    for op in diff_common.list_ops(left, right):
+        if op[0] == 'added':
+            ops.append(('added', right[op[1]]))
+        elif op[0] == 'changed':
+            a, b = left[op[1]], right[op[2]]
+            ops.append(('changed', a, b, char_diff(a, b)))
+        else:   # same, removed
+            ops.append((op[0], left[op[1]]))
     return ValueDiff(left, right, ops)
 
 
@@ -110,8 +123,12 @@ def text_diff(a, b):
 def context_diff(left, right):
     """ValueDiff of two rows' contexts: the items of each side as variants,
     with ('sep', '_') between the sides."""
-    lc = left.context if left is not None else (None, None)
-    rc = right.context if right is not None else (None, None)
+    return contexts_diff(left.context if left is not None else (None, None),
+                         right.context if right is not None else (None, None))
+
+
+def contexts_diff(lc, rc):
+    """ValueDiff of two contexts ((items before or None, items after or None))."""
     texts = [RE.context_as_string(lc)], [RE.context_as_string(rc)]
     if lc == (None, None) and rc == (None, None):
         return ValueDiff(*texts, [])
@@ -139,9 +156,21 @@ def key(correspondence):
     return (nfc(f['*']), nfc(f['Context']), nfc(f['Slot']))
 
 
+def similarity(a, b, languages):
+    """How alike two rows are, to pair rows that share a repeated ID (see
+    diff_common.likeness), by the languages given."""
+    def held(c):
+        return key(c), nfc(c.proto_form), {language: variants(c, language) for language in languages}
+    return diff_common.likeness(held(a), held(b))
+
+
 class RowPair:
     """A row of the left table and its match in the right (either None if
-    the row is only in the other table)."""
+    the row is only in the other table). matched_by: 'id', 'repeated id'
+    (an ID used more than once, paired by what the rows hold), 'proto' or
+    None; repeated: its ID is used more than once in its table."""
+
+    repeated = False
 
     def __init__(self, left, right, matched_by, languages):
         self.left, self.right, self.matched_by = left, right, matched_by
@@ -175,8 +204,9 @@ class Comparison:
         self.shared = [l for l in left_languages if l in right_languages]
         self.left_only = [l for l in left_languages if l not in right_languages]
         self.right_only = [l for l in right_languages if l not in left_languages]
+        self.repeated = (repeated_ids(left), repeated_ids(right))   # IDs used more than once
         self.rows = _pair_rows(list(left.correspondences), list(right.correspondences),
-                               match, self.shared)
+                               match, self.shared, self.repeated)
         # a language in one table only: its cells, shown as they are
         for row in self.rows:
             for language in self.left_only:
@@ -202,6 +232,8 @@ class Comparison:
     def summary(self):
         statuses, matched, field_rows, cells = self.counts()
         by = f'{matched["id"]} matched by ID'
+        if matched['repeated id']:
+            by += f', {matched["repeated id"]} among rows sharing an ID, by what they hold'
         if self.match == 'proto' or matched['proto']:
             by = (f'{matched["proto"]} matched by proto-form, context and slot' if self.match == 'proto'
                   else f'{by}, {matched["proto"]} by proto-form, context and slot')
@@ -214,7 +246,9 @@ class Comparison:
             languages += f'; {", ".join(self.left_only)} only in {self.left_name}'
         if self.right_only:
             languages += f'; {", ".join(self.right_only)} only in {self.right_name}'
-        return text + languages + '.'
+        repeated = ''.join(f' IDs used more than once in {name}: {", ".join(sorted(ids))}.'
+                           for name, ids in zip((self.left_name, self.right_name), self.repeated) if ids)
+        return text + languages + '.' + repeated
 
     def write_csv(self, filename):
         """Write the comparison: a line per row, a column per field and
@@ -246,47 +280,35 @@ def utils_plural(n, one):
     return f'{n} {one if n == 1 else one + "s"}'
 
 
-def _pair_rows(left, right, match, languages):
-    """RowPairs of left and right rows: matched by ID (unless match is
-    'proto'), then by key; in the left's order, a row only in the right after
-    the row it follows there."""
-    partner = {}                                   # left index -> (right index, how)
-    taken = set()
-    if match == 'id':
-        by_id = collections.defaultdict(collections.deque)
-        for j, c in enumerate(right):
-            by_id[nfc(c.id)].append(j)
-        for i, c in enumerate(left):
-            if by_id.get(nfc(c.id)):
-                j = by_id[nfc(c.id)].popleft()
-                partner[i] = (j, 'id')
-                taken.add(j)
-    by_key = collections.defaultdict(collections.deque)
-    for j, c in enumerate(right):
-        if j not in taken:
-            by_key[key(c)].append(j)
-    for i, c in enumerate(left):
-        if i not in partner and by_key.get(key(c)):
-            j = by_key[key(c)].popleft()
-            partner[i] = (j, 'proto')
-            taken.add(j)
-    rows = [RowPair(c, right[partner[i][0]] if i in partner else None,
-                    partner[i][1] if i in partner else None, languages)
-            for i, c in enumerate(left)]
-    # each right-only row goes after the row of the right row before it
-    row_of_right = {j: i for i, (j, _) in partner.items()}
-    after = collections.defaultdict(list)          # row index (-1: the top) -> right-only rows
-    anchor = -1
-    for j, c in enumerate(right):
-        if j in row_of_right:
-            anchor = row_of_right[j]
-        else:
-            after[anchor].append(RowPair(None, c, None, languages))
-    ordered = list(after[-1])
-    for i, row in enumerate(rows):
-        ordered.append(row)
-        ordered += after[i]
-    return ordered
+def repeated_ids(table):
+    """The IDs used by more than one row of table."""
+    counts = collections.Counter(nfc(c.id) for c in table.correspondences)
+    return {i for i, n in counts.items() if n > 1}
+
+
+def _pair_rows(left, right, match, languages, repeated=(set(), set())):
+    """RowPairs of left and right rows, matched as match says (see the
+    module's docstring) by diff_common.pair: in the left's order, a row only
+    in the right after the row it follows there (diff_common.interleave)."""
+    by_id = diff_common.Similar(lambda c: nfc(c.id), lambda a, b: similarity(a, b, languages))
+    rules = {'id': [by_id, key], 'content': [key, by_id], 'proto': [key]}[match]
+    how = {}
+    partner, _ = diff_common.pair(left, right, *rules, how=how)   # right index -> left index
+    left_repeated, right_repeated = repeated
+
+    def matched_by(j):
+        if rules[how[j]] is key:
+            return 'proto'
+        return 'repeated id' if nfc(right[j].id) in left_repeated | right_repeated else 'id'
+
+    rows = []
+    for i, j in diff_common.interleave(len(left), len(right), partner):
+        row = RowPair(left[i] if i is not None else None, right[j] if j is not None else None,
+                      matched_by(j) if i is not None and j is not None else None, languages)
+        row.repeated = ((i is not None and nfc(left[i].id) in left_repeated)
+                        or (j is not None and nfc(right[j].id) in right_repeated))
+        rows.append(row)
+    return rows
 
 
 def compare(left, right, left_name='left', right_name='right', match='id'):
@@ -313,9 +335,135 @@ def project_tables(project_dirs):
 def read_table(filename):
     """The TableOfCorrespondences in a file: a project's .correspondences.xml,
     or a CSV of correspondences (as File > Export writes them)."""
+    parameters = read_parameters(filename)
+    if parameters is not None:
+        return parameters.table
+    table = RE.TableOfCorrespondences([])
+    table.correspondences_from_csv(filename)
+    return table
+
+
+def read_parameters(filename):
+    """The RE.Parameters (table and syllable canon) of a .correspondences.xml,
+    or None for a CSV, which holds correspondences only."""
     if filename.lower().endswith(('.csv', '.tsv', '.txt')):
-        table = RE.TableOfCorrespondences([])
-        table.correspondences_from_csv(filename)
-        return table
+        return None
     with contextlib.redirect_stdout(io.StringIO()):   # notes about the proto-language
-        return read.read_correspondence_file(filename, 'P', None, None).table
+        return read.read_correspondence_file(filename, 'P', None, None)
+
+
+# -- the rest of the tables ---------------------------------------------------------
+
+_HEADERS = RE.TableOfCorrespondences([])
+PARTS = [('rules', 'Rules', _HEADERS.rule_header_row()),        # (part, title, columns), as
+         ('exceptions', 'Exceptions', _HEADERS.quirks_header_row()),   # REgtk's sheets have them
+         ('classes', 'Sound Classes', ['Class', 'Constituents']),
+         ('canon', 'Syllable Canon', ['Setting', 'Value'])]
+SETTINGS = {'canon': 'Syllable regex', 'spec': 'Supra-segmentals',
+            'context_match_type': 'Context match type'}
+
+
+class PartRow:
+    """A rule, an exception, a sound class or a setting of the syllable
+    canon of the left table and its match in the right: status (SAME,
+    CHANGED, LEFT or RIGHT) and a ValueDiff a column. A row in one table
+    only has its values on both sides of its ValueDiffs."""
+
+    def __init__(self, status, cells):
+        self.status, self.cells = status, cells
+
+
+def table_tree(parameters):
+    """The XML of a table (RE.Parameters) as serialize writes it, for
+    diff_toc. REgtk keeps no ID for an exception (it numbers them as it
+    writes them): its ID here is what identifies it in a table, its
+    language, form and gloss, so diff_toc matches an exception whose
+    alternative changed by it."""
+    root = serialize.correspondence_tree(parameters)
+    for quirk in root.iter('quirk'):
+        quirk.set('id', '\t'.join(quirk.findtext(tag) or '' for tag in ('lg', 'lx', 'gl')))
+    return root
+
+
+def compare_parts(left, right):
+    """The rest of two tables (RE.Parameters), compared by diff_toc as the
+    web interface compares them: {part: [PartRow]} (parts as PARTS names
+    them), in the right table's order with a row only in the left where it
+    was there. A row diff_toc marks changed only where the values read the
+    same (another Unicode normalization) is the same, as in compare."""
+    trees = []
+    for parameters in (left, right):
+        root = table_tree(parameters)
+        for corr in root.findall('corr'):          # compare compares them
+            root.remove(corr)
+        trees.append(root)
+    annotated, _ = diff_toc.annotate(*trees)
+    settings = list(annotated.find('parameters'))
+    return {'rules': [_part_row(e, _rule_values) for e in annotated.findall('rule')],
+            'exceptions': [_part_row(e, _exception_values) for e in annotated.findall('quirk')],
+            'classes': [_part_row(e, _class_values) for e in settings if e.tag == 'class'],
+            'canon': [_part_row(e, _setting_values) for e in settings if e.tag in SETTINGS]}
+
+
+def _items(text):
+    return [item.strip() for item in text.split(',')] if text else []
+
+
+def _field(element, name, side, fields):
+    """A field of element as the left ('old') or right table has it."""
+    if side == 'old' and element.get('diff_' + name):
+        return element.get('old_' + name)
+    return fields[name](element)
+
+
+def _rule_values(e, side):
+    field = lambda name: _field(e, name, side, diff_toc.RULE_FIELDS)
+    context = tuple(_items(field(name)) or None for name in ('contextL', 'contextR'))
+    return [field('num'), context, field('input'), _items(field('outcome')),
+            _items(field('languages')), field('stage')]
+
+
+def _exception_values(e, side):
+    return [_field(e, name, side, diff_toc.QUIRK_FIELDS) for name in ('lg', 'lx', 'gl', 'alternative', 'notes')]
+
+
+_VALUE = {'value': lambda e: e.get('value') or ''}
+
+
+def _class_values(e, side):
+    return [e.get('name') or '', _items(_field(e, 'value', side, _VALUE))]
+
+
+def _setting_values(e, side):
+    return [SETTINGS[e.tag], _field(e, 'value', side, _VALUE)]
+
+
+def _value_diff(left, right):
+    """ValueDiff of a value as text, items (a list) or a context (a tuple)."""
+    if isinstance(left, tuple):
+        return contexts_diff(left, right)
+    if isinstance(left, list):
+        return variants_diff(left, right)
+    return text_diff(left, right)
+
+
+def _part_row(element, values):
+    status = {'added': RIGHT, 'deleted': LEFT}.get(element.get('diff'))
+    if status is not None:
+        return PartRow(status, [_value_diff(v, v) for v in values(element, 'new')])
+    cells = [_value_diff(a, b) for a, b in zip(values(element, 'old'), values(element, 'new'))]
+    return PartRow(CHANGED if any(cell.changed for cell in cells) else SAME, cells)
+
+
+def parts_summary(parts, left_name, right_name):
+    """What differs in the rest of two tables, in a sentence."""
+    said = []
+    for part, title, _ in PARTS:
+        statuses = collections.Counter(row.status for row in parts[part])
+        bits = [f'{statuses[CHANGED]} differ' if statuses[CHANGED] else '',
+                f'{statuses[LEFT]} only in {left_name}' if statuses[LEFT] else '',
+                f'{statuses[RIGHT]} only in {right_name}' if statuses[RIGHT] else '']
+        if any(bits):
+            said.append(f'{title}: {", ".join(b for b in bits if b)}')
+    return ('; '.join(said) + '.') if said else 'Rules, exceptions, sound classes and syllable canon: the same.'
+

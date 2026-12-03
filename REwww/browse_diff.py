@@ -5,11 +5,12 @@ that touched the file, and fetch the file as it was at one of them (plain local
 git; no network).
 
 Rendering:  DIFFERS maps a Browse file type (see browse.TYPES) to the function
-that annotates the file with its differences (diff_<type>.py) and the stylesheet
-that renders the annotated tree. A type listed in STUBS is planned but has no
-differ yet. Adding a type = write its diff_<type>.annotate(old_root, new_root)
--> (annotated_root, summary), teach its stylesheet to render the `diff`
-attributes, and add it to DIFFERS.
+that annotates the file with its differences (src/diff_<type>.py, GTK-free and
+web-free: REgtk's Compare Tables uses diff_toc and diff_common too) and the
+stylesheet that renders the annotated tree. A type listed in STUBS is planned
+but has no differ yet. Adding a type = write its diff_<type>.annotate(old_root,
+new_root) -> (annotated_root, summary), teach its stylesheet to render the
+`diff` attributes, and add it to DIFFERS.
 
 This module does not import browse.py (browse.py imports it).
 """

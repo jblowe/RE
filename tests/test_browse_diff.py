@@ -1,5 +1,5 @@
 """Tests for the Browse pane's diff against an earlier commit
-(REwww/diff_toc.py, REwww/browse_diff.py)."""
+(src/diff_toc.py, REwww/browse_diff.py)."""
 
 import os
 import shutil
@@ -86,6 +86,25 @@ def test_renumbering_is_not_a_change():
     assert b.get('old_num') == '2'
     assert not any(e.get('diff') for e in a.iter('modern', 'seg'))
     assert summary['corr']['added'] == 1 and summary['corr']['deleted'] == 0
+
+
+def test_rows_sharing_a_repeated_number_pair_by_what_they_hold():
+    # TGTM's C2023-09-14 uses some numbers twice: their order says nothing.
+    # (The slot changed, so content does not match them: the number does.)
+    old = toc(corr(5, 'i', {'x': ['i'], 'y': ['i']}, syll='V')
+              + corr(5, 'e', {'x': ['e'], 'y': ['e']}, syll='V')
+              + corr(6, 'o', {'x': ['o']}, syll='V') + corr(6, 'u', {'x': ['u']}, syll='V'))
+    new = toc(corr(5, 'e', {'x': ['e'], 'y': ['e']}, syll='R')
+              + corr(5, 'i', {'x': ['i'], 'y': ['i']}, syll='R')
+              + corr(6, 'a', {'x': ['a']}, syll='R'))
+    out, summary = diff_toc.annotate(old, new)
+    fives = [c for c in out.findall('corr') if c.get('num') == '5']
+    assert [(c.findtext('proto'), c.get('diff'), c.get('old_proto')) for c in fives] == [
+        ('e', 'changed', None), ('i', 'changed', None)]           # not e paired with i
+    assert all(c.get('old_syll') == 'V' for c in fives)
+    sixes = [(c.findtext('proto'), c.get('diff')) for c in out.findall('corr') if c.get('num') == '6']
+    assert sorted(sixes) == [('a', 'added'), ('o', 'deleted'), ('u', 'deleted')]   # nothing alike
+    assert summary['corr'] == {'added': 1, 'deleted': 2, 'changed': 2}
 
 
 def test_deleted_corr_is_kept_in_place():
@@ -528,7 +547,7 @@ def test_a_change_is_a_deletion_plus_an_addition(repo_root):
     assert '~' not in html.split('<table', 1)[1]                 # no 'changed' row mark
     css = open(os.path.join(repo_root, 'REwww/static/asset/css/reconengine.css'),
                encoding='utf-8').read()
-    css_diff = css.split('Browse pane: diff', 1)[1]
+    css_diff = css.split('Browse pane: diff', 1)[1].split('/* ──', 1)[0]   # its section
     assert 'diff-changed' not in css and 'underline' not in css_diff and 'line-through' not in css_diff
     # GitHub's diff colours (@primer/primitives, light theme)
     for shade in ('#dafbe1', '#aceebb', '#ffebe9', '#ffcecb'):

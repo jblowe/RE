@@ -1144,6 +1144,60 @@ def api_overlaps(run_id):
         return jsonify(error=f'could not read the sets: {exc}'), 500
 
 
+_EULER_LINES_MAX = 5000      # lines of words in one Euler diagram request, at most
+
+
+def _euler_request(data):
+    """(n, zones, labels) for overlaps.euler_layout from the JSON of an
+    Euler diagram request; ValueError if it is not one."""
+    import math
+    import overlaps
+
+    def size(value):
+        value = float(value)
+        if not (math.isfinite(value) and 0 <= value < 10_000):
+            raise ValueError(value)
+        return value
+
+    if not isinstance(data, dict) or not isinstance(data.get('zones'), dict):
+        raise ValueError('not an Euler diagram request')
+    n = data.get('n')
+    if not isinstance(n, int) or not 2 <= n <= overlaps.EULER_MAX:
+        raise ValueError(f'n: 2 to {overlaps.EULER_MAX}')
+    zones, lines = {}, 0
+    for mask, widths in data['zones'].items():
+        mask = int(mask)
+        if not 0 < mask < 1 << n or not isinstance(widths, list):
+            raise ValueError(f'zone {mask}')
+        lines += len(widths)
+        if lines > _EULER_LINES_MAX:
+            raise ValueError('too many lines')
+        if widths:
+            zones[mask] = [size(w) for w in widths]
+    labels = data.get('labels')
+    if not isinstance(labels, list) or len(labels) != n:
+        raise ValueError('a label size per set')
+    labels = [(size(w), size(h)) for w, h in labels]
+    return n, zones, labels
+
+
+@bp.route('/api/overlaps/euler', methods=['POST'])
+def api_overlaps_euler():
+    """The Euler diagram of 2 to overlaps.EULER_MAX sets for the Overlaps
+    tab (overlaps.euler_layout), from JSON {n, zones: {mask: [the widths of
+    its lines of words]}, labels: [[width, height] of each set's name]},
+    measured as the page draws them."""
+    import overlaps
+    try:
+        n, zones, labels = _euler_request(request.get_json(silent=True))
+    except (TypeError, ValueError) as exc:
+        return jsonify(error=f'bad request: {exc}'), 400
+    layout = overlaps.euler_layout(n, zones, labels)
+    if layout is None:
+        return jsonify(error='no reflexes to draw'), 422
+    return jsonify(layout)
+
+
 # ── Merging overlapping cognate sets ───────────────────────────────────────────
 # The decisions are kept in PROJECT.merges.xml (see src/merges.py) and take
 # effect the next time the project is run.

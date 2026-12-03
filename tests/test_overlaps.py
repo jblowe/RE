@@ -522,3 +522,28 @@ class TestOverlapsRoute:
                        encoding='utf-8')
         os.utime(run, (os.path.getmtime(run) + 5, os.path.getmtime(run) + 5))
         assert client.get('/api/overlaps/ov-run').get_json()['metrics']['sets'] == 5
+
+
+class TestEulerRoute:
+    BODY = {'n': 3, 'zones': {'1': [60, 45], '3': [70], '2': [40], '6': [65]},
+            'labels': [[80, 20], [60, 20], [90, 36]]}
+
+    def test_returns_the_layout(self, client):
+        r = client.post('/api/overlaps/euler', json=self.BODY)
+        assert r.status_code == 200
+        layout = r.get_json()
+        assert layout['kind'] == 'euler' and layout['n'] == 3
+        assert sorted(region['mask'] for region in layout['regions']) == [1, 2, 3, 6]
+        assert layout == overlaps.euler_layout(3, {1: [60, 45], 3: [70], 2: [40], 6: [65]},
+                                               [(80, 20), (60, 20), (90, 36)])
+
+    @pytest.mark.parametrize('change', [
+        {'n': 1}, {'n': 11}, {'n': '3'}, {'zones': []}, {'zones': {'8': [50]}}, {'zones': {'0': [50]}},
+        {'zones': {'x': [50]}}, {'zones': {'1': 50}}, {'zones': {'1': ['wide']}}, {'zones': {'1': [-1]}},
+        {'zones': {'1': [1e9]}}, {'zones': {'1': [50] * 6000}}, {'labels': [[80, 20]]}, {'labels': None},
+    ])
+    def test_refuses_what_is_not_a_diagram(self, client, change):
+        assert client.post('/api/overlaps/euler', json=dict(self.BODY, **change)).status_code == 400
+
+    def test_refuses_what_is_not_json(self, client):
+        assert client.post('/api/overlaps/euler', data='n=3').status_code == 400

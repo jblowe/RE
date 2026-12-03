@@ -1,4 +1,4 @@
-"""REwww/diff_fuzzy.py – annotate a fuzzy-rules file (<fuzzy><item dial to>
+"""src/diff_fuzzy.py – annotate a fuzzy-rules file (<fuzzy><item dial to>
 <from>…</from></item>) with its differences. Rendered by fuzzy2html.xsl.
 
 Items are matched by (dialect, `to` value), then by (dialect, set of `from`

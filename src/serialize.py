@@ -17,6 +17,14 @@ run_date = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
 
 
 def serialize_correspondence_file(filename, parameters):
+    root = correspondence_tree(parameters)
+    with open(filename, 'w', encoding='utf-8') as f:
+        f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
+
+
+def correspondence_tree(parameters):
+    """The <tableOfCorr> a .correspondences.xml of parameters (RE.Parameters)
+    holds: its syllable canon, correspondences, rules and exceptions."""
     root = ET.Element('tableOfCorr')
     ET.SubElement(root, 'createdat').text = run_date
     params = ET.SubElement(root, 'parameters')
@@ -84,9 +92,7 @@ def serialize_correspondence_file(filename, parameters):
         ET.SubElement(entry, 'analysis_value').text = quirk.value
         for note in list(quirk.notes):
             ET.SubElement(entry, 'note').text = note
-
-    with open(filename, 'w', encoding='utf-8') as f:
-        f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
+    return root
 
 
 def serialize_csv_correspondences(table, filename):
@@ -1111,6 +1117,9 @@ def serialize_isolates_dict(isolates_dict, re_element, reconstruction=None):
 
     ET.SubElement(re_element, 'createdat').text = run_date
     print(f'number of "isolates" {len(isolates_dict)}')
+    # An isolate can have tens of thousands of reconstructions (one per parse
+    # and MEL), most sharing their correspondences with others.
+    rcn_of: dict[tuple, str] = {}       # correspondences -> their ids
     for number, (form, proto_forms) in enumerate(
             sorted(isolates_dict.items(), key=lambda x: x[0].language)):
         rfx = ET.SubElement(re_element, 'rfx')
@@ -1136,7 +1145,10 @@ def serialize_isolates_dict(isolates_dict, re_element, reconstruction=None):
         # appear under different MELs in singleton_support.
         seen_recons: dict[tuple, None] = {}
         for pf in proto_forms:
-            rcn_str = RE.correspondences_as_ids(pf.correspondences).strip()
+            rcn_str = rcn_of.get(pf.correspondences)
+            if rcn_str is None:
+                rcn_str = rcn_of[pf.correspondences] = \
+                    RE.correspondences_as_ids(pf.correspondences).strip()
             key = (pf.glyphs, rcn_str)
             if key not in seen_recons:
                 seen_recons[key] = None
