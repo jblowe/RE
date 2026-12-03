@@ -4,7 +4,7 @@ families it makes above the word when the root's table has a morphology
 out its entries: the Sets pane's, to read rather than to work in (the
 ids and MELs are there, a click away).
 
-An entry is a set (Sets): its reconstruction and meaning, then its
+An entry is a word, a set (Words): its reconstruction and meaning, then its
 reflexes; or a family (Stems, Roots): its key and meaning, then the sets
 it holds, each by its analysis (*kortŭk-ĭjĭ) and the functions of its
 morphs, with its reflexes. A reflex's gloss is given where it is not the
@@ -39,7 +39,7 @@ def fold(text):
 
 
 def level_title(level):
-    return 'Sets' if level == WORD else f'{level.capitalize()}s'
+    return f'{level.capitalize()}s'          # Words, Stems, Roots
 
 
 class WordSet:
@@ -240,7 +240,7 @@ class DictionaryWindow(Gtk.Window):
         for button in self.level_buttons.get_children():
             self.level_buttons.remove(button)
         self._level_buttons = {}
-        # the coarsest first, the sets last
+        # the coarsest first, the words (the sets) last
         levels = list(reversed(list(families or ()))) + ([WORD] if self.sets is not None else [])
         self._levels = levels
         if self.level not in levels:
@@ -376,7 +376,7 @@ class DictionaryWindow(Gtk.Window):
         if not shown:
             self.buffer.insert_with_tags_by_name(
                 self.buffer.get_end_iter(),
-                'No set is shown: clear the search.' if self.level == WORD else
+                'No word is shown: clear the search.' if self.level == WORD else
                 'No family is shown: clear the search, or untick the Hide box.', 'message')
         self.count.set_text(f'{len(shown)} / {len(all_families)}')
 

@@ -564,7 +564,7 @@ def test_the_dictionary_has_an_entry_for_each_set():
     window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'],
                       sets=result.forms)
     # the sets after the families, the coarsest first
-    assert [b.get_label() for b in window.level_buttons.get_children()] == ['Roots', 'Stems', 'Sets']
+    assert [b.get_label() for b in window.level_buttons.get_children()] == ['Roots', 'Stems', 'Words']
     window.set_level(WORD)
     assert not window.hide_single.get_visible()         # no set is hidden
     assert window.count.get_text() == f'{len(result.forms)} / {len(result.forms)}'
@@ -617,6 +617,6 @@ def test_without_a_morphology_the_dictionary_has_the_sets():
     assert text_of(window) == NO_RUN and len(window.index) == 0
     result = run(ENTRIES)
     window.set_result(None, None, ['x', 'y'], sets=result.forms)
-    assert [b.get_label() for b in window.level_buttons.get_children()] == ['Sets']
+    assert [b.get_label() for b in window.level_buttons.get_children()] == ['Words']
     assert window.level == WORD and [row[0] for row in window.index] == sorted(
         f'*{pf.glyphs}' for pf in result.forms)

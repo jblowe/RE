@@ -477,8 +477,8 @@ On the =morphology= branch:
   Dictionary… lays them out as an etymological dictionary does (Derksen's,
   say): an entry per family, a root's holding its stems, each set a line
   of its analysis and reflexes, a reflex's gloss only where it is not
-  the entry's meaning. It has the sets too (Roots | Stems | Sets), an
-  entry each, its reconstruction, meaning and reflexes, and has only
+  the entry's meaning. It has the words too (Roots | Stems | Words):
+  the sets, an entry each, its reconstruction, meaning and reflexes, and has only
   them for a table without a morphology: the Sets pane laid out to read
   rather than to work in, its ids and MELs a click away. Which of a key's, or a set's, reconstructions
   comes first is arbitrary, so it shows the first and a … that unfolds
