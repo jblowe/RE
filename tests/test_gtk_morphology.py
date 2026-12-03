@@ -304,12 +304,13 @@ def test_at_a_level_the_pane_shows_families_holding_their_sets():
     every = rows(pane.sorted, deepest=2)
     joined = every.index((1, '*tapa-ti', 'infinitive'))
     assert every[joined + 1] == (2, 'x tapati\tto tap\tx.0', '')
-    assert pane.hide_single.get_label() == 'Hide stem families that are only one set'
-    # kuku is one set and no more: not shown at first
-    assert not any(text == '*kuku' for _, text, _ in shown)
-    pane.hide_single.set_active(False)
-    shown = rows(pane.sorted)
+    assert pane.hide_single.get_label() == 'Hide stem families that have only one set'
+    # kuku is one set and no more: shown at first, and hidden when the box is ticked
+    assert not pane.hide_single.get_active()
     assert (1, '*kuku', '') in shown[shown.index((0, '*kuku', '')):]
+    pane.hide_single.set_active(True)
+    assert not any(text == '*kuku' for _, text, _ in rows(pane.sorted))
+    pane.hide_single.set_active(False)
     # the family's meaning: its reflexes' glosses, the commonest first
     meaning = {row[0]: row[3] for row in pane.store}
     assert meaning['*kuku'] == 'cuckoo'
@@ -319,19 +320,18 @@ def test_a_root_family_holds_its_stem_families():
     result = run(ENTRIES)
     pane = sets_pane(result)
     pane.set_mode('root')
-    assert pane.hide_single.get_label() == 'Hide root families that are only one stem family'
+    assert pane.hide_single.get_label() == 'Hide root families that have only one stem family'
     shown = rows(pane.sorted)
     root = shown.index((0, '√tapa', '2 stem families'))
     assert shown[root + 1:root + 3] == [(1, '*tapa-', ''), (1, '*tapa-ka-', '')]
-    # √kuku is one stem family: hidden, and when shown, it holds the stem's set
-    assert not any(text == '√kuku' for _, text, _ in shown)
-    pane.hide_single.set_active(False)
-    shown = rows(pane.sorted)
+    # √kuku is one stem family: it holds the stem's set, and the box ticked hides it
     kuku = shown.index((0, '√kuku', ''))
     assert shown[kuku + 1] == (1, '*kuku', '')
     kuku_set = next(pf for pf in result.forms if pf.glyphs == 'kuku')
     it = pane.sorted.get_iter(pane._find(lambda obj: obj is kuku_set))
     assert pane.sorted[pane.sorted.iter_parent(it)][6].level == 'root'
+    pane.hide_single.set_active(True)
+    assert not any(text == '√kuku' for _, text, _ in rows(pane.sorted))
 
 
 def test_a_root_family_may_hold_its_sets_and_not_its_stem_families():
@@ -451,13 +451,12 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     window = DictionaryWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
     assert window.level == 'root'
-    # a root that is one stem family is hidden, as in the Sets pane
-    assert window.hide_single.get_label() == 'Hide root families that are only one stem family'
+    # a root that is one stem family is shown at first, as in the Sets pane
+    assert window.hide_single.get_label() == 'Hide root families that have only one stem family'
+    assert not window.hide_single.get_active()
     text = text_of(window)
     # a reflex in no set has a line as a set does, under its reconstruction
-    assert '√tapa' in text and '*tapa-ti  infinitive   x tapati' in text and '√kuku' not in text
-    window.hide_single.set_active(False)
-    text = text_of(window)
+    assert '√tapa' in text and '*tapa-ti  infinitive   x tapati' in text
     assert '√kuku' in text and 'x kuku, y kuku' in text
     # the gloss of a reflex is not repeated where it is the entry's meaning
     assert 'kuku ‘cuckoo’' not in text
@@ -468,6 +467,9 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     assert all(t in result.forms or isinstance(t, morphology.Family) for t in targets)
     # a right-click on a reflex gives the form menu
     assert {f'{f.language} {f.glyphs}' for _, _, f in window._reflexes_at} >= {'x kuku', 'y kuku'}
+    # the box ticked hides it
+    window.hide_single.set_active(True)
+    assert '√kuku' not in text_of(window) and '√tapa' in text_of(window)
 
 
 def test_word_families_folds_a_key_s_other_reconstructions_behind_an_ellipsis():
@@ -552,6 +554,7 @@ def test_word_families_shows_a_family_whatever_hid_it():
     result = run(ENTRIES)
     window = DictionaryWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology)
+    window.hide_single.set_active(True)
     kuku = next(f for f in result.statistics.families['stem'] if f.display == 'kuku')
     assert window.show_entry(kuku)
     assert window.level == 'stem' and not window.hide_single.get_active()

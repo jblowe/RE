@@ -133,10 +133,10 @@ class DictionaryWindow(Gtk.Window):
         bar.pack_start(self.level_buttons, False, False, 0)
         self.search = Gtk.SearchEntry(placeholder_text='Reconstruction, form or gloss', width_chars=26)
         bar.pack_start(self.search, False, False, 0)
-        self.hide_single = Gtk.CheckButton(label='Hide families that are only one set', active=True)
+        self.hide_single = Gtk.CheckButton(label='Hide families that have only one set', active=False)
         self.hide_single.set_tooltip_text(
             'A family that holds one set, and no reflex outside it, says no more than '
-            'the set does: those are hidden')
+            'the set does: tick to hide those')
         self.hide_single.set_no_show_all(True)       # shown among families only
         bar.pack_start(self.hide_single, False, False, 0)
         self.show_counts = Gtk.CheckButton(label='Counts')
@@ -315,10 +315,10 @@ class DictionaryWindow(Gtk.Window):
         if self.level in levels:
             i = levels.index(self.level)
             held = 'set' if i == 0 else f'{levels[i - 1]} family'
-            self.hide_single.set_label(f'Hide {self.level} families that are only one {held}')
+            self.hide_single.set_label(f'Hide {self.level} families that have only one {held}')
             self.hide_single.set_tooltip_text(
                 f'A {self.level} family that holds one {held}, and no reflex outside it, '
-                f'says no more than the {held} does: those are hidden')
+                f'says no more than the {held} does: tick to hide those')
 
     def _shown(self, family):
         if (isinstance(family, morphology.Family) and self.hide_single.get_active()

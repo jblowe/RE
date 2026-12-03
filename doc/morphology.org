@@ -469,9 +469,10 @@ On the =morphology= branch:
   its stem families (√stop: *stop-, *stop-adl-) or its sets, each set
   as its analysis (*kortŭk-ĭjĭ) with its morphs' functions, and the
   reflexes none of those has, each under the reconstruction it joins by,
-  as a set's are; a root that is one stem holds the stem's sets. At
-  first a family that holds one set, or one stem family, is hidden: in
-  SLAVIC, 218 of 308 stem families and 282 of 310 roots. Unticking
+  as a set's are; a root that is one stem holds the stem's sets.
+  Ticking "Hide … families that have only one …" (off at first) hides
+  a family that holds one set, or one stem family: in SLAVIC, 218 of
+  308 stem families and 282 of 310 roots. Unticking
   "Show stem families inside root families" has a root hold its sets
   as a stem does, without the stems between. View ▸ Etymological
   Dictionary… lays them out as an etymological dictionary does (Derksen's,

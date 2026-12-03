@@ -1511,10 +1511,10 @@ class SetsWidget(Gtk.Box):
         # What is shown: the sets, or (when the run made families) the
         # families of a level, chosen in a popover at the end of the bar
         self.level_buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        self.hide_single = Gtk.CheckButton(label='Hide families that are only one set', active=True)
+        self.hide_single = Gtk.CheckButton(label='Hide families that have only one set', active=False)
         self.hide_single.set_tooltip_text(
             'A family that holds one set, and no reflex outside it, says no more than '
-            'the set does: those are hidden')
+            'the set does: tick to hide those')
         self.hide_single.connect('toggled', lambda _: (self.filter.refilter(),
                                                       self.update_result_count()))
         self.nest = Gtk.CheckButton(label='Show stem families inside root families', active=True)
@@ -2057,10 +2057,10 @@ class SetsWidget(Gtk.Box):
         self.hide_single.set_sensitive(self.mode != WORD)
         if self.mode != WORD:
             held = self._held(self.mode)
-            self.hide_single.set_label(f'Hide {self.mode} families that are only one {held}')
+            self.hide_single.set_label(f'Hide {self.mode} families that have only one {held}')
             self.hide_single.set_tooltip_text(
                 f'A {self.mode} family that holds one {held}, and no reflex outside it, '
-                f'says no more than the {held} does: those are hidden')
+                f'says no more than the {held} does: tick to hide those')
         # families inside families: at a level above the lowest
         depth = self._depth(self.mode)
         self.nest.set_sensitive(depth > 0)
