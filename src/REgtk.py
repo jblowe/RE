@@ -3175,6 +3175,7 @@ class REWindow(Gtk.Window):
         self.overlaps_window = None
         self.dictionary_result = None   # (families, morphology, sets) of the last run, for the Etymological Dictionary
         self.dictionary_window = None
+        self._dictionary_given = None   # the result the dictionary shows (see _give_dictionary)
         self.running = False   # a batch run is under way
         self.mel_document = None   # the project's MEL file, being edited
         self.mel_window = None
@@ -3293,9 +3294,7 @@ class REWindow(Gtk.Window):
         if self.overlaps_window is not None:
             self.overlaps_window.set_result(proto_lexicon, self.lexicon_languages())
         self.dictionary_result = (families, morph, proto_lexicon.forms)
-        if self.dictionary_window is not None:
-            self.dictionary_window.set_result(families, morph, self.lexicon_languages(),
-                                              sets=proto_lexicon.forms)
+        self._give_dictionary()
         made_families = (' ' + ', '.join(f'{len(fams)} {level}' for level, fams in families.items())
                          + ' families.' if families else '')
         self._show_run_status(
@@ -3369,8 +3368,7 @@ class REWindow(Gtk.Window):
         if self.overlaps_window is not None:
             self.overlaps_window.set_result(None)
         self.dictionary_result = None
-        if self.dictionary_window is not None:
-            self.dictionary_window.set_result(None, None)
+        self._give_dictionary()
         self.status_bar.clear_dirty()
 
         # Right-click menu and Ctrl-E for every pane that shows forms
@@ -3594,12 +3592,24 @@ class REWindow(Gtk.Window):
                 form_actions=self.form_actions)
             self.dictionary_window.connect('destroy', lambda w: setattr(self, 'dictionary_window', None)
                                            if self.dictionary_window is w else None)
-            families, morph, sets = self.dictionary_result or (None, None, None)
-            self.dictionary_window.set_result(families, morph, self.lexicon_languages(), sets=sets)
+            self._dictionary_given = False      # it shows nothing yet
         self.dictionary_window.show_all()
+        self._give_dictionary()
         self.dictionary_window.present()
         if entry is not None:
             self.dictionary_window.show_entry(entry)
+
+    def _give_dictionary(self):
+        """The dictionary given the last run's sets and families, if it is
+        open and does not have them. Closed, it is only hidden, and a run
+        does not fill it again: it is given them when it is shown."""
+        window = self.dictionary_window
+        if (window is None or not window.get_visible()
+                or self._dictionary_given is self.dictionary_result):
+            return
+        self._dictionary_given = self.dictionary_result
+        families, morph, sets = self.dictionary_result or (None, None, None)
+        window.set_result(families, morph, self.lexicon_languages(), sets=sets)
 
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""

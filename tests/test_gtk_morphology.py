@@ -3,6 +3,7 @@ pane and Etymological Dictionary window (gtk_dictionary), and what a run in REgt
 with a morphology."""
 
 import pickle
+import types
 
 import lxml.etree as ET
 import pytest
@@ -587,6 +588,28 @@ def test_the_dictionary_has_an_entry_for_each_set():
 def text_of_span(window, start, end):
     b = window.buffer
     return b.get_text(b.get_iter_at_offset(start), b.get_iter_at_offset(end), False)
+
+
+def test_a_run_fills_the_dictionary_only_when_it_is_open():
+    given = []
+
+    class Dictionary:
+        visible = False
+
+        def get_visible(self):
+            return self.visible
+
+        def set_result(self, families, morph, languages, sets=None):
+            given.append(sets)
+    main = types.SimpleNamespace(dictionary_window=Dictionary(), _dictionary_given=False,
+                                 dictionary_result=(None, None, ['a set']),
+                                 lexicon_languages=lambda: [])
+    REgtk.REWindow._give_dictionary(main)
+    assert given == []                  # closed (hidden): a run does not fill it
+    main.dictionary_window.visible = True
+    REgtk.REWindow._give_dictionary(main)        # shown: filled, and only once
+    REgtk.REWindow._give_dictionary(main)
+    assert given == [['a set']]
 
 
 def test_without_a_morphology_the_dictionary_has_the_sets():
