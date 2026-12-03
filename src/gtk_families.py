@@ -345,7 +345,7 @@ class FamiliesWindow(Gtk.Window):
             for i, (form, recon) in enumerate(loose):
                 if i:
                     self._put(', ', line)
-                self._reflexes([form], entry, line)
+                self._reflexes(morphology.attested_of(form), entry, line)
                 if recon:
                     self._put(f' (*{recon})', line, 'grey')
 

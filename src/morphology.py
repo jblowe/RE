@@ -650,6 +650,13 @@ def functions(analysis):
     return [m.function or m.id for (_slot, m, _s, _e) in analysis if m is not None]
 
 
+def attested_of(form):
+    """The attested forms a supporting form stands for, by language and
+    form: a stage-0 form (one the rules changed) or an expected alternative
+    stands for the form of the lexicon."""
+    return sorted(form.attested_support, key=lambda a: (a.language, a.glyphs))
+
+
 def in_no_set(family):
     """The reflexes of family in none of its sets (see family_sets)."""
     covered = frozenset().union(*(attested for attested, _ in family_sets(family)))
@@ -716,7 +723,7 @@ def write_families(result, morphology, sets_xml_file, txt_file, xml_file):
         return (sid, reconstructions_text(proto_forms), _forms_text(attested))
 
     def joined_lines(family):
-        return [f'{form.language} {form.glyphs} *{recon}'
+        return ['; '.join(f'{a.language} {a.glyphs}' for a in attested_of(form)) + f' *{recon}'
                 for form, recon in joined_reflexes(family, morphology)]
 
     root_el = ET.Element('families')

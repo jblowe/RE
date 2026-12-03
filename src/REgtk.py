@@ -1734,8 +1734,14 @@ class SetsWidget(Gtk.Box):
                                text=f'*{self.morphology.display(*how) if how else proto_form.glyphs}',
                                mel='', note=', '.join(morphology.functions(how[1])) if how else '')
         for form, recon in loose:
-            self.store.append(row, [f'+ {form}', '', 0, '', None, form.language, form,
-                                    f'*{recon}, in no set' if recon else 'in no set'])
+            # the attested form; one the rules changed says from what, and
+            # has the rules below it
+            note = f'*{recon}, in no set' if recon else 'in no set'
+            if isinstance(form, RE.Stage0Form):
+                self._form_row(row, form, form.language, text=f'+ {form.modern}',
+                               note=f'< *{form.glyphs} by rule · {note}')
+            else:
+                self._form_row(row, form, form.language, text=f'+ {form}', note=note)
 
     def _form_row(self, parent, form, parent_language, text=None, mel=None, note=''):
         if isinstance(form, RE.ProtoForm):
@@ -1754,19 +1760,19 @@ class SetsWidget(Gtk.Box):
                 self._form_row(row, supporting_form, language)
         elif isinstance(form, RE.AlternateForm):
             if isinstance(form.actual, RE.ModernForm):
-                row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
+                row = self.store.append(parent=parent, row=[text or str(form), '', 0, '', None,
                                                             parent_language,
-                                                            form, ''])
+                                                            form, note])
             else:
                 raise Exception('Unimplemented: Alternate form for stage0/Meso-form!')
         elif isinstance(form, RE.ModernForm):
-            row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
+            row = self.store.append(parent=parent, row=[text or str(form), '', 0, '', None,
                                                         parent_language,
-                                                        form, ''])
+                                                        form, note])
         elif isinstance(form, RE.Stage0Form):
-            row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
+            row = self.store.append(parent=parent, row=[text or str(form), '', 0, '', None,
                                                         parent_language,
-                                                        form, ''])
+                                                        form, note])
             last_applied = None
             ids = None
             for (stage, rules_applied) in form.history:
