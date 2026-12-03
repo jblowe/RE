@@ -136,7 +136,8 @@ class Lexicon:
         # correspondence.
         for form in self.forms:
             for correspondence in form.correspondences:
-                correspondence_index[correspondence].add(form)
+                if correspondence in correspondence_index:   # not a Boundary
+                    correspondence_index[correspondence].add(form)
         # Create an index of rules to ProtoForms using the
         # rule.
         for form in self.forms:
@@ -571,6 +572,9 @@ class Statistics:
         # alternative (QuirkyForm) outcome, never the raw attested original.
         self.quirk_usage = collections.defaultdict(lambda: {'seen': 0, 'reconstructed': 0})
         self.quirk_labels = {}   # quirk id → 'lg lx (gl) -> alternative', for display
+        # (attested form, reconstruction) → where the form marks morph
+        # boundaries in it (see without_morph_boundaries)
+        self.morph_breaks = {}
         self.notes = []
         self.debug_notes = []
 
@@ -616,6 +620,64 @@ class _WordEnd:
         return 'WORD_END'
 
 WORD_END = _WordEnd()
+
+# Boundaries a form may mark, after the Leipzig glossing rules: '-' between
+# morphs, '=' before a clitic, a space between words. The tokenizer reads
+# them as it reads correspondences, but they are no sound:
+#
+# - a morph boundary is transparent: contexts and the syllable canon see
+#   through it, and it is taken out of the reconstruction again
+#   (without_morph_boundaries), so krát-k-ý and krátký reconstruct alike;
+#   where it was is kept, for the morphology (data wins over inference).
+# - a clitic or word boundary ends a phonological word: the word before
+#   it must be able to end there, as at the end of the form, and the
+#   syllable canon starts again after it. It stays in the reconstruction
+#   (*smijati sę), so a phrase is only cognate with a phrase.
+BOUNDARY_SYMBOLS = {'-': 'morph', '=': 'clitic', ' ': 'word'}
+
+class _SameInEveryLanguage(dict):
+    def __init__(self, symbol):
+        super().__init__()
+        self.symbol = symbol
+
+    def __missing__(self, language):
+        return [self.symbol]
+
+class Boundary(Correspondence):
+    def __init__(self, symbol):
+        super().__init__({' ': '#'}.get(symbol, symbol), (None, None), [''], symbol,
+                         _SameInEveryLanguage(symbol))
+        self.kind = BOUNDARY_SYMBOLS[symbol]
+        self.expanded_context = (None, None)
+
+    def __repr__(self):
+        return f'<Boundary({self.proto_form!r})>'
+
+    # one object a symbol, also after a checkpoint is read back
+    def __reduce__(self):
+        return (boundary, (self.proto_form,))
+
+BOUNDARIES = {symbol: Boundary(symbol) for symbol in BOUNDARY_SYMBOLS}
+
+def boundary(symbol):
+    return BOUNDARIES[symbol]
+
+def boundary_text(glyphs):
+    """glyphs as they are parsed: one space between words, none around."""
+    return ' '.join(glyphs.split())
+
+def without_morph_boundaries(cs):
+    """(cs without its morph boundaries, the places they were): a place is
+    the number of correspondences before it, e.g. (5,) for kratŭk-ĭjĭ."""
+    kept, breaks = [], []
+    for c in cs:
+        if isinstance(c, Boundary) and c.kind == 'morph':
+            if kept and (not breaks or breaks[-1] != len(kept)):
+                breaks.append(len(kept))
+        else:
+            kept.append(c)
+    breaks = tuple(b for b in breaks if b < len(kept))
+    return tuple(kept), breaks
 
 def next_correspondence_map(parameters):
     regex = parameters.syllable_canon.regex
@@ -1151,6 +1213,28 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                     left_q     = left_ann if left_ann else "''"
                     _note_dead_end(position,
                         f"{left_q} + '' : right context {last_label} '{ctx_vals}' fails at word-final")
+            # A boundary the form marks (see BOUNDARY_SYMBOLS) is read here,
+            # before word_final_only stops the parse: the end of a word is
+            # where those correspondences go.
+            b = BOUNDARIES.get(form[position]) if position < form_length else None
+            if b is not None and b.kind == 'morph':
+                parse.append(b)
+                gen(position + 1, parse, last, lastlast, syllable_parse)
+                parse.pop()
+            elif b is not None:
+                blocked_given = blocked.get(WORD_END)
+                if (last is not parameters.table.initial_marker
+                        and match.partial is False
+                        and (last.context[1] is None or '#' in last.expanded_context[1])
+                        and not (blocked_given is not None and blocked_given(lastlast))):
+                    parse.append(b)
+                    gen(position + 1, parse, parameters.table.initial_marker, None, '')
+                    parse.pop()
+                elif track:
+                    left_ann = _format_left(parse)
+                    _note_dead_end(position,
+                        f"{left_ann if left_ann else repr('')} : the word cannot end "
+                        f"before {b.kind} boundary '{b.proto_form}'")
             # if the last token was marked as only word final then stop
             if last in word_final_only:
                 return
@@ -1198,7 +1282,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                                 gen(next_position, parse, next_last, next_lastlast,
                                     syllable_parse + syllable_type)
                             parse.pop()
-            if track and not text_progress:
+            if track and not text_progress and b is None:
                 if text_matched_corrs:
                     # Reason 2: constituent exists but every candidate was context-blocked.
                     # Group by (left, actual_char, right, context_description) so that
@@ -1367,13 +1451,23 @@ def project_back(lexicons, parameters, statistics):
         failure_memo     = {}   # glyphs → deepest failure reasons
         all_failure_memo = {}   # glyphs → all-depths {pos: [reasons]} dict
 
+        # glyphs → {reconstruction: where its morph boundaries are}, for the
+        # forms that mark some (see without_morph_boundaries)
+        breaks_memo = {}
+
         def get_parses(glyphs):
-            """Return list of (cs, history) for a glyph string, memoised."""
+            """Return list of (cs, history) for a glyph string, memoised.
+            A morph boundary the form marks is not in cs (see
+            without_morph_boundaries); breaks_memo says where it was."""
             if glyphs in memo:
                 return memo[glyphs]
             parses = []
-            for (stage_0_form, history) in apply_rules(glyphs):
-                parses += [(x, history) for x in tokenize(stage_0_form, statistics)]
+            for (stage_0_form, history) in apply_rules(boundary_text(glyphs)):
+                for x in tokenize(stage_0_form, statistics):
+                    cs, breaks = without_morph_boundaries(x)
+                    parses.append((cs, history))
+                    if breaks:
+                        breaks_memo.setdefault(glyphs, {}).setdefault(cs, breaks)
             memo[glyphs] = parses
             if not parses:
                 # Capture failure reasons left by the last tokenize call.
@@ -1388,15 +1482,21 @@ def project_back(lexicons, parameters, statistics):
         def commit_parses(form, parses):
             """Add successful parses to reconstructions, incrementing count_of_parses."""
             nonlocal count_of_parses
+            marked = breaks_memo.get(form.glyphs, {})
             for (cs, history) in parses:
                 count_of_parses += 1
                 if history == []:
                     reconstructions[cs].append(form)
                 else:
                     reconstructions[cs].append(Stage0Form(form, history))
+                if cs in marked:
+                    for attested in form.attested_support:
+                        statistics.morph_breaks.setdefault((attested, cs), marked[cs])
 
         for form in list(lexicon.forms) + quirky_forms:
-            if not form.glyphs or form.glyphs.strip() in ('', '?'):
+            # nothing but boundaries (e.g. '-------') is a missing form too
+            if (not form.glyphs or form.glyphs.strip() == '?'
+                    or not boundary_text(form.glyphs).strip(''.join(BOUNDARY_SYMBOLS))):
                 continue
             statistics.add_debug_note(f'!Parsing {form}...')
             orig_parses = get_parses(form.glyphs)
@@ -1727,14 +1827,19 @@ def tally_set_usage(root_forms, param_tree, statistics):
                 item = used.setdefault((level, form.attested_support),
                                        {'language': language, 'corrs': set(),
                                         'segs': set(), 'unaligned': False})
+                # as the form was parsed: its morph boundaries are not in
+                # the reconstruction
                 aligned = align_parse(
-                    proto_form.correspondences, form.glyphs,
+                    proto_form.correspondences,
+                    boundary_text(form.glyphs).replace('-', ''),
                     lambda c, language=language: c.daughter_forms.get(language) or [])
-                item['corrs'].update(c.id for c in proto_form.correspondences)
+                item['corrs'].update(c.id for c in proto_form.correspondences
+                                     if not isinstance(c, Boundary))
                 if aligned is None:
                     item['unaligned'] = True
                 else:
-                    item['segs'].update((c.id, index) for (c, index) in aligned)
+                    item['segs'].update((c.id, index) for (c, index) in aligned
+                                        if not isinstance(c, Boundary))
                 if isinstance(form, ProtoForm):
                     walk(form)
 
