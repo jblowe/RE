@@ -927,11 +927,12 @@ class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
         if edit_alternative:
             self._focus_alternative(path)
 
-# The table's morphology (see morphology.py and doc/morphology.org): the
-# morph canon, which says in what order the slots come, the slots' kinds
-# and the fewest segments they may have, the levels above the word at
-# which families are made, and the morphs. It is saved with the table, as
-# its <morphology> section. With no morph canon the table has none.
+# The table's morphology (see morphology.py and doc/morphology.org): its
+# slots (SlotGrid), in the order they come, with how often each occurs,
+# the levels above the word that keep it, at which families are made, and
+# ROOT's fewest segments; the morph canon made from them; and the morphs.
+# It is saved with the table, as its <morphology> section. With no slots
+# the table has none.
 class MorphSheet(ExpandableSheet, DisableableRowsMixin):
     HEADER = ['ID', 'Slot', 'Function', '*']
 
@@ -947,6 +948,16 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
                          + [True])
         super().__init__(self.HEADER + self.names, store, 'Morphs',
                          lambda: status_bar.add_dirty('morphology'))
+        self._dirty = lambda: status_bar.add_dirty('morphology')
+        # the slot: one of the slot grid's (see set_slots), chosen from a list
+        self.slot_model = Gtk.ListStore(str)
+        column = self.sheet.view.get_columns()[1]
+        column.clear()
+        slot = Gtk.CellRendererCombo(model=self.slot_model, text_column=0, has_entry=False,
+                                     editable=True)
+        slot.connect('edited', self._set_slot)
+        column.pack_start(slot, True)
+        column.add_attribute(slot, 'text', 1)
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
         self.setup_duplicate_rows()
         tips = {'Slot': 'The slot of the morph canon the morph goes in',
@@ -959,6 +970,24 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
                     'Listed reflexes, where they are not regular (comma-separated); '
                     'read and saved, not yet used in parsing')
         self.set_expanded(True)
+
+    def _set_slot(self, cell, path, slot):
+        if self.store[path][1] != slot:
+            self.store[path][1] = slot
+            self._dirty()
+
+    def set_slots(self, names):
+        """The slots a morph may be put in."""
+        if [row[0] for row in self.slot_model] != list(names):
+            self.slot_model.clear()
+            for name in names:
+                self.slot_model.append([name])
+
+    def rename_slot(self, old, new):
+        """The morphs in the slot old are in new."""
+        for row in self.store:
+            if row[1] == old:
+                row[1] = new
 
     def morphs(self, serialize=False, norm=None):
         norm = norm or (lambda text: text)
@@ -978,102 +1007,350 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
         return found
 
 
-class SlotSheet(ExpandableSheet):
-    def __init__(self, morph, status_bar):
-        store = Gtk.ListStore(str, str, str)
-        for slot in (morph.slots if morph is not None else []):
-            store.append([slot, morph.kinds.get(slot, ''),
-                          str(morph.minimum[slot]) if slot in morph.minimum else ''])
-        super().__init__(['Slot', 'Kind', 'Fewest segments'], store, 'Slots',
-                         lambda: status_bar.add_dirty('morphology'))
-        tips = {'Kind': 'inflection: left out of the stem',
-                'Fewest segments': 'The fewest correspondences the slot may have; '
-                                   'used for ROOT, which is what is left'}
-        for column in self.sheet.view.get_columns():
-            if column.get_title() in tips:
-                column.get_button().set_tooltip_text(tips[column.get_title()])
+class _GridLevel:
+    """A level above the word, as the slot grid has it: renamed in place."""
+    def __init__(self, name):
+        self.name = name
 
-    def add_slots(self, slots):
-        """Add a row for each of slots not listed yet."""
-        listed = {(row[0] or '').strip() for row in self.store}
-        for slot in slots:
-            if slot not in listed:
-                self.store.append([slot, '', ''])
 
-    def settings(self):
-        """(kinds, minimum): slot -> kind, slot -> fewest segments."""
-        kinds, minimum = {}, {}
+class SlotGrid(Gtk.Box):
+    """The slots of a morphology, a row each in the order they come: how
+    often each occurs, which levels keep it (a column of boxes a level),
+    and for ROOT the fewest segments. The morph canon is made from them;
+    a canon typed in its entry as a pattern (groups, alternatives) is
+    kept as it is, the rows then only listing its slots."""
+    NAME, OCCURS, FEWEST, KEPT = range(4)
+    HOW_OFTEN = [('', 'once'), ('?', 'optional'), ('*', 'any number'), ('+', 'one or more')]
+
+    def __init__(self, morph, on_change=lambda: None):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.on_change = on_change
+        self.on_slots_changed = lambda names: None   # the slots' names, in order
+        self.on_rename = lambda old, new: None
+        self._kinds = dict(morph.kinds) if morph is not None else {}
+        self._pattern = None       # the canon typed in, when the rows cannot say it
+        self._loading = True
+        self.store = Gtk.ListStore(str, str, str, object)
+        if morph is None:
+            self.levels = [_GridLevel(level.name) for level in morphology.default_levels([], {})]
+            kept_by = {}
+        else:
+            declared = [l for l in morph.declared_levels if l.name != morphology.WORD]
+            levels = declared or morphology.default_levels(morph.slots, morph.kinds)
+            self.levels = [_GridLevel(level.name) for level in levels]
+            kept_by = {slot: {grid for grid, level in zip(self.levels, levels)
+                              if slot in level.slots or slot == morphology.ROOT}
+                       for slot in morph.slots}
+            sequence = morphology.canon_sequence(morph.canon)
+            if sequence is None:
+                self._pattern = morph.canon
+                sequence = [(slot, '') for slot in morph.slots]
+            for slot, occurs in sequence:
+                self.store.append([slot, occurs, str(morph.minimum.get(slot, '')),
+                                   set(kept_by.get(slot, ()))])
+
+        self.view = Gtk.TreeView(model=self.store, reorderable=True)
+        self.view.set_tooltip_text('Drag a slot up or down to change the order the slots come in')
+        self._build_columns()
+        frame = Gtk.Frame()      # a few rows: all shown, not scrolled
+        frame.add(self.view)
+        self.pack_start(frame, False, False, 0)
+
+        buttons = Gtk.Box(spacing=4)
+        buttons.add(make_clickable_button('Add slot', lambda _: self.add_slot()))
+        buttons.add(make_clickable_button('Remove slot', lambda _: self.remove_slot()))
+        buttons.add(make_clickable_button('Add level', lambda _: self.add_level()))
+        self.pack_start(buttons, False, False, 0)
+
+        self.canon_entry = Gtk.Entry(hexpand=True)
+        self.canon_entry.set_tooltip_text(
+            'Made from the slots above. Type a pattern here for an order they cannot '
+            'say, with groups or alternatives: (PFX ROOT | ROOT) END?')
+        self.canon_entry.connect('activate', lambda _: self.read_canon())
+        self.canon_entry.connect('focus-out-event', lambda *_: self.read_canon() and False)
+        self.pack_start(make_labeled_entry(self.canon_entry, 'Canon: '), False, False, 0)
+        self.message = Gtk.Label(xalign=0)
+        self.pack_start(self.message, False, False, 0)
+        for signal in ('row-inserted', 'row-changed', 'row-deleted', 'rows-reordered'):
+            self.store.connect(signal, lambda *_: self._changed())
+        self._loading = False
+        self._show_canon()
+
+    # ── what it shows ────────────────────────────────────────────────────────
+
+    def _build_columns(self):
+        for column in self.view.get_columns():
+            self.view.remove_column(column)
+        name = editable_text_cell(self._rename_slot, value=lambda path: self.store[path][self.NAME])
+        column = Gtk.TreeViewColumn('Slot', name, text=self.NAME)
+        self.view.append_column(column)
+
+        choices = Gtk.ListStore(str, str)
+        for key, label in self.HOW_OFTEN:
+            choices.append([key, label])
+        occurs = Gtk.CellRendererCombo(model=choices, text_column=1, has_entry=False)
+        occurs.connect('edited', self._set_occurs)
+        column = Gtk.TreeViewColumn('Occurs', occurs)
+        column.set_cell_data_func(occurs, self._occurs_cell)
+        column.set_min_width(110)
+        self.view.append_column(column)
+
+        word = Gtk.CellRendererToggle(active=True, activatable=False, sensitive=False)
+        column = Gtk.TreeViewColumn('Word', word)
+        column.set_alignment(0.5)
+        self.view.append_column(column)
+        column.get_button().set_tooltip_text('A word keeps every slot')
+        for level in self.levels:
+            kept = Gtk.CellRendererToggle()
+            kept.connect('toggled', self._toggle, level)
+            column = Gtk.TreeViewColumn(level.name.capitalize(), kept)
+            column.set_cell_data_func(kept, self._kept_cell, level)
+            column.set_alignment(0.5)
+            column.set_clickable(True)
+            column.connect('clicked', lambda column, level=level: self._edit_level(column, level))
+            self.view.append_column(column)
+            column.get_button().set_tooltip_text(
+                f'Whether {level.name} families keep the slot. Click to rename or remove '
+                f'the level')
+
+        fewest = editable_text_cell(self._set_fewest, value=lambda path: self.store[path][self.FEWEST])
+        column = Gtk.TreeViewColumn('Fewest segments', fewest)
+        column.set_cell_data_func(fewest, self._fewest_cell)
+        self.view.append_column(column)
+        column.get_button().set_tooltip_text(
+            'The fewest correspondences ROOT may have, which is what is left')
+
+    def _occurs_cell(self, column, cell, model, iter_, data=None):
+        labels = dict(self.HOW_OFTEN)
+        cell.set_property('text', '' if self._pattern else labels.get(model[iter_][self.OCCURS], ''))
+        cell.set_property('editable', self._pattern is None)
+
+    def _kept_cell(self, column, cell, model, iter_, level):
+        root = model[iter_][self.NAME] == morphology.ROOT
+        cell.set_property('active', root or level in model[iter_][self.KEPT])
+        cell.set_property('activatable', not root)
+        cell.set_property('sensitive', not root)
+
+    def _fewest_cell(self, column, cell, model, iter_, data=None):
+        root = model[iter_][self.NAME] == morphology.ROOT
+        cell.set_property('text', model[iter_][self.FEWEST] if root else '')
+        cell.set_property('editable', root)
+
+    def _show_canon(self):
+        self.canon_entry.set_text(self.canon())
+
+    def _changed(self):
+        if self._loading:
+            return
+        if self._pattern is None:
+            self._show_canon()
+        self.on_slots_changed(self.slot_names())
+        self.on_change()
+
+    # ── edits ────────────────────────────────────────────────────────────────
+
+    def slot_names(self):
+        return [name for name in (row[self.NAME].strip() for row in self.store) if name]
+
+    def _rename_slot(self, path, text):
+        new, old = text.strip(), self.store[path][self.NAME]
+        if new == old:
+            return
+        if new and not re.fullmatch(morphology.SLOT_NAME, new):
+            self.message.set_text(f'A slot\'s name is letters, digits, _ and . : not "{new}"')
+            return
+        if new in self.slot_names():
+            self.message.set_text(f'There is a slot {new} already')
+            return
+        self.message.set_text('')
+        if self._pattern is not None and old:
+            self._pattern = re.sub(rf'(?<![\w.]){re.escape(old)}(?![\w.])', new, self._pattern)
+            self._show_canon()
+        self.store[path][self.NAME] = new
+        if old and new:
+            self.on_rename(old, new)
+
+    def _set_occurs(self, cell, path, label):
+        keys = {label: key for key, label in self.HOW_OFTEN}
+        if label in keys and self.store[path][self.OCCURS] != keys[label]:
+            self.store[path][self.OCCURS] = keys[label]
+
+    def _set_fewest(self, path, text):
+        if self.store[path][self.FEWEST] != text.strip():
+            self.store[path][self.FEWEST] = text.strip()
+
+    def _toggle(self, cell, path, level):
+        """Keep or drop a slot at a level: a level keeps no slot the one
+        below it drops, so the levels below keep it too, or those above
+        drop it."""
+        kept = set(self.store[path][self.KEPT])
+        i = self.levels.index(level)
+        if level in kept:
+            kept -= set(self.levels[i:])
+        else:
+            kept |= set(self.levels[:i + 1])
+        self.store[path][self.KEPT] = kept
+
+    def add_slot(self, name=''):
+        """A slot after the one selected (or last), kept by every level but
+        the coarsest, its name being typed."""
+        _, selected = self.view.get_selection().get_selected()
+        row = [name, '?', '', set(self.levels[:-1])]
+        iter_ = (self.store.insert_after(selected, row) if selected is not None
+                 else self.store.append(row))
+        if not name and self.get_realized():
+            self.view.set_cursor(self.store.get_path(iter_), self.view.get_column(0), True)
+        return iter_
+
+    def remove_slot(self):
+        _, selected = self.view.get_selection().get_selected()
+        if selected is not None:
+            self.store.remove(selected)
+
+    def add_level(self, name=None):
+        """A level above the others, keeping ROOT alone; its name is asked."""
+        names = {level.name for level in self.levels}
+        n = len(self.levels) + 1
+        while name is None or name in names:
+            name, n = f'level{n}', n + 1
+        level = _GridLevel(name)
+        self.levels.append(level)
+        self._build_columns()
+        self._changed()
+        if self.get_realized():
+            self._edit_level(self.view.get_columns()[2 + len(self.levels)], level)
+        return level
+
+    def rename_level(self, level, name):
+        name = name.strip()
+        if not name or name == morphology.WORD or any(
+                other.name == name for other in self.levels if other is not level):
+            self.message.set_text(f'A level needs a name of its own: not "{name}"')
+            return False
+        self.message.set_text('')
+        if name != level.name:
+            level.name = name
+            self._build_columns()
+            self._changed()
+        return True
+
+    def remove_level(self, level):
+        self.levels.remove(level)
         for row in self.store:
-            slot, kind, fewest = ((row[i] or '').strip() for i in range(3))
-            if not slot:
-                continue
-            if kind:
-                kinds[slot] = kind
-            if fewest:
+            row[self.KEPT] = set(row[self.KEPT]) - {level}
+        self._build_columns()
+        self._changed()
+
+    def _edit_level(self, column, level):
+        """A popover under a level's header, to rename or remove it."""
+        popover = Gtk.Popover(relative_to=column.get_button())
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
+        entry = Gtk.Entry(text=level.name)
+        entry.connect('activate', lambda _: self.rename_level(level, entry.get_text())
+                      and popover.popdown())
+        remove = Gtk.Button(label=f'Remove the level')
+        remove.connect('clicked', lambda _: (popover.popdown(), self.remove_level(level)))
+        box.pack_start(Gtk.Label(label='Level name', xalign=0), False, False, 0)
+        box.pack_start(entry, False, False, 0)
+        box.pack_start(remove, False, False, 0)
+        popover.add(box)
+        box.show_all()
+        popover.popup()
+        entry.grab_focus()
+
+    def read_canon(self):
+        """Take the canon typed in: slots one after another set the rows'
+        order and how often each occurs, slots added kept by every level
+        but the coarsest; a pattern is kept as typed, the rows listing its
+        slots. An empty entry gives back the rows' canon."""
+        text = self.canon_entry.get_text().strip()
+        if not text or text == self.canon():
+            self._show_canon()
+            return True
+        sequence = morphology.canon_sequence(text)
+        self._pattern = None if sequence is not None else text
+        if sequence is None:
+            sequence = [(slot, '') for slot in morphology.canon_slots(text)]
+        old = {row[self.NAME]: (row[self.OCCURS], row[self.FEWEST], set(row[self.KEPT]))
+               for row in self.store}
+        self._loading = True
+        self.store.clear()
+        for slot, occurs in sequence:
+            _, fewest, kept = old.get(slot, ('', '', set(self.levels[:-1])))
+            self.store.append([slot, occurs if self._pattern is None else old.get(slot, ('',))[0],
+                               fewest, kept])
+        self._loading = False
+        self._changed()
+        if self._pattern is not None:
+            self._show_canon()
+        return True
+
+    # ── what it says ─────────────────────────────────────────────────────────
+
+    def canon(self):
+        if self._pattern is not None:
+            return self._pattern
+        return morphology.sequence_canon(
+            [(row[self.NAME].strip(), row[self.OCCURS]) for row in self.store
+             if row[self.NAME].strip()])
+
+    def morphology(self, morphs):
+        """The Morphology of the grid and morphs, or None if it has no slots;
+        a ValueError says what cannot be read."""
+        names = self.slot_names()
+        if not names and self._pattern is None:
+            if morphs:
+                raise ValueError('The morphs need slots, to say in what order they come: '
+                                 'add the slots, ROOT among them')
+            return None
+        canon = self.canon()
+        missing = [name for name in names if name not in morphology.canon_slots(canon)]
+        if missing:
+            raise ValueError(f'The canon "{canon}" has no slot {", ".join(missing)}, which '
+                             f'the slots list.')
+        minimum = {}
+        for row in self.store:
+            name, fewest = row[self.NAME].strip(), row[self.FEWEST].strip()
+            if name and fewest:
                 if not fewest.isdigit():
-                    raise ValueError(f'The fewest segments of the slot {slot} is not a '
+                    raise ValueError(f'The fewest segments of the slot {name} is not a '
                                      f'number: {fewest}')
-                minimum[slot] = int(fewest)
-        return kinds, minimum
-
-
-class LevelSheet(ExpandableSheet):
-    def __init__(self, morph, status_bar):
-        store = Gtk.ListStore(str, str)
-        for level in (morph.declared_levels if morph is not None else []):
-            store.append([level.name, ' '.join(s for s in morph.slots if s in level.slots)])
-        super().__init__(['Level', 'Slots'], store,
-                         'Levels (none listed: word, stem and root)',
-                         lambda: status_bar.add_dirty('morphology'))
-        self.sheet.view.get_columns()[1].get_button().set_tooltip_text(
-            'The slots the level keeps, separated by spaces')
-
-    def levels(self):
-        return [morphology.Level((row[0] or '').strip(), (row[1] or '').split())
-                for row in self.store if (row[0] or '').strip() or (row[1] or '').strip()]
+                minimum[name] = int(fewest)
+        levels = [morphology.Level(level.name,
+                                   {row[self.NAME].strip() for row in self.store
+                                    if row[self.NAME].strip() and (
+                                        level in row[self.KEPT]
+                                        or row[self.NAME].strip() == morphology.ROOT)})
+                  for level in self.levels]
+        slots = morphology.canon_slots(canon)
+        inflection = morphology.kinds_for_levels(slots, levels)
+        kinds = {slot: kind for slot, kind in self._kinds.items()
+                 if slot in slots and (inflection is None or kind != 'inflection')}
+        if inflection is not None:
+            kinds.update(inflection)
+            levels = None
+        return morphology.Morphology(canon, morphs, kinds, levels, minimum)
 
 
 class MorphologyWidget(Gtk.Expander):
+    """The table's morphology: its slots (SlotGrid), then its morphs."""
     def __init__(self, morph, languages, status_bar):
         super().__init__(label='Morphology')
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.add(box)
-        self.canon_entry = Entry(morph.canon if morph is not None else '', status_bar)
-        self.canon_entry.set_placeholder_text('e.g. PFX? ROOT SFX* END?   (none: no morphology)')
-        self.canon_entry.set_tooltip_text(
-            'In what order the slots come, as the syllable canon says for sounds; '
-            'ROOT is what is left once the other slots are filled')
-        box.add(make_labeled_entry(self.canon_entry, 'Morph canon:'))
+        self.slot_grid = SlotGrid(morph, lambda: status_bar.add_dirty('morphology'))
         self.morph_sheet = MorphSheet(morph, languages, status_bar)
-        self.slot_sheet = SlotSheet(morph, status_bar)
-        self.level_sheet = LevelSheet(morph, status_bar)
+        self.morph_sheet.set_slots(self.slot_grid.slot_names())
+        self.slot_grid.on_slots_changed = self.morph_sheet.set_slots
+        self.slot_grid.on_rename = self.morph_sheet.rename_slot
+        box.add(Gtk.Label(label='Slots, in the order they come', xalign=0))
+        box.add(self.slot_grid)
         box.add(self.morph_sheet)
-        box.add(self.slot_sheet)
-        box.add(self.level_sheet)
-        # the slots of a canon typed in are listed, to give them a kind
-        self.canon_entry.connect('activate', lambda _: self._list_slots())
-        self.canon_entry.connect('focus-out-event', lambda *_: self._list_slots())
-
-    def _list_slots(self):
-        self.slot_sheet.add_slots(morphology.canon_slots(self.canon_entry.get_text()))
-        return False
 
     def morphology(self, serialize=False, norm=None):
-        """The morphology of the sheets, or None if there is no morph
-        canon; a ValueError says what cannot be read."""
-        canon = self.canon_entry.get_text().strip()
-        morphs = self.morph_sheet.morphs(serialize, norm)
-        if not canon:
-            if morphs:
-                raise ValueError('The morphs need a morph canon, to say in what order '
-                                 'they come: e.g. PFX? ROOT SFX* END?')
-            return None
-        kinds, minimum = self.slot_sheet.settings()
-        unknown = sorted((set(kinds) | set(minimum)) - set(morphology.canon_slots(canon)))
-        if unknown:
-            raise ValueError(f'The morph canon "{canon}" has no slot {", ".join(unknown)}, '
-                             f'which the Slots list.')
-        return morphology.Morphology(canon, morphs, kinds, self.level_sheet.levels(), minimum)
+        """The morphology of the sheets, or None if it has no slots; a
+        ValueError says what cannot be read."""
+        return self.slot_grid.morphology(self.morph_sheet.morphs(serialize, norm))
 
 
 class ParameterWidget(Gtk.Box):

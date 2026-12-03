@@ -111,10 +111,7 @@ class Morphology:
             levels = [Level(WORD, every)] + [l for l in self.declared_levels
                                               if l.name != WORD]
         else:
-            levels = [Level(WORD, every),
-                      Level('stem', every - {s for s, kind in self.kinds.items()
-                                             if kind == 'inflection'}),
-                      Level('root', {ROOT})]
+            levels = [Level(WORD, every)] + default_levels(self.slots, self.kinds)
         unique, seen = [], set()
         for level in levels:
             if level.slots not in seen:
@@ -306,10 +303,49 @@ def segment(proto):
     return found
 
 
+def default_levels(slots, kinds):
+    """The levels above the word of a morphology that declares none: stem,
+    every slot but those of kind inflection, and root, ROOT alone."""
+    return [Level('stem', set(slots) - {s for s, kind in kinds.items() if kind == 'inflection'}),
+            Level('root', {ROOT})]
+
+
+def kinds_for_levels(slots, levels):
+    """The kinds (inflection) that make levels the default ones, or None if
+    none do: levels must be stem, every slot but some and ROOT among them,
+    and root, ROOT alone."""
+    if [level.name for level in levels] != ['stem', 'root']:
+        return None
+    stem, root = levels
+    if root.slots != {ROOT} or ROOT not in stem.slots or not stem.slots <= set(slots):
+        return None
+    return {slot: 'inflection' for slot in slots if slot not in stem.slots}
+
+
+SLOT_NAME = r'[A-Za-z_][\w.]*'
+
+
+def canon_sequence(canon):
+    """[(slot, how often: '', '?', '*' or '+')] of a canon that is its
+    slots one after another, or None for one with groups or alternatives."""
+    found = []
+    for token in canon.split():
+        match = regex.fullmatch(rf'({SLOT_NAME})([?*+]?)', token)
+        if match is None:
+            return None
+        found.append((match[1], match[2]))
+    return found
+
+
+def sequence_canon(sequence):
+    """The canon of [(slot, how often)]: PFX? ROOT SFX* END?"""
+    return ' '.join(slot + occurs for slot, occurs in sequence)
+
+
 def canon_slots(canon):
     """The slot names of a morph canon, in order."""
     slots = []
-    for name in regex.findall(r'[A-Za-z_][\w.]*', canon):
+    for name in regex.findall(SLOT_NAME, canon):
         if name not in slots:
             slots.append(name)
     return slots

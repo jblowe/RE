@@ -52,14 +52,14 @@ def test_a_language_only_a_morph_lists_gets_a_column():
     assert w.morph_sheet.names == ['cz', 'rus']
 
 
-def test_no_morph_canon_no_morphology():
+def test_no_slots_no_morphology():
     assert widget().morphology() is None
 
 
-def test_morphs_need_a_morph_canon():
+def test_morphs_need_slots():
     w = widget()
     w.morph_sheet.store.append(['INF', 'END', '', 'ti', '', '', True])
-    with pytest.raises(ValueError, match='morph canon'):
+    with pytest.raises(ValueError, match='slots'):
         w.morphology()
 
 
@@ -85,34 +85,121 @@ def test_a_disabled_morph_is_saved_but_not_used():
 
 def test_what_cannot_be_read_says_why():
     w = widget(a_morphology())
-    w.slot_sheet.store.append(['THM', 'inflection', ''])
+    w.morph_sheet.store.append(['X', 'THM', '', 'xa', '', '', True])
     with pytest.raises(ValueError, match='THM'):
         w.morphology()
     w = widget(a_morphology())
-    w.slot_sheet.store[0][2] = 'two'
+    w.slot_grid.store[0][REgtk.SlotGrid.FEWEST] = 'two'
     with pytest.raises(ValueError, match='not a number'):
         w.morphology()
     w = widget(a_morphology())
-    w.level_sheet.store.append(['base', 'PFX ROOT'])
-    with pytest.raises(ValueError, match='PFX'):
-        w.morphology()
-    w = widget(a_morphology())
-    w.canon_entry.set_text('ROOT (SFX END?')
+    w.slot_grid.canon_entry.set_text('ROOT (SFX END?')
+    w.slot_grid.read_canon()
     with pytest.raises(ValueError, match='cannot be read'):
         w.morphology()
 
 
-def test_the_slots_of_a_canon_typed_in_are_listed():
-    w = widget(a_morphology())
-    w.canon_entry.set_text('PFX? ROOT SFX? END?')
-    w.canon_entry.activate()
-    assert [row[0] for row in w.slot_sheet.store] == ['ROOT', 'SFX', 'END', 'PFX']
+# ── the slot grid ──
+
+def grid_rows(grid):
+    return [(row[0], row[1], row[2], sorted(level.name for level in row[3])) for row in grid.store]
 
 
-def test_levels_typed_in_are_used():
+def test_the_grid_has_a_row_a_slot_and_a_column_a_level():
     w = widget(a_morphology())
-    w.level_sheet.store.append(['root', 'ROOT'])
-    assert [l.name for l in w.morphology().levels] == ['word', 'root']
+    grid = w.slot_grid
+    assert [c.get_title() for c in grid.view.get_columns()] == [
+        'Slot', 'Occurs', 'Word', 'Stem', 'Root', 'Fewest segments']
+    assert grid_rows(grid) == [('ROOT', '', '2', ['root', 'stem']), ('SFX', '?', '', ['stem']),
+                               ('END', '?', '', [])]
+    assert grid.canon_entry.get_text() == 'ROOT SFX? END?'
+    # the morphs' slots are chosen from the grid's
+    assert [row[0] for row in w.morph_sheet.slot_model] == ['ROOT', 'SFX', 'END']
+
+
+def test_the_canon_is_made_from_the_rows():
+    w = widget(a_morphology())
+    grid = w.slot_grid
+    grid._set_occurs(None, '1', 'any number')
+    assert grid.canon_entry.get_text() == 'ROOT SFX* END?'
+    grid.store.move_before(grid.store.get_iter('2'), grid.store.get_iter('1'))
+    assert grid.canon_entry.get_text() == 'ROOT END? SFX*'
+    assert w.morphology().canon == 'ROOT END? SFX*'
+
+
+def test_a_level_keeps_no_slot_the_level_below_drops():
+    grid = widget(a_morphology()).slot_grid
+    stem, root = grid.levels
+    grid._toggle(None, '2', root)              # END at the root: at the stem too
+    assert grid_rows(grid)[2][3] == ['root', 'stem']
+    grid._toggle(None, '2', stem)              # and not at the stem: nor at the root
+    assert grid_rows(grid)[2][3] == []
+
+
+def test_stem_and_root_are_saved_as_kinds_other_levels_as_levels():
+    w = widget(a_morphology())
+    stem, root = w.slot_grid.levels
+    w.slot_grid._toggle(None, '2', stem)       # the stem keeps END: no inflection
+    m = w.morphology()
+    assert (m.kinds, m.declared_levels) == ({}, [])
+    assert [l.name for l in m.levels] == ['word', 'root']
+    w.slot_grid._toggle(None, '1', root)       # the root keeps SFX
+    m = w.morphology()
+    assert [(l.name, sorted(l.slots)) for l in m.declared_levels] == [
+        ('stem', ['END', 'ROOT', 'SFX']), ('root', ['ROOT', 'SFX'])]
+
+
+def test_a_level_is_added_renamed_and_removed():
+    w = widget(a_morphology())
+    grid = w.slot_grid
+    level = grid.add_level()
+    assert [c.get_title() for c in grid.view.get_columns()][3:6] == ['Stem', 'Root', 'Level3']
+    assert grid.rename_level(level, 'base')
+    assert not grid.rename_level(level, 'word') and 'name' in grid.message.get_text()
+    assert [l.name for l in w.morphology().declared_levels] == ['stem', 'root', 'base']
+    grid.remove_level(level)
+    assert describe(w.morphology()) == describe(a_morphology())
+
+
+def test_a_slot_renamed_renames_its_morphs():
+    w = widget(a_morphology())
+    w.slot_grid._rename_slot('1', 'DIM')
+    m = w.morphology()
+    assert m.canon == 'ROOT DIM? END?' and m.morphs[0].slot == 'DIM'
+    assert [row[0] for row in w.morph_sheet.slot_model] == ['ROOT', 'DIM', 'END']
+    w.slot_grid._rename_slot('1', 'END')       # taken
+    assert 'already' in w.slot_grid.message.get_text()
+
+
+def test_a_slot_added_and_removed():
+    w = widget(a_morphology())
+    grid = w.slot_grid
+    grid.view.get_selection().select_path('0')
+    grid.add_slot('PFX')                       # after ROOT, kept by the stem
+    assert grid_rows(grid)[1] == ('PFX', '?', '', ['stem'])
+    assert grid.canon_entry.get_text() == 'ROOT PFX? SFX? END?'
+    grid.view.get_selection().select_path('1')
+    grid.remove_slot()
+    assert describe(w.morphology()) == describe(a_morphology())
+
+
+def test_a_canon_typed_in_sets_the_rows():
+    grid = widget(a_morphology()).slot_grid
+    grid.canon_entry.set_text('PFX? ROOT SFX* END?')
+    grid.read_canon()
+    assert grid_rows(grid) == [('PFX', '?', '', ['stem']), ('ROOT', '', '2', ['root', 'stem']),
+                               ('SFX', '*', '', ['stem']), ('END', '?', '', [])]
+
+
+def test_a_canon_pattern_is_kept_as_typed():
+    w = widget(a_morphology())
+    grid = w.slot_grid
+    grid.canon_entry.set_text('(SFX ROOT | ROOT) END?')
+    grid.read_canon()
+    assert [row[0] for row in grid.store] == ['SFX', 'ROOT', 'END']
+    assert w.morphology().canon == '(SFX ROOT | ROOT) END?'
+    grid._rename_slot('0', 'DIM')
+    assert w.morphology().canon == '(DIM ROOT | ROOT) END?'
 
 
 def test_what_is_typed_is_normalized_as_the_file_is_read():
@@ -126,7 +213,7 @@ def test_the_table_editor_carries_the_morphology():
     status_bar = StatusBar()
     page = REgtk.ParameterWidget(parameters(), status_bar)
     assert describe(page.parameters().morphology) == describe(a_morphology())
-    page.morphology_widget.canon_entry.set_text('')
+    page.morphology_widget.slot_grid.store.clear()
     page.morphology_widget.morph_sheet.store.clear()
     assert page.parameters().morphology is None
     assert status_bar.dirty
