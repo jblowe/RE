@@ -81,6 +81,37 @@ type (`C`, `c`, `V`, `v`), then one column per language, with `|` between varian
 (`\hiw`, `\ltg`, ...). A language field may be followed by `\sem`, the gloss of that particular
 reflex. Other fields (`\pncv`, `\poc`, `\cf`, `\ps`, `\et`, `\nt`, `\dt`, ...) are notes and are ignored.
 
+## Comparing RE's sets with Alex's records (`compare_to_toolbox.py`)
+
+Each record in the Toolbox file is Alex's own cognate set, so RE's result can be checked against it,
+and re-checked whenever the ToC, the MEL or the data change. Make a run, then:
+
+```
+cd projects/VANUATU
+python3 compare_to_toolbox.py                       # the newest run in runs/
+python3 compare_to_toolbox.py runs/VANUATU.<run>.sets.xml -o report.md
+```
+
+It prints a short report (or writes it, with `-o`, together with `report.records.tsv`: one row
+per Alex record, with its outcome, the best RE set, and Alex's reconstruction and gloss). It needs
+only the run's `sets.xml` and the lexicons here. The report says:
+
+1. What happened to Alex's reflexes: in a set, isolate, or failed to parse (and why).
+2. What happened to each of his records: all of it in one RE set ("whole"), some of it ("partial"),
+   none, or blocked by parse failures; and whether the set also holds reflexes from other records.
+3. How many of RE's sets lie within one Alex record, and the mixed ones that draw on the most.
+4. Pairs of reflexes in different languages: *recall* (Alex's pairs that RE also puts together) and
+   *precision* (RE's pairs that Alex also has together).
+
+How it matches: a reflex is its (language, form, gloss), because RE counts two identical reflexes
+once even when Alex lists them under two records; and a record is one `\pnv` with all its senses
+(`\psm`), read back from the Toolbox file.
+
+Cautions. Alex's records are the reference we have, not a gold standard, so "mixed" sets and
+"missed" records are places to look, not errors. And `VANUATU.hand.mel.xml` was made from this same
+file, so with it the meanings agree by construction: use `--mel wordnet` or `--mel clics` for a
+comparison that does not lean on his glosses.
+
 ## Regenerating the RE files (`pipeline_manual.sh`)
 
 You do **not** need this to run the project. Use it only when the Toolbox file or one of the CSV
