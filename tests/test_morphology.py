@@ -202,7 +202,9 @@ def test_display_at_a_level_marks_what_it_leaves_out():
     (a,) = [a for a in m.analyses(cs) if len(a) == 3]
     assert m.display(cs, a) == 'tapa-ka-ti'
     assert m.display(cs, a, m.levels[1]) == 'tapa-ka-'
-    assert m.display(cs, a, m.levels[2]) == 'tapa-'
+    # a root is not marked as one between morphs (-tapa-, an infix?): after a √
+    assert m.display(cs, a, m.levels[2]) == '√tapa'
+    assert morphology.key_text('tapa-ka-') == '*tapa-ka-' and morphology.key_text('√tapa') == '√tapa'
 
 
 # ── reading and writing ─────────────────────────────────────────────────────────
@@ -307,6 +309,13 @@ def test_a_family_s_alternatives_are_other_reconstructions_not_the_word_undivide
     assert morphology.alternatives(family, sets, best, show) == [('l', 'tapo-')]
 
 
+def test_families_are_in_the_order_of_their_letters():
+    # not the hyphens, the * or √, nor the diacritics (ǫ is an o, not after z)
+    keys = ['√krǫgl', 'o-krǫgl-', 'krug-', 'krok-', 'kuku-', 'oba-', '√bort']
+    assert sorted(keys, key=morphology.sort_key) == [
+        '√bort', '√krǫgl', 'krok-', 'krug-', 'kuku-', 'oba-', 'o-krǫgl-']
+
+
 def test_inflected_forms_of_one_stem_are_a_family():
     words, families = run({'x': [('tapati', 'to tap')], 'y': [('tapapa', 'a tap')]})
     assert words == []                       # no word set: the endings differ
@@ -336,7 +345,7 @@ def test_a_root_family_holds_the_stem_families():
                            'y': [('tapapa', 'a tap'), ('tapakapa', 'a little tap')]})
     stems = sorted(f.display for f in families['stem'])
     assert 'tapa-' in stems and 'tapa-ka-' in stems
-    (root,) = [f for f in families['root'] if f.display == 'tapa-']
+    (root,) = [f for f in families['root'] if f.display == '√tapa']
     assert members(root) == ['x tapakati', 'x tapati', 'y tapakapa', 'y tapapa']
     assert sorted(c.display for c in root.children) == ['tapa-', 'tapa-ka-']
     assert morphology.groups(root) == 2
@@ -358,7 +367,7 @@ def test_a_root_family_takes_a_form_by_the_analysis_of_its_stem_family():
     assert stem.display == 'tapa-'
     assert family_of(families, 'root', 'x papa') == []
     (root,) = family_of(families, 'root', 'x tapapa')
-    assert root.display == 'tapa-' and members(root) == ['x tapapa', 'y tapapa']
+    assert root.display == '√tapa' and members(root) == ['x tapapa', 'y tapapa']
     assert root.children == [stem]
     assert [(slot, end - start) for (slot, _, start, end) in root.analysis[1]] == [
         ('ROOT', 4), ('END', 2)]

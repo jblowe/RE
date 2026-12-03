@@ -1921,19 +1921,19 @@ class SetsWidget(Gtk.Box):
                 items.append(('Read its entry in Word Families',
                               lambda: self.on_family_activated(obj)))
             for other in self._above[id(obj)]:
-                items.append((f'Show its {other.level} family *{other.display}',
+                items.append((f'Show its {other.level} family {morphology.key_text(other.display)}',
                               lambda other=other: self.show_family(other, obj)))
             for child in morphology.subfamilies(obj)[:12]:
-                items.append((f'Show its {child.level} family *{child.display}',
+                items.append((f'Show its {child.level} family {morphology.key_text(child.display)}',
                               lambda child=child: self.show_family(child)))
-            return (f'{obj.level.capitalize()} family *{obj.display}', items)
+            return (f'{obj.level.capitalize()} family {morphology.key_text(obj.display)}', items)
         if isinstance(obj, RE.ProtoForm) and self.families:
             items = []
             if self.mode != WORD:
                 items.append(('Show it among the Sets', lambda: (self.set_mode(WORD),
                                                                  self.show_set(obj))))
             for family in self._families_of[id(obj)]:
-                items.append((f'Show its {family.level} family *{family.display}',
+                items.append((f'Show its {family.level} family {morphology.key_text(family.display)}',
                               lambda family=family: self.show_family(family, obj)))
             return (f'Set *{obj.glyphs}', items) if items else None
         return None
@@ -2111,13 +2111,13 @@ class SetsWidget(Gtk.Box):
         held = len(morphology.family_sets(family)) if flat else morphology.groups(family)
         what = ((f'{below[0].level} family', f'{below[0].level} families') if below and not flat
                 else ('set', 'sets'))
-        row = self.store.append(parent, [f'*{family.display}', '', len(family.attested),
+        row = self.store.append(parent, [morphology.key_text(family.display), '', len(family.attested),
                                          morphology.meaning_text(meanings), None, None,
                                          family, plural(held, *what) if held > 1 else ''])
         meaning = morphology.meaning_text(meanings)
         if flat:
             self._family_contents(family, row, meaning, flat=True)
-        elif len(below) == 1 and below[0].display == family.display:
+        elif morphology.one_below(family) is not None:
             self._family_contents(below[0], row, meaning)
             self._family_contents(family, row, meaning, own_only=True)
         else:

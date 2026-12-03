@@ -320,13 +320,13 @@ def test_a_root_family_holds_its_stem_families():
     pane.set_mode('root')
     assert pane.hide_single.get_label() == 'Hide root families that are only one stem family'
     shown = rows(pane.sorted)
-    root = shown.index((0, '*tapa-', '2 stem families'))
+    root = shown.index((0, '√tapa', '2 stem families'))
     assert shown[root + 1:root + 3] == [(1, '*tapa-', ''), (1, '*tapa-ka-', '')]
-    # *kuku is one stem family: hidden, and when shown, it holds the stem's set
-    assert not any(text == '*kuku' for _, text, _ in shown)
+    # √kuku is one stem family: hidden, and when shown, it holds the stem's set
+    assert not any(text == '√kuku' for _, text, _ in shown)
     pane.hide_single.set_active(False)
     shown = rows(pane.sorted)
-    kuku = shown.index((0, '*kuku', ''))
+    kuku = shown.index((0, '√kuku', ''))
     assert shown[kuku + 1] == (1, '*kuku', '')
     kuku_set = next(pf for pf in result.forms if pf.glyphs == 'kuku')
     it = pane.sorted.get_iter(pane._find(lambda obj: obj is kuku_set))
@@ -342,14 +342,14 @@ def test_a_root_family_may_hold_its_sets_and_not_its_stem_families():
     assert pane.nest.get_label() == 'Show stem families inside root families'
     pane.nest.set_active(False)
     shown = rows(pane.sorted)
-    root = shown.index((0, '*tapa-', ''))
+    root = shown.index((0, '√tapa', ''))
     # the reflexes its stem families join, under the reconstructions they join by
     assert shown[root + 1:] == [(1, '*tapa-ka-pa', 'diminutive, nominative'),
                                 (1, '*tapa-ka-ti', 'diminutive, infinitive'),
                                 (1, '*tapa-pa', 'nominative'), (1, '*tapa-ti', 'infinitive')]
     pane.hide_single.set_active(False)
     shown = rows(pane.sorted)
-    assert shown[shown.index((0, '*kuku', '')) + 1] == (1, '*kuku', '')
+    assert shown[shown.index((0, '√kuku', '')) + 1] == (1, '*kuku', '')
     pane.nest.set_active(True)
     assert (1, '*tapa-ka-', '') in rows(pane.sorted)
 
@@ -403,8 +403,8 @@ def test_a_family_s_menu_goes_to_its_entry_and_the_families_above_and_below():
     title, items = pane._row_items(pane.sorted, pane.sorted.get_iter(path))
     assert title == 'Stem family *tapa-'
     actions = dict(items)
-    assert list(actions) == ['Read its entry in Word Families', 'Show its root family *tapa-']
-    actions['Show its root family *tapa-']()
+    assert list(actions) == ['Read its entry in Word Families', 'Show its root family √tapa']
+    actions['Show its root family √tapa']()
     assert pane.mode == 'root'
     model, selected = pane.view.get_selection().get_selected()
     assert model[selected][6] is stem          # in its root family
@@ -421,7 +421,7 @@ def test_a_set_s_menu_shows_it_among_the_sets_or_in_its_families():
     title, items = pane._row_items(pane.sorted, pane.sorted.get_iter(path))
     actions = dict(items)
     assert title == 'Set *kuku'
-    assert list(actions) == ['Show its stem family *kuku', 'Show its root family *kuku']
+    assert list(actions) == ['Show its stem family *kuku', 'Show its root family √kuku']
     actions['Show its stem family *kuku']()
     model, selected = pane.view.get_selection().get_selected()
     assert pane.mode == 'stem' and model[selected][6] is kuku
@@ -454,16 +454,16 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     assert window.hide_single.get_label() == 'Hide root families that are only one stem family'
     text = text_of(window)
     # a reflex in no set has a line as a set does, under its reconstruction
-    assert '*tapa-' in text and '*tapa-ti  infinitive   x tapati' in text and '*kuku' not in text
+    assert '√tapa' in text and '*tapa-ti  infinitive   x tapati' in text and '√kuku' not in text
     window.hide_single.set_active(False)
     text = text_of(window)
-    assert '*kuku' in text and 'x kuku, y kuku' in text
+    assert '√kuku' in text and 'x kuku, y kuku' in text
     # the gloss of a reflex is not repeated where it is the entry's meaning
     assert 'kuku ‘cuckoo’' not in text
     # a set's analysis is a link to the set, a family's key to the family
     targets = [target for _, _, target in window._links]
     assert any(t in result.forms for t in targets)
-    assert any(isinstance(t, morphology.Family) and t.display == 'kuku' for t in targets)
+    assert any(isinstance(t, morphology.Family) and t.display == '√kuku' for t in targets)
     assert all(t in result.forms or isinstance(t, morphology.Family) for t in targets)
     # a right-click on a reflex gives the form menu
     assert {f'{f.language} {f.glyphs}' for _, _, f in window._reflexes_at} >= {'x kuku', 'y kuku'}
@@ -471,19 +471,19 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
 
 def test_word_families_folds_a_key_s_other_reconstructions_behind_an_ellipsis():
     result = run(ENTRIES)
-    kuku = next(f for f in result.statistics.families['root'] if f.display == 'kuku')
-    kuku.alternatives = ['kukku', 'kokku']
+    kuku = next(f for f in result.statistics.families['root'] if f.display == '√kuku')
+    kuku.alternatives = ['√kukku', '√kokku']
     window = FamiliesWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
     window.hide_single.set_active(False)
     # the first is shown, and a … for the others: which is first is arbitrary
-    assert '*kuku ~ …   ‘cuckoo’' in text_of(window) and '*kukku' not in text_of(window)
+    assert '√kuku ~ …   ‘cuckoo’' in text_of(window) and '√kukku' not in text_of(window)
     fold = window._folds[0][2]
     assert fold.note == '2 other reconstructions: click to show'
     fold.toggle()
-    assert '*kuku ~ *kukku ~ *kokku «   ‘cuckoo’' in text_of(window)
+    assert '√kuku ~ √kukku ~ √kokku «   ‘cuckoo’' in text_of(window)
     fold.toggle()
-    assert '*kukku' not in text_of(window)
+    assert '√kukku' not in text_of(window)
 
 
 def test_word_families_counts_a_family_s_reflexes_when_asked():
@@ -494,7 +494,7 @@ def test_word_families_counts_a_family_s_reflexes_when_asked():
     # not on a line of its own, nor the family's level: beside its key, when Counts is ticked
     assert 'reflexes' not in text_of(window) and 'root' not in text_of(window)
     window.show_counts.set_active(True)
-    assert '*kuku   ‘cuckoo’   2 reflexes in 2 languages\n' in text_of(window)
+    assert '√kuku   ‘cuckoo’   2 reflexes in 2 languages\n' in text_of(window)
 
 
 def test_word_families_finds_a_family_by_a_gloss():
@@ -504,7 +504,7 @@ def test_word_families_finds_a_family_by_a_gloss():
     window.hide_single.set_active(False)
     window.search.set_text('cuckoo')
     window._fill()
-    assert [row[0] for row in window.index] == ['*kuku']
+    assert [row[0] for row in window.index] == ['√kuku']
 
 
 def test_word_families_shows_a_family_whatever_hid_it():

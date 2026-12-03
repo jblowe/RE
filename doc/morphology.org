@@ -280,7 +280,7 @@ morph canon declares. By default there are three:
 |-------+--------------------------+---------------------------------------------------|
 | word  | the whole reconstruction | today's sets                                      |
 | stem  | without inflection       | krátký, korótkij, kratŭkŭ, kratak under *kortŭk-  |
-| root  | without derivation       | stopa, stopalo under *stop-; kruglŭ, okrǫglŭ, krągły, okrągły under *krǫgl- |
+| root  | without derivation       | stopa, stopalo under √stop; kruglŭ, okrǫglŭ, krągły, okrągły under √krǫgl |
 
 The default levels come from the slots: a slot marked
 =kind="inflection"= is left out of the stem, and the root is =ROOT=
@@ -370,8 +370,8 @@ yet.
 | Exceptions                                   | With the module                                                 |
 |----------------------------------------------+-----------------------------------------------------------------|
 | 15 adjectives (krátký, právyj, czerwony, …)  | ordinary members of stem-level sets; ADJ.LONG vs. ADJ.SHORT     |
-| cz mysleti, pl myśleć                        | one root *mysl-; the theme is part of the stem, so not one stem |
-| bcs, sl stopalo; ocs kruglŭ; pl krągły, rus krúglyj; pl skrzydło | derived members of root families: *stop-, *krǫgl-; skrzydło is s- plus *kridlo |
+| cz mysleti, pl myśleć                        | one root √mysl; the theme is part of the stem, so not one stem |
+| bcs, sl stopalo; ocs kruglŭ; pl krągły, rus krúglyj; pl skrzydło | derived members of root families: √stop, √krǫgl; skrzydło is s- plus *kridlo |
 | cz několik                                   | ∅ as a listed cz reflex of the ending *-o                       |
 | pl jeśli, rus jésli                          | stay, typed morphology (two words become one)                   |
 | pl liść                                      | stays, typed back-formation (or a derivation, if analysed)      |
@@ -452,7 +452,7 @@ On the =morphology= branch:
   taken only by an analysis that agrees with that family, dividing its
   key as the analysis the family is shown by does: oko, in the stem
   family *ok- (ok-o), has the root ok, not ko (o-ko), and is not in a
-  root *-ko with bcs ko "who". A form in no family below is taken by
+  root √ko with bcs ko "who". A form in no family below is taken by
   any of its analyses. (Without this, SLAVIC had 323 root families, 132
   of them grouping or joining; with it, 310 and 108.)
   REcli writes them to ={project}.{run}.families.txt= and =.xml=;
@@ -461,9 +461,12 @@ On the =morphology= branch:
   families, Root families) lists a level's families in place of the
   sets, each level saying what it sets aside (stem families: sets alike
   but for END; root families: stem families alike but for PFX, SFX,
-  THM). A family has its meaning (its MEL's glosses, or its reflexes'
+  THM). A root is written after a √ (√krǫgl), not between hyphens
+  (*-krǫgl-, which reads as an infix, and sorted before every letter);
+  families are in the order of their letters, hyphens and diacritics
+  aside. A family has its meaning (its MEL's glosses, or its reflexes'
   commonest first, "meanings differ" when no two share one) and holds
-  its stem families (*stop-: *stop-, *stop-adl-) or its sets, each set
+  its stem families (√stop: *stop-, *stop-adl-) or its sets, each set
   as its analysis (*kortŭk-ĭjĭ) with its morphs' functions, and the
   reflexes none of those has, each under the reconstruction it joins by,
   as a set's are; a root that is one stem holds the stem's sets. At
@@ -476,8 +479,8 @@ On the =morphology= branch:
   of its analysis and reflexes, a reflex's gloss only where it is not
   the entry's meaning. Which of a key's, or a set's, reconstructions
   comes first is arbitrary, so it shows the first and a … that unfolds
-  the others (*-bort- ~ *-brat- «), each divided as the first is: a key
-  analysed less is the same reconstruction undivided (*-borti-, the
+  the others (√bort ~ √brat «), each divided as the first is: a key
+  analysed less is the same reconstruction undivided (√borti, the
   theme not split off; the stem *krǫglĭjĭ beside *krǫgl-), not
   another, and is left out (SLAVIC's stems had 586 others, now 275),
   and a set's reconstructions are each shown by the analysis that puts
@@ -508,8 +511,8 @@ made, the word level makes 20 again, the stem level 57, the root level
 | Forms                                 | Found again at          |
 |---------------------------------------+-------------------------|
 | the long adjectives (krátký, levý, …) | stem: *kortŭk-, *lěv-, … |
-| bcs, sl stopalo                       | root: *stop- holds stems *stop- and *stop-adl- |
-| cz mysleti, pl myśleć                 | stem *mysel-, root *mysel-; its other stem, *mysl-i-, has the root *mysl- |
+| bcs, sl stopalo                       | root: √stop holds stems *stop- and *stop-adl- |
+| cz mysleti, pl myśleć                 | stem *mysel-, root √mysel; its other stem, *mysl-i-, has the root √mysl |
 | cz několik                            | stem                    |
 | ocs kruglŭ, pl krągły, rus krúglyj    | not found: kruglŭ reconstructs with *u, not *ǫ; a real difference |
 

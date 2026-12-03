@@ -323,7 +323,7 @@ class FamiliesWindow(Gtk.Window):
         shown = [f for f in all_families if self._shown(f)]
         self._filling = True
         for family in shown:
-            self.index.append([f'*{family.display}',
+            self.index.append([morphology.key_text(family.display),
                                morphology.meaning_text(self._entry(family).meanings, 2), family])
         self._filling = False
         for family in shown:
@@ -382,8 +382,8 @@ class FamiliesWindow(Gtk.Window):
     def _key(self, family, entry, tags, meanings):
         """A family's key, its other reconstructions folded, its meaning,
         and its counts (shown when Counts is ticked)."""
-        others = [(f'*{a}', None) for a in family.alternatives]
-        self._fold((f'*{family.display}', family), others, tags, ('alternative',))
+        others = [(morphology.key_text(a), None) for a in family.alternatives]
+        self._fold((morphology.key_text(family.display), family), others, tags, ('alternative',))
         if meanings:
             self._put(f'   ‘{meanings}’', *tags, 'meaning')
         if entry.differ:
@@ -402,7 +402,7 @@ class FamiliesWindow(Gtk.Window):
         self._marks[id(family)] = self.buffer.create_mark(None, self.buffer.get_end_iter(), True)
         self._key(family, entry, ('head',), morphology.meaning_text(entry.meanings))
         subfamilies = morphology.subfamilies(family)
-        if len(subfamilies) == 1 and subfamilies[0].display == family.display:
+        if morphology.one_below(family) is not None:
             # a root that is its one stem: the stem's sets are the root's
             self._sets(subfamilies[0], entry, 1, joined=morphology.joined_sets(
                 family, self.morph, morphology.in_no_set(family)))

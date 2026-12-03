@@ -36,6 +36,7 @@ with no <proto>) are read and kept, but not used in parsing.
 import collections
 import functools
 import itertools
+import unicodedata
 
 import regex
 
@@ -266,7 +267,9 @@ class Morphology:
         return structures
 
     def display(self, cs, analysis, level=None):
-        """*kortŭk-ĭjĭ; at a level, only its slots: *kortŭk-."""
+        """kortŭk-ĭjĭ; at a level, only its slots: kortŭk-, a slot left out
+        marked by a hyphen; at a root's (see bare), the root after a √:
+        √krǫgl, not -krǫgl-, which reads as an infix."""
         words, word, last_end = [], [], None
         for (slot, m, start, end) in analysis:
             if last_end is not None and start > last_end:
@@ -274,12 +277,12 @@ class Morphology:
                 word = []
             if level is None or slot in level.slots:
                 word.append(RE.correspondences_as_proto_form_string(cs[start:end]))
-            elif not word or word[-1] != '':
+            elif not bare(level) and (not word or word[-1] != ''):
                 word.append('')
             last_end = end
         words.append((word, ''))
         text = ''.join('-'.join(w) + sep for w, sep in words)
-        return text
+        return RADICAL + text if level is not None and bare(level) else text
 
 
 @functools.lru_cache(maxsize=None)
@@ -301,6 +304,31 @@ def segment(proto):
     if found is None:
         found = _SEGMENTS[proto] = RE.Correspondence(proto, (None, None), [''], proto, {})
     return found
+
+
+RADICAL = '√'
+
+
+def bare(level):
+    """Whether a level's families are roots, each shown as its root after a
+    √ (√krǫgl): the level keeps ROOT alone."""
+    return level.slots == {ROOT}
+
+
+def key_text(display):
+    """A family's key (or another reconstruction of it) as it is written:
+    *krǫgl-, a root's √krǫgl (the √ in place of the *)."""
+    return display if display.startswith(RADICAL) else f'*{display}'
+
+
+@functools.lru_cache(maxsize=None)
+def sort_key(display):
+    """The order of displays in a dictionary: by their letters, without
+    their diacritics, the hyphens, * and √: √krǫgl among the kr's (before
+    krug-, though ǫ comes after u), o-krǫgl- among the o's."""
+    letters = ''.join(ch for ch in unicodedata.normalize('NFD', display)
+                      if not unicodedata.combining(ch) and ch not in '-*' + RADICAL)
+    return (letters.casefold(), display)
 
 
 def default_levels(slots, kinds):
@@ -439,7 +467,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     the level below only by an analysis that agrees with that family: one
     that divides the family's key as the analysis it is shown by does. So
     oko, in the stem family *ok- (ok-o), has the root ok, not ko (o-ko),
-    and is not in a root family *-ko with bcs ko "who". A form in no family
+    and is not in a root family √ko with bcs ko "who". A form in no family
     below is taken by any of its analyses."""
     supra = frozenset(supra or ())
     breaks_of = statistics.morph_breaks
@@ -552,7 +580,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                 for c in family.children)) if family.children else frozenset()
             family.joined = attested - covered
             level_families.append(family)
-        level_families.sort(key=lambda f: (f.display, len(f.attested)))
+        level_families.sort(key=lambda f: (sort_key(f.display), len(f.attested)))
         result[level.name] = level_families
         lower = [('family', f) for f in level_families]
         below, agreeing = level, next_agreeing
@@ -564,7 +592,7 @@ def alternatives(family, others, best, show):
     their sets) that are other reconstructions of it, each display once:
     *kĭrǫgl- beside *krǫgl-, each analysed as far as the key is. A key
     analysed less is the same reconstruction undivided (*krǫglĭjĭ, its
-    ending not split off; the root *-borti- beside *-bort-), and is left out."""
+    ending not split off; the root √borti beside √bort), and is left out."""
     morphs = len(best[family.key][1])
     found, seen = [], {family.display}
     for made_set in others:
@@ -604,7 +632,14 @@ def summary(result):
 def subfamilies(family):
     """The families of the level below that family holds, by their keys."""
     return sorted((c for c in family.children if isinstance(c, Family)),
-                  key=lambda c: c.display)
+                  key=lambda c: sort_key(c.display))
+
+
+def one_below(family):
+    """The family of the level below that family is all of: a root's one
+    stem with nothing around the root (*krugl, the stem *krugl-), or None."""
+    below = subfamilies(family)
+    return below[0] if len(below) == 1 and below[0].key == family.key else None
 
 
 def word_sets(family):
@@ -628,7 +663,8 @@ def joined_reconstructions(family, morphology, reflexes=None):
                 found[key] = (functions(how[1]) if how else [], [])
             found[key][1].append(form)
     return [(display, funcs, cs, sorted(forms, key=lambda f: (f.language, f.glyphs)))
-            for (display, cs), (funcs, forms) in sorted(found.items(), key=lambda kv: kv[0][0])]
+            for (display, cs), (funcs, forms) in sorted(found.items(),
+                                                        key=lambda kv: sort_key(kv[0][0]))]
 
 
 def joined_sets(family, morphology, reflexes=None):
@@ -639,7 +675,7 @@ def joined_sets(family, morphology, reflexes=None):
     for joined in joined_reconstructions(family, morphology, reflexes):
         attested = frozenset().union(*(form.attested_support for form in joined[3]))
         found.setdefault(attested, []).append(joined)
-    return sorted(found.items(), key=lambda item: item[1][0][0])
+    return sorted(found.items(), key=lambda item: sort_key(item[1][0][0]))
 
 
 def joined_reflexes(family, morphology, reflexes=None):
@@ -833,15 +869,15 @@ def write_families(result, morphology, sets_xml_file, txt_file, xml_file):
                     f'than one thing, or have reflexes in nothing below them\n')
         for family in shown:
             languages = sorted({f.language for f in family.attested})
-            family_el = ET.SubElement(level_el, 'family', key=f'*{family.display}',
+            family_el = ET.SubElement(level_el, 'family', key=key_text(family.display),
                                       languages=','.join(languages))
-            also = (f'   also *{", *".join(family.alternatives[:3])}'
+            also = (f'   also {", ".join(key_text(a) for a in family.alternatives[:3])}'
                     if family.alternatives else '')
-            text.append(f'  *{family.display}   ({", ".join(languages)}){also}')
+            text.append(f'  {key_text(family.display)}   ({", ".join(languages)}){also}')
             for child in subfamilies(family):
                 ET.SubElement(family_el, 'member', level=child.level,
-                              key=f'*{child.display}')
-                text.append(f'     {child.level} *{child.display}')
+                              key=key_text(child.display))
+                text.append(f'     {child.level} {key_text(child.display)}')
                 for attested, pfs in word_sets(child):
                     sid, recon, forms = set_line(attested, pfs)
                     text.append(f'        set {sid:>4}  {recon:<28} {forms}')
