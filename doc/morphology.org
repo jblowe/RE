@@ -440,6 +440,13 @@ On the =morphology= branch:
   *kortŭkĭjĭ, and the stem must not tell them apart. Families with the
   same reflexes are one, under the shortest key; a family holds the
   families of the level below, or the word sets, whose reflexes it has.
+  Above the lowest level, a form in a family of the level below is
+  taken only by an analysis that agrees with that family, dividing its
+  key as the analysis the family is shown by does: oko, in the stem
+  family *ok- (ok-o), has the root ok, not ko (o-ko), and is not in a
+  root *-ko with bcs ko "who". A form in no family below is taken by
+  any of its analyses. (Without this, SLAVIC had 323 root families, 132
+  of them grouping or joining; with it, 310 and 108.)
   REcli writes them to ={project}.{run}.families.txt= and =.xml=;
   REgtk's run makes them too (=RE.add_families=) and shows them two
   ways. The Sets pane's Show: Sets | Stems | Roots lists a level's
@@ -469,19 +476,20 @@ The word-level sets are exactly those of the same table without the
 =<morphology>= section: the morphology adds levels, it does not change
 the sets. Of the 77 pairings with other reflexes that the 23 exceptions
 made, the word level makes 20 again, the stem level 57, the root level
-70:
+67:
 
 | Forms                                 | Found again at          |
 |---------------------------------------+-------------------------|
 | the long adjectives (krátký, levý, …) | stem: *kortŭk-, *lěv-, … |
 | bcs, sl stopalo                       | root: *stop- holds stems *stop- and *stop-adl- |
-| cz mysleti, pl myśleć                 | root: *mysl- holds stems *mysel- and *mysl-i- |
+| cz mysleti, pl myśleć                 | stem *mysel-, root *mysel-; its other stem, *mysl-i-, has the root *mysl- |
 | cz několik                            | stem                    |
 | ocs kruglŭ, pl krągły, rus krúglyj    | not found: kruglŭ reconstructs with *u, not *ǫ; a real difference |
 
 Without MELs, the families also join words that only look alike:
 *kos- puts bcs kosa "hair" with rus kostʹ "bone", whose -tʹ parses as
-the infinitive *-ti; *mět- puts ocs mati "mother" with sl metati "to throw". At the
+the infinitive *-ti; *-tetʹ- puts bcs oteći "to swell" with cz otec
+"father", as o-tetʹ-. At the
 word level the canon and the correspondences keep such pairs apart;
 above it, a short root and a listed ending are all it takes. Families
 need the same semantic control as sets (a MEL, or glosses), more so the

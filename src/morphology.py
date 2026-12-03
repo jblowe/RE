@@ -233,8 +233,7 @@ class Morphology:
 
     def keys_of_shape(self, shape, analyses, level):
         """[key_of_shape(shape, a, level) for a in analyses]."""
-        segments = [p if isinstance(p, RE.Boundary) else segment(p) if p else None
-                    for p in shape]
+        segments = _segments(shape)
         slots = level.slots
         keys = []
         for analysis in analyses:
@@ -248,6 +247,26 @@ class Morphology:
                 last_end = end
             keys.append(tuple(kept))
         return keys
+
+    def structures_of_shape(self, shape, analyses, level):
+        """For each analysis, its morphs in the level's slots, each as (slot,
+        proto-segments), words apart: how it divides its key, which two
+        analyses with the same key may do differently (*o-ko and *oko are
+        both the stem oko)."""
+        segments = _segments(shape)
+        slots = level.slots
+        structures = []
+        for analysis in analyses:
+            kept = []
+            last_end = None
+            for (slot, m, start, end) in analysis:
+                if last_end is not None and start > last_end:
+                    kept.append(segments[last_end])     # the word boundary between
+                if slot in slots:
+                    kept.append((slot, tuple(s for s in segments[start:end] if s is not None)))
+                last_end = end
+            structures.append(tuple(kept))
+        return structures
 
     def display(self, cs, analysis, level=None):
         """*kortŭk-ĭjĭ; at a level, only its slots: *kortŭk-."""
@@ -272,6 +291,12 @@ def _strip(proto_form, supra):
 
 
 _SEGMENTS = {}
+
+def _segments(shape):
+    """The proto-segment (segment) of each place of a shape, its word
+    boundaries as themselves, None for a zero."""
+    return [p if isinstance(p, RE.Boundary) else segment(p) if p else None for p in shape]
+
 
 def segment(proto):
     """The one object that stands for a proto-segment in a family's key."""
@@ -364,13 +389,21 @@ class Family:
         self.children = []              # families of the level below, or word sets
         self.joined = frozenset()       # attested forms in no child
         self.how = {}                   # supporting form -> (cs, analysis)
+        self.analysis = None            # (cs, analysis) it is shown by
         self.alternatives = []          # displays of other keys with the same reflexes
 
 
 def families(morphology, statistics, word_sets, associated_mels_table, only_with_mel,
              supra=()):
     """{level name: [Family]} for each level above the word, the coarsest
-    last. word_sets are the final ProtoForms of the root."""
+    last. word_sets are the final ProtoForms of the root.
+
+    Above the lowest of them, a level takes a form that is in a family of
+    the level below only by an analysis that agrees with that family: one
+    that divides the family's key as the analysis it is shown by does. So
+    oko, in the stem family *ok- (ok-o), has the root ok, not ko (o-ko),
+    and is not in a root family *-ko with bcs ko "who". A form in no family
+    below is taken by any of its analyses."""
     supra = frozenset(supra or ())
     breaks_of = statistics.morph_breaks
     # each reconstruction, with its supporting forms grouped by where they
@@ -394,9 +427,12 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     how = {}                         # (level, key, supporting form) -> (cs, analysis)
     result = {}
     lower = [('word', s) for s in word_sets]
+    below = None          # the level below, if it made families
+    agreeing = None       # form -> how the families below that have it divide their keys
     for level in morphology.levels[1:]:
         projections = collections.defaultdict(dict)     # key -> {form: None}
         keyed = {}                                      # (shape, breaks) -> [key]
+        structured = {}                                 # (shape, breaks) -> [structure below]
         best = {}                                       # key -> (cs, analysis)
         for cs, shape, breaks, forms in parses:
             if (shape, breaks) not in analysed:
@@ -404,11 +440,23 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             analyses = analysed[(shape, breaks)]
             if (shape, breaks) not in keyed:
                 keyed[(shape, breaks)] = morphology.keys_of_shape(shape, analyses, level)
-            for analysis, key in zip(analyses, keyed[(shape, breaks)]):
+            structures = None
+            if agreeing and any(form in agreeing for form in forms):
+                if (shape, breaks) not in structured:
+                    structured[(shape, breaks)] = morphology.structures_of_shape(
+                        shape, analyses, below)
+                structures = structured[(shape, breaks)]
+            for i, (analysis, key) in enumerate(zip(analyses, keyed[(shape, breaks)])):
                 if not key:
                     continue
+                taken = forms
+                if structures is not None:
+                    taken = [form for form in forms if form not in agreeing
+                             or structures[i] in agreeing[form]]
+                    if not taken:
+                        continue
                 projected = projections[key]
-                for form in forms:
+                for form in taken:
                     if form not in projected:
                         projected[form] = None
                         how.setdefault((level.name, key, form), (cs, analysis))
@@ -433,12 +481,20 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         for made_set in made:
             alike[(made_set[2], made_set[3])].append(made_set)
         level_families = []
+        next_agreeing = collections.defaultdict(set)
         for group in alike.values():
             group.sort(key=lambda s: (len(s[0]), show(s[0])))
             (key, support, attested, mel) = group[0]
             family = Family(level.name, key, show(key), support, attested, mel)
             family.alternatives = [show(s[0]) for s in group[1:]]
             family.how = {form: how.get((level.name, key, form)) for form in support}
+            family.analysis = best[key]
+            # the level above takes its forms only as it divides its key
+            structure = morphology.structures_of_shape(
+                morphology.shape(best[key][0], supra), [best[key][1]], level)[0]
+            for made_set in group:
+                for form in made_set[1]:
+                    next_agreeing[form].add(structure)
             for kind, member in lower:
                 member_attested = member.attested if kind == 'family' else member.attested_support
                 if member_attested <= attested:
@@ -451,6 +507,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         level_families.sort(key=lambda f: (f.display, len(f.attested)))
         result[level.name] = level_families
         lower = [('family', f) for f in level_families]
+        below, agreeing = level, next_agreeing
     return result
 
 

@@ -328,6 +328,27 @@ def test_a_root_family_holds_the_stem_families():
     assert not root.joined
 
 
+def test_a_root_family_takes_a_form_by_the_analysis_of_its_stem_family():
+    # tapapa is tapa-pa or ta-papa: its stem family *tapa- has it as
+    # tapa-pa, so its root is tapa, and it is not in a root *-papa with
+    # x papa "father" (as SLAVIC's oko, stem *ok-, was in a root *-ko with
+    # bcs ko "who")
+    morph = a_morphology(canon='PFX? ROOT END?',
+                         morphs=[Morph('TA', 'PFX', 'prefix ta-', 'ta', {}),
+                                 Morph('NOM', 'END', 'nominative', 'pa', {})],
+                         minimum={ROOT: 3})
+    _, families = run({'x': [('tapapa', 'eye'), ('papa', 'father')],
+                       'y': [('tapapa', 'eye')]}, morph=morph)
+    (stem,) = family_of(families, 'stem', 'x tapapa')
+    assert stem.display == 'tapa-'
+    assert family_of(families, 'root', 'x papa') == []
+    (root,) = family_of(families, 'root', 'x tapapa')
+    assert root.display == 'tapa-' and members(root) == ['x tapapa', 'y tapapa']
+    assert root.children == [stem]
+    assert [(slot, end - start) for (slot, _, start, end) in root.analysis[1]] == [
+        ('ROOT', 4), ('END', 2)]
+
+
 def test_a_word_set_is_a_child_of_its_stem_family():
     words, families = run({'x': [('tapati', 'to tap'), ('tapapa', 'a tap')],
                            'y': [('tapati', 'to tap')]})
