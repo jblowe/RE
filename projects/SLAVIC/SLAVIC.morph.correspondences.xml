@@ -512,20 +512,6 @@
          <seg>ĭ</seg>
       </modern>
    </corr>
-   <corr num="yj-suffix">
-      <proto syll="YCy" contextR="#">ĭjĭ</proto>
-      <modern dialecte="cz">
-         <seg>ý</seg>
-      </modern>
-      <modern dialecte="pl">
-         <seg>y</seg>
-         <seg>i</seg>
-      </modern>
-      <modern dialecte="rus">
-         <seg>yj</seg>
-         <seg>ij</seg>
-      </modern>
-   </corr>
    <corr num="ĭl">
       <proto syll="YC,yC">ĭl</proto>
       <modern dialecte="cz">
@@ -1792,6 +1778,17 @@
       </morph>
       <morph id="ADJ.LONG" slot="END" function="definite adj.">
          <proto>ĭjĭ</proto>
+         <modern dialecte="cz">
+            <seg>ý</seg>
+         </modern>
+         <modern dialecte="pl">
+            <seg>y</seg>
+            <seg>i</seg>
+         </modern>
+         <modern dialecte="rus">
+            <seg>yj</seg>
+            <seg>ij</seg>
+         </modern>
       </morph>
       <morph id="ADJ.LONG.Y" slot="END" function="definite adj., contracted">
          <proto>y</proto>
