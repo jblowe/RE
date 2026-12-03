@@ -68,6 +68,13 @@ class Morph:
     def __repr__(self):
         return f'<Morph({self.id}, {self.slot}, *{self.proto})>'
 
+    def brief_summary(self):
+        """As the correspondence/rule index names it, beside
+        RE.Correspondence.brief_summary."""
+        proto = f'*{self.proto}' if self.proto else 'no proto-form'
+        function = f' ({self.function})' if self.function else ''
+        return f'Morph: {self.id}: {self.slot} {proto}{function}'
+
 
 class _Reflexes(dict):
     """A listed morph's reflexes by language: none where its cell is blank."""
@@ -956,6 +963,25 @@ def set_shown(family, proto_forms, morphology):
         if display not in shown or (own and not shown[display][3]):
             shown[display] = (display, functions(how[1]) if how else [], proto_form, own)
     return [s[:3] for s in sorted(shown.values(), key=lambda s: (len(s[0]), s[0]))]
+
+
+def morph_index(morphology, forms, morph_breaks=None, supra=()):
+    """{morph: {form}}: each morph of the table, and the reconstructions
+    (forms, e.g. a run's sets) that have it in one of their analyses, as
+    the correspondence index has the sets that use each correspondence.
+    morph_breaks: {(attested form, correspondences): breaks}, where forms
+    mark their morph boundaries (Statistics.morph_breaks)."""
+    index = {m: set() for m in morphology.morphs}
+    supra = frozenset(supra or ())
+    for form in forms:
+        cs = form.correspondences
+        breaks = next((morph_breaks[(a, cs)] for a in form.attested_support
+                       if (a, cs) in morph_breaks), ()) if morph_breaks else ()
+        for analysis in morphology.analyses(cs, breaks, supra):
+            for (_slot, m, _start, _end) in analysis:
+                if m in index:
+                    index[m].add(form)
+    return index
 
 
 def functions(analysis):

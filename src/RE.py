@@ -148,6 +148,14 @@ class Lexicon:
                             rule_index[applied_rule].add(form)
         self.statistics.correspondence_index = correspondence_index
         self.statistics.rule_index = rule_index
+        # and of morphs to the ProtoForms that have them in an analysis
+        morphs = getattr(params, 'morphology', None)
+        self.statistics.morph_index = {}
+        if morphs is not None:
+            import morphology       # it imports RE
+            self.statistics.morph_index = morphology.morph_index(
+                morphs, self.forms, getattr(self.statistics, 'morph_breaks', None),
+                params.syllable_canon.supra_segmentals if params.syllable_canon else ())
         # Find just how many attested reflexes there are.
         reflexes = set()
         for form in self.forms:

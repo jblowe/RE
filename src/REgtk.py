@@ -2519,10 +2519,11 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
         self.filter.refilter()
         self.update_visible_counts()
 
-    def populate(self, correspondence_index, rule_index):
+    def populate(self, correspondence_index, rule_index, morph_index=None):
         self.store.clear()
         for (thing, forms) in itertools.chain(correspondence_index.items(),
-                                              rule_index.items()):
+                                              rule_index.items(),
+                                              (morph_index or {}).items()):
             row = self.store.append(parent=None,
                                     row=[thing.brief_summary(),
                                          len(forms),
@@ -2533,7 +2534,7 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
 
 class CorrespondenceIndexWidget(IndexWidget):
     def __init__(self, on_form_clicked, languages):
-        super().__init__(on_form_clicked, 'Correspondence/Rule', languages)
+        super().__init__(on_form_clicked, 'Correspondence/Rule/Morph', languages)
 
 class LexiconIndexWidget(IndexWidget):
     def __init__(self, on_form_clicked, language, form_actions=None):
@@ -3280,7 +3281,8 @@ class REWindow(Gtk.Window):
         self.sets_widget.populate(proto_lexicon, families, morph)
         self.isolates_widget.populate(RE.extract_isolates(proto_lexicon))
         self.failed_parses_widget.populate(statistics.failed_parses)
-        self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index)
+        self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index,
+                                                  getattr(statistics, 'morph_index', None))
         self.lexicon_index_widget.populate(proto_lexicon)
         if parameter_tree is not None:   # colour the tables by what the sets used
             self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None))

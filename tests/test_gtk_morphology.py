@@ -678,3 +678,12 @@ def test_without_a_morphology_the_dictionary_has_the_sets():
     assert [b.get_label() for b in window.level_buttons.get_children()] == ['Words']
     assert window.level == WORD and [row[0] for row in window.index] == sorted(
         f'*{pf.glyphs}' for pf in result.forms)
+
+
+def test_the_correspondence_rule_index_lists_the_morphs_and_their_sets():
+    m = a_morphology()
+    inf = next(x for x in m.morphs if x.id == 'INF')
+    index = REgtk.CorrespondenceIndexWidget(lambda form: None, LANGUAGES)
+    index.populate({}, {}, {inf: {'*tapati'}, m.morphs[0]: set()})
+    rows = [(row[0], row[1]) for row in index.store]
+    assert rows == [('Morph: INF: END *ti (infinitive)', 1), ('Morph: DIM: SFX *ka (diminutive)', 0)]

@@ -460,6 +460,38 @@ def test_a_listed_suffix_inside_a_word_joins_a_set():
     assert stem.display == 'tapa-ka-' and members(stem) == ['x tapakati', 'y tapasiti']
 
 
+class _Set:
+    """A set as the morph index sees it."""
+    def __init__(self, correspondences):
+        self.correspondences, self.attested_support = correspondences, frozenset()
+
+
+def test_the_morph_index_has_the_sets_each_morph_is_in():
+    m = with_listed(y=['su'])
+    t = table()
+    (inf,) = m.listed_correspondences(t.correspondences)
+    inf_morph, dim, nom = next(x for x in m.morphs if x.id == 'INF'), m.morphs[0], m.morphs[2]
+    tapati, listed, tapakapa = (_Set(cs_of('tapati', t)), _Set(cs_of('tapa', t) + (inf,)),
+                                _Set(cs_of('tapakapa', t)))
+    index = morphology.morph_index(m, [tapati, listed, tapakapa])
+    # a regular *ti where the canon puts an ending, and the listed one, are INF
+    assert index[inf_morph] == {tapati, listed}
+    assert index[dim] == {tapakapa} and index[nom] == {tapakapa}
+    assert inf_morph.brief_summary() == 'Morph: INF: END *ti (infinitive)'
+    assert Morph('DIM', 'SFX', '', '', {}).brief_summary() == 'Morph: DIM: SFX no proto-form'
+
+
+def test_a_run_s_statistics_index_the_morphs_of_its_sets():
+    params = parameters(morph=with_listed(y=['su']))
+    lexicons = [RE.Lexicon('x', [RE.ModernForm('x', 'tapati', 'to tap', 'x.0')]),
+                RE.Lexicon('y', [RE.ModernForm('y', 'tapasu', 'to tap', 'y.0')])]
+    word_sets, statistics = RE.batch_upstream(lexicons, params, False, True, None)
+    forms = [RE.ProtoForm('P', cs, support, attested, mel) for cs, support, attested, mel in word_sets]
+    RE.Lexicon('P', forms, statistics).finalize_statistics(params)
+    used = {m.id: sorted(f.glyphs for f in sets) for m, sets in statistics.morph_index.items() if sets}
+    assert used == {'INF': ['tapati']}
+
+
 # ── families ────────────────────────────────────────────────────────────────────
 
 def run(entries, morph=None):

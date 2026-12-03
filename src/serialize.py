@@ -710,6 +710,18 @@ def serialize_stats(stats, settings, args, filename):
         pass
 
     try:
+        morph_index = getattr(stats, 'morph_index', None)
+        if morph_index:
+            morphs_el = ET.SubElement(root, 'morphs')
+            for (m, forms) in sorted(morph_index.items(), key=lambda u: len(u[1])):
+                morph_el = ET.SubElement(morphs_el, 'morph', attrib={'value': m.brief_summary()})
+                ET.SubElement(morph_el, 'used_in_cognate_sets').set('value', str(len(forms)))
+            ET.SubElement(morphs_el, 'morphs_used').set(
+                'value', str(sum(1 for forms in morph_index.values() if forms)))
+    except Exception:
+        pass
+
+    try:
         quirk_usage = getattr(stats, 'quirk_usage', None)
         if quirk_usage:
             quirks_el = ET.SubElement(root, 'quirks')

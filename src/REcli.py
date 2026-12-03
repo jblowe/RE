@@ -145,6 +145,9 @@ elif command_args.command == 'upstream':
         if len(reference_set) != 0:
             correspondences_used += 1
     print(f'{correspondences_used} correspondences used')
+    morph_index = getattr(B.statistics, 'morph_index', None)
+    if morph_index:
+        print(f'{sum(1 for forms in morph_index.values() if forms)} of {len(morph_index)} morphs used')
     _isolates_dict = RE.extract_isolates(B)
     B.isolates_dict = _isolates_dict
     B.isolates = sorted(_isolates_dict.keys(), key=lambda x: x.language)
