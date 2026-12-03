@@ -1469,6 +1469,16 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
             attested_forms_memo[support] = freeze
             return freeze
 
+    # A form is in the support of each of its parses, so the same glosses
+    # are looked up over and over: look each up once.
+    mels_by_gloss = {}
+    def mels_for(gloss):
+        found = mels_by_gloss.get(gloss)
+        if found is None:
+            found = mels_by_gloss[gloss] = tuple(
+                mel.associated_mels(associated_mels_table, gloss, only_with_mel))
+        return found
+
     for reconstruction, support in projections.items():
         distinct_mels = collections.defaultdict(list)
         # MEL-based grouping only happens at the root. Intermediate levels
@@ -1489,9 +1499,9 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
             for supporting_form in support:
                 # stage0 forms also have meaning
                 if isinstance(supporting_form, (ModernForm, Stage0Form, AlternateForm)):
-                    matched = mel.associated_mels(associated_mels_table,
-                                                  supporting_form.gloss,
-                                                  only_with_mel)
+                    matched = mels_by_gloss.get(supporting_form.gloss)
+                    if matched is None:
+                        matched = mels_for(supporting_form.gloss)
                     if matched:
                         for associated_mel in matched:
                             distinct_mels[associated_mel].append(supporting_form)
@@ -1507,10 +1517,7 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
                     matched_mels = set()
                     for attested_form in supporting_form.attested_support:
                         if hasattr(attested_form, 'gloss') and attested_form.gloss:
-                            for m in mel.associated_mels(associated_mels_table,
-                                                         attested_form.gloss,
-                                                         only_with_mel):
-                                matched_mels.add(m)
+                            matched_mels.update(mels_for(attested_form.gloss))
                     if matched_mels - {mel.default_mel}:
                         for m in matched_mels - {mel.default_mel}:
                             distinct_mels[m].append(supporting_form)
