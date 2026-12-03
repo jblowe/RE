@@ -260,6 +260,56 @@ def test_a_family_double_clicked_is_shown_in_word_families():
     assert len(activated) == 1 and isinstance(activated[0], morphology.Family)
 
 
+def labels(menu):
+    return [item.get_label() for item in menu.get_children()
+            if isinstance(item, Gtk.MenuItem) and not isinstance(item, Gtk.SeparatorMenuItem)]
+
+
+def test_a_family_s_menu_goes_to_its_entry_and_the_families_above_and_below():
+    result = run(ENTRIES)
+    activated = []
+    pane = REgtk.SetsWidget(on_family_activated=activated.append)
+    pane.populate(result, result.statistics.families, result.statistics.morphology)
+    pane.set_mode('stem')
+    stem = next(f for f in pane.families['stem'] if f.display == 'tapa-')
+    path = pane._find(lambda obj: obj is stem)
+    title, items = pane._row_items(pane.sorted, pane.sorted.get_iter(path))
+    assert title == 'Stem family *tapa-'
+    actions = dict(items)
+    assert list(actions) == ['Read its entry in Word Families', 'Show its root family *tapa-']
+    actions['Show its root family *tapa-']()
+    assert pane.mode == 'root'
+    model, selected = pane.view.get_selection().get_selected()
+    assert model[selected][6].level == 'root'
+    actions['Read its entry in Word Families']()
+    assert activated == [stem]
+
+
+def test_a_set_s_menu_shows_it_among_the_sets_or_in_its_families():
+    result = run(ENTRIES)
+    pane = sets_pane(result)
+    kuku = next(pf for pf in result.forms if pf.glyphs == 'kuku')
+    path = pane._find(lambda obj: obj is kuku)
+    title, items = pane._row_items(pane.sorted, pane.sorted.get_iter(path))
+    actions = dict(items)
+    assert title == 'Set *kuku'
+    assert list(actions) == ['Show its stem family *kuku', 'Show its root family *kuku']
+    actions['Show its stem family *kuku']()
+    model, selected = pane.view.get_selection().get_selected()
+    assert pane.mode == 'stem' and model[selected][6] is kuku
+    assert not pane.hide_single.get_active()      # the family is one set: shown anyway
+    title, items = pane._row_items(model, selected)
+    dict(items)['Show it among the Sets']()
+    model, selected = pane.view.get_selection().get_selected()
+    assert pane.mode == REgtk.WORD and model[selected][6] is kuku
+
+
+def test_the_form_menu_has_a_row_s_items_above_the_form_s():
+    actions = REgtk.FormActions.__new__(REgtk.FormActions)
+    menu = REgtk.FormActions.build_menu(actions, None, None, ('Set *kuku', [('Go', lambda: None)]))
+    assert labels(menu) == ['Set *kuku', 'Go']
+
+
 # ── the Word Families window ────────────────────────────────────────────────────
 
 def text_of(window):
@@ -279,7 +329,14 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     assert '*kuku' in text and 'x kuku, y kuku' in text
     # the gloss of a reflex is not repeated where it is the entry's meaning
     assert 'kuku ‘cuckoo’' not in text
-    assert all(proto_form in result.forms for _, _, proto_form in window._links)
+    # a set's analysis is a link to the set, a family's key to the family
+    targets = [target for _, _, target in window._links]
+    assert any(t in result.forms for t in targets)
+    assert any(isinstance(t, morphology.Family) and t.display == 'kuku' for t in targets)
+    assert all(t in result.forms or isinstance(t, morphology.Family) for t in targets)
+    # a right-click on a reflex gives the form menu
+    assert {f'{f.language} {f.glyphs}' for _, _, f in window._reflexes_at} >= {'x kuku', 'y kuku'}
+
 
 def test_word_families_finds_a_family_by_a_gloss():
     result = run(ENTRIES)

@@ -6,7 +6,8 @@ An entry is a family: its key and meaning, then the sets it holds, each by
 its analysis (*kortŭk-ĭjĭ) and the functions of its morphs, with its
 reflexes; a reflex's gloss is given where it is not the entry's meaning.
 A root family's entry holds its stem families. + marks the reflexes of a
-family in none of its sets. A click on a set shows it in the Sets pane.
+family in none of its sets. A click on a set, or on a family's key, shows it in the Sets pane; a
+right-click on a reflex gives the form menu.
 
 The Sets pane shows the families too (Show: Sets | Stems | Roots); a
 family double-clicked there is shown here."""
@@ -55,19 +56,24 @@ class Entry:
 
 
 class FamiliesWindow(Gtk.Window):
-    """show_set(proto_form): show a set in the main window's Sets pane."""
+    """show_set(proto_form), show_family(family): show a set, or a family,
+    in the main window's Sets pane; form_actions: the main window's
+    FormActions (the form menu)."""
 
-    def __init__(self, parent, show_set=lambda proto_form: None):
+    def __init__(self, parent, show_set=lambda proto_form: None,
+                 show_family=lambda family: None, form_actions=None):
         super().__init__(title='Word Families', transient_for=parent, destroy_with_parent=True)
         self.set_default_size(1150, 780)
-        self.show_set = show_set
+        self.show_set, self.show_family_in_sets = show_set, show_family
+        self.form_actions = form_actions
         self.families = None       # {level name: [Family]}, or None
         self.morph = None
         self.languages = []        # the order reflexes are listed in
         self.level = None          # the level shown
         self._entries = {}         # id(family) -> Entry
         self._marks = {}           # id(family) -> the mark where its entry starts
-        self._links = []           # (start offset, end offset, proto-form) of each set's link
+        self._links = []           # (start offset, end offset, set or family) of each link
+        self._reflexes_at = []     # (start offset, end offset, attested form) of each reflex
         self._refill_id = None
         self._filling = False
         self._filled_for = None    # what the entries shown were chosen by
@@ -109,7 +115,9 @@ class FamiliesWindow(Gtk.Window):
                                  right_margin=16, top_margin=8, bottom_margin=16)
         self.buffer = self.text.get_buffer()
         self._tags()
-        self.text.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+        self.text.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+                             | Gdk.EventMask.POINTER_MOTION_MASK)
+        self.text.connect('button-press-event', self._on_press)
         self.text.connect('button-release-event', self._on_click)
         self.text.connect('motion-notify-event', self._on_motion)
         text_pane = Pane(vexpand=True, hexpand=True)
@@ -146,6 +154,7 @@ class FamiliesWindow(Gtk.Window):
         b.create_tag('function', foreground=GREY, style=Pango.Style.ITALIC)
         b.create_tag('form')     # not italic: fonts lack the italic of ʹ and the like
         b.create_tag('link', foreground=link, underline=Pango.Underline.SINGLE)
+        b.create_tag('headword', foreground=link)    # a link to the family in the Sets pane
         # a set's line, its reflexes wrapped under it (a hanging indent)
         for depth in (1, 2):
             b.create_tag(f'line{depth}', left_margin=16 + 24 * depth + 20, indent=-20,
@@ -244,7 +253,7 @@ class FamiliesWindow(Gtk.Window):
         self._filled_for = None
         for mark in self._marks.values():
             self.buffer.delete_mark(mark)
-        self._marks, self._links = {}, []
+        self._marks, self._links, self._reflexes_at = {}, [], []
         self.buffer.set_text('')
         self._filling = True
         self.index.clear()
@@ -279,12 +288,17 @@ class FamiliesWindow(Gtk.Window):
     def _put(self, text, *tags):
         self.buffer.insert_with_tags_by_name(self.buffer.get_end_iter(), text, *tags)
 
+    def _link(self, text, target, *tags):
+        start = self.buffer.get_char_count()
+        self._put(text, *tags)
+        self._links.append((start, self.buffer.get_char_count(), target))
+
     def _write_entry(self, family):
         entry = self._entry(family)
         if self.buffer.get_char_count():
             self._put('\n')
         self._marks[id(family)] = self.buffer.create_mark(None, self.buffer.get_end_iter(), True)
-        self._put(f'*{family.display}', 'head')
+        self._link(f'*{family.display}', family, 'head', 'headword')
         if entry.meanings:
             self._put(f'   ‘{morphology.meaning_text(entry.meanings)}’', 'head', 'meaning')
         languages = {f.language for f in family.attested}
@@ -306,7 +320,8 @@ class FamiliesWindow(Gtk.Window):
             return
         for child in subfamilies:
             child_entry = self._entry(child)
-            self._put(f'\n*{child.display}', 'subhead')
+            self._put('\n', 'subhead')
+            self._link(f'*{child.display}', child, 'subhead', 'headword')
             if child_entry.meanings and child_entry.meanings != entry.meanings:
                 self._put(f'   ‘{morphology.meaning_text(child_entry.meanings, 2)}’',
                           'subhead', 'meaning')
@@ -328,9 +343,7 @@ class FamiliesWindow(Gtk.Window):
                 for i, (display, _functions, proto_form) in enumerate(shown[:3]):
                     if i:
                         self._put(' ~ ', line, 'grey')
-                    start = self.buffer.get_char_count()
-                    self._put(f'*{display}', line, 'link')
-                    self._links.append((start, self.buffer.get_char_count(), proto_form))
+                    self._link(f'*{display}', proto_form, line, 'link')
                 if len(shown) > 3:
                     self._put(' ~ …', line, 'grey')
                 if shown[0][1]:
@@ -354,8 +367,10 @@ class FamiliesWindow(Gtk.Window):
         for i, form in enumerate(forms):
             if i:
                 self._put(', ', line)
+            start = self.buffer.get_char_count()
             self._put(f'{form.language} ', line, 'grey')
             self._put(form.glyphs, line, 'form')
+            self._reflexes_at.append((start, self.buffer.get_char_count(), form))
             gloss = (form.gloss or '').strip()
             if gloss and gloss not in entry.same:
                 self._put(f' ‘{gloss}’', line)
@@ -379,26 +394,47 @@ class FamiliesWindow(Gtk.Window):
         if it is not None:
             self._scroll_to(model[it][2])
 
-    def _link_at(self, x, y):
+    def _at(self, spans, x, y):
+        """What the span of spans (start, end, target) at x, y of the view
+        is about, or None."""
         bx, by = self.text.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, int(x), int(y))
         found = self.text.get_iter_at_location(bx, by)
         it = found[1] if isinstance(found, tuple) else found
         if isinstance(found, tuple) and not found[0]:
             return None
         offset = it.get_offset()
-        i = bisect.bisect_right(self._links, (offset, float('inf'))) - 1
-        if i >= 0 and self._links[i][0] <= offset < self._links[i][1]:
-            return self._links[i][2]
+        i = bisect.bisect_right(spans, (offset, float('inf'))) - 1
+        if i >= 0 and spans[i][0] <= offset < spans[i][1]:
+            return spans[i][2]
         return None
+
+    def _link_at(self, x, y):
+        return self._at(self._links, x, y)
 
     def _on_click(self, view, event):
         if event.button != 1 or self.buffer.get_has_selection():
             return False
-        proto_form = self._link_at(event.x, event.y)
-        if proto_form is not None:
-            self.show_set(proto_form)
+        target = self._link_at(event.x, event.y)
+        if isinstance(target, morphology.Family):
+            self.show_family_in_sets(target)
+            return True
+        if target is not None:
+            self.show_set(target)
             return True
         return False
+
+    def _on_press(self, view, event):
+        """A right-click on a reflex: the form menu."""
+        if not (event.type == Gdk.EventType.BUTTON_PRESS and event.triggers_context_menu()
+                and self.form_actions is not None):
+            return False
+        form = self._at(self._reflexes_at, event.x, event.y)
+        if form is None:
+            return False
+        menu = self.form_actions.build_menu((form.language, form.glyphs, form.gloss or ''), None)
+        menu.attach_to_widget(view, None)
+        menu.popup_at_pointer(event)
+        return True
 
     def _on_motion(self, view, event):
         window = view.get_window(Gtk.TextWindowType.TEXT)

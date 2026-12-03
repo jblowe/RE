@@ -1471,7 +1471,9 @@ class SetsWidget(Gtk.Box):
         view.connect("motion-notify-event", on_motion_notify)
         view.connect("row-activated", on_row_activated)
         if form_actions:
-            form_actions.attach(view, object_row_key(6), sets_widget=self)
+            form_actions.attach(view, object_row_key(6), sets_widget=self,
+                                row_items=self._row_items)
+        self.on_family_activated = on_family_activated
 
     def _find(self, wanted):
         """The view's path of the first row whose object wanted(object) is
@@ -1634,12 +1636,88 @@ class SetsWidget(Gtk.Box):
             self._places = {}
         self._language = language
         self.proto_lexicon, self.families, self.morphology = proto_lexicon, families, morph
+        self._index_families()
         if not families or self.mode not in families:
             self.mode = WORD
         self._build_levels()
         self._fill()
         if place is not None:
             self._restore_place(place)
+
+    def _index_families(self):
+        """For the menus: the families of each set, and the families above
+        each family."""
+        self._families_of = collections.defaultdict(list)   # id(set) -> [Family]
+        self._above = collections.defaultdict(list)         # id(family) -> [Family]
+        for families in (self.families or {}).values():
+            for family in families:
+                for _, proto_forms in morphology.family_sets(family):
+                    for proto_form in proto_forms:
+                        self._families_of[id(proto_form)].append(family)
+                for child in morphology.subfamilies(family):
+                    self._above[id(child)].append(family)
+
+    def _row_items(self, model, iter_):
+        """What a set's or a family's row adds to its menu: the families it
+        is in or holds, and its entry in Word Families."""
+        obj = model.get_value(iter_, 6)
+        if isinstance(obj, morphology.Family):
+            items = []
+            if self.on_family_activated:
+                items.append(('Read its entry in Word Families',
+                              lambda: self.on_family_activated(obj)))
+            for other in self._above[id(obj)]:
+                items.append((f'Show its {other.level} family *{other.display}',
+                              lambda other=other: self.show_family(other, obj)))
+            for child in morphology.subfamilies(obj)[:12]:
+                items.append((f'Show its {child.level} family *{child.display}',
+                              lambda child=child: self.show_family(child)))
+            return (f'{obj.level.capitalize()} family *{obj.display}', items)
+        if isinstance(obj, RE.ProtoForm) and self.families:
+            items = []
+            if self.mode != WORD:
+                items.append(('Show it among the Sets', lambda: (self.set_mode(WORD),
+                                                                 self.show_set(obj))))
+            for family in self._families_of[id(obj)]:
+                items.append((f'Show its {family.level} family *{family.display}',
+                              lambda family=family: self.show_family(family, obj)))
+            return (f'Set *{obj.glyphs}', items) if items else None
+        return None
+
+    def show_family(self, family, member=None):
+        """Show the families of family's level, family expanded and
+        selected, or member in it (a set or a family below it) if given."""
+        if not self.families or family.level not in self.families:
+            return False
+        for entry in (self.lang_entry, self.form_entry, self.gloss_entry):
+            entry.set_text('')
+        self.set_mode(family.level)
+        if self.hide_single.get_active() and not self._worth(family):
+            self.hide_single.set_active(False)
+        self.filter.refilter()
+        self.update_result_count()
+        path = self._find(lambda obj: obj is family)
+        if path is None:
+            return False
+        self.view.collapse_all()
+        self.view.expand_row(path, False)
+        target = path
+        if member is not None:
+            parent = self.sorted.get_iter(path)
+            child = self.sorted.iter_children(parent)
+            while child is not None:
+                obj = self.sorted.get_value(child, 6)
+                if obj is member or (isinstance(obj, RE.ProtoForm) and isinstance(member, RE.ProtoForm)
+                                     and obj.attested_support == member.attested_support):
+                    target = self.sorted.get_path(child)
+                    break
+                child = self.sorted.iter_next(child)
+        self.view.get_selection().select_path(target)
+        self.view.scroll_to_cell(target, None, True, 0.2, 0)
+        toplevel = self.get_toplevel()
+        if isinstance(toplevel, Gtk.Window):
+            toplevel.present()
+        return True
 
     def set_mode(self, mode):
         """Show the sets (WORD) or the families of a level."""
@@ -2202,11 +2280,13 @@ class FormActions:
         self.window = window
         self.focused = None   # (view, row_key, sets_widget) last focused
 
-    def attach(self, view, row_key, sets_widget=None):
+    def attach(self, view, row_key, sets_widget=None, row_items=None):
         """Give view the shared form context menu and shortcut.
 
         sets_widget is the Sets pane that 'Show sets containing this form'
-        filters; None means the main window's Sets pane."""
+        filters; None means the main window's Sets pane. row_items(model,
+        iter): what a row adds to the menu (see build_menu), or None."""
+        view.row_items = row_items
         view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK
                         | Gdk.EventMask.ENTER_NOTIFY_MASK
                         | Gdk.EventMask.LEAVE_NOTIFY_MASK)
@@ -2274,17 +2354,34 @@ class FormActions:
 
     # -- the context menu -------------------------------------------------
 
-    def build_menu(self, key, sets_widget):
+    def build_menu(self, key, sets_widget, row_items=None):
+        """The form menu of key; row_items: (title, [(label, action)]) a
+        row of a view adds (see attach), above the form's items, which a
+        row with no attested form leaves out."""
         menu = Gtk.Menu()
 
+        def add_header(label):
+            header = Gtk.MenuItem(label=label)
+            header.set_sensitive(False)
+            menu.append(header)
+            menu.append(Gtk.SeparatorMenuItem())
+
+        if row_items:
+            title, items = row_items
+            add_header(title)
+            for label, action in items:
+                item = Gtk.MenuItem(label=label)
+                item.connect('activate', lambda _, action=action: action())
+                menu.append(item)
+            if key is None:
+                menu.show_all()
+                return menu
+            menu.append(Gtk.SeparatorMenuItem())
         if key is None:
-            header = Gtk.MenuItem(label='No attested form on this row')
+            add_header('No attested form on this row')
         else:
             language, glyphs, gloss = key
-            header = Gtk.MenuItem(label=f'{language}: {glyphs} ‘{gloss}’')
-        header.set_sensitive(False)
-        menu.append(header)
-        menu.append(Gtk.SeparatorMenuItem())
+            add_header(f'{language}: {glyphs} ‘{gloss}’')
 
         actions = self.actions(key, sets_widget)
         for label, shortcut in FORM_ITEMS:
@@ -2326,17 +2423,23 @@ class FormActions:
         view.set_cursor(path, column, False)
         row_key, sets_widget = target
         model = view.get_model()
-        menu = self.build_menu(row_key(model, model.get_iter(path)), sets_widget)
+        iter_ = model.get_iter(path)
+        menu = self.build_menu(row_key(model, iter_), sets_widget, self._row_items(view, model, iter_))
         menu.attach_to_widget(view, None)
         menu.popup_at_pointer(event)
         return True
+
+    @staticmethod
+    def _row_items(view, model, iter_):
+        row_items = getattr(view, 'row_items', None)
+        return row_items(model, iter_) if row_items else None
 
     def _on_popup_menu(self, view, target):
         model, iter_ = view.get_selection().get_selected()
         if iter_ is None:
             return False
         row_key, sets_widget = target
-        menu = self.build_menu(row_key(model, iter_), sets_widget)
+        menu = self.build_menu(row_key(model, iter_), sets_widget, self._row_items(view, model, iter_))
         menu.attach_to_widget(view, None)
         rect = view.get_cell_area(model.get_path(iter_), None)
         menu.popup_at_rect(view.get_bin_window(), rect,
@@ -3122,7 +3225,9 @@ class REWindow(Gtk.Window):
         """View > Word Families...: see gtk_families. family: show its entry."""
         if self.families_window is None:
             self.families_window = FamiliesWindow(
-                self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form))
+                self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form),
+                show_family=lambda family: self.sets_widget.show_family(family),
+                form_actions=self.form_actions)
             self.families_window.connect('destroy', lambda w: setattr(self, 'families_window', None)
                                          if self.families_window is w else None)
             families, morph = self.families_result or (None, None)
