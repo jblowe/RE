@@ -1721,6 +1721,86 @@
     <morph id="O" slot="PFX" function="prefix o-">
       <proto>o</proto>
     </morph>
+    <morph id="PO" slot="PFX" function="prefix po-">
+      <proto>po</proto>
+    </morph>
+    <morph id="U" slot="PFX" function="prefix u-">
+      <proto>u</proto>
+    </morph>
+    <morph id="ZA" slot="PFX" function="prefix za-">
+      <proto>za</proto>
+    </morph>
+    <morph id="VY" slot="PFX" function="prefix vy-">
+      <proto>vy</proto>
+    </morph>
+    <morph id="PRI" slot="PFX" function="prefix pri-">
+      <proto>pri</proto>
+    </morph>
+    <morph id="NA" slot="PFX" function="prefix na-">
+      <proto>na</proto>
+    </morph>
+    <morph id="DO" slot="PFX" function="prefix do-">
+      <proto>do</proto>
+    </morph>
+    <morph id="RAZ" slot="PFX" function="prefix raz-">
+      <proto>orz</proto>
+      <modern dialecte="cz">
+        <seg>roz</seg>
+      </modern>
+      <modern dialecte="pl">
+        <seg>roz</seg>
+      </modern>
+      <modern dialecte="bcs">
+        <seg>raz</seg>
+      </modern>
+      <modern dialecte="sl">
+        <seg>raz</seg>
+      </modern>
+      <modern dialecte="rus">
+        <seg>raz</seg>
+        <seg>ras</seg>
+      </modern>
+      <modern dialecte="ocs">
+        <seg>raz</seg>
+      </modern>
+    </morph>
+    <morph id="SŬ" slot="PFX" function="prefix sŭ-">
+      <proto>sŭ</proto>
+      <modern dialecte="rus">
+        <seg>sʺ</seg>
+      </modern>
+    </morph>
+    <morph id="OT" slot="PFX" function="prefix otŭ-">
+      <proto>otŭ</proto>
+      <modern dialecte="cz">
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="pl">
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="bcs">
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="sl">
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="rus">
+        <seg>ot</seg>
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="ocs">
+        <seg>ot</seg>
+      </modern>
+    </morph>
+    <morph id="IZ" slot="PFX" function="prefix jĭz-">
+      <proto>jĭz</proto>
+    </morph>
+    <morph id="OB" slot="PFX" function="prefix ob-">
+      <proto>ob</proto>
+    </morph>
+    <morph id="PRO" slot="PFX" function="prefix pro-">
+      <proto>pro</proto>
+    </morph>
     <morph id="ADL" slot="SFX" function="instrument">
       <proto>adl</proto>
     </morph>
