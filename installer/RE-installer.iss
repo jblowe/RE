@@ -97,6 +97,8 @@ Source: "..\projects\LOLOISH\*";   DestDir: "{app}\projects\LOLOISH";   Flags: i
 Source: "..\projects\POLYNESIAN\*"; DestDir: "{app}\projects\POLYNESIAN"; Flags: ignoreversion recursesubdirs; Excludes: "*.????????-??????.*,*.pyc"
 Source: "..\projects\ROMANCE\*";   DestDir: "{app}\projects\ROMANCE";   Flags: ignoreversion recursesubdirs; Excludes: "*.????????-??????.*,*.pyc"
 Source: "..\projects\SLAVIC\*";    DestDir: "{app}\projects\SLAVIC";    Flags: ignoreversion recursesubdirs; Excludes: "*.????????-??????.*,*.pyc"
+; VANUATU needs no pipeline: its generated data is checked in (see projects\VANUATU\README.md).
+Source: "..\projects\VANUATU\*";  DestDir: "{app}\projects\VANUATU";  Flags: ignoreversion recursesubdirs; Excludes: "*.????????-??????.*,*.pyc"
 
 ; ── Default projects.toml ────────────────────────────────────────────────────
 ; onlyifdoesntexist preserves any edits the user has made on upgrade.
