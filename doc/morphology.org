@@ -548,12 +548,21 @@ On the =morphology= branch:
   family's right-click menu there goes to its entry and the families
   above and below it, a set's to its entry and its families.
 
+- Morph index :: the Correspondence/Rule index has each morph too,
+  with the sets that have it in one of their analyses
+  (=morphology.morph_index=, =Statistics.morph_index=); the run
+  statistics XML has a =<morphs>= section, and REcli says how many morphs
+  were used. A morph that begins many words is in many sets by that alone
+  (SLAVIC's o-, 243).
+
 ** SLAVIC with a morphology
 
 =SLAVIC.morph.correspondences.xml= is the standard table plus a
-morphology (=PFX? ROOT SFX* THM? END?=; o-; -adl-; the themes -ě-, -i-,
--a-; the endings -ĭjĭ, -y, -ŭ, -a, -o, -ti) and without the 23
-exceptions it is to account for. The 12 it keeps have types.
+morphology (=PFX? ROOT SFX* THM? END?=; the prefixes o-, po-, u-, za-,
+vy-, pri-, na-, do-, raz- (*orz-), sŭ-, otŭ-, jĭz-, ob-, pro-; the
+suffixes -adl-, -ŭk-, -ĭk-, -ĭn-; the themes -ě-, -i-, -a-, -nǫ-; the
+endings -ĭjĭ, -y, -ŭ, -a, -o, -ti, -tʹi) and without the 23 exceptions
+it is to account for. The 12 it keeps have types.
 
 #+begin_src sh
 python REcli.py upstream SLAVIC --run morph --recon morph
@@ -573,6 +582,18 @@ made, the word level makes 20 again, the stem level 57, the root level
 | cz několik                            | stem                    |
 | ocs kruglŭ, pl krągły, rus krúglyj    | not found: kruglŭ reconstructs with *u, not *ǫ; a real difference |
 
+The morphs added after that (2026-12-03) bring in more. Russian
+stressed -ój and OCS -ii as listed reflexes of ADJ.LONG put rus suxój,
+tupój, zloj, drugój, prjamój and ocs dalĭnii in sets. The prefixes put
+prefixed verbs in the root family of the verb (rus výpitʹ under √pi,
+pomýtʹ and umýtʹ under √my, uslýšatʹ √slyš, uvídetʹ √vid, sʺjestʹ √jěs,
+bcs ubosti and sl zabosti √bos); raz- and otŭ- list their reflexes
+(roz-, raz-, ras-; od-, ot-), which the correspondences do not make, so
+cz rozděliti and rus razdelítʹ are one set, and sŭ- lists rus sʺ-. The
+suffixes and -nǫ- divide stems as they were formed (*kort-ŭk-, *xold-ĭn-;
+rus opúxnutʹ with opuxátʹ under √pux). 941 sets (925), 1,472 forms in
+sets (1,462), 20 failures (22), 315 stem families, 343 roots.
+
 Without MELs, the families also join words that only look alike:
 *kos- puts bcs kosa "hair" with rus kostʹ "bone", whose -tʹ parses as
 the infinitive *-ti; *-tetʹ- puts bcs oteći "to swell" with cz otec
@@ -590,7 +611,13 @@ fewer segments the root has.
 - Innovations (a morph with no =<proto>=) in parsing: they are read and
   kept, not used (the run notes them). A context that names a listed
   reflex as attested (=_-ij=), or a listed morph's edge segment (a morph
-  transparent to its neighbours' contexts).
+  transparent to its neighbours' contexts). Tried on SLAVIC: ADJ.LONG
+  as *ĭjĭ, transparent, takes rus dóbryj, stáryj, mókryj, óstryj,
+  krúglyj and pl krągły, długi out of their sets, as *r and *l before a
+  front *ĭ must be soft; split into hard *ŭjĭ and soft *ĭjĭ, it keeps
+  every form, opaque or transparent, and reconstructs *dobrŭjĭ, *starŭjĭ,
+  *kortŭkŭjĭ, as Proto-Slavic had them. Opacity there stood in for the
+  wrong proto-form.
 - Families in the sets XML and REwww; the morphology in REwww's table
   editor; a CSV export of it.
 - Semantic control of families (above).
