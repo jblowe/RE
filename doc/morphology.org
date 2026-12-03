@@ -476,7 +476,12 @@ On the =morphology= branch:
   of its analysis and reflexes, a reflex's gloss only where it is not
   the entry's meaning. Which of a key's, or a set's, reconstructions
   comes first is arbitrary, so it shows the first and a … that unfolds
-  the others (*-bort- ~ *-borti- ~ *-brat- ~ *-brati- «); a family's
+  the others (*-bort- ~ *-brat- «), each divided as the first is: a key
+  analysed less is the same reconstruction undivided (*-borti-, the
+  theme not split off; the stem *krǫglĭjĭ beside *krǫgl-), not
+  another, and is left out (SLAVIC's stems had 586 others, now 275),
+  and a set's reconstructions are each shown by the analysis that puts
+  it under one of the keys (*kĭrǫgl-ĭjĭ, not *kĭrǫglĭjĭ); a family's
   counts (5 reflexes in 4 languages) are beside its key when Counts is
   ticked. A set, or a family's key, is a link to it in the
   Sets pane, and a family double-clicked there opens its entry. A

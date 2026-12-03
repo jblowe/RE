@@ -292,6 +292,21 @@ def family_of(families, level, form):
             if any(a.language == language and a.glyphs == glyphs for a in f.attested)]
 
 
+def test_a_family_s_alternatives_are_other_reconstructions_not_the_word_undivided():
+    # tapati is tapa-ti, or tapati with no ending: the stem *tapati has the
+    # same reflexes as *tapa-, but it is the same word undivided
+    _, families = run({'x': [('tapati', 'to tap')], 'y': [('tapati', 'to tap')]})
+    (stem,) = families['stem']
+    assert stem.display == 'tapa-' and stem.alternatives == []
+    # another key analysed as far as the family's is another reconstruction
+    # of it, and is kept, once; one analysed less is left out
+    family = morphology.Family('stem', 'k', 'tapa-', [], frozenset(), None)
+    best = {'k': (None, 'AB'), 'l': (None, 'AB'), 'm': (None, 'AB'), 'n': (None, 'A')}
+    show = {'k': 'tapa-', 'l': 'tapo-', 'm': 'tapo-', 'n': 'tapati'}.get
+    sets = [(key,) for key in 'lmn']
+    assert morphology.alternatives(family, sets, best, show) == [('l', 'tapo-')]
+
+
 def test_inflected_forms_of_one_stem_are_a_family():
     words, families = run({'x': [('tapati', 'to tap')], 'y': [('tapapa', 'a tap')]})
     assert words == []                       # no word set: the endings differ

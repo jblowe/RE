@@ -426,6 +426,7 @@ class Family:
         self.joined = frozenset()       # attested forms in no child
         self.how = {}                   # supporting form -> (cs, analysis)
         self.analysis = None            # (cs, analysis) it is shown by
+        self.analyses = {}              # cs -> the analysis that puts that reconstruction in it
         self.alternatives = []          # displays of other keys with the same reflexes
 
 
@@ -461,6 +462,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     analysed = {}                    # (shape, breaks) -> analyses
     shown = {}                       # (level, key) -> display
     how = {}                         # (level, key, supporting form) -> (cs, analysis)
+    by_cs = collections.defaultdict(dict)   # (level, key) -> {cs: the analysis with the most morphs}
     result = {}
     lower = [('word', s) for s in word_sets]
     below = None          # the level below, if it made families
@@ -492,6 +494,9 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                     if not taken:
                         continue
                 projected = projections[key]
+                found = by_cs[(level.name, key)]
+                if cs not in found or len(analysis) > len(found[cs]):
+                    found[cs] = analysis
                 for form in taken:
                     if form not in projected:
                         projected[form] = None
@@ -522,8 +527,15 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             group.sort(key=lambda s: (len(s[0]), show(s[0])))
             (key, support, attested, mel) = group[0]
             family = Family(level.name, key, show(key), support, attested, mel)
-            family.alternatives = [show(s[0]) for s in group[1:]]
+            others = alternatives(family, group[1:], best, show)
+            family.alternatives = [display for _, display in others]
             family.how = {form: how.get((level.name, key, form)) for form in support}
+            # each reconstruction by the analysis that puts it under the key
+            # or one of the others (*kĭrǫgl-ĭjĭ, under *kĭrǫgl-)
+            for other in [key] + [other for other, _ in others]:
+                for cs, analysis in by_cs[(level.name, other)].items():
+                    if cs not in family.analyses or len(analysis) > len(family.analyses[cs]):
+                        family.analyses[cs] = analysis
             family.analysis = best[key]
             # the level above takes its forms only as it divides its key
             structure = morphology.structures_of_shape(
@@ -545,6 +557,23 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         lower = [('family', f) for f in level_families]
         below, agreeing = level, next_agreeing
     return result
+
+
+def alternatives(family, others, best, show):
+    """[(key, display)] of the other keys with family's reflexes (others:
+    their sets) that are other reconstructions of it, each display once:
+    *kĭrǫgl- beside *krǫgl-, each analysed as far as the key is. A key
+    analysed less is the same reconstruction undivided (*krǫglĭjĭ, its
+    ending not split off; the root *-borti- beside *-bort-), and is left out."""
+    morphs = len(best[family.key][1])
+    found, seen = [], {family.display}
+    for made_set in others:
+        key = made_set[0]
+        display = show(key)
+        if len(best[key][1]) >= morphs and display not in seen:
+            seen.add(display)
+            found.append((key, display))
+    return found
 
 
 def groups(family):
@@ -676,6 +705,9 @@ def set_analysis(family, proto_form, exact=False):
     another that its reflexes support; None if none did."""
     found = None
     cs = tuple(proto_form.correspondences)
+    analysis = getattr(family, 'analyses', {}).get(cs)
+    if analysis is not None:
+        return (cs, analysis)
     for form in proto_form.supporting_forms:
         how = family.how.get(form)
         if how is not None:
