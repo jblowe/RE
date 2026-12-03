@@ -465,6 +465,17 @@ def test_word_families_folds_a_key_s_other_reconstructions_behind_an_ellipsis():
     assert '*kukku' not in text_of(window)
 
 
+def test_word_families_counts_a_family_s_reflexes_when_asked():
+    result = run(ENTRIES)
+    window = FamiliesWindow(None)
+    window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
+    window.hide_single.set_active(False)
+    # not on a line of its own, nor the family's level: beside its key, when Counts is ticked
+    assert 'reflexes' not in text_of(window) and 'root' not in text_of(window)
+    window.show_counts.set_active(True)
+    assert '*kuku   ‘cuckoo’   2 reflexes in 2 languages\n' in text_of(window)
+
+
 def test_word_families_finds_a_family_by_a_gloss():
     result = run(ENTRIES)
     window = FamiliesWindow(None)

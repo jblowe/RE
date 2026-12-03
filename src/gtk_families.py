@@ -7,7 +7,9 @@ its analysis (*kortŭk-ĭjĭ) and the functions of its morphs, with its
 reflexes; a reflex's gloss is given where it is not the entry's meaning.
 A root family's entry holds its stem families. A key, or a set, that has
 other reconstructions shows the first, and a … that unfolds the others
-(« folds them again): which comes first is arbitrary. A click on a set, or on a family's key, shows it in the Sets pane; a
+(« folds them again): which comes first is arbitrary. How many reflexes
+and languages a family has is beside its key when Counts is ticked. A
+click on a set, or on a family's key, shows it in the Sets pane; a
 right-click on a reflex gives the form menu.
 
 The Sets pane shows the families too (Show: Sets | Stems | Roots); a
@@ -108,6 +110,10 @@ class FamiliesWindow(Gtk.Window):
             'A family that holds one set, and no reflex outside it, says no more than '
             'the set does: those are hidden')
         bar.pack_start(self.hide_single, False, False, 0)
+        self.show_counts = Gtk.CheckButton(label='Counts')
+        self.show_counts.set_tooltip_text(
+            'Beside each key, how many reflexes the family has, in how many languages, and its MEL')
+        bar.pack_start(self.show_counts, False, False, 0)
         self.count = Gtk.Label(xalign=0)
         bar.pack_start(self.count, False, False, 0)
 
@@ -154,6 +160,8 @@ class FamiliesWindow(Gtk.Window):
 
         self.search.connect('search-changed', lambda _: self._schedule_fill())
         self.hide_single.connect('toggled', lambda _: self._fill())
+        self.show_counts.connect(
+            'toggled', lambda b: self._counts.set_property('invisible', not b.get_active()))
         # closed, it is hidden, to be shown again as it was
         self.connect('delete-event', lambda window, _event: window.hide_on_delete())
         self.connect('destroy', lambda _: self._cancel_fill())
@@ -171,7 +179,9 @@ class FamiliesWindow(Gtk.Window):
         b.create_tag('subhead', weight=Pango.Weight.BOLD, left_margin=40, pixels_above_lines=6)
         b.create_tag('meaning', style=Pango.Style.ITALIC, weight=Pango.Weight.NORMAL)
         b.create_tag('alternative', weight=Pango.Weight.NORMAL)   # another reconstruction of a key
-        b.create_tag('info', foreground=GREY, scale=0.9, pixels_below_lines=2)
+        b.create_tag('note', foreground=GREY, weight=Pango.Weight.NORMAL, scale=0.75)
+        # beside a key, its counts: shown when Counts is ticked
+        self._counts = b.create_tag('counts', invisible=True)
         b.create_tag('fold', foreground=link, weight=Pango.Weight.NORMAL)   # … and «
         b.create_tag('grey', foreground=GREY)
         b.create_tag('function', foreground=GREY, style=Pango.Style.ITALIC)
@@ -369,27 +379,28 @@ class FamiliesWindow(Gtk.Window):
         self._put(text, *tags, 'fold')
         self._folds.append((start, self.buffer.get_char_count(), fold))
 
-    def _key(self, family, tags, meanings):
-        """A family's key, its other reconstructions folded, and its meaning."""
+    def _key(self, family, entry, tags, meanings):
+        """A family's key, its other reconstructions folded, its meaning,
+        and its counts (shown when Counts is ticked)."""
         others = [(f'*{a}', None) for a in family.alternatives]
         self._fold((f'*{family.display}', family), others, tags, ('alternative',))
         if meanings:
             self._put(f'   ‘{meanings}’', *tags, 'meaning')
+        if entry.differ:
+            self._put('  meanings differ', *tags, 'note')
+        languages = {f.language for f in family.attested}
+        counts = [f'{plural(len(family.attested), "reflex", "reflexes")} in '
+                  f'{plural(len(languages), "language")}']
+        if family.mel is not None and getattr(family.mel, 'id', None):
+            counts.append(f'MEL {family.mel.id}')
+        self._put('   ' + ' · '.join(counts), *tags, 'note', 'counts')
 
     def _write_entry(self, family):
         entry = self._entry(family)
         if self.buffer.get_char_count():
             self._put('\n')
         self._marks[id(family)] = self.buffer.create_mark(None, self.buffer.get_end_iter(), True)
-        self._key(family, ('head',), morphology.meaning_text(entry.meanings))
-        languages = {f.language for f in family.attested}
-        info = [family.level, f'{plural(len(family.attested), "reflex", "reflexes")} in '
-                              f'{plural(len(languages), "language")}']
-        if family.mel is not None and getattr(family.mel, 'id', None):
-            info.append(f'MEL {family.mel.id}')
-        if entry.differ:
-            info.append('meanings differ')
-        self._put('\n' + ' · '.join(info), 'info')
+        self._key(family, entry, ('head',), morphology.meaning_text(entry.meanings))
         subfamilies = morphology.subfamilies(family)
         if len(subfamilies) == 1 and subfamilies[0].display == family.display:
             # a root that is its one stem: the stem's sets are the root's
@@ -401,7 +412,7 @@ class FamiliesWindow(Gtk.Window):
             self._put('\n', 'subhead')
             meanings = (morphology.meaning_text(child_entry.meanings, 2)
                         if child_entry.meanings and child_entry.meanings != entry.meanings else '')
-            self._key(child, ('subhead',), meanings)
+            self._key(child, child_entry, ('subhead',), meanings)
             self._sets(child, child_entry, 2)
         self._sets(family, entry, 1, own_only=bool(subfamilies))
 

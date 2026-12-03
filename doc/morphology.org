@@ -474,8 +474,9 @@ On the =morphology= branch:
   of its analysis and reflexes, a reflex's gloss only where it is not
   the entry's meaning. Which of a key's, or a set's, reconstructions
   comes first is arbitrary, so it shows the first and a … that unfolds
-  the others (*-bort- ~ *-borti- ~ *-brat- ~ *-brati- «). A set, or a
-  family's key, is a link to it in the
+  the others (*-bort- ~ *-borti- ~ *-brat- ~ *-brati- «); a family's
+  counts (5 reflexes in 4 languages) are beside its key when Counts is
+  ticked. A set, or a family's key, is a link to it in the
   Sets pane, and a family double-clicked there opens its entry. A
   family's right-click menu there goes to its entry and the families
   above and below it, a set's to its families.
