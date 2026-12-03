@@ -939,6 +939,8 @@ class ParameterWidget(Gtk.Box):
         self.proto_language_name = parameters.proto_language_name
         self.mels = parameters.mels
         self.fuzzy = parameters.fuzzy
+        # not editable here yet: kept as it was read, so saving keeps it
+        self.morphology = getattr(parameters, 'morphology', None)
         self.add(self.canon_widget)
         self.add(self.correspondence_sheet)
         self.add(self.rule_sheet)
@@ -959,7 +961,8 @@ class ParameterWidget(Gtk.Box):
             canon,
             self.proto_language_name,
             self.mels,
-            self.fuzzy)
+            self.fuzzy,
+            self.morphology)
 
     def show_usage(self, parameters, toc_usage):
         """Colour the correspondences by how often the cognate sets of a run

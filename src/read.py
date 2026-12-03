@@ -20,12 +20,14 @@ def read_correspondence_file(filename, name, mels, fuzzy_filename,
     syllable_canon = read_syllable_canon(tree.find('parameters'),
                                         context_match_type_override=context_match_type)
     norm = nfd if syllable_canon.context_match_type == 'glyphs' else nfc
+    import morphology
     return RE.Parameters(read_correspondences(tree, norm),
                          syllable_canon,
                          name,
                          mels,
                          read_fuzzy_file(fuzzy_filename, norm)
-                         if fuzzy_filename else None)
+                         if fuzzy_filename else None,
+                         morphology.read_morphology(tree, norm))
 
 
 def read_syllable_canon(parameters, context_match_type_override=None):

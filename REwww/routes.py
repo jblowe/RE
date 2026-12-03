@@ -1793,7 +1793,8 @@ def api_save_toc(run_id):
             ET.SubElement(quirk_el, 'note').text = note_text
         quirk_n += 1
 
-    for tag in ('protolanguage',):
+    # not edited here: kept as they were
+    for tag in ('protolanguage', 'morphology'):
         for el in orig_root.findall(tag):
             new_root.append(copy.deepcopy(el))
 

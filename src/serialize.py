@@ -94,6 +94,9 @@ def correspondence_tree(parameters):
         ET.SubElement(entry, 'analysis_value').text = quirk.value
         for note in list(quirk.notes):
             ET.SubElement(entry, 'note').text = note
+    if getattr(parameters, 'morphology', None) is not None:
+        import morphology
+        morphology.morphology_element(root, parameters.morphology, ET)
     return root
 
 

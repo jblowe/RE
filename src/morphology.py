@@ -1,0 +1,338 @@
+"""Morphology: the morphs of a proto-language, the order they come in (the
+morph canon), and the levels above the word at which RE also makes sets
+(by default stem and root). See doc/morphology.org.
+
+A table of correspondences may have a <morphology> section:
+
+    <morphology>
+      <canon value="PFX* ROOT SFX* THM? END?">
+        <slot name="END" kind="inflection"/>
+        <slot name="ROOT" min="2"/>                 (at least 2 segments)
+        <level name="root" slots="ROOT"/>          (optional; see levels)
+      </canon>
+      <morph id="ADJ.LONG" slot="END" function="definite adj.">
+        <proto>ĭjĭ</proto>
+        <modern dialecte="rus"><seg>ij</seg></modern>   (listed reflexes)
+      </morph>
+    </morphology>
+
+Reconstructions are made as they always are, from whole words. Each is then
+analysed into morphs: listed morphs where the canon allows them, and one
+ROOT, which is what is left. A morph boundary the form marks must fall
+between two morphs of an analysis (the data wins over the inference).
+
+Each level keeps some of the slots: word all of them, stem all but those of
+kind inflection, root ROOT alone, unless the canon declares its own levels.
+At each level above the word, reconstructions with the same morphs in the
+level's slots are alike (key).
+
+Not yet: listed reflexes (a morph's <modern> cells) and innovations (a morph
+with no <proto>) are read and kept, but not used in parsing.
+"""
+
+import collections
+import functools
+import itertools
+
+import regex
+
+import RE
+
+ROOT = 'ROOT'
+WORD = 'word'
+MAX_ANALYSES = 64          # a word, past which the rest are not tried
+
+
+class Morph:
+    def __init__(self, id, slot, function, proto, reflexes):
+        self.id = id
+        self.slot = slot
+        self.function = function
+        self.proto = proto              # '' for an innovation
+        self.reflexes = reflexes        # language -> [listed reflexes]
+
+    def __repr__(self):
+        return f'<Morph({self.id}, {self.slot}, *{self.proto})>'
+
+
+class Level:
+    def __init__(self, name, slots):
+        self.name = name
+        self.slots = frozenset(slots)
+
+    def __repr__(self):
+        return f'<Level({self.name}, {sorted(self.slots)})>'
+
+
+class Morphology:
+    def __init__(self, canon, morphs=(), kinds=None, levels=None, minimum=None):
+        self.canon = canon
+        self.morphs = list(morphs)
+        self.kinds = dict(kinds or {})          # slot -> kind ('inflection', ...)
+        # slot -> the fewest correspondences it may have; only ROOT's is used,
+        # since a listed morph has the length it has
+        self.minimum = dict(minimum or {})
+        self.declared_levels = list(levels or [])
+        self.slots = canon_slots(canon)
+        if ROOT not in self.slots:
+            raise ValueError(f'The morph canon "{canon}" has no {ROOT}.')
+        unknown = sorted({m.slot for m in self.morphs} - set(self.slots))
+        if unknown:
+            raise ValueError(f'Morphs in slots the morph canon "{canon}" does not '
+                             f'have: {", ".join(unknown)}.')
+        self._letter = {slot: chr(0xE000 + i) for i, slot in enumerate(self.slots)}
+        self._regex = regex.compile(canon_pattern(canon, self._letter))
+        self._fit_cache = {}
+        self._by_proto = collections.defaultdict(list)      # proto -> [Morph]
+        for m in self.morphs:
+            if m.proto:                     # an innovation has none to parse
+                self._by_proto[m.proto].append(m)
+        self._longest = max((len(p) for p in self._by_proto), default=0)
+        self._order = {m: i for i, m in enumerate(self.morphs)}
+
+    @property
+    def levels(self):
+        """The levels, word first, each keeping fewer slots than the last."""
+        every = frozenset(self.slots)
+        if self.declared_levels:
+            levels = [Level(WORD, every)] + [l for l in self.declared_levels
+                                              if l.name != WORD]
+        else:
+            levels = [Level(WORD, every),
+                      Level('stem', every - {s for s, kind in self.kinds.items()
+                                             if kind == 'inflection'}),
+                      Level('root', {ROOT})]
+        unique, seen = [], set()
+        for level in levels:
+            if level.slots not in seen:
+                seen.add(level.slots)
+                unique.append(level)
+        return unique
+
+    def matches(self, slots, partial=False):
+        return self._fits(''.join(self._letter[s] for s in slots), partial)
+
+    def _fits(self, letters, partial):
+        """Whether a sequence of slots (one letter each) fits the canon, or
+        (partial) could be the start of one that does."""
+        found = self._fit_cache.get((letters, partial))
+        if found is None:
+            found = bool(self._regex.fullmatch(letters, partial=partial))
+            self._fit_cache[(letters, partial)] = found
+        return found
+
+    # ── analysis ──────────────────────────────────────────────────────────────
+
+    @staticmethod
+    def shape(cs, supra=()):
+        """All the analyses of cs depend on: each correspondence's proto-form
+        without suprasegmentals, a word boundary as itself. Reconstructions
+        with the same shape (ŭ-strong or ŭ-weak, say) parse alike."""
+        supra = frozenset(supra)
+        return tuple(c if isinstance(c, RE.Boundary) else _strip(c.proto_form, supra)
+                     for c in cs)
+
+    def analyses(self, cs, breaks=(), supra=()):
+        """The analyses of a reconstruction (a tuple of correspondences, with
+        word boundaries but no morph boundaries) that fit the canon: each a
+        tuple of (slot, morph or None for ROOT, start, end) over cs, the
+        word boundaries between words left out. breaks are the places where
+        the form marks morph boundaries (RE.without_morph_boundaries)."""
+        return self.analyses_of_shape(self.shape(cs, supra), tuple(breaks))
+
+    def analyses_of_shape(self, shape, breaks=()):
+        words, start = [], 0
+        for i, p in enumerate(shape):
+            if isinstance(p, RE.Boundary):
+                words.append((start, i))
+                start = i + 1
+        words.append((start, len(shape)))
+        if len(words) == 1:
+            return self._word_analyses(shape, breaks)
+        per_word = []
+        for (first, last) in words:
+            word_breaks = tuple(b - first for b in breaks if first < b < last)
+            found = self._word_analyses(shape[first:last], word_breaks)
+            if not found:
+                return []
+            per_word.append([tuple((slot, m, s + first, e + first) for (slot, m, s, e) in a)
+                             for a in found])
+        return [sum(combo, ()) for combo in
+                itertools.islice(itertools.product(*per_word), MAX_ANALYSES)]
+
+    def _word_analyses(self, proto, breaks):
+        n = len(proto)
+        # i -> [(morph, j)]: morph's proto-form is proto[i:j], in the order of
+        # the morphs; a zero (a correspondence with no proto-form) is the
+        # morph's at its start, not at its end
+        ends = collections.defaultdict(list)
+        by_proto, longest = self._by_proto, self._longest
+        for i in range(n):
+            text = ''
+            for j in range(i, n):
+                if not proto[j]:
+                    continue
+                text += proto[j]
+                if len(text) > longest:
+                    break
+                for m in by_proto.get(text, ()):
+                    ends[i].append((m, j + 1))
+            if len(ends[i]) > 1:
+                ends[i].sort(key=lambda mj: self._order[mj[0]])
+        found = []
+        letter = self._letter
+        root_letter = letter[ROOT]
+        shortest_root = max(1, self.minimum.get(ROOT, 1))
+
+        def search(i, analysis, letters, has_root):
+            if len(found) >= MAX_ANALYSES or not self._fits(letters, True):
+                return
+            if i == n:
+                if has_root and self._fits(letters, False):
+                    found.append(tuple(analysis))
+                return
+            for (m, j) in ends[i]:
+                analysis.append((m.slot, m, i, j))
+                search(j, analysis, letters + letter[m.slot], has_root)
+                analysis.pop()
+            if not has_root:
+                for j in range(i + shortest_root, n + 1):
+                    analysis.append((ROOT, None, i, j))
+                    search(j, analysis, letters + root_letter, True)
+                    analysis.pop()
+
+        search(0, [], '', False)
+        if breaks:
+            found = [a for a in found if set(breaks) <= {e for (_, _, _, e) in a[:-1]}]
+        return found
+
+    def key(self, cs, analysis, level, supra=()):
+        """The proto-segments of cs in the level's slots, words apart: one
+        object a proto-segment (segment), not the correspondences, so that
+        two rows of the same proto-segment are alike here; e.g. a yer the
+        table writes as ŭ-strong in *kortŭk-ŭ and as ŭ-weak in *kortŭk-ĭjĭ,
+        as Havlík's law has it, is the same ŭ of the stem *kortŭk-.
+        Suprasegmentals are left out."""
+        return self.key_of_shape(self.shape(cs, supra), analysis, level)
+
+    def key_of_shape(self, shape, analysis, level):
+        return self.keys_of_shape(shape, [analysis], level)[0]
+
+    def keys_of_shape(self, shape, analyses, level):
+        """[key_of_shape(shape, a, level) for a in analyses]."""
+        segments = [p if isinstance(p, RE.Boundary) else segment(p) if p else None
+                    for p in shape]
+        slots = level.slots
+        keys = []
+        for analysis in analyses:
+            kept = []
+            last_end = None
+            for (slot, m, start, end) in analysis:
+                if last_end is not None and start > last_end:
+                    kept.append(segments[last_end])     # the word boundary between
+                if slot in slots:
+                    kept.extend(s for s in segments[start:end] if s is not None)
+                last_end = end
+            keys.append(tuple(kept))
+        return keys
+
+    def display(self, cs, analysis, level=None):
+        """*kortŭk-ĭjĭ; at a level, only its slots: *kortŭk-."""
+        words, word, last_end = [], [], None
+        for (slot, m, start, end) in analysis:
+            if last_end is not None and start > last_end:
+                words.append((word, cs[last_end].proto_form))
+                word = []
+            if level is None or slot in level.slots:
+                word.append(RE.correspondences_as_proto_form_string(cs[start:end]))
+            elif not word or word[-1] != '':
+                word.append('')
+            last_end = end
+        words.append((word, ''))
+        text = ''.join('-'.join(w) + sep for w, sep in words)
+        return text
+
+
+@functools.lru_cache(maxsize=None)
+def _strip(proto_form, supra):
+    return ''.join(ch for ch in proto_form if ch not in supra)
+
+
+_SEGMENTS = {}
+
+def segment(proto):
+    """The one object that stands for a proto-segment in a family's key."""
+    found = _SEGMENTS.get(proto)
+    if found is None:
+        found = _SEGMENTS[proto] = RE.Correspondence(proto, (None, None), [''], proto, {})
+    return found
+
+
+def canon_slots(canon):
+    """The slot names of a morph canon, in order."""
+    slots = []
+    for name in regex.findall(r'[A-Za-z_][\w.]*', canon):
+        if name not in slots:
+            slots.append(name)
+    return slots
+
+
+def canon_pattern(canon, letter):
+    """canon as a regular expression over one letter a slot."""
+    pattern = regex.sub(r'[A-Za-z_][\w.]*', lambda m: regex.escape(letter[m.group(0)]), canon)
+    return regex.sub(r'\s+', '', pattern)
+
+
+# ── reading and writing ─────────────────────────────────────────────────────────
+
+def read_morphology(tree, norm=lambda x: x):
+    """The Morphology of a table's <morphology> section, or None."""
+    element = tree.find('morphology')
+    if element is None:
+        return None
+    canon_el = element.find('canon')
+    if canon_el is None or not (canon_el.get('value') or '').strip():
+        raise ValueError('The <morphology> section has no <canon value="…">.')
+    kinds = {s.get('name'): s.get('kind') for s in canon_el.iterfind('slot')
+             if s.get('kind')}
+    minimum = {s.get('name'): int(s.get('min')) for s in canon_el.iterfind('slot')
+               if (s.get('min') or '').strip().isdigit()}
+    levels = [Level(l.get('name'), (l.get('slots') or '').split())
+              for l in canon_el.iterfind('level')]
+    morphs = []
+    for m in element.iterfind('morph'):
+        reflexes = {modern.get('dialecte'): [norm(seg.text) for seg in modern.iterfind('seg')
+                                             if seg.text]
+                    for modern in m.iterfind('modern')}
+        morphs.append(Morph(m.get('id') or '', m.get('slot') or '', m.get('function') or '',
+                            norm((m.findtext('proto') or '').strip()), reflexes))
+    return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, minimum)
+
+
+def morphology_element(parent, morphology, ET):
+    """Append morphology's <morphology> section to parent."""
+    element = ET.SubElement(parent, 'morphology')
+    canon_el = ET.SubElement(element, 'canon', value=morphology.canon)
+    for slot in morphology.slots:
+        attributes = {}
+        if slot in morphology.kinds:
+            attributes['kind'] = morphology.kinds[slot]
+        if slot in morphology.minimum:
+            attributes['min'] = str(morphology.minimum[slot])
+        if attributes:
+            ET.SubElement(canon_el, 'slot', name=slot, **attributes)
+    for level in morphology.declared_levels:
+        ET.SubElement(canon_el, 'level', name=level.name,
+                      slots=' '.join(s for s in morphology.slots if s in level.slots))
+    for m in morphology.morphs:
+        attributes = {'id': m.id, 'slot': m.slot}
+        if m.function:
+            attributes['function'] = m.function
+        morph_el = ET.SubElement(element, 'morph', **attributes)
+        if m.proto:
+            ET.SubElement(morph_el, 'proto').text = m.proto
+        for language, reflexes in m.reflexes.items():
+            modern = ET.SubElement(morph_el, 'modern', dialecte=language)
+            for reflex in reflexes:
+                ET.SubElement(modern, 'seg').text = reflex
+    return element

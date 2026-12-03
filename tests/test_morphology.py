@@ -1,0 +1,273 @@
+"""Morphology (src/morphology.py): the morph canon, the analyses of a
+reconstruction into morphs, the keys of the levels above the word, and
+reading and writing a table's <morphology> section."""
+
+import lxml.etree as ET
+import pytest
+
+import morphology
+import read
+import RE
+import serialize
+from morphology import Level, Morph, Morphology, ROOT
+
+LANGUAGES = ['x', 'y']
+
+
+def table(rows=()):
+    """Each of p, t, k, a, i, u corresponds to itself in x and y, plus rows
+    (ID, Context, Slot, *, x, y)."""
+    t = RE.TableOfCorrespondences(LANGUAGES)
+    for segment in 'ptkaiu':
+        slot = 'V' if segment in 'aiu' else 'C'
+        t.add_correspondence(RE.Correspondence.from_row(
+            [segment, '', slot, segment, segment, segment], LANGUAGES))
+    for row in rows:
+        t.add_correspondence(RE.Correspondence.from_row(list(row), LANGUAGES))
+    return t
+
+
+def a_morphology(**kw):
+    """ROOT SFX? END?: SFX *ka, END (inflection) *ti and *pa; ROOT at least
+    two segments."""
+    args = dict(canon='ROOT SFX? END?',
+                morphs=[Morph('DIM', 'SFX', 'diminutive', 'ka', {}),
+                        Morph('INF', 'END', 'infinitive', 'ti', {}),
+                        Morph('NOM', 'END', 'nominative', 'pa', {})],
+                kinds={'END': 'inflection'}, minimum={ROOT: 2})
+    args.update(kw)
+    return Morphology(**args)
+
+
+def parameters(rows=(), morph=None):
+    canon = RE.SyllableCanon({'V': ['a', 'i', 'u']}, '(CV)+', [], 'constituent')
+    return RE.Parameters(table(rows), canon, 'P', None, None,
+                         morph if morph is not None else a_morphology())
+
+
+def cs_of(text, t=None):
+    """The correspondences of a proto-form, one a letter; ' ' a word boundary."""
+    t = t or table()
+    by_id = {c.id: c for c in t.correspondences}
+    return tuple(RE.BOUNDARIES[ch] if ch in RE.BOUNDARIES else by_id[ch] for ch in text)
+
+
+def shown(m, cs, level=None, breaks=()):
+    return sorted(m.display(cs, a, level) for a in m.analyses(cs, breaks))
+
+
+# ── the morph canon ─────────────────────────────────────────────────────────────
+
+def test_the_slots_of_a_canon_in_order():
+    assert morphology.canon_slots('PFX? ROOT SFX* THM? END?') == \
+        ['PFX', 'ROOT', 'SFX', 'THM', 'END']
+    assert morphology.canon_slots('(PFX ROOT | ROOT) TH.A?') == ['PFX', 'ROOT', 'TH.A']
+
+
+def test_the_canon_says_which_sequences_of_slots_are_words():
+    m = Morphology('PFX? ROOT SFX* END?')
+    assert m.matches(['ROOT'])
+    assert m.matches(['PFX', 'ROOT', 'SFX', 'SFX', 'END'])
+    assert not m.matches(['ROOT', 'PFX'])
+    assert not m.matches(['END'])
+    assert m.matches(['PFX'], partial=True)
+    assert not m.matches(['END', 'ROOT'], partial=True)
+
+
+def test_a_canon_must_have_a_root_and_the_slots_its_morphs_are_in():
+    with pytest.raises(ValueError, match='ROOT'):
+        Morphology('PFX STEM END')
+    with pytest.raises(ValueError, match='THM'):
+        Morphology('ROOT END?', [Morph('A', 'THM', '', 'a', {})])
+
+
+# ── levels ──────────────────────────────────────────────────────────────────────
+
+def test_by_default_word_stem_and_root():
+    levels = a_morphology().levels
+    assert [l.name for l in levels] == ['word', 'stem', 'root']
+    assert [sorted(l.slots) for l in levels] == \
+        [['END', 'ROOT', 'SFX'], ['ROOT', 'SFX'], ['ROOT']]
+
+
+def test_a_level_like_the_one_below_it_is_left_out():
+    # no inflection slot: the stem is the word
+    assert [l.name for l in Morphology('ROOT SFX?').levels] == ['word', 'root']
+    assert [l.name for l in Morphology('ROOT').levels] == ['word']
+
+
+def test_a_canon_may_declare_its_own_levels():
+    m = Morphology('PFX? ROOT SFX?', levels=[Level('base', ['PFX', 'ROOT']),
+                                              Level('root', [ROOT])])
+    assert [(l.name, sorted(l.slots)) for l in m.levels] == \
+        [('word', ['PFX', 'ROOT', 'SFX']), ('base', ['PFX', 'ROOT']), ('root', ['ROOT'])]
+
+
+# ── analyses ────────────────────────────────────────────────────────────────────
+
+def test_a_word_is_a_root_and_the_listed_morphs_the_canon_allows():
+    m = a_morphology()
+    assert shown(m, cs_of('tapati')) == ['tapa-ti', 'tapati']
+    assert shown(m, cs_of('tapakati')) == ['tapa-ka-ti', 'tapaka-ti', 'tapakati']
+    # *ka is not an END, and an END does not come before an SFX
+    assert shown(m, cs_of('tapatika')) == ['tapati-ka', 'tapatika']
+
+
+def test_a_root_has_at_least_its_minimum():
+    assert shown(a_morphology(), cs_of('tati')) == ['ta-ti', 'tati']
+    assert shown(a_morphology(minimum={ROOT: 3}), cs_of('tati')) == ['tati']
+    assert shown(a_morphology(minimum={ROOT: 3}), cs_of('tapati')) == ['tapa-ti', 'tapati']
+
+
+def test_a_morph_boundary_the_form_marks_must_fall_between_morphs():
+    m = a_morphology()
+    assert shown(m, cs_of('tapakati'), breaks=(4,)) == ['tapa-ka-ti']
+    assert shown(m, cs_of('tapakati'), breaks=(6,)) == ['tapa-ka-ti', 'tapaka-ti']
+    # nothing has a boundary after *tap
+    assert shown(m, cs_of('tapakati'), breaks=(3,)) == []
+
+
+def test_each_word_is_analysed_by_itself():
+    m = a_morphology()
+    assert shown(m, cs_of('kuku tapati')) == ['kuku tapa-ti', 'kuku tapati']
+    # each word must have an analysis: with roots of three or more, *ti has none
+    assert shown(a_morphology(minimum={ROOT: 3}), cs_of('ti tapati')) == []
+
+
+def test_the_same_morph_may_be_more_than_one_correspondence():
+    # *ti written as one correspondence, as a table may
+    t = table([('ti', '', 'C', 'ti', 'ti', 'ti')])
+    by_id = {c.id: c for c in t.correspondences}
+    cs = tuple(by_id[i] for i in ['t', 'a', 'p', 'a', 'ti'])
+    assert shown(a_morphology(), cs) == ['tapa-ti', 'tapati']
+
+
+# ── keys ────────────────────────────────────────────────────────────────────────
+
+def keys(m, cs, level_name, supra=()):
+    level = next(l for l in m.levels if l.name == level_name)
+    return {RE.correspondences_as_proto_form_string(m.key(cs, a, level, supra))
+            for a in m.analyses(cs, (), supra)}
+
+
+def test_a_key_keeps_the_slots_of_its_level():
+    m = a_morphology()
+    assert keys(m, cs_of('tapakati'), 'stem') == {'tapaka', 'tapakati'}
+    assert keys(m, cs_of('tapakati'), 'root') == {'tapa', 'tapaka', 'tapakati'}
+    assert keys(m, cs_of('kuku tapati'), 'stem') == {'kuku tapa', 'kuku tapati'}
+
+
+def test_rows_of_one_proto_segment_make_one_key():
+    # Havlík's law: the table writes the yer of *kortŭk- as ŭ-strong in
+    # *kortŭkŭ and as ŭ-weak in *kortŭkĭjĭ; at the stem they are one ŭ
+    t = table([('u-strong', '', 'V', 'u', 'u', 'u'), ('u-weak', '', 'V', 'u', '', '')])
+    by_id = {c.id: c for c in t.correspondences}
+    strong = tuple(by_id[i] for i in ['t', 'u-strong', 'p', 'a', 't', 'i'])
+    weak = tuple(by_id[i] for i in ['t', 'u-weak', 'p', 'a', 'p', 'a'])
+    m = a_morphology()
+    stem = m.levels[1]
+    (a,) = [a for a in m.analyses(strong) if len(a) == 2]
+    (b,) = [b for b in m.analyses(weak) if len(b) == 2]
+    assert m.key(strong, a, stem) == m.key(weak, b, stem)
+    assert strong[:4] != weak[:4]
+
+
+def test_suprasegmentals_are_left_out_of_parsing_and_keys():
+    acute = 'a\u0301'
+    t = table([('á', '', 'V', acute, acute, acute)])
+    by_id = {c.id: c for c in t.correspondences}
+    cs = tuple(by_id[i] for i in ['t', 'á', 'p', 'a', 't', 'i'])
+    m = a_morphology()
+    assert keys(m, cs, 'stem', supra={'́'}) == {'tapa', 'tapati'}
+
+
+def test_display_at_a_level_marks_what_it_leaves_out():
+    m = a_morphology()
+    cs = cs_of('tapakati')
+    (a,) = [a for a in m.analyses(cs) if len(a) == 3]
+    assert m.display(cs, a) == 'tapa-ka-ti'
+    assert m.display(cs, a, m.levels[1]) == 'tapa-ka-'
+    assert m.display(cs, a, m.levels[2]) == 'tapa-'
+
+
+# ── reading and writing ─────────────────────────────────────────────────────────
+
+XML = """<tableOfCorr>
+  <morphology>
+    <canon value="PFX? ROOT SFX* END?">
+      <slot name="END" kind="inflection"/>
+      <slot name="ROOT" min="2"/>
+      <level name="base" slots="PFX ROOT"/>
+    </canon>
+    <morph id="O" slot="PFX" function="around"><proto>o</proto></morph>
+    <morph id="ADJ.LONG" slot="END" function="definite adj.">
+      <proto>ĭjĭ</proto>
+      <modern dialecte="rus"><seg>ij</seg><seg>yj</seg></modern>
+    </morph>
+    <morph id="NEW" slot="SFX"/>
+  </morphology>
+</tableOfCorr>"""
+
+
+def describe(m):
+    return (m.canon, m.kinds, m.minimum,
+            [(l.name, sorted(l.slots)) for l in m.declared_levels],
+            [(x.id, x.slot, x.function, x.proto, x.reflexes) for x in m.morphs])
+
+
+def test_a_morphology_section_is_read():
+    m = morphology.read_morphology(ET.fromstring(XML))
+    assert describe(m) == (
+        'PFX? ROOT SFX* END?', {'END': 'inflection'}, {ROOT: 2},
+        [('base', ['PFX', 'ROOT'])],
+        [('O', 'PFX', 'around', 'o', {}),
+         ('ADJ.LONG', 'END', 'definite adj.', 'ĭjĭ', {'rus': ['ij', 'yj']}),
+         ('NEW', 'SFX', '', '', {})])
+
+
+def test_a_table_without_one_has_no_morphology():
+    assert morphology.read_morphology(ET.fromstring('<tableOfCorr/>')) is None
+
+
+def test_a_morphology_section_needs_a_canon():
+    with pytest.raises(ValueError, match='canon'):
+        morphology.read_morphology(ET.fromstring(
+            '<tableOfCorr><morphology><canon value=" "/></morphology></tableOfCorr>'))
+
+
+def test_what_is_written_is_read_back():
+    m = morphology.read_morphology(ET.fromstring(XML))
+    root = ET.Element('tableOfCorr')
+    morphology.morphology_element(root, m, ET)
+    assert describe(morphology.read_morphology(root)) == describe(m)
+
+
+def test_a_table_keeps_its_morphology_when_saved(tmp_path):
+    params = parameters()
+    path = tmp_path / 'P.correspondences.xml'
+    serialize.serialize_correspondence_file(str(path), params)
+    again = read.read_correspondence_file(str(path), 'P', None, None)
+    assert again.morphology is not None
+    assert describe(again.morphology) == describe(params.morphology)
+
+
+def test_saving_a_table_on_the_web_keeps_its_morphology(client, tmp_path):
+    # the web's table editor does not edit the morphology: it keeps it
+    import routes
+    path = tmp_path / 'P.correspondences.xml'
+    root = ET.fromstring(XML)
+    ET.SubElement(ET.SubElement(root, 'parameters'), 'canon', value='(CV)+')
+    path.write_bytes(ET.tostring(root, encoding='utf-8'))
+    with routes._runs_lock:
+        routes._runs['morph-test'] = {'id': 'morph-test', 'project': 'P', 'status': 'done',
+                                      'files': {'recon': [str(path)]}}
+    try:
+        r = client.post('/api/save_toc/morph-test',
+                        json={'fields': {'canon': '(CV)+'}, 'dialects': [],
+                              'file_path': str(path)})
+        assert r.get_json().get('ok'), r.get_json()
+    finally:
+        with routes._runs_lock:
+            routes._runs.pop('morph-test', None)
+    saved = morphology.read_morphology(ET.parse(str(path)).getroot())
+    assert describe(saved) == describe(morphology.read_morphology(ET.fromstring(XML)))

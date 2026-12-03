@@ -396,12 +396,15 @@ class TableOfCorrespondences:
                 for outcome, langs in outcomes(c).items()]
 
 class Parameters:
-    def __init__(self, table, syllable_canon, proto_language_name, mels, fuzzy):
+    # morphology: the table's morphology.Morphology, or None
+    def __init__(self, table, syllable_canon, proto_language_name, mels, fuzzy,
+                 morphology=None):
         self.table = table
         self.syllable_canon = syllable_canon
         self.proto_language_name = proto_language_name
         self.mels = mels
         self.fuzzy = fuzzy
+        self.morphology = morphology
 
     def serialize(self, filename):
         serialize.serialize_correspondence_file(filename, self)
