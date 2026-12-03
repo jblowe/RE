@@ -1222,27 +1222,6 @@
          <seg>šti</seg>
       </modern>
    </corr>
-   <corr num="ti-inf">
-      <proto syll="CV" contextR="#">ti</proto>
-      <modern dialecte="cz">
-         <seg>ti</seg>
-      </modern>
-      <modern dialecte="pl">
-         <seg>ć</seg>
-      </modern>
-      <modern dialecte="bcs">
-         <seg>ti</seg>
-      </modern>
-      <modern dialecte="sl">
-         <seg>ti</seg>
-      </modern>
-      <modern dialecte="rus">
-         <seg>tʹ</seg>
-      </modern>
-      <modern dialecte="ocs">
-         <seg>ti</seg>
-      </modern>
-   </corr>
    <corr num="u">
       <proto syll="V">u</proto>
       <modern dialecte="cz">
@@ -1804,6 +1783,12 @@
       </morph>
       <morph id="INF" slot="END" function="infinitive">
          <proto>ti</proto>
+         <modern dialecte="pl">
+            <seg>ć</seg>
+         </modern>
+         <modern dialecte="rus">
+            <seg>tʹ</seg>
+         </modern>
       </morph>
    </morphology>
 </tableOfCorr>
