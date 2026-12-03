@@ -266,15 +266,24 @@ nor the ROOT, has a part of it. In a family's key it is its proto-form's
 segments (*ka: k, a), so it is the same as a regular parse of them. The
 IDs of a reconstruction show it as the morph's id (=d o b r ADJ.LONG=).
 
-A language whose cell is blank parses the morph by the correspondences;
-that reconstruction is not the listed one (sets are made of
-reconstructions, correspondence by correspondence), so the two make no
-word set together; they meet in a family, at a level that keeps the
-morph by its segments or one that leaves it out.
+A language whose cell is blank has the regular reflexes: it parses the
+morph by the correspondences, and the tokenizer gives that parse a second
+reading with the listed morph in place of the correspondences that spell
+its proto-form, where the morph may go (=regular_as_listed=: its
+neighbours' contexts must allow it, and the canon must place it). Sets
+are made of reconstructions correspondence by correspondence, so without
+it the regular *d a t i of cz dáti and the listed *d a INF of pl dać
+would make two sets of one word. The regular reading is kept as well,
+for a word that only ends as the morph does; where both have the same
+reflexes they are one set (=pick_derivation=). A filled cell lists the
+language's reflexes: there a regular parse is not the morph.
 
 So SLAVIC's =yj-suffix= correspondence (*ĭjĭ# for cz -ý, pl -y, -i, rus
--yj, -ij) became ADJ.LONG's listed reflexes, and the run is the same: 925
-sets, 308 stem families, 310 roots.
+-yj, -ij) became ADJ.LONG's listed reflexes, and =ti-inf= (*ti# for cz,
+bcs, sl, ocs -ti, pl -ć, rus -tʹ) INF's, listing only pl -ć and rus -tʹ,
+the others regular: the run is the same, 925 sets, 308 stem families,
+310 roots, and *dati (bcs dati, cz dáti, ocs dati, pl dać, rus datʹ) is
+one set, *da-ti.
 
 The result is a reconstruction that knows its parts: a sequence of
 (slot, MID, proto-string), with the root among them.
@@ -567,8 +576,8 @@ fewer segments the root has.
   in Rules; =<suffix>= kept by the reader (TGTM).
 - Innovations (a morph with no =<proto>=) in parsing: they are read and
   kept, not used (the run notes them). A context that names a listed
-  reflex as attested (=_-ij=), or a listed morph's edge segment. A word
-  set of a listed reflex and a language's regular parse of the morph.
+  reflex as attested (=_-ij=), or a listed morph's edge segment (a morph
+  transparent to its neighbours' contexts).
 - Families in the sets XML and REwww; the morphology in REwww's table
   editor; a CSV export of it.
 - Semantic control of families (above).
