@@ -213,10 +213,12 @@ def test_at_a_level_the_pane_shows_families_holding_their_sets():
     assert pane.text_column.get_title() == 'Stem families'
     assert pane.mel_column.get_title() == 'Meaning'
     shown = rows(pane.sorted)
-    family = shown.index((0, '*tapa-', '+2 in no set'))
-    # tapati and tapapa are in no set: the family joins them
-    held = [text for depth, text, _ in shown[family + 1:family + 3]]
-    assert held == ['+ x tapati\tto tap\tx.0', '+ y tapapa\ta tap\ty.0']
+    family = shown.index((0, '*tapa-', '+2 reflexes'))
+    # tapati and tapapa are in no set: the family joins them, each as the
+    # reconstruction it joins by
+    held = shown[family + 1:family + 3]
+    assert held == [(1, '+ x tapati\tto tap\tx.0', 'as *tapa-ti'),
+                    (1, '+ y tapapa\ta tap\ty.0', 'as *tapa-pa')]
     # kuku is one set and no more: not shown at first
     assert not any(text == '*kuku' for _, text, _ in shown)
     pane.hide_single.set_active(False)
@@ -323,7 +325,7 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
     assert window.level == 'root'
     text = text_of(window)
-    assert '*tapa-' in text and '+ in no set: x tapati' in text and '*kuku' not in text
+    assert '*tapa-' in text and '+ also: x tapati' in text and '*kuku' not in text
     window.hide_single.set_active(False)
     text = text_of(window)
     assert '*kuku' in text and 'x kuku, y kuku' in text

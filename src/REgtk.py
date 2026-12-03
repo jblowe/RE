@@ -1786,7 +1786,8 @@ class SetsWidget(Gtk.Box):
 
     def _family_row(self, family):
         """A family, then each of its sets as its analysis (*kortŭk-ĭjĭ),
-        then the reflexes it has that are in no set (+)."""
+        then the reflexes it has that are in no set (+), each as the
+        reconstruction it joins by."""
         sets = morphology.family_sets(family)
         covered = frozenset().union(*(attested for attested, _ in sets))
         loose = morphology.joined_reflexes(family, self.morphology,
@@ -1794,7 +1795,7 @@ class SetsWidget(Gtk.Box):
         meanings, differ = morphology.family_meaning(family)
         self._family_info[id(family)] = (sets, loose, differ)
         note = ', '.join(([plural(len(sets), 'set')] if len(sets) > 1 else [])
-                         + ([f'+{len(loose)} in no set'] if loose else []))
+                         + ([f'+{plural(len(loose), "reflex", "reflexes")}'] if loose else []))
         row = self.store.append(None, [f'*{family.display}', '', len(family.attested),
                                        morphology.meaning_text(meanings), None, None,
                                        family, note])
@@ -1826,12 +1827,12 @@ class SetsWidget(Gtk.Box):
                                text=f'*{self.morphology.display(*how) if how else proto_form.glyphs}',
                                mel='', note=', '.join(morphology.functions(how[1])) if how else '')
         for form, recon in loose:
-            # the attested form; one the rules changed says from what, and
-            # has the rules below it
-            note = f'*{recon}, in no set' if recon else 'in no set'
+            # the attested form, as the reconstruction it joins by; one the
+            # rules changed says from what, and has the rules below it
+            note = f'as *{recon}' if recon else ''
             if isinstance(form, RE.Stage0Form):
                 self._form_row(row, form, form.language, text=f'+ {form.modern}',
-                               note=f'< *{form.glyphs} by rule · {note}')
+                               note=f'< *{form.glyphs} by rule' + (f' · {note}' if note else ''))
             else:
                 self._form_row(row, form, form.language, text=f'+ {form}', note=note)
 

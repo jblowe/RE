@@ -355,13 +355,13 @@ class FamiliesWindow(Gtk.Window):
         if loose is None:
             loose = morphology.joined_reflexes(family, self.morph)
         if loose:
-            self._put('\n+ in no set: ', line, 'grey')
+            self._put('\n+ also: ', line, 'grey')
             for i, (form, recon) in enumerate(loose):
                 if i:
                     self._put(', ', line)
                 self._reflexes(morphology.attested_of(form), entry, line)
                 if recon:
-                    self._put(f' (*{recon})', line, 'grey')
+                    self._put(f' (as *{recon})', line, 'grey')
 
     def _reflexes(self, forms, entry, line):
         for i, form in enumerate(forms):
