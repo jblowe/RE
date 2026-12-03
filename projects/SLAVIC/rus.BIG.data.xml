@@ -1,0 +1,4580 @@
+<lexicon dialecte="rus">
+  <createdat>2026-12-03 21:30:57 UTC</createdat>
+  <!-- rus.data.xml, then forms (ids rus.IDS.* and rus.NEL.*) from Key & Comrie (eds.), The Intercontinental Dictionary Series, ids.clld.org, and Dellert et al. 2020, NorthEuraLex 0.9, northeuralex.org; both CC-BY 4.0. Made by src/slavic_big_lexicons.py. -->
+  <entry id="rus.1">
+    <gl>I (1sg)</gl>
+    <hw>ja</hw>
+  </entry>
+  <entry id="rus.2">
+    <gl>you (2sg)</gl>
+    <hw>ty</hw>
+  </entry>
+  <entry id="rus.3">
+    <gl>he, she, it (3sg)</gl>
+    <hw>on</hw>
+  </entry>
+  <entry id="rus.4">
+    <gl>we (1pl)</gl>
+    <hw>my</hw>
+  </entry>
+  <entry id="rus.5">
+    <gl>you (2pl)</gl>
+    <hw>vy</hw>
+  </entry>
+  <entry id="rus.6">
+    <gl>they (3pl)</gl>
+    <hw>oní</hw>
+  </entry>
+  <entry id="rus.7">
+    <gl>this</gl>
+    <hw>éto</hw>
+  </entry>
+  <entry id="rus.7.5">
+    <gl>this (archaic, used in expressions)</gl>
+    <hw>sjo</hw>
+  </entry>
+  <entry id="rus.8">
+    <gl>that</gl>
+    <hw>to</hw>
+  </entry>
+  <entry id="rus.9">
+    <gl>here</gl>
+    <hw>zdesʹ</hw>
+  </entry>
+  <entry id="rus.10">
+    <gl>here</gl>
+    <hw>tut</hw>
+  </entry>
+  <entry id="rus.11">
+    <gl>there</gl>
+    <hw>tam</hw>
+  </entry>
+  <entry id="rus.12">
+    <gl>who</gl>
+    <hw>kto</hw>
+  </entry>
+  <entry id="rus.13">
+    <gl>what</gl>
+    <hw>što</hw>
+  </entry>
+  <entry id="rus.14">
+    <gl>where</gl>
+    <hw>gde</hw>
+  </entry>
+  <entry id="rus.15">
+    <gl>when</gl>
+    <hw>kogdá</hw>
+  </entry>
+  <entry id="rus.16">
+    <gl>how</gl>
+    <hw>kak</hw>
+  </entry>
+  <entry id="rus.17">
+    <gl>not</gl>
+    <hw>ne</hw>
+  </entry>
+  <entry id="rus.18">
+    <gl>everything</gl>
+    <hw>vsjo</hw>
+  </entry>
+  <entry id="rus.18.5">
+    <gl>all (everybody)</gl>
+    <hw>vse</hw>
+  </entry>
+  <entry id="rus.19">
+    <gl>many</gl>
+    <hw>mnógije</hw>
+  </entry>
+  <entry id="rus.19">
+    <gl>many</gl>
+    <hw>mnógo</hw>
+  </entry>
+  <entry id="rus.20">
+    <gl>some</gl>
+    <hw>néskolʹko</hw>
+  </entry>
+  <entry id="rus.20.5">
+    <gl>some</gl>
+    <hw>nékotoryje</hw>
+  </entry>
+  <entry id="rus.21">
+    <gl>few</gl>
+    <hw>nemnógije</hw>
+  </entry>
+  <entry id="rus.21.5">
+    <gl>few</gl>
+    <hw>málo</hw>
+  </entry>
+  <entry id="rus.22">
+    <gl>other</gl>
+    <hw>drugój</hw>
+  </entry>
+  <entry id="rus.22.5">
+    <gl>other</gl>
+    <hw>inój</hw>
+  </entry>
+  <entry id="rus.23">
+    <gl>one</gl>
+    <hw>odín</hw>
+  </entry>
+  <entry id="rus.24">
+    <gl>two</gl>
+    <hw>dva</hw>
+  </entry>
+  <entry id="rus.25">
+    <gl>three</gl>
+    <hw>tri</hw>
+  </entry>
+  <entry id="rus.26">
+    <gl>four</gl>
+    <hw>četýre</hw>
+  </entry>
+  <entry id="rus.27">
+    <gl>five</gl>
+    <hw>pjatʹ</hw>
+  </entry>
+  <entry id="rus.28">
+    <gl>big</gl>
+    <hw>bolʹšój</hw>
+  </entry>
+  <entry id="rus.28.3">
+    <gl>big (great)</gl>
+    <hw>velíkij</hw>
+  </entry>
+  <entry id="rus.28.6">
+    <gl>big</gl>
+    <hw>krúpnyj</hw>
+  </entry>
+  <entry id="rus.29">
+    <gl>long (size)</gl>
+    <hw>dlínnyj</hw>
+  </entry>
+  <entry id="rus.29.5">
+    <gl>long (time)</gl>
+    <hw>dólgij</hw>
+  </entry>
+  <entry id="rus.30">
+    <gl>wide</gl>
+    <hw>širókij</hw>
+  </entry>
+  <entry id="rus.31">
+    <gl>thick</gl>
+    <hw>tólstyj</hw>
+  </entry>
+  <entry id="rus.32">
+    <gl>heavy</gl>
+    <hw>tjažólyj</hw>
+  </entry>
+  <entry id="rus.32.5">
+    <gl>heavy</gl>
+    <hw>tjážkij</hw>
+  </entry>
+  <entry id="rus.33">
+    <gl>small</gl>
+    <hw>málenʹkij</hw>
+  </entry>
+  <entry id="rus.33.5">
+    <gl>small</gl>
+    <hw>mályj</hw>
+  </entry>
+  <entry id="rus.34">
+    <gl>short</gl>
+    <hw>korótkij</hw>
+  </entry>
+  <entry id="rus.34.5">
+    <gl>short</gl>
+    <hw>krátkij</hw>
+  </entry>
+  <entry id="rus.35">
+    <gl>narrow</gl>
+    <hw>úzkij</hw>
+  </entry>
+  <entry id="rus.36">
+    <gl>thin</gl>
+    <hw>tónkij</hw>
+  </entry>
+  <entry id="rus.37">
+    <gl>woman</gl>
+    <hw>žénščina</hw>
+  </entry>
+  <entry id="rus.38">
+    <gl>man (adult male)</gl>
+    <hw>mužčína</hw>
+  </entry>
+  <entry id="rus.39">
+    <gl>man (human being)</gl>
+    <hw>čelovék</hw>
+  </entry>
+  <entry id="rus.40">
+    <gl>child</gl>
+    <hw>rebjónok</hw>
+  </entry>
+  <entry id="rus.40.5">
+    <gl>child</gl>
+    <hw>ditjá</hw>
+  </entry>
+  <entry id="rus.41">
+    <gl>wife</gl>
+    <hw>žená</hw>
+  </entry>
+  <entry id="rus.41.5">
+    <gl>wife</gl>
+    <hw>suprúga</hw>
+  </entry>
+  <entry id="rus.42">
+    <gl>husband</gl>
+    <hw>muž</hw>
+  </entry>
+  <entry id="rus.42.5">
+    <gl>husband</gl>
+    <hw>suprúg</hw>
+  </entry>
+  <entry id="rus.43">
+    <gl>mother</gl>
+    <hw>matʹ</hw>
+  </entry>
+  <entry id="rus.43.3">
+    <gl>mother</gl>
+    <hw>máma</hw>
+  </entry>
+  <entry id="rus.43.6">
+    <gl>mother</gl>
+    <hw>mátuška</hw>
+  </entry>
+  <entry id="rus.44">
+    <gl>father</gl>
+    <hw>otéc</hw>
+  </entry>
+  <entry id="rus.44.3">
+    <gl>father</gl>
+    <hw>pápa</hw>
+  </entry>
+  <entry id="rus.44.6">
+    <gl>father</gl>
+    <hw>bátjuška</hw>
+  </entry>
+  <entry id="rus.45">
+    <gl>animal</gl>
+    <hw>zverʹ</hw>
+  </entry>
+  <entry id="rus.45.3">
+    <gl>animal</gl>
+    <hw>zverjók</hw>
+  </entry>
+  <entry id="rus.45.6">
+    <gl>animal</gl>
+    <hw>živótnoje</hw>
+  </entry>
+  <entry id="rus.46">
+    <gl>fish</gl>
+    <hw>rýba</hw>
+  </entry>
+  <entry id="rus.47">
+    <gl>bird</gl>
+    <hw>ptíca</hw>
+  </entry>
+  <entry id="rus.48">
+    <gl>dog</gl>
+    <hw>sobáka</hw>
+  </entry>
+  <entry id="rus.48.5">
+    <gl>dog</gl>
+    <hw>pjos</hw>
+  </entry>
+  <entry id="rus.49">
+    <gl>louse</gl>
+    <hw>vošʹ</hw>
+  </entry>
+  <entry id="rus.50">
+    <gl>snake</gl>
+    <hw>zmejá</hw>
+  </entry>
+  <entry id="rus.51">
+    <gl>worm</gl>
+    <hw>červʹ</hw>
+  </entry>
+  <entry id="rus.52">
+    <gl>worm</gl>
+    <hw>červják</hw>
+  </entry>
+  <entry id="rus.53">
+    <gl>tree</gl>
+    <hw>dérevo</hw>
+  </entry>
+  <entry id="rus.54">
+    <gl>forest</gl>
+    <hw>les</hw>
+  </entry>
+  <entry id="rus.55">
+    <gl>stick</gl>
+    <hw>pálka</hw>
+  </entry>
+  <entry id="rus.56">
+    <gl>fruit</gl>
+    <hw>plod</hw>
+  </entry>
+  <entry id="rus.56.5">
+    <gl>fruit</gl>
+    <hw>frukt</hw>
+  </entry>
+  <entry id="rus.57">
+    <gl>seed</gl>
+    <hw>sémja</hw>
+  </entry>
+  <entry id="rus.58">
+    <gl>leaf</gl>
+    <hw>list</hw>
+  </entry>
+  <entry id="rus.59">
+    <gl>root</gl>
+    <hw>kórenʹ</hw>
+  </entry>
+  <entry id="rus.60">
+    <gl>bark (of a tree)</gl>
+    <hw>korá</hw>
+  </entry>
+  <entry id="rus.61">
+    <gl>flower</gl>
+    <hw>cvetók</hw>
+  </entry>
+  <entry id="rus.62">
+    <gl>grass</gl>
+    <hw>travá</hw>
+  </entry>
+  <entry id="rus.63">
+    <gl>rope</gl>
+    <hw>verjóvka</hw>
+  </entry>
+  <entry id="rus.63.5">
+    <gl>rope</gl>
+    <hw>bečóvka</hw>
+  </entry>
+  <entry id="rus.64">
+    <gl>skin</gl>
+    <hw>kóža</hw>
+  </entry>
+  <entry id="rus.64">
+    <gl>skin</gl>
+    <hw>škúra</hw>
+  </entry>
+  <entry id="rus.65">
+    <gl>meat</gl>
+    <hw>mjáso</hw>
+  </entry>
+  <entry id="rus.66">
+    <gl>blood</gl>
+    <hw>krovʹ</hw>
+  </entry>
+  <entry id="rus.67">
+    <gl>bone</gl>
+    <hw>kostʹ</hw>
+  </entry>
+  <entry id="rus.68">
+    <gl>fat (noun)</gl>
+    <hw>žir</hw>
+  </entry>
+  <entry id="rus.69">
+    <gl>egg</gl>
+    <hw>jajcó</hw>
+  </entry>
+  <entry id="rus.70">
+    <gl>horn</gl>
+    <hw>rog</hw>
+  </entry>
+  <entry id="rus.71">
+    <gl>tail</gl>
+    <hw>xvost</hw>
+  </entry>
+  <entry id="rus.72">
+    <gl>feather</gl>
+    <hw>peró</hw>
+  </entry>
+  <entry id="rus.73">
+    <gl>hair</gl>
+    <hw>vólos</hw>
+  </entry>
+  <entry id="rus.73.5">
+    <gl>hair</gl>
+    <hw>vólosy</hw>
+  </entry>
+  <entry id="rus.74">
+    <gl>head</gl>
+    <hw>golová</hw>
+  </entry>
+  <entry id="rus.74.5">
+    <gl>head (archaic or poetic</gl>
+    <hw>glavá</hw>
+  </entry>
+  <entry id="rus.75">
+    <gl>ear</gl>
+    <hw>úxo</hw>
+  </entry>
+  <entry id="rus.76">
+    <gl>eye</gl>
+    <hw>glaz</hw>
+  </entry>
+  <entry id="rus.76.5">
+    <gl>eye (archaic, poetic or used in set expressions)</gl>
+    <hw>óko</hw>
+  </entry>
+  <entry id="rus.77">
+    <gl>nose</gl>
+    <hw>nos</hw>
+  </entry>
+  <entry id="rus.78">
+    <gl>mouth</gl>
+    <hw>rot</hw>
+  </entry>
+  <entry id="rus.79">
+    <gl>tooth</gl>
+    <hw>zub</hw>
+  </entry>
+  <entry id="rus.80">
+    <gl>tongue (organ)</gl>
+    <hw>jazýk</hw>
+  </entry>
+  <entry id="rus.81">
+    <gl>fingernail</gl>
+    <hw>nógotʹ</hw>
+  </entry>
+  <entry id="rus.82">
+    <gl>foot</gl>
+    <hw>stopá</hw>
+  </entry>
+  <entry id="rus.82.5">
+    <gl>foot</gl>
+    <hw>nogá</hw>
+  </entry>
+  <entry id="rus.83">
+    <gl>leg</gl>
+    <hw>nogá</hw>
+  </entry>
+  <entry id="rus.84">
+    <gl>knee</gl>
+    <hw>koléno</hw>
+  </entry>
+  <entry id="rus.85">
+    <gl>hand</gl>
+    <hw>ruká</hw>
+  </entry>
+  <entry id="rus.86">
+    <gl>wing</gl>
+    <hw>kryló</hw>
+  </entry>
+  <entry id="rus.87">
+    <gl>belly</gl>
+    <hw>živót</hw>
+  </entry>
+  <entry id="rus.87.5">
+    <gl>belly</gl>
+    <hw>brjúxo</hw>
+  </entry>
+  <entry id="rus.88">
+    <gl>guts</gl>
+    <hw>kiškí</hw>
+  </entry>
+  <entry id="rus.88.5">
+    <gl>guts</gl>
+    <hw>vnútrennosti</hw>
+  </entry>
+  <entry id="rus.89">
+    <gl>neck</gl>
+    <hw>šéja</hw>
+  </entry>
+  <entry id="rus.90">
+    <gl>back</gl>
+    <hw>spiná</hw>
+  </entry>
+  <entry id="rus.91">
+    <gl>breast</gl>
+    <hw>grudʹ</hw>
+  </entry>
+  <entry id="rus.92">
+    <gl>heart</gl>
+    <hw>sérdce</hw>
+  </entry>
+  <entry id="rus.93">
+    <gl>liver</gl>
+    <hw>péčenʹ</hw>
+  </entry>
+  <entry id="rus.93.5">
+    <gl>liver</gl>
+    <hw>pečónka</hw>
+  </entry>
+  <entry id="rus.94">
+    <gl>to drink</gl>
+    <hw>pitʹ</hw>
+  </entry>
+  <entry id="rus.94.5">
+    <gl>to drink</gl>
+    <hw>výpitʹ</hw>
+  </entry>
+  <entry id="rus.95">
+    <gl>to eat</gl>
+    <hw>jestʹ</hw>
+  </entry>
+  <entry id="rus.95.25">
+    <gl>to eat</gl>
+    <hw>sʺjestʹ</hw>
+  </entry>
+  <entry id="rus.95.5">
+    <gl>to eat</gl>
+    <hw>kúšatʹ</hw>
+  </entry>
+  <entry id="rus.95.75">
+    <gl>to eat</gl>
+    <hw>skúšatʹ</hw>
+  </entry>
+  <entry id="rus.96">
+    <gl>to bite</gl>
+    <hw>kusátʹ</hw>
+  </entry>
+  <entry id="rus.96.5">
+    <gl>to bite</gl>
+    <hw>ukusítʹ</hw>
+  </entry>
+  <entry id="rus.97">
+    <gl>to suck</gl>
+    <hw>sosátʹ</hw>
+  </entry>
+  <entry id="rus.97.5">
+    <gl>to suck</gl>
+    <hw>pososátʹ</hw>
+  </entry>
+  <entry id="rus.98">
+    <gl>to spit</gl>
+    <hw>plevátʹ</hw>
+  </entry>
+  <entry id="rus.98.5">
+    <gl>to spit</gl>
+    <hw>pljúnutʹ</hw>
+  </entry>
+  <entry id="rus.99">
+    <gl>to vomit</gl>
+    <hw>rvatʹ</hw>
+  </entry>
+  <entry id="rus.99.5">
+    <gl>to vomit</gl>
+    <hw>blevátʹ</hw>
+  </entry>
+  <entry id="rus.100">
+    <gl>to blow</gl>
+    <hw>dutʹ</hw>
+  </entry>
+  <entry id="rus.100.5">
+    <gl>to blow</gl>
+    <hw>podútʹ</hw>
+  </entry>
+  <entry id="rus.101">
+    <gl>to breathe</gl>
+    <hw>dyšátʹ</hw>
+  </entry>
+  <entry id="rus.103">
+    <gl>to see</gl>
+    <hw>vídetʹ</hw>
+  </entry>
+  <entry id="rus.103.5">
+    <gl>to see</gl>
+    <hw>uvídetʹ</hw>
+  </entry>
+  <entry id="rus.104">
+    <gl>to hear</gl>
+    <hw>slýšatʹ</hw>
+  </entry>
+  <entry id="rus.104.5">
+    <gl>to hear</gl>
+    <hw>uslýšatʹ</hw>
+  </entry>
+  <entry id="rus.105">
+    <gl>to know</gl>
+    <hw>znatʹ</hw>
+  </entry>
+  <entry id="rus.105.5">
+    <gl>to know</gl>
+    <hw>védatʹ</hw>
+  </entry>
+  <entry id="rus.106">
+    <gl>to think</gl>
+    <hw>dúmatʹ</hw>
+  </entry>
+  <entry id="rus.106.5">
+    <gl>to think</gl>
+    <hw>mýslitʹ</hw>
+  </entry>
+  <entry id="rus.107">
+    <gl>to smell</gl>
+    <hw>njúxatʹ</hw>
+  </entry>
+  <entry id="rus.107.5">
+    <gl>to smell</gl>
+    <hw>čújatʹ</hw>
+  </entry>
+  <entry id="rus.108">
+    <gl>to fear</gl>
+    <hw>bojátʹsja</hw>
+  </entry>
+  <entry id="rus.109">
+    <gl>to sleep</gl>
+    <hw>spatʹ</hw>
+  </entry>
+  <entry id="rus.110">
+    <gl>to live</gl>
+    <hw>žitʹ</hw>
+  </entry>
+  <entry id="rus.111">
+    <gl>to die</gl>
+    <hw>umirátʹ</hw>
+  </entry>
+  <entry id="rus.112">
+    <gl>to die</gl>
+    <hw>umerétʹ</hw>
+  </entry>
+  <entry id="rus.113">
+    <gl>to kill</gl>
+    <hw>ubivátʹ</hw>
+  </entry>
+  <entry id="rus.113.5">
+    <gl>to kill</gl>
+    <hw>ubítʹ</hw>
+  </entry>
+  <entry id="rus.114">
+    <gl>to fight</gl>
+    <hw>borótʹsja</hw>
+  </entry>
+  <entry id="rus.114,3">
+    <gl>to fight</gl>
+    <hw>sražátʹsja</hw>
+  </entry>
+  <entry id="rus.114.6">
+    <gl>to fight</gl>
+    <hw>drátʹsja</hw>
+  </entry>
+  <entry id="rus.115">
+    <gl>to hunt</gl>
+    <hw>oxótitʹsja</hw>
+  </entry>
+  <entry id="rus.116">
+    <gl>to hit</gl>
+    <hw>udarjátʹ</hw>
+  </entry>
+  <entry id="rus.117">
+    <gl>to hit</gl>
+    <hw>udáritʹ</hw>
+  </entry>
+  <entry id="rus.118">
+    <gl>to cut</gl>
+    <hw>rézatʹ</hw>
+  </entry>
+  <entry id="rus.119">
+    <gl>to cut</gl>
+    <hw>rubítʹ</hw>
+  </entry>
+  <entry id="rus.120">
+    <gl>to split</gl>
+    <hw>razdeljátʹ</hw>
+  </entry>
+  <entry id="rus.120.5">
+    <gl>to split</gl>
+    <hw>razdelítʹ</hw>
+  </entry>
+  <entry id="rus.121">
+    <gl>to stab</gl>
+    <hw>kolótʹ</hw>
+  </entry>
+  <entry id="rus.121.5">
+    <gl>to stab</gl>
+    <hw>kolʹnútʹ</hw>
+  </entry>
+  <entry id="rus.122">
+    <gl>to scratch</gl>
+    <hw>carápatʹ</hw>
+  </entry>
+  <entry id="rus.122">
+    <gl>to scratch</gl>
+    <hw>pocarápatʹ</hw>
+  </entry>
+  <entry id="rus.123">
+    <gl>to dig</gl>
+    <hw>kopátʹ</hw>
+  </entry>
+  <entry id="rus.124">
+    <gl>to dig</gl>
+    <hw>rytʹ</hw>
+  </entry>
+  <entry id="rus.125">
+    <gl>to swim</gl>
+    <hw>plávatʹ</hw>
+  </entry>
+  <entry id="rus.126">
+    <gl>to swim</gl>
+    <hw>plytʹ</hw>
+  </entry>
+  <entry id="rus.127">
+    <gl>to fly</gl>
+    <hw>letátʹ</hw>
+  </entry>
+  <entry id="rus.127.5">
+    <gl>to fly</gl>
+    <hw>letétʹ</hw>
+  </entry>
+  <entry id="rus.128">
+    <gl>to walk</gl>
+    <hw>xodítʹ</hw>
+  </entry>
+  <entry id="rus.128.5">
+    <gl>to walk</gl>
+    <hw>idtí</hw>
+  </entry>
+  <entry id="rus.129">
+    <gl>to come</gl>
+    <hw>prixodítʹ</hw>
+  </entry>
+  <entry id="rus.129.5">
+    <gl>to come</gl>
+    <hw>prijtí</hw>
+  </entry>
+  <entry id="rus.130">
+    <gl>to lie (as in a bed) (state)</gl>
+    <hw>ležátʹ</hw>
+  </entry>
+  <entry id="rus.131">
+    <gl>to sit (state)</gl>
+    <hw>sidétʹ</hw>
+  </entry>
+  <entry id="rus.132">
+    <gl>to stand (state)</gl>
+    <hw>stojátʹ</hw>
+  </entry>
+  <entry id="rus.133">
+    <gl>to turn (intransitive)</gl>
+    <hw>vraščátʹ</hw>
+  </entry>
+  <entry id="rus.133.3">
+    <gl>to turn (intransitive)</gl>
+    <hw>vertétʹ</hw>
+  </entry>
+  <entry id="rus.133.6">
+    <gl>to turn (intransitive)</gl>
+    <hw>krutítʹ</hw>
+  </entry>
+  <entry id="rus.134">
+    <gl>to fall</gl>
+    <hw>pádatʹ</hw>
+  </entry>
+  <entry id="rus.134.5">
+    <gl>to fall</gl>
+    <hw>upástʹ</hw>
+  </entry>
+  <entry id="rus.135">
+    <gl>to give</gl>
+    <hw>davátʹ</hw>
+  </entry>
+  <entry id="rus.135.5">
+    <gl>to give</gl>
+    <hw>datʹ</hw>
+  </entry>
+  <entry id="rus.136">
+    <gl>to hold</gl>
+    <hw>deržátʹ</hw>
+  </entry>
+  <entry id="rus.137">
+    <gl>to squeeze</gl>
+    <hw>sžimátʹ</hw>
+  </entry>
+  <entry id="rus.137.5">
+    <gl>to squeeze</gl>
+    <hw>sžatʹ</hw>
+  </entry>
+  <entry id="rus.138">
+    <gl>to rub</gl>
+    <hw>terétʹ</hw>
+  </entry>
+  <entry id="rus.138.5">
+    <gl>to rub</gl>
+    <hw>poterétʹ</hw>
+  </entry>
+  <entry id="rus.139">
+    <gl>to wash</gl>
+    <hw>mytʹ</hw>
+  </entry>
+  <entry id="rus.139.25">
+    <gl>to wash</gl>
+    <hw>pomýtʹ</hw>
+  </entry>
+  <entry id="rus.139.5">
+    <gl>to wash</gl>
+    <hw>umyvátʹ</hw>
+  </entry>
+  <entry id="rus.139.75">
+    <gl>to wash</gl>
+    <hw>umýtʹ</hw>
+  </entry>
+  <entry id="rus.140">
+    <gl>to wipe</gl>
+    <hw>vytirátʹ</hw>
+  </entry>
+  <entry id="rus.140.5">
+    <gl>to wipe</gl>
+    <hw>výteretʹ</hw>
+  </entry>
+  <entry id="rus.141">
+    <gl>to pull</gl>
+    <hw>tjanútʹ</hw>
+  </entry>
+  <entry id="rus.141.5">
+    <gl>to pull</gl>
+    <hw>taščítʹ</hw>
+  </entry>
+  <entry id="rus.142">
+    <gl>to push</gl>
+    <hw>tolkátʹ</hw>
+  </entry>
+  <entry id="rus.142.25">
+    <gl>to push</gl>
+    <hw>tolknútʹ</hw>
+  </entry>
+  <entry id="rus.142.5">
+    <gl>to push</gl>
+    <hw>pixátʹ</hw>
+  </entry>
+  <entry id="rus.142.75">
+    <gl>to push</gl>
+    <hw>pixnútʹ</hw>
+  </entry>
+  <entry id="rus.143">
+    <gl>to throw</gl>
+    <hw>brosátʹ</hw>
+  </entry>
+  <entry id="rus.143.25">
+    <gl>to throw</gl>
+    <hw>brósitʹ</hw>
+  </entry>
+  <entry id="rus.143">
+    <gl>to throw</gl>
+    <hw>kidátʹ</hw>
+  </entry>
+  <entry id="rus.143">
+    <gl>to throw</gl>
+    <hw>kínutʹ</hw>
+  </entry>
+  <entry id="rus.144">
+    <gl>to tie</gl>
+    <hw>vjazátʹ</hw>
+  </entry>
+  <entry id="rus.144.5">
+    <gl>to tie</gl>
+    <hw>svjázyvatʹ</hw>
+  </entry>
+  <entry id="rus.145">
+    <gl>to sew</gl>
+    <hw>šitʹ</hw>
+  </entry>
+  <entry id="rus.146">
+    <gl>to sew</gl>
+    <hw>sšitʹ</hw>
+  </entry>
+  <entry id="rus.147">
+    <gl>to count</gl>
+    <hw>sčitátʹ</hw>
+  </entry>
+  <entry id="rus.147">
+    <gl>to count</gl>
+    <hw>posčitátʹ</hw>
+  </entry>
+  <entry id="rus.148">
+    <gl>to say</gl>
+    <hw>govorítʹ</hw>
+  </entry>
+  <entry id="rus.148.3">
+    <gl>to say</gl>
+    <hw>skazátʹ</hw>
+  </entry>
+  <entry id="rus.148.6">
+    <gl>to say (archaic)</gl>
+    <hw>mólvitʹ</hw>
+  </entry>
+  <entry id="rus.149">
+    <gl>to sing</gl>
+    <hw>petʹ</hw>
+  </entry>
+  <entry id="rus.149.5">
+    <gl>to sing</gl>
+    <hw>raspevátʹ</hw>
+  </entry>
+  <entry id="rus.150">
+    <gl>to play</gl>
+    <hw>igrátʹ</hw>
+  </entry>
+  <entry id="rus.150.5">
+    <gl>to play</gl>
+    <hw>poigrátʹ</hw>
+  </entry>
+  <entry id="rus.150.75">
+    <gl>to play</gl>
+    <hw>sygrátʹ</hw>
+  </entry>
+  <entry id="rus.151">
+    <gl>to float</gl>
+    <hw>plávatʹ</hw>
+  </entry>
+  <entry id="rus.151.5">
+    <gl>to float</gl>
+    <hw>plytʹ</hw>
+  </entry>
+  <entry id="rus.152">
+    <gl>to flow</gl>
+    <hw>tečʹ</hw>
+  </entry>
+  <entry id="rus.153">
+    <gl>to freeze</gl>
+    <hw>zamerzátʹ</hw>
+  </entry>
+  <entry id="rus.153.25">
+    <gl>to freeze</gl>
+    <hw>zamjórznutʹ</hw>
+  </entry>
+  <entry id="rus.153.5">
+    <gl>to freeze</gl>
+    <hw>ledenétʹ</hw>
+  </entry>
+  <entry id="rus.153.75">
+    <gl>to freeze</gl>
+    <hw>zaledenétʹ</hw>
+  </entry>
+  <entry id="rus.154">
+    <gl>to swell</gl>
+    <hw>púxnutʹ</hw>
+  </entry>
+  <entry id="rus.154.25">
+    <gl>to swell</gl>
+    <hw>opúxnutʹ</hw>
+  </entry>
+  <entry id="rus.154.5">
+    <gl>to swell</gl>
+    <hw>opuxátʹ</hw>
+  </entry>
+  <entry id="rus.154.75">
+    <gl>to swell</gl>
+    <hw>otekátʹ</hw>
+  </entry>
+  <entry id="rus.155">
+    <gl>sun</gl>
+    <hw>sólnce</hw>
+  </entry>
+  <entry id="rus.156">
+    <gl>moon</gl>
+    <hw>luná</hw>
+  </entry>
+  <entry id="rus.157">
+    <gl>half moon</gl>
+    <hw>mésjac</hw>
+  </entry>
+  <entry id="rus.158">
+    <gl>star</gl>
+    <hw>zvezdá</hw>
+  </entry>
+  <entry id="rus.159">
+    <gl>water</gl>
+    <hw>vodá</hw>
+  </entry>
+  <entry id="rus.160">
+    <gl>rain</gl>
+    <hw>doždʹ</hw>
+  </entry>
+  <entry id="rus.161">
+    <gl>river</gl>
+    <hw>reká</hw>
+  </entry>
+  <entry id="rus.162">
+    <gl>lake</gl>
+    <hw>ózero</hw>
+  </entry>
+  <entry id="rus.163">
+    <gl>sea</gl>
+    <hw>móre</hw>
+  </entry>
+  <entry id="rus.164">
+    <gl>salt</gl>
+    <hw>solʹ</hw>
+  </entry>
+  <entry id="rus.165">
+    <gl>stone</gl>
+    <hw>kámenʹ</hw>
+  </entry>
+  <entry id="rus.166">
+    <gl>sand</gl>
+    <hw>pesók</hw>
+  </entry>
+  <entry id="rus.167">
+    <gl>dust</gl>
+    <hw>pylʹ</hw>
+  </entry>
+  <entry id="rus.168">
+    <gl>earth</gl>
+    <hw>zemljá</hw>
+  </entry>
+  <entry id="rus.169">
+    <gl>cloud</gl>
+    <hw>óblako</hw>
+  </entry>
+  <entry id="rus.169.5">
+    <gl>cloud</gl>
+    <hw>túča</hw>
+  </entry>
+  <entry id="rus.170">
+    <gl>fog</gl>
+    <hw>tumán</hw>
+  </entry>
+  <entry id="rus.171">
+    <gl>sky</gl>
+    <hw>nébo</hw>
+  </entry>
+  <entry id="rus.172">
+    <gl>wind</gl>
+    <hw>véter</hw>
+  </entry>
+  <entry id="rus.173">
+    <gl>snow</gl>
+    <hw>sneg</hw>
+  </entry>
+  <entry id="rus.174">
+    <gl>ice</gl>
+    <hw>ljod</hw>
+  </entry>
+  <entry id="rus.175">
+    <gl>smoke</gl>
+    <hw>dym</hw>
+  </entry>
+  <entry id="rus.176">
+    <gl>fire</gl>
+    <hw>ogónʹ</hw>
+  </entry>
+  <entry id="rus.177">
+    <gl>ash</gl>
+    <hw>zolá</hw>
+  </entry>
+  <entry id="rus.177.5">
+    <gl>ash</gl>
+    <hw>pépel</hw>
+  </entry>
+  <entry id="rus.178">
+    <gl>to burn</gl>
+    <hw>žečʹ</hw>
+  </entry>
+  <entry id="rus.178.25">
+    <gl>to burn (transitive)</gl>
+    <hw>sžečʹ</hw>
+  </entry>
+  <entry id="rus.178.5">
+    <gl>to burn</gl>
+    <hw>gorétʹ</hw>
+  </entry>
+  <entry id="rus.178.75">
+    <gl>to burn (intransitive)</gl>
+    <hw>sgorétʹ</hw>
+  </entry>
+  <entry id="rus.179">
+    <gl>road</gl>
+    <hw>doróga</hw>
+  </entry>
+  <entry id="rus.179.5">
+    <gl>road</gl>
+    <hw>putʹ</hw>
+  </entry>
+  <entry id="rus.180">
+    <gl>mountain</gl>
+    <hw>gorá</hw>
+  </entry>
+  <entry id="rus.181">
+    <gl>red</gl>
+    <hw>krásnyj</hw>
+  </entry>
+  <entry id="rus.182">
+    <gl>green</gl>
+    <hw>zeljónyj</hw>
+  </entry>
+  <entry id="rus.183">
+    <gl>yellow</gl>
+    <hw>žóltyj</hw>
+  </entry>
+  <entry id="rus.184">
+    <gl>white</gl>
+    <hw>bélyj</hw>
+  </entry>
+  <entry id="rus.185">
+    <gl>black</gl>
+    <hw>čórnyj</hw>
+  </entry>
+  <entry id="rus.186">
+    <gl>night</gl>
+    <hw>nočʹ</hw>
+  </entry>
+  <entry id="rus.187">
+    <gl>day</gl>
+    <hw>denʹ</hw>
+  </entry>
+  <entry id="rus.188">
+    <gl>year</gl>
+    <hw>god</hw>
+  </entry>
+  <entry id="rus.189">
+    <gl>warm</gl>
+    <hw>tjóplyj</hw>
+  </entry>
+  <entry id="rus.190">
+    <gl>cold</gl>
+    <hw>xolódnyj</hw>
+  </entry>
+  <entry id="rus.190.5">
+    <gl>cold</gl>
+    <hw>studjónyj</hw>
+  </entry>
+  <entry id="rus.191">
+    <gl>full</gl>
+    <hw>pólnyj</hw>
+  </entry>
+  <entry id="rus.192">
+    <gl>new</gl>
+    <hw>nóvyj</hw>
+  </entry>
+  <entry id="rus.193">
+    <gl>old</gl>
+    <hw>stáryj</hw>
+  </entry>
+  <entry id="rus.194">
+    <gl>good</gl>
+    <hw>xoróšij</hw>
+  </entry>
+  <entry id="rus.194.5">
+    <gl>good</gl>
+    <hw>dóbryj</hw>
+  </entry>
+  <entry id="rus.195">
+    <gl>bad</gl>
+    <hw>ploxój</hw>
+  </entry>
+  <entry id="rus.195.5">
+    <gl>bad</gl>
+    <hw>zloj</hw>
+  </entry>
+  <entry id="rus.196">
+    <gl>rotten</gl>
+    <hw>gnilój</hw>
+  </entry>
+  <entry id="rus.197">
+    <gl>dirty</gl>
+    <hw>grjáznyj</hw>
+  </entry>
+  <entry id="rus.198">
+    <gl>straight</gl>
+    <hw>prjamój</hw>
+  </entry>
+  <entry id="rus.199">
+    <gl>round</gl>
+    <hw>krúglyj</hw>
+  </entry>
+  <entry id="rus.200">
+    <gl>sharp (as a knife)</gl>
+    <hw>óstryj</hw>
+  </entry>
+  <entry id="rus.201">
+    <gl>dull (as a knife)</gl>
+    <hw>tupój</hw>
+  </entry>
+  <entry id="rus.202">
+    <gl>smooth</gl>
+    <hw>gládkij</hw>
+  </entry>
+  <entry id="rus.202">
+    <gl>smooth</gl>
+    <hw>róvnyj</hw>
+  </entry>
+  <entry id="rus.203">
+    <gl>wet</gl>
+    <hw>mókryj</hw>
+  </entry>
+  <entry id="rus.204">
+    <gl>dry</gl>
+    <hw>suxój</hw>
+  </entry>
+  <entry id="rus.205">
+    <gl>correct</gl>
+    <hw>právilʹnyj</hw>
+  </entry>
+  <entry id="rus.206">
+    <gl>near</gl>
+    <hw>blízkij</hw>
+  </entry>
+  <entry id="rus.207">
+    <gl>far</gl>
+    <hw>daljókij</hw>
+  </entry>
+  <entry id="rus.207.5">
+    <gl>far</gl>
+    <hw>dálʹnij</hw>
+  </entry>
+  <entry id="rus.208">
+    <gl>right</gl>
+    <hw>právyj</hw>
+  </entry>
+  <entry id="rus.209">
+    <gl>left</gl>
+    <hw>lévyj</hw>
+  </entry>
+  <entry id="rus.210">
+    <gl>at</gl>
+    <hw>pri</hw>
+  </entry>
+  <entry id="rus.210.3">
+    <gl>at</gl>
+    <hw>u</hw>
+  </entry>
+  <entry id="rus.210.6">
+    <gl>at</gl>
+    <hw>vózle</hw>
+  </entry>
+  <entry id="rus.211">
+    <gl>in</gl>
+    <hw>v</hw>
+  </entry>
+  <entry id="rus.212">
+    <gl>with</gl>
+    <hw>s</hw>
+  </entry>
+  <entry id="rus.213">
+    <gl>and</gl>
+    <hw>i</hw>
+  </entry>
+  <entry id="rus.213.5">
+    <gl>and</gl>
+    <hw>da</hw>
+  </entry>
+  <entry id="rus.214">
+    <gl>if</gl>
+    <hw>jésli</hw>
+  </entry>
+  <entry id="rus.214.3">
+    <gl>if (dated)</gl>
+    <hw>jéželi</hw>
+  </entry>
+  <entry id="rus.214.6">
+    <gl>if (dated)</gl>
+    <hw>kóli</hw>
+  </entry>
+  <entry id="rus.215">
+    <gl>because</gl>
+    <hw>potomú što</hw>
+  </entry>
+  <entry id="rus.215.5">
+    <gl>because</gl>
+    <hw>íbo</hw>
+  </entry>
+  <entry id="rus.216">
+    <gl>name</gl>
+    <hw>ímja</hw>
+  </entry>
+  <entry id="rus.217">
+    <gl>collar</gl>
+    <hw>vórot</hw>
+  </entry>
+  <entry id="rus.NEL.rus-7_lip-1">
+    <gl>lip</gl>
+    <hw>gubá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-8_cheek-1">
+    <gl>cheek</gl>
+    <hw>ščeká</hw>
+  </entry>
+  <entry id="rus.NEL.rus-9_face-1">
+    <gl>face</gl>
+    <hw>licó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-10_forehead-1">
+    <gl>forehead</gl>
+    <hw>lob</hw>
+  </entry>
+  <entry id="rus.NEL.rus-12_moustache-1">
+    <gl>moustache</gl>
+    <hw>us</hw>
+  </entry>
+  <entry id="rus.NEL.rus-12_moustache-2">
+    <gl>moustache</gl>
+    <hw>usý</hw>
+  </entry>
+  <entry id="rus.NEL.rus-13_beard-1">
+    <gl>beard</gl>
+    <hw>borodá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-14_chin-1">
+    <gl>chin</gl>
+    <hw>podboródok</hw>
+  </entry>
+  <entry id="rus.NEL.rus-15_jaw-1">
+    <gl>jaw</gl>
+    <hw>čéljustʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-16_throat-1">
+    <gl>throat</gl>
+    <hw>górlo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-18_nape-1">
+    <gl>nape of neck</gl>
+    <hw>zatýlok</hw>
+  </entry>
+  <entry id="rus.NEL.rus-22_navel-1">
+    <gl>navel</gl>
+    <hw>pupók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-25_shoulder-1">
+    <gl>shoulder</gl>
+    <hw>plečó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-27_elbow-1">
+    <gl>elbow</gl>
+    <hw>lókotʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-28_hand-1">
+    <gl>hand</gl>
+    <hw>kistʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-29_palm-1">
+    <gl>palm of hand</gl>
+    <hw>ladónʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-30_finger-1">
+    <gl>finger</gl>
+    <hw>pálec</hw>
+  </entry>
+  <entry id="rus.NEL.rus-33_toe-1">
+    <gl>toe</gl>
+    <hw>pálec</hw>
+  </entry>
+  <entry id="rus.NEL.rus-34_foot-1">
+    <gl>foot</gl>
+    <hw>stupnjá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-35_heel-1">
+    <gl>heel</gl>
+    <hw>pjatá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-35_heel-2">
+    <gl>heel</gl>
+    <hw>pjátka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-37_thigh-1">
+    <gl>thigh</gl>
+    <hw>bedró</hw>
+  </entry>
+  <entry id="rus.NEL.rus-39_body-1">
+    <gl>body</gl>
+    <hw>télo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-42_vein-1">
+    <gl>vein</gl>
+    <hw>véna</hw>
+  </entry>
+  <entry id="rus.NEL.rus-42_vein-2">
+    <gl>vein</gl>
+    <hw>sosúd</hw>
+  </entry>
+  <entry id="rus.NEL.rus-43_sinew-1">
+    <gl>tendon</gl>
+    <hw>žíla</hw>
+  </entry>
+  <entry id="rus.NEL.rus-43_sinew-2">
+    <gl>tendon</gl>
+    <hw>tetivá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-43_sinew-3">
+    <gl>tendon</gl>
+    <hw>suxožílije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-45_brain-1">
+    <gl>brain</gl>
+    <hw>mozg</hw>
+  </entry>
+  <entry id="rus.NEL.rus-47_stomach-1">
+    <gl>stomach</gl>
+    <hw>želúdok</hw>
+  </entry>
+  <entry id="rus.NEL.rus-49_breath-1">
+    <gl>breath</gl>
+    <hw>dux</hw>
+  </entry>
+  <entry id="rus.NEL.rus-49_breath-2">
+    <gl>breath</gl>
+    <hw>dyxánije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-50_hunger-1">
+    <gl>hunger</gl>
+    <hw>gólod</hw>
+  </entry>
+  <entry id="rus.NEL.rus-51_tear-1">
+    <gl>tear (noun)</gl>
+    <hw>slezá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-52_flavour-1">
+    <gl>taste</gl>
+    <hw>vkus</hw>
+  </entry>
+  <entry id="rus.NEL.rus-53_odour-1">
+    <gl>odor (smell)</gl>
+    <hw>zápax</hw>
+  </entry>
+  <entry id="rus.NEL.rus-54_sleep-1">
+    <gl>sleep (state)</gl>
+    <hw>son</hw>
+  </entry>
+  <entry id="rus.NEL.rus-55_dream-1">
+    <gl>dream</gl>
+    <hw>snovidénije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-60_air-1">
+    <gl>air</gl>
+    <hw>vózdux</hw>
+  </entry>
+  <entry id="rus.NEL.rus-62_wave-1">
+    <gl>wave</gl>
+    <hw>volná</hw>
+  </entry>
+  <entry id="rus.NEL.rus-65_ground-1">
+    <gl>ground</gl>
+    <hw>póčva</hw>
+  </entry>
+  <entry id="rus.NEL.rus-69_spark-1">
+    <gl>spark</gl>
+    <hw>ískra</hw>
+  </entry>
+  <entry id="rus.NEL.rus-71_light-1">
+    <gl>light (noun)</gl>
+    <hw>svet</hw>
+  </entry>
+  <entry id="rus.NEL.rus-72_shadow-1">
+    <gl>shade, shadow</gl>
+    <hw>tenʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-73_weather-1">
+    <gl>weather</gl>
+    <hw>pogóda</hw>
+  </entry>
+  <entry id="rus.NEL.rus-79_frost-1">
+    <gl>frost</gl>
+    <hw>moróz</hw>
+  </entry>
+  <entry id="rus.NEL.rus-80_chill-1">
+    <gl>cold (chill)</gl>
+    <hw>xólod</hw>
+  </entry>
+  <entry id="rus.NEL.rus-81_heat-1">
+    <gl>heat</gl>
+    <hw>žará</hw>
+  </entry>
+  <entry id="rus.NEL.rus-82_hoarfrost-1">
+    <gl>hoarfrost</gl>
+    <hw>ínej</hw>
+  </entry>
+  <entry id="rus.NEL.rus-83_rainbow-1">
+    <gl>rainbow</gl>
+    <hw>ráduga</hw>
+  </entry>
+  <entry id="rus.NEL.rus-84_thunder-1">
+    <gl>thunder</gl>
+    <hw>grom</hw>
+  </entry>
+  <entry id="rus.NEL.rus-85_current-1">
+    <gl>current (stream)</gl>
+    <hw>tečénije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-86_drop-1">
+    <gl>drop (of a liquid)</gl>
+    <hw>káplja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-87_foam-1">
+    <gl>foam</gl>
+    <hw>péna</hw>
+  </entry>
+  <entry id="rus.NEL.rus-88_dirt-1">
+    <gl>dirt</gl>
+    <hw>grjazʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-90_swamp-1">
+    <gl>swamp</gl>
+    <hw>topʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-91_moor-1">
+    <gl>moorland</gl>
+    <hw>bolóto</hw>
+  </entry>
+  <entry id="rus.NEL.rus-92_meadow-1">
+    <gl>grassland</gl>
+    <hw>lug</hw>
+  </entry>
+  <entry id="rus.NEL.rus-94_hill-1">
+    <gl>hill</gl>
+    <hw>xolm</hw>
+  </entry>
+  <entry id="rus.NEL.rus-95_elevation-1">
+    <gl>elevation</gl>
+    <hw>vozvýšennostʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-97_summit-1">
+    <gl>summit</gl>
+    <hw>veršína</hw>
+  </entry>
+  <entry id="rus.NEL.rus-98_cave-1">
+    <gl>cave</gl>
+    <hw>peščéra</hw>
+  </entry>
+  <entry id="rus.NEL.rus-99_slope-1">
+    <gl>slope</gl>
+    <hw>sklon</hw>
+  </entry>
+  <entry id="rus.NEL.rus-100_source-1">
+    <gl>spring (of water)</gl>
+    <hw>istóčnik</hw>
+  </entry>
+  <entry id="rus.NEL.rus-101_brook-1">
+    <gl>brook</gl>
+    <hw>ručéj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-103_shore-1">
+    <gl>shore of lake</gl>
+    <hw>béreg</hw>
+  </entry>
+  <entry id="rus.NEL.rus-104_coast-1">
+    <gl>coast</gl>
+    <hw>poberéžʹje</hw>
+  </entry>
+  <entry id="rus.NEL.rus-105_land-1">
+    <gl>mainland</gl>
+    <hw>súša</hw>
+  </entry>
+  <entry id="rus.NEL.rus-107_covebay-1">
+    <gl>gulf, bay</gl>
+    <hw>búxta</hw>
+  </entry>
+  <entry id="rus.NEL.rus-108_island-1">
+    <gl>island</gl>
+    <hw>óstrov</hw>
+  </entry>
+  <entry id="rus.NEL.rus-113_trunk-1">
+    <gl>tree trunk</gl>
+    <hw>stvol</hw>
+  </entry>
+  <entry id="rus.NEL.rus-115_limb-1">
+    <gl>branch</gl>
+    <hw>suk</hw>
+  </entry>
+  <entry id="rus.NEL.rus-116_twig-1">
+    <gl>twig</gl>
+    <hw>vetvʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-118_birch-1">
+    <gl>birch</gl>
+    <hw>berjóza</hw>
+  </entry>
+  <entry id="rus.NEL.rus-119_pine-1">
+    <gl>pine</gl>
+    <hw>sosná</hw>
+  </entry>
+  <entry id="rus.NEL.rus-120_willow-1">
+    <gl>willow</gl>
+    <hw>íva</hw>
+  </entry>
+  <entry id="rus.NEL.rus-121_fir-1">
+    <gl>fir</gl>
+    <hw>jelʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-126_claw-1">
+    <gl>claw</gl>
+    <hw>kógotʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-127_paw-1">
+    <gl>paw</gl>
+    <hw>lápa</hw>
+  </entry>
+  <entry id="rus.NEL.rus-130_nest-1">
+    <gl>nest</gl>
+    <hw>gnezdó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-131_lair-1">
+    <gl>lair</gl>
+    <hw>norá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-133_flock-1">
+    <gl>flock (of animals)</gl>
+    <hw>stádo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-134_cow-1">
+    <gl>cow</gl>
+    <hw>koróva</hw>
+  </entry>
+  <entry id="rus.NEL.rus-135_bull-1">
+    <gl>bull</gl>
+    <hw>byk</hw>
+  </entry>
+  <entry id="rus.NEL.rus-136_horse-1">
+    <gl>horse (equine)</gl>
+    <hw>lóšadʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-137_sheep-1">
+    <gl>sheep</gl>
+    <hw>ovcá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-138_pig-1">
+    <gl>pig</gl>
+    <hw>svinʹjá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-140_cat-1">
+    <gl>cat</gl>
+    <hw>kóška</hw>
+  </entry>
+  <entry id="rus.NEL.rus-141_bear-1">
+    <gl>bear</gl>
+    <hw>medvédʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-142_squirrel-1">
+    <gl>squirrel</gl>
+    <hw>bélka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-143_elk-1">
+    <gl>elk</gl>
+    <hw>losʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-144_fox-1">
+    <gl>fox</gl>
+    <hw>lisá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-145_hare-1">
+    <gl>hare</gl>
+    <hw>zájac</hw>
+  </entry>
+  <entry id="rus.NEL.rus-146_mouse-1">
+    <gl>mouse</gl>
+    <hw>myšʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-147_wolf-1">
+    <gl>wolf</gl>
+    <hw>volk</hw>
+  </entry>
+  <entry id="rus.NEL.rus-149_swarm-1">
+    <gl>swarm (of birds)</gl>
+    <hw>stája</hw>
+  </entry>
+  <entry id="rus.NEL.rus-150_chicken-1">
+    <gl>chicken</gl>
+    <hw>kúrica</hw>
+  </entry>
+  <entry id="rus.NEL.rus-151_cock-1">
+    <gl>cock, rooster</gl>
+    <hw>petúx</hw>
+  </entry>
+  <entry id="rus.NEL.rus-152_goose-1">
+    <gl>goose</gl>
+    <hw>gusʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-153_eagle-1">
+    <gl>eagle</gl>
+    <hw>orjól</hw>
+  </entry>
+  <entry id="rus.NEL.rus-154_duck-1">
+    <gl>duck</gl>
+    <hw>útka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-155_owl-1">
+    <gl>owl</gl>
+    <hw>sová</hw>
+  </entry>
+  <entry id="rus.NEL.rus-156_crane-1">
+    <gl>crane</gl>
+    <hw>žurávlʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-157_crow-1">
+    <gl>crow</gl>
+    <hw>voróna</hw>
+  </entry>
+  <entry id="rus.NEL.rus-158_cuckoo-1">
+    <gl>cuckoo</gl>
+    <hw>kukúška</hw>
+  </entry>
+  <entry id="rus.NEL.rus-159_swan-1">
+    <gl>swan</gl>
+    <hw>lébedʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-161_perch-1">
+    <gl>perch (fish)</gl>
+    <hw>ókunʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-162_pike-1">
+    <gl>pike (fish)</gl>
+    <hw>ščúka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-165_spider-1">
+    <gl>spider</gl>
+    <hw>paúk</hw>
+  </entry>
+  <entry id="rus.NEL.rus-166_ant-1">
+    <gl>ant</gl>
+    <hw>muravéj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-168_gnat-1">
+    <gl>mosquito</gl>
+    <hw>komár</hw>
+  </entry>
+  <entry id="rus.NEL.rus-169_fly-1">
+    <gl>fly</gl>
+    <hw>múxa</hw>
+  </entry>
+  <entry id="rus.NEL.rus-170_butterfly-1">
+    <gl>butterfly</gl>
+    <hw>bábočka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-171_berry-1">
+    <gl>berry</gl>
+    <hw>jágoda</hw>
+  </entry>
+  <entry id="rus.NEL.rus-172_apple-1">
+    <gl>apple</gl>
+    <hw>jábloko</hw>
+  </entry>
+  <entry id="rus.NEL.rus-173_mushroom-1">
+    <gl>mushroom</gl>
+    <hw>grib</hw>
+  </entry>
+  <entry id="rus.NEL.rus-174_onion-1">
+    <gl>onion</gl>
+    <hw>lúkovica</hw>
+  </entry>
+  <entry id="rus.NEL.rus-176_grain-1">
+    <gl>grain (barley, oats etc)</gl>
+    <hw>zernó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-177_hay-1">
+    <gl>hay</gl>
+    <hw>séno</hw>
+  </entry>
+  <entry id="rus.NEL.rus-178_peelhusk-1">
+    <gl>skin (of fruit)</gl>
+    <hw>šeluxá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-179_pit-1">
+    <gl>pit (pothole)</gl>
+    <hw>jáma</hw>
+  </entry>
+  <entry id="rus.NEL.rus-180_trap-1">
+    <gl>trap (noun)</gl>
+    <hw>lovúška</hw>
+  </entry>
+  <entry id="rus.NEL.rus-181_noose-1">
+    <gl>noose</gl>
+    <hw>silók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-182_track-1">
+    <gl>footprint</gl>
+    <hw>sled</hw>
+  </entry>
+  <entry id="rus.NEL.rus-184_filth-1">
+    <gl>filth (n)</gl>
+    <hw>grjazʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-185_iron-1">
+    <gl>iron</gl>
+    <hw>želézo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-186_gold-1">
+    <gl>gold</gl>
+    <hw>zóloto</hw>
+  </entry>
+  <entry id="rus.NEL.rus-187_silver-1">
+    <gl>silver</gl>
+    <hw>serebró</hw>
+  </entry>
+  <entry id="rus.NEL.rus-188_coal-1">
+    <gl>coal</gl>
+    <hw>úgolʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-189_glass-1">
+    <gl>glass</gl>
+    <hw>stekló</hw>
+  </entry>
+  <entry id="rus.NEL.rus-190_clay-1">
+    <gl>clay</gl>
+    <hw>glína</hw>
+  </entry>
+  <entry id="rus.NEL.rus-196_boy-1">
+    <gl>boy</gl>
+    <hw>málʹčik</hw>
+  </entry>
+  <entry id="rus.NEL.rus-197_girl-1">
+    <gl>girl</gl>
+    <hw>dévočka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-198_family-1">
+    <gl>family</gl>
+    <hw>semʹjá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-199_grandfather-1">
+    <gl>grandfather</gl>
+    <hw>déduška</hw>
+  </entry>
+  <entry id="rus.NEL.rus-200_grandmother-1">
+    <gl>grandmother</gl>
+    <hw>bábuška</hw>
+  </entry>
+  <entry id="rus.NEL.rus-201_parents-1">
+    <gl>parents</gl>
+    <hw>rodíteli</hw>
+  </entry>
+  <entry id="rus.NEL.rus-204_son-1">
+    <gl>son</gl>
+    <hw>syn</hw>
+  </entry>
+  <entry id="rus.NEL.rus-205_daughter-1">
+    <gl>daughter</gl>
+    <hw>dočʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-206_brother-1">
+    <gl>brother</gl>
+    <hw>brat</hw>
+  </entry>
+  <entry id="rus.NEL.rus-207_sister-1">
+    <gl>sister</gl>
+    <hw>sestrá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-208_uncle-1">
+    <gl>uncle</gl>
+    <hw>djádja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-209_aunt-1">
+    <gl>aunt</gl>
+    <hw>tjótja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-212_joy-1">
+    <gl>joy</gl>
+    <hw>rádostʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-213_laughter-1">
+    <gl>laughter</gl>
+    <hw>smex</hw>
+  </entry>
+  <entry id="rus.NEL.rus-214_happiness-1">
+    <gl>happiness</gl>
+    <hw>sčástʹje</hw>
+  </entry>
+  <entry id="rus.NEL.rus-215_grief-1">
+    <gl>grief, sorrow, sadness</gl>
+    <hw>góre</hw>
+  </entry>
+  <entry id="rus.NEL.rus-216_wish-1">
+    <gl>wish (n)</gl>
+    <hw>želánije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-217_desire-1">
+    <gl>longing (wish)</gl>
+    <hw>vlečénije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-218_spirit-1">
+    <gl>spirit</gl>
+    <hw>dux</hw>
+  </entry>
+  <entry id="rus.NEL.rus-219_thought-1">
+    <gl>thought</gl>
+    <hw>myslʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-220_memory-1">
+    <gl>memory</gl>
+    <hw>pámjatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-221_mind-1">
+    <gl>mind</gl>
+    <hw>um</hw>
+  </entry>
+  <entry id="rus.NEL.rus-222_meaning-1">
+    <gl>meaning</gl>
+    <hw>smysl</hw>
+  </entry>
+  <entry id="rus.NEL.rus-223_reason-1">
+    <gl>reason</gl>
+    <hw>póvod</hw>
+  </entry>
+  <entry id="rus.NEL.rus-224_truth-1">
+    <gl>truth</gl>
+    <hw>právda</hw>
+  </entry>
+  <entry id="rus.NEL.rus-225_talk-1">
+    <gl>conversation</gl>
+    <hw>beséda</hw>
+  </entry>
+  <entry id="rus.NEL.rus-226_fairytale-1">
+    <gl>fairy tale</gl>
+    <hw>skázka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-227_story-1">
+    <gl>story</gl>
+    <hw>rasskáz</hw>
+  </entry>
+  <entry id="rus.NEL.rus-228_message-1">
+    <gl>message</gl>
+    <hw>soobščénije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-229_news-1">
+    <gl>news</gl>
+    <hw>nóvostʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-231_puzzle-1">
+    <gl>puzzle (n)</gl>
+    <hw>zagádka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-232_speech-1">
+    <gl>speech (make a)</gl>
+    <hw>rečʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-234_voice-1">
+    <gl>voice</gl>
+    <hw>gólos</hw>
+  </entry>
+  <entry id="rus.NEL.rus-235_word-1">
+    <gl>word</gl>
+    <hw>slóvo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-236_sign-1">
+    <gl>sign</gl>
+    <hw>znak</hw>
+  </entry>
+  <entry id="rus.NEL.rus-237_call-1">
+    <gl>call (appeal)</gl>
+    <hw>zov</hw>
+  </entry>
+  <entry id="rus.NEL.rus-238_noise-1">
+    <gl>noise</gl>
+    <hw>šum</hw>
+  </entry>
+  <entry id="rus.NEL.rus-239_sound-1">
+    <gl>sound, noise</gl>
+    <hw>zvuk</hw>
+  </entry>
+  <entry id="rus.NEL.rus-240_tone-1">
+    <gl>tone (music)</gl>
+    <hw>zvučánije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-241_song-1">
+    <gl>song</gl>
+    <hw>pésnja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-242_calm-1">
+    <gl>quiet, silence</gl>
+    <hw>pokój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-243_people-1">
+    <gl>people (n)</gl>
+    <hw>ljúdi</hw>
+  </entry>
+  <entry id="rus.NEL.rus-244_nation-1">
+    <gl>people (populace)</gl>
+    <hw>naród</hw>
+  </entry>
+  <entry id="rus.NEL.rus-245_work-1">
+    <gl>work</gl>
+    <hw>rabóta</hw>
+  </entry>
+  <entry id="rus.NEL.rus-246_guest-1">
+    <gl>guest</gl>
+    <hw>gostʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-247_gift-1">
+    <gl>gift</gl>
+    <hw>podárok</hw>
+  </entry>
+  <entry id="rus.NEL.rus-248_game-1">
+    <gl>game</gl>
+    <hw>igrá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-249_company-1">
+    <gl>companionship</gl>
+    <hw>óbščestvo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-250_help-1">
+    <gl>help (assistance)</gl>
+    <hw>pómoščʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-251_friend-1">
+    <gl>friend</gl>
+    <hw>drug</hw>
+  </entry>
+  <entry id="rus.NEL.rus-252_companion-1">
+    <gl>companion</gl>
+    <hw>prijátelʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-253_matter-1">
+    <gl>affair</gl>
+    <hw>délo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-254_count-1">
+    <gl>count (quantity)</gl>
+    <hw>kolíčestvo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-255_sort-1">
+    <gl>kind (thing)</gl>
+    <hw>vid</hw>
+  </entry>
+  <entry id="rus.NEL.rus-256_piece-1">
+    <gl>piece</gl>
+    <hw>kusók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-257_part-1">
+    <gl>part, piece</gl>
+    <hw>častʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-258_half-1">
+    <gl>half</gl>
+    <hw>polovína</hw>
+  </entry>
+  <entry id="rus.NEL.rus-259_circle-1">
+    <gl>circle</gl>
+    <hw>krug</hw>
+  </entry>
+  <entry id="rus.NEL.rus-260_cross-1">
+    <gl>cross</gl>
+    <hw>krest</hw>
+  </entry>
+  <entry id="rus.NEL.rus-261_line-1">
+    <gl>line</gl>
+    <hw>línija</hw>
+  </entry>
+  <entry id="rus.NEL.rus-262_stroke-1">
+    <gl>stroke (of pen)</gl>
+    <hw>čertá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-263_gap-1">
+    <gl>gap (distance)</gl>
+    <hw>promežútok</hw>
+  </entry>
+  <entry id="rus.NEL.rus-264_distance-1">
+    <gl>distance</gl>
+    <hw>rasstojánije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-265_area-1">
+    <gl>area</gl>
+    <hw>méstnostʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-266_space-1">
+    <gl>space (available)</gl>
+    <hw>prostránstvo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-267_place-1">
+    <gl>place</gl>
+    <hw>mésto</hw>
+  </entry>
+  <entry id="rus.NEL.rus-268_side-1">
+    <gl>side</gl>
+    <hw>storoná</hw>
+  </entry>
+  <entry id="rus.NEL.rus-269_middle-1">
+    <gl>middle</gl>
+    <hw>seredína</hw>
+  </entry>
+  <entry id="rus.NEL.rus-270_item-1">
+    <gl>item</gl>
+    <hw>predmét</hw>
+  </entry>
+  <entry id="rus.NEL.rus-271_thing-1">
+    <gl>thing</gl>
+    <hw>veščʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-272_fringe-1">
+    <gl>fringe</gl>
+    <hw>kraj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-273_edge-1">
+    <gl>edge</gl>
+    <hw>rebró</hw>
+  </entry>
+  <entry id="rus.NEL.rus-274_corner-1">
+    <gl>corner</gl>
+    <hw>úgol</hw>
+  </entry>
+  <entry id="rus.NEL.rus-275_tip-1">
+    <gl>tip (of object)</gl>
+    <hw>kónčik</hw>
+  </entry>
+  <entry id="rus.NEL.rus-276_end-1">
+    <gl>end</gl>
+    <hw>konéc</hw>
+  </entry>
+  <entry id="rus.NEL.rus-277_hole-1">
+    <gl>hole</gl>
+    <hw>dyrá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-278_angle-1">
+    <gl>angle (n)</gl>
+    <hw>úgol</hw>
+  </entry>
+  <entry id="rus.NEL.rus-279_pattern-1">
+    <gl>pattern</gl>
+    <hw>uzór</hw>
+  </entry>
+  <entry id="rus.NEL.rus-280_size-1">
+    <gl>size (of object)</gl>
+    <hw>razmér</hw>
+  </entry>
+  <entry id="rus.NEL.rus-281_length-1">
+    <gl>length</gl>
+    <hw>dliná</hw>
+  </entry>
+  <entry id="rus.NEL.rus-282_height-1">
+    <gl>height</gl>
+    <hw>vysotá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-283_weight-1">
+    <gl>weight</gl>
+    <hw>ves</hw>
+  </entry>
+  <entry id="rus.NEL.rus-284_amount-1">
+    <gl>amount</gl>
+    <hw>kolíčestvo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-285_heap-1">
+    <gl>heap</gl>
+    <hw>kúča</hw>
+  </entry>
+  <entry id="rus.NEL.rus-286_row-1">
+    <gl>row (n)</gl>
+    <hw>rjad</hw>
+  </entry>
+  <entry id="rus.NEL.rus-287_boat-1">
+    <gl>boat</gl>
+    <hw>lódka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-288_oar-1">
+    <gl>oar</gl>
+    <hw>vesló</hw>
+  </entry>
+  <entry id="rus.NEL.rus-289_sleigh-1">
+    <gl>sled</gl>
+    <hw>sáni</hw>
+  </entry>
+  <entry id="rus.NEL.rus-290_ski-1">
+    <gl>ski</gl>
+    <hw>lýža</hw>
+  </entry>
+  <entry id="rus.NEL.rus-291_campfire-1">
+    <gl>campfire</gl>
+    <hw>kostjór</hw>
+  </entry>
+  <entry id="rus.NEL.rus-292_load-1">
+    <gl>load</gl>
+    <hw>tjážestʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-293_walk-1">
+    <gl>walk (manner)</gl>
+    <hw>xod</hw>
+  </entry>
+  <entry id="rus.NEL.rus-294_step-1">
+    <gl>step (n)</gl>
+    <hw>šag</hw>
+  </entry>
+  <entry id="rus.NEL.rus-295_north-1">
+    <gl>north</gl>
+    <hw>séver</hw>
+  </entry>
+  <entry id="rus.NEL.rus-296_south-1">
+    <gl>south</gl>
+    <hw>jug</hw>
+  </entry>
+  <entry id="rus.NEL.rus-297_west-1">
+    <gl>west</gl>
+    <hw>západ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-298_east-1">
+    <gl>east</gl>
+    <hw>vostók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-299_wood-1">
+    <gl>wood</gl>
+    <hw>drevesína</hw>
+  </entry>
+  <entry id="rus.NEL.rus-300_board-1">
+    <gl>board</gl>
+    <hw>doská</hw>
+  </entry>
+  <entry id="rus.NEL.rus-301_slab-1">
+    <gl>slab</gl>
+    <hw>plitá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-302_supportrest-1">
+    <gl>support (of object)</gl>
+    <hw>podpórka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-303_pole-1">
+    <gl>post, pole</gl>
+    <hw>žerdʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-305_staff-1">
+    <gl>staff (n)</gl>
+    <hw>šest</hw>
+  </entry>
+  <entry id="rus.NEL.rus-306_pipe-1">
+    <gl>tube</gl>
+    <hw>trubá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-307_house-1">
+    <gl>house</gl>
+    <hw>dom</hw>
+  </entry>
+  <entry id="rus.NEL.rus-308_home-1">
+    <gl>home</gl>
+    <hw>dom</hw>
+  </entry>
+  <entry id="rus.NEL.rus-309_stove-1">
+    <gl>stove</gl>
+    <hw>pečʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-310_floor-1">
+    <gl>floor</gl>
+    <hw>pol</hw>
+  </entry>
+  <entry id="rus.NEL.rus-311_table-1">
+    <gl>table</gl>
+    <hw>stol</hw>
+  </entry>
+  <entry id="rus.NEL.rus-312_chair-1">
+    <gl>chair</gl>
+    <hw>stul</hw>
+  </entry>
+  <entry id="rus.NEL.rus-313_cradle-1">
+    <gl>cradle</gl>
+    <hw>kolybélʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-314_bed-1">
+    <gl>bed</gl>
+    <hw>postélʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-315_shelf-1">
+    <gl>shelf</gl>
+    <hw>pólka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-316_box-1">
+    <gl>box</gl>
+    <hw>jáščik</hw>
+  </entry>
+  <entry id="rus.NEL.rus-317_window-1">
+    <gl>window</gl>
+    <hw>oknó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-318_door-1">
+    <gl>door, gate</gl>
+    <hw>dverʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-319_gate-1">
+    <gl>gate</gl>
+    <hw>voróta</hw>
+  </entry>
+  <entry id="rus.NEL.rus-320_fence-1">
+    <gl>fence</gl>
+    <hw>zabór</hw>
+  </entry>
+  <entry id="rus.NEL.rus-321_roof-1">
+    <gl>roof</gl>
+    <hw>krýša</hw>
+  </entry>
+  <entry id="rus.NEL.rus-322_ladder-1">
+    <gl>ladder</gl>
+    <hw>léstnica</hw>
+  </entry>
+  <entry id="rus.NEL.rus-323_broom-1">
+    <gl>broom</gl>
+    <hw>metlá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-324_spade-1">
+    <gl>spade</gl>
+    <hw>lopáta</hw>
+  </entry>
+  <entry id="rus.NEL.rus-325_shovel-1">
+    <gl>shovel</gl>
+    <hw>sovók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-326_fork-1">
+    <gl>fork (2)</gl>
+    <hw>vílka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-327_spoon-1">
+    <gl>spoon</gl>
+    <hw>lóžka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-328_knife-1">
+    <gl>knife</gl>
+    <hw>nož</hw>
+  </entry>
+  <entry id="rus.NEL.rus-329_nail-1">
+    <gl>nail</gl>
+    <hw>gvozdʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-330_net-1">
+    <gl>net</gl>
+    <hw>setʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-331_hook-1">
+    <gl>hook</gl>
+    <hw>krjuk</hw>
+  </entry>
+  <entry id="rus.NEL.rus-332_handle-1">
+    <gl>handle</gl>
+    <hw>rúčka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-333_lock-1">
+    <gl>lock (noun)</gl>
+    <hw>zamók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-334_picture-1">
+    <gl>picture (painting)</gl>
+    <hw>kartína</hw>
+  </entry>
+  <entry id="rus.NEL.rus-335_figure-1">
+    <gl>idol</gl>
+    <hw>figúra</hw>
+  </entry>
+  <entry id="rus.NEL.rus-336_doll-1">
+    <gl>doll</gl>
+    <hw>kúkla</hw>
+  </entry>
+  <entry id="rus.NEL.rus-337_pouch-1">
+    <gl>pouch</gl>
+    <hw>mešók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-338_bundle-1">
+    <gl>bundle</gl>
+    <hw>svjázka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-339_bag-1">
+    <gl>bag</gl>
+    <hw>súmka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-340_bucket-1">
+    <gl>bucket</gl>
+    <hw>vedró</hw>
+  </entry>
+  <entry id="rus.NEL.rus-341_coverlid-1">
+    <gl>lid (cover, cap)</gl>
+    <hw>krýška</hw>
+  </entry>
+  <entry id="rus.NEL.rus-342_dishes-1">
+    <gl>dish</gl>
+    <hw>posúda</hw>
+  </entry>
+  <entry id="rus.NEL.rus-343_sack-1">
+    <gl>sack</gl>
+    <hw>mešók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-344_cup-1">
+    <gl>cup, drinking vessel</gl>
+    <hw>čáška</hw>
+  </entry>
+  <entry id="rus.NEL.rus-345_pot-1">
+    <gl>pot</gl>
+    <hw>kastrjúlja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-346_kettle-1">
+    <gl>kettle</gl>
+    <hw>kotjól</hw>
+  </entry>
+  <entry id="rus.NEL.rus-347_meal-1">
+    <gl>meal (a)</gl>
+    <hw>jedá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-348_food-1">
+    <gl>food</gl>
+    <hw>píšča</hw>
+  </entry>
+  <entry id="rus.NEL.rus-349_dish-1">
+    <gl>dish (n)</gl>
+    <hw>bljúdo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-349_dish-2">
+    <gl>dish (n)</gl>
+    <hw>kúšanʹje</hw>
+  </entry>
+  <entry id="rus.NEL.rus-351_corn-1">
+    <gl>corn (n)</gl>
+    <hw>xleb</hw>
+  </entry>
+  <entry id="rus.NEL.rus-352_mush-1">
+    <gl>mush (food)</gl>
+    <hw>káša</hw>
+  </entry>
+  <entry id="rus.NEL.rus-353_bread-1">
+    <gl>bread</gl>
+    <hw>xleb</hw>
+  </entry>
+  <entry id="rus.NEL.rus-354_slice-1">
+    <gl>slice</gl>
+    <hw>lomótʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-356_butter-1">
+    <gl>butter</gl>
+    <hw>máslo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-357_oil-1">
+    <gl>oil</gl>
+    <hw>máslo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-359_soup-1">
+    <gl>soup, broth</gl>
+    <hw>sup</hw>
+  </entry>
+  <entry id="rus.NEL.rus-360_honey-1">
+    <gl>honey</gl>
+    <hw>mjod</hw>
+  </entry>
+  <entry id="rus.NEL.rus-361_milk-1">
+    <gl>milk (noun)</gl>
+    <hw>molokó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-362_tea-1">
+    <gl>tea</gl>
+    <hw>čaj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-364_wool-1">
+    <gl>wool</gl>
+    <hw>šerstʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-365_cloth-1">
+    <gl>cloth</gl>
+    <hw>tkanʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-366_needle-1">
+    <gl>needle</gl>
+    <hw>iglá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-367_thread-1">
+    <gl>thread</gl>
+    <hw>nítka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-368_button-1">
+    <gl>button</gl>
+    <hw>púgovica</hw>
+  </entry>
+  <entry id="rus.NEL.rus-369_knot-1">
+    <gl>knot (noun)</gl>
+    <hw>úzel</hw>
+  </entry>
+  <entry id="rus.NEL.rus-370_paint-1">
+    <gl>paint (noun)</gl>
+    <hw>kráska</hw>
+  </entry>
+  <entry id="rus.NEL.rus-371_clothes-1">
+    <gl>clothing, clothes</gl>
+    <hw>odéžda</hw>
+  </entry>
+  <entry id="rus.NEL.rus-372_shirt-1">
+    <gl>shirt</gl>
+    <hw>rubáška</hw>
+  </entry>
+  <entry id="rus.NEL.rus-373_collar-1">
+    <gl>collar</gl>
+    <hw>vorotník</hw>
+  </entry>
+  <entry id="rus.NEL.rus-374_sleeve-1">
+    <gl>sleeve</gl>
+    <hw>rukáv</hw>
+  </entry>
+  <entry id="rus.NEL.rus-375_trousers-1">
+    <gl>trousers</gl>
+    <hw>brjúki</hw>
+  </entry>
+  <entry id="rus.NEL.rus-376_belt-1">
+    <gl>belt, girdle</gl>
+    <hw>pójas</hw>
+  </entry>
+  <entry id="rus.NEL.rus-377_cap-1">
+    <gl>cap</gl>
+    <hw>šápka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-378_shoe-1">
+    <gl>shoe</gl>
+    <hw>botínok</hw>
+  </entry>
+  <entry id="rus.NEL.rus-379_boot-1">
+    <gl>boot</gl>
+    <hw>sapóg</hw>
+  </entry>
+  <entry id="rus.NEL.rus-380_ring-1">
+    <gl>ring (for finger)</gl>
+    <hw>kolʹcó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-381_ribbon-1">
+    <gl>ribbon</gl>
+    <hw>lénta</hw>
+  </entry>
+  <entry id="rus.NEL.rus-382_comb-1">
+    <gl>comb</gl>
+    <hw>rasčóska</hw>
+  </entry>
+  <entry id="rus.NEL.rus-383_mirror-1">
+    <gl>mirror</gl>
+    <hw>zérkalo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-384_strap-1">
+    <gl>strap</gl>
+    <hw>reménʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-386_leash-1">
+    <gl>leash</gl>
+    <hw>povodók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-387_blanket-1">
+    <gl>blanket</gl>
+    <hw>odejálo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-388_pillow-1">
+    <gl>pillow</gl>
+    <hw>podúška</hw>
+  </entry>
+  <entry id="rus.NEL.rus-389_scarf-1">
+    <gl>scarf (n)</gl>
+    <hw>platók</hw>
+  </entry>
+  <entry id="rus.NEL.rus-390_towel-1">
+    <gl>towel</gl>
+    <hw>poloténce</hw>
+  </entry>
+  <entry id="rus.NEL.rus-391_force-1">
+    <gl>force (n)</gl>
+    <hw>síla</hw>
+  </entry>
+  <entry id="rus.NEL.rus-392_strength-1">
+    <gl>strength</gl>
+    <hw>krépostʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-393_health-1">
+    <gl>well, health</gl>
+    <hw>zdoróvʹje</hw>
+  </entry>
+  <entry id="rus.NEL.rus-394_illness-1">
+    <gl>disease</gl>
+    <hw>boléznʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-395_pain-1">
+    <gl>pain</gl>
+    <hw>bolʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-396_wound-1">
+    <gl>wound, sore</gl>
+    <hw>rána</hw>
+  </entry>
+  <entry id="rus.NEL.rus-397_fever-1">
+    <gl>fever</gl>
+    <hw>lixorádka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-397_fever-2">
+    <gl>fever</gl>
+    <hw>temperatúra</hw>
+  </entry>
+  <entry id="rus.NEL.rus-398_medicine-1">
+    <gl>medicine, drug</gl>
+    <hw>lekárstvo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-399_bridge-1">
+    <gl>bridge</gl>
+    <hw>most</hw>
+  </entry>
+  <entry id="rus.NEL.rus-400_well-1">
+    <gl>well</gl>
+    <hw>kolódec</hw>
+  </entry>
+  <entry id="rus.NEL.rus-401_pasture-1">
+    <gl>pasture</gl>
+    <hw>pástbišče</hw>
+  </entry>
+  <entry id="rus.NEL.rus-402_path-1">
+    <gl>path</gl>
+    <hw>tropá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-404_road-1">
+    <gl>road</gl>
+    <hw>úlica</hw>
+  </entry>
+  <entry id="rus.NEL.rus-405_village-1">
+    <gl>village</gl>
+    <hw>derévnja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-406_town-1">
+    <gl>city, town</gl>
+    <hw>górod</hw>
+  </entry>
+  <entry id="rus.NEL.rus-407_letter-1">
+    <gl>letter</gl>
+    <hw>pisʹmó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-408_book-1">
+    <gl>book</gl>
+    <hw>kníga</hw>
+  </entry>
+  <entry id="rus.NEL.rus-409_character-1">
+    <gl>character</gl>
+    <hw>búkva</hw>
+  </entry>
+  <entry id="rus.NEL.rus-410_newspaper-1">
+    <gl>newspaper</gl>
+    <hw>gazéta</hw>
+  </entry>
+  <entry id="rus.NEL.rus-411_life-1">
+    <gl>life</gl>
+    <hw>žiznʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-412_death-1">
+    <gl>death</gl>
+    <hw>smertʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-413_grave-1">
+    <gl>grave, tomb</gl>
+    <hw>mogíla</hw>
+  </entry>
+  <entry id="rus.NEL.rus-414_church-1">
+    <gl>church</gl>
+    <hw>cérkovʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-415_sin-1">
+    <gl>sin</gl>
+    <hw>grex</hw>
+  </entry>
+  <entry id="rus.NEL.rus-416_god-1">
+    <gl>deity</gl>
+    <hw>bog</hw>
+  </entry>
+  <entry id="rus.NEL.rus-417_worker-1">
+    <gl>worker</gl>
+    <hw>rabóčij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-418_boss-1">
+    <gl>boss</gl>
+    <hw>načálʹnik</hw>
+  </entry>
+  <entry id="rus.NEL.rus-419_master-1">
+    <gl>master (n)</gl>
+    <hw>máster</hw>
+  </entry>
+  <entry id="rus.NEL.rus-420_doctor-1">
+    <gl>physician</gl>
+    <hw>vrač</hw>
+  </entry>
+  <entry id="rus.NEL.rus-421_teacher-1">
+    <gl>teacher</gl>
+    <hw>učítelʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-422_money-1">
+    <gl>money</gl>
+    <hw>dénʹgi</hw>
+  </entry>
+  <entry id="rus.NEL.rus-423_business-1">
+    <gl>business</gl>
+    <hw>zanjátije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-424_shop-1">
+    <gl>shop</gl>
+    <hw>magazín</hw>
+  </entry>
+  <entry id="rus.NEL.rus-425_price-1">
+    <gl>price</gl>
+    <hw>cená</hw>
+  </entry>
+  <entry id="rus.NEL.rus-426_ware-1">
+    <gl>ware</gl>
+    <hw>továr</hw>
+  </entry>
+  <entry id="rus.NEL.rus-427_benefit-1">
+    <gl>benefit</gl>
+    <hw>výgoda</hw>
+  </entry>
+  <entry id="rus.NEL.rus-428_wealth-1">
+    <gl>wealth</gl>
+    <hw>bogátstvo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-429_world-1">
+    <gl>world</gl>
+    <hw>mir</hw>
+  </entry>
+  <entry id="rus.NEL.rus-430_country-1">
+    <gl>country</gl>
+    <hw>straná</hw>
+  </entry>
+  <entry id="rus.NEL.rus-431_state-1">
+    <gl>state (politics)</gl>
+    <hw>gosudárstvo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-432_king-1">
+    <gl>king, ruler</gl>
+    <hw>korólʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-433_power-1">
+    <gl>power</gl>
+    <hw>vlastʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-434_border-1">
+    <gl>border</gl>
+    <hw>graníca</hw>
+  </entry>
+  <entry id="rus.NEL.rus-435_war-1">
+    <gl>war</gl>
+    <hw>vojná</hw>
+  </entry>
+  <entry id="rus.NEL.rus-436_enemy-1">
+    <gl>enemy</gl>
+    <hw>vrag</hw>
+  </entry>
+  <entry id="rus.NEL.rus-437_violence-1">
+    <gl>violence</gl>
+    <hw>nasílije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-438_fight-1">
+    <gl>fight (n)</gl>
+    <hw>borʹbá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-439_bow-1">
+    <gl>bow</gl>
+    <hw>luk</hw>
+  </entry>
+  <entry id="rus.NEL.rus-440_arrow-1">
+    <gl>arrow</gl>
+    <hw>strelá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-441_gun-1">
+    <gl>gun</gl>
+    <hw>ružʹjó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-442_mistake-1">
+    <gl>mistake, error</gl>
+    <hw>ošíbka</hw>
+  </entry>
+  <entry id="rus.NEL.rus-443_lie-1">
+    <gl>lie (falsehood)</gl>
+    <hw>ložʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-444_damage-1">
+    <gl>damage (injury)</gl>
+    <hw>vred</hw>
+  </entry>
+  <entry id="rus.NEL.rus-445_misfortune-1">
+    <gl>misfortune, bad luck</gl>
+    <hw>bedá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-446_fault-1">
+    <gl>fault</gl>
+    <hw>viná</hw>
+  </entry>
+  <entry id="rus.NEL.rus-447_age-1">
+    <gl>age</gl>
+    <hw>vózrast</hw>
+  </entry>
+  <entry id="rus.NEL.rus-448_end-1">
+    <gl>end (temporal)</gl>
+    <hw>okončánije</hw>
+  </entry>
+  <entry id="rus.NEL.rus-449_time-1">
+    <gl>time</gl>
+    <hw>vrémja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-451_morning-1">
+    <gl>morning</gl>
+    <hw>útro</hw>
+  </entry>
+  <entry id="rus.NEL.rus-452_noon-1">
+    <gl>noon, midday</gl>
+    <hw>póldenʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-453_evening-1">
+    <gl>evening</gl>
+    <hw>véčer</hw>
+  </entry>
+  <entry id="rus.NEL.rus-455_week-1">
+    <gl>week</gl>
+    <hw>nedélja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-458_spring-1">
+    <gl>spring</gl>
+    <hw>vesná</hw>
+  </entry>
+  <entry id="rus.NEL.rus-459_summer-1">
+    <gl>summer</gl>
+    <hw>léto</hw>
+  </entry>
+  <entry id="rus.NEL.rus-460_autumn-1">
+    <gl>autumn</gl>
+    <hw>ósenʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-461_winter-1">
+    <gl>winter</gl>
+    <hw>zimá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-462_january-1">
+    <gl>january</gl>
+    <hw>janvárʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-463_february-1">
+    <gl>february</gl>
+    <hw>fevrálʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-464_march-1">
+    <gl>march</gl>
+    <hw>mart</hw>
+  </entry>
+  <entry id="rus.NEL.rus-465_april-1">
+    <gl>april</gl>
+    <hw>aprélʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-466_may-1">
+    <gl>may (month)</gl>
+    <hw>maj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-467_june-1">
+    <gl>june</gl>
+    <hw>ijúnʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-468_july-1">
+    <gl>july</gl>
+    <hw>ijúlʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-469_august-1">
+    <gl>august</gl>
+    <hw>ávgust</hw>
+  </entry>
+  <entry id="rus.NEL.rus-470_september-1">
+    <gl>september</gl>
+    <hw>sentjábrʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-471_october-1">
+    <gl>october</gl>
+    <hw>oktjábrʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-472_november-1">
+    <gl>november</gl>
+    <hw>nojábrʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-473_december-1">
+    <gl>december</gl>
+    <hw>dekábrʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-474_monday-1">
+    <gl>Monday</gl>
+    <hw>ponedélʹnik</hw>
+  </entry>
+  <entry id="rus.NEL.rus-475_tuesday-1">
+    <gl>Tuesday</gl>
+    <hw>vtórnik</hw>
+  </entry>
+  <entry id="rus.NEL.rus-476_wednesday-1">
+    <gl>Wednesday</gl>
+    <hw>sredá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-477_thursday-1">
+    <gl>Thursday</gl>
+    <hw>četvérg</hw>
+  </entry>
+  <entry id="rus.NEL.rus-478_friday-1">
+    <gl>Friday</gl>
+    <hw>pjátnica</hw>
+  </entry>
+  <entry id="rus.NEL.rus-479_saturday-1">
+    <gl>Saturday</gl>
+    <hw>subbóta</hw>
+  </entry>
+  <entry id="rus.NEL.rus-480_sunday-1">
+    <gl>Sunday</gl>
+    <hw>voskresénʹje</hw>
+  </entry>
+  <entry id="rus.NEL.rus-487_dense-1">
+    <gl>dense</gl>
+    <hw>gustój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-491_firmsolid-1">
+    <gl>solid</gl>
+    <hw>krépkij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-492_flat-1">
+    <gl>flat</gl>
+    <hw>plóskij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-494_hard-1">
+    <gl>hard</gl>
+    <hw>tvjórdyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-495_soft-1">
+    <gl>soft</gl>
+    <hw>mjágkij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-497_pointed-1">
+    <gl>pointed</gl>
+    <hw>ostrokonéčnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-501_beautiful-1">
+    <gl>beautiful</gl>
+    <hw>krasívyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-502_hot-1">
+    <gl>hot</gl>
+    <hw>žárkij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-505_cool-1">
+    <gl>cold (of weather)</gl>
+    <hw>proxládnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-506_fresh-1">
+    <gl>fresh</gl>
+    <hw>svéžij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-507_damp-1">
+    <gl>damp</gl>
+    <hw>vlážnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-510_full-2">
+    <gl>full</gl>
+    <hw>napólnennyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-511_empty-1">
+    <gl>empty</gl>
+    <hw>pustój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-512_open-1">
+    <gl>open (state)</gl>
+    <hw>otkrýtyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-513_closed-1">
+    <gl>closed</gl>
+    <hw>zakrýtyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-514_clean-1">
+    <gl>clean</gl>
+    <hw>čístyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-516_raw-1">
+    <gl>raw</gl>
+    <hw>syrój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-517_ripe-1">
+    <gl>ripe</gl>
+    <hw>zrélyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-518_delicious-1">
+    <gl>tasty</gl>
+    <hw>vkúsnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-519_sweet-1">
+    <gl>sweet</gl>
+    <hw>sládkij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-520_bitter-1">
+    <gl>bitter</gl>
+    <hw>górʹkij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-521_sour-1">
+    <gl>acid, sour</gl>
+    <hw>kíslyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-522_bright-1">
+    <gl>bright</gl>
+    <hw>svétlyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-523_dark-1">
+    <gl>dark (in color)</gl>
+    <hw>tjómnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-528_blue-1">
+    <gl>blue</gl>
+    <hw>sínij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-530_grey-1">
+    <gl>grey</gl>
+    <hw>séryj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-531_colourful-1">
+    <gl>colorful</gl>
+    <hw>pjóstryj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-532_cheap-1">
+    <gl>cheap</gl>
+    <hw>dešóvyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-533_expensive-1">
+    <gl>dear (costly, expensive)</gl>
+    <hw>dorogój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-534_precious-1">
+    <gl>precious</gl>
+    <hw>cénnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-535_blind-1">
+    <gl>blind</gl>
+    <hw>slepój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-536_deaf-1">
+    <gl>deaf</gl>
+    <hw>gluxój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-537_powerful-1">
+    <gl>powerful</gl>
+    <hw>mogúčij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-538_strong-1">
+    <gl>strong</gl>
+    <hw>sílʹnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-539_weak-1">
+    <gl>weak</gl>
+    <hw>slábyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-540_fat-1">
+    <gl>fat (obese)</gl>
+    <hw>žírnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-541_slim-1">
+    <gl>thin (slim)</gl>
+    <hw>strójnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-542_pretty-1">
+    <gl>good-looking</gl>
+    <hw>preléstnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-544_stupid-1">
+    <gl>foolish, stupid</gl>
+    <hw>glúpyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-545_lazy-1">
+    <gl>lazy</gl>
+    <hw>lenívyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-546_diligent-1">
+    <gl>diligent</gl>
+    <hw>priléžnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-547_stingy-1">
+    <gl>avaricious, stingy</gl>
+    <hw>žádnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-548_clever-1">
+    <gl>clever</gl>
+    <hw>úmnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-549_skilful-1">
+    <gl>dexterous</gl>
+    <hw>iskúsnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-550_dear-1">
+    <gl>dear</gl>
+    <hw>mílyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-551_merry-1">
+    <gl>merry</gl>
+    <hw>vesjólyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-552_gentle-1">
+    <gl>gentle</gl>
+    <hw>néžnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-553_hungry-1">
+    <gl>be hungry</gl>
+    <hw>golódnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-554_sickill-1">
+    <gl>sick, sickness</gl>
+    <hw>bolʹnój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-555_naked-1">
+    <gl>naked, bare</gl>
+    <hw>gólyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-556_sad-1">
+    <gl>sad</gl>
+    <hw>grústnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-557_living-1">
+    <gl>to live</gl>
+    <hw>živój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-561_nastydire-1">
+    <gl>severe</gl>
+    <hw>otvratítelʹnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-561_nastydire-2">
+    <gl>severe</gl>
+    <hw>mérzkij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-562_true-1">
+    <gl>true</gl>
+    <hw>nastojáščij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-565_former-1">
+    <gl>former</gl>
+    <hw>bývšij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-566_agedold-1">
+    <gl>old (aged)</gl>
+    <hw>požilój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-567_young-1">
+    <gl>young</gl>
+    <hw>molodój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-568_poor-1">
+    <gl>poor</gl>
+    <hw>bédnyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-569_rich-1">
+    <gl>rich</gl>
+    <hw>bogátyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-570_familiar-1">
+    <gl>familiar</gl>
+    <hw>znakómyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-571_famous-1">
+    <gl>famous (adj)</gl>
+    <hw>znamenítyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-572_foreign-1">
+    <gl>foreign</gl>
+    <hw>čužój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-573_different-1">
+    <gl>different</gl>
+    <hw>ráznyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-579_first-1">
+    <gl>first</gl>
+    <hw>pérvyj</hw>
+  </entry>
+  <entry id="rus.NEL.rus-580_second-1">
+    <gl>second</gl>
+    <hw>vtorój</hw>
+  </entry>
+  <entry id="rus.NEL.rus-581_third-1">
+    <gl>third</gl>
+    <hw>trétij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-582_last-1">
+    <gl>last</gl>
+    <hw>poslédnij</hw>
+  </entry>
+  <entry id="rus.NEL.rus-584_atonce-1">
+    <gl>immediately</gl>
+    <hw>srázu</hw>
+  </entry>
+  <entry id="rus.NEL.rus-585_together-1">
+    <gl>together</gl>
+    <hw>vméste</hw>
+  </entry>
+  <entry id="rus.NEL.rus-586_long-1">
+    <gl>long-time (for a)</gl>
+    <hw>dólgo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-587_suddenly-1">
+    <gl>suddenly</gl>
+    <hw>vdrug</hw>
+  </entry>
+  <entry id="rus.NEL.rus-588_instantly-1">
+    <gl>instantly (immediately)</gl>
+    <hw>tótčas</hw>
+  </entry>
+  <entry id="rus.NEL.rus-589_later-1">
+    <gl>later (adv)</gl>
+    <hw>pózže</hw>
+  </entry>
+  <entry id="rus.NEL.rus-590_now-1">
+    <gl>now</gl>
+    <hw>sejčás</hw>
+  </entry>
+  <entry id="rus.NEL.rus-591_today-1">
+    <gl>today</gl>
+    <hw>segódnja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-592_tomorrow-1">
+    <gl>tomorrow</gl>
+    <hw>závtra</hw>
+  </entry>
+  <entry id="rus.NEL.rus-593_soon-1">
+    <gl>soon</gl>
+    <hw>skóro</hw>
+  </entry>
+  <entry id="rus.NEL.rus-594_then-1">
+    <gl>then</gl>
+    <hw>potóm</hw>
+  </entry>
+  <entry id="rus.NEL.rus-595_yesterday-1">
+    <gl>yesterday</gl>
+    <hw>včerá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-596_once-1">
+    <gl>once (in the past)</gl>
+    <hw>odnáždy</hw>
+  </entry>
+  <entry id="rus.NEL.rus-597_atthattime-1">
+    <gl>at that time</gl>
+    <hw>togdá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-598_afterwards-1">
+    <gl>afterwards</gl>
+    <hw>zatém</hw>
+  </entry>
+  <entry id="rus.NEL.rus-599_before-1">
+    <gl>before</gl>
+    <hw>ránʹše</hw>
+  </entry>
+  <entry id="rus.NEL.rus-600_atfirst-1">
+    <gl>at first</gl>
+    <hw>spervá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-601_once-1">
+    <gl>one time</gl>
+    <hw>raz</hw>
+  </entry>
+  <entry id="rus.NEL.rus-602_sometimes-1">
+    <gl>sometimes</gl>
+    <hw>inogdá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-603_often-1">
+    <gl>often</gl>
+    <hw>částo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-604_always-1">
+    <gl>always</gl>
+    <hw>vsegdá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-605_never-1">
+    <gl>never</gl>
+    <hw>nikogdá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-607_hither-1">
+    <gl>hither (here to)</gl>
+    <hw>sjudá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-608_hence-1">
+    <gl>from here</gl>
+    <hw>otsjúda</hw>
+  </entry>
+  <entry id="rus.NEL.rus-610_thither-1">
+    <gl>thither (there to)</gl>
+    <hw>tudá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-611_ahead-1">
+    <gl>ahead (adv)</gl>
+    <hw>prjámo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-612_forward-1">
+    <gl>forward</gl>
+    <hw>vperjód</hw>
+  </entry>
+  <entry id="rus.NEL.rus-613_backward-1">
+    <gl>backward</gl>
+    <hw>nazád</hw>
+  </entry>
+  <entry id="rus.NEL.rus-614_back-1">
+    <gl>back (direction)</gl>
+    <hw>obrátno</hw>
+  </entry>
+  <entry id="rus.NEL.rus-615_below-1">
+    <gl>low</gl>
+    <hw>vnizú</hw>
+  </entry>
+  <entry id="rus.NEL.rus-616_down-1">
+    <gl>down</gl>
+    <hw>vniz</hw>
+  </entry>
+  <entry id="rus.NEL.rus-617_above-1">
+    <gl>high</gl>
+    <hw>naverxú</hw>
+  </entry>
+  <entry id="rus.NEL.rus-618_up-1">
+    <gl>up, above</gl>
+    <hw>vverx</hw>
+  </entry>
+  <entry id="rus.NEL.rus-619_everywhere-1">
+    <gl>everywhere</gl>
+    <hw>vezdé</hw>
+  </entry>
+  <entry id="rus.NEL.rus-621_alittle-1">
+    <gl>a little</gl>
+    <hw>nemnógo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-622_hardly-1">
+    <gl>hardly</gl>
+    <hw>jedvá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-623_very-1">
+    <gl>very</gl>
+    <hw>óčenʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-624_so-1">
+    <gl>of this kind (such)</gl>
+    <hw>tak</hw>
+  </entry>
+  <entry id="rus.NEL.rus-625_still-1">
+    <gl>still (continuing)</gl>
+    <hw>ješčó</hw>
+  </entry>
+  <entry id="rus.NEL.rus-626_only-1">
+    <gl>alone, only</gl>
+    <hw>tólʹko</hw>
+  </entry>
+  <entry id="rus.NEL.rus-627_already-1">
+    <gl>already</gl>
+    <hw>užé</hw>
+  </entry>
+  <entry id="rus.NEL.rus-628_again-1">
+    <gl>again</gl>
+    <hw>opjátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-629_invain-1">
+    <gl>in vain</gl>
+    <hw>naprásno</hw>
+  </entry>
+  <entry id="rus.NEL.rus-630_infrontof-1">
+    <gl>front</gl>
+    <hw>péred</hw>
+  </entry>
+  <entry id="rus.NEL.rus-631_behind-1">
+    <gl>behind</gl>
+    <hw>za</hw>
+  </entry>
+  <entry id="rus.NEL.rus-631_behind-2">
+    <gl>behind</gl>
+    <hw>pozadí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-632_under-1">
+    <gl>under</gl>
+    <hw>pod</hw>
+  </entry>
+  <entry id="rus.NEL.rus-633_through-1">
+    <gl>through</gl>
+    <hw>skvozʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-635_between-1">
+    <gl>between</gl>
+    <hw>méždu</hw>
+  </entry>
+  <entry id="rus.NEL.rus-646_what-1">
+    <gl>what</gl>
+    <hw>čto</hw>
+  </entry>
+  <entry id="rus.NEL.rus-649_whereto-1">
+    <gl>whither (where to)</gl>
+    <hw>kudá</hw>
+  </entry>
+  <entry id="rus.NEL.rus-651_why-1">
+    <gl>why?</gl>
+    <hw>počemú</hw>
+  </entry>
+  <entry id="rus.NEL.rus-652_howmuch-1">
+    <gl>how many</gl>
+    <hw>skólʹko</hw>
+  </entry>
+  <entry id="rus.NEL.rus-658_six-1">
+    <gl>six</gl>
+    <hw>šestʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-659_seven-1">
+    <gl>seven</gl>
+    <hw>semʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-660_eight-1">
+    <gl>eight</gl>
+    <hw>vósemʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-661_nine-1">
+    <gl>nine</gl>
+    <hw>dévjatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-662_ten-1">
+    <gl>ten</gl>
+    <hw>désjatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-663_eleven-1">
+    <gl>eleven</gl>
+    <hw>odínnadcatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-664_twelve-1">
+    <gl>twelve</gl>
+    <hw>dvenádcatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-665_twenty-1">
+    <gl>twenty</gl>
+    <hw>dvádcatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-666_thirty-1">
+    <gl>thirty</gl>
+    <hw>trídcatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-667_forty-1">
+    <gl>forty</gl>
+    <hw>sórok</hw>
+  </entry>
+  <entry id="rus.NEL.rus-668_fifty-1">
+    <gl>fifty</gl>
+    <hw>pjatʹdesját</hw>
+  </entry>
+  <entry id="rus.NEL.rus-669_sixty-1">
+    <gl>sixty</gl>
+    <hw>šestʹdesját</hw>
+  </entry>
+  <entry id="rus.NEL.rus-670_seventy-1">
+    <gl>seventy</gl>
+    <hw>sémʹdesjat</hw>
+  </entry>
+  <entry id="rus.NEL.rus-671_eighty-1">
+    <gl>eighty</gl>
+    <hw>vósemʹdesjat</hw>
+  </entry>
+  <entry id="rus.NEL.rus-672_ninety-1">
+    <gl>ninety</gl>
+    <hw>devjanósto</hw>
+  </entry>
+  <entry id="rus.NEL.rus-673_ahundred-1">
+    <gl>hundred</gl>
+    <hw>sto</hw>
+  </entry>
+  <entry id="rus.NEL.rus-674_athousand-1">
+    <gl>thousand</gl>
+    <hw>týsjača</hw>
+  </entry>
+  <entry id="rus.NEL.rus-676_or-1">
+    <gl>or</gl>
+    <hw>íli</hw>
+  </entry>
+  <entry id="rus.NEL.rus-676_or-2">
+    <gl>or</gl>
+    <hw>líbo</hw>
+  </entry>
+  <entry id="rus.NEL.rus-680_hang-1">
+    <gl>hang</gl>
+    <hw>visétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-681_become-1">
+    <gl>become</gl>
+    <hw>statʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-682_happen-1">
+    <gl>happen</gl>
+    <hw>slučítʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-683_begin-1">
+    <gl>begin (vb)</gl>
+    <hw>načátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-684_end-1">
+    <gl>cease, stop</gl>
+    <hw>kónčitʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-685_change-1">
+    <gl>change (become different)</gl>
+    <hw>menjátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-686_rise-1">
+    <gl>rise</gl>
+    <hw>vzojtí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-687_set-1">
+    <gl>set (heavenly bodies)</gl>
+    <hw>zajtí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-688_shine-1">
+    <gl>shine</gl>
+    <hw>svetítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-689_thunder-1">
+    <gl>thunder (verb)</gl>
+    <hw>gremétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-691_stream-1">
+    <gl>stream (flow continuously)</gl>
+    <hw>lítʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-693_revolve-1">
+    <gl>revolve (vb)</gl>
+    <hw>vraščátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-694_sway-1">
+    <gl>sway</gl>
+    <hw>kolebátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-695_swing-1">
+    <gl>swing (movement)</gl>
+    <hw>kačátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-698_smoke-1">
+    <gl>smoke (emit smoke)</gl>
+    <hw>dymítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-699_rain-1">
+    <gl>rain (raining)</gl>
+    <hw>doždítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-701_thaw-1">
+    <gl>thaw (dew)</gl>
+    <hw>tájatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-702_melt-1">
+    <gl>melt</gl>
+    <hw>plávitʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-703_dry-1">
+    <gl>dry up</gl>
+    <hw>sóxnutʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-704_boil-1">
+    <gl>boil (vb)</gl>
+    <hw>kipétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-705_rot-1">
+    <gl>spoil (become spoiled)</gl>
+    <hw>gnitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-706_decay-1">
+    <gl>rot</gl>
+    <hw>sgnitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-707_snap-1">
+    <gl>break (of rope)</gl>
+    <hw>rvátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-708_sink-1">
+    <gl>sink</gl>
+    <hw>tonútʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-709_pass-1">
+    <gl>pass</gl>
+    <hw>proxodítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-710_appear-1">
+    <gl>emerge (appear)</gl>
+    <hw>pojavítʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-711_disappear-1">
+    <gl>disappear</gl>
+    <hw>isčéznutʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-712_dropdescend-1">
+    <gl>drop, descend (vb)</gl>
+    <hw>spadátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-713_decrease-1">
+    <gl>decrease</gl>
+    <hw>uménʹšitʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-714_increase-1">
+    <gl>increase</gl>
+    <hw>uvelíčivatʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-715_rise-1">
+    <gl>rise (vb)</gl>
+    <hw>podnimátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-716_grow-1">
+    <gl>grow</gl>
+    <hw>rastí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-717_shine-1">
+    <gl>shine (vb)</gl>
+    <hw>blestétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-718_sparkletwinkle-1">
+    <gl>twinkle</gl>
+    <hw>sverkátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-719_benoisy-1">
+    <gl>be noisy (vb)</gl>
+    <hw>šumétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-720_chime-1">
+    <gl>chime (action)</gl>
+    <hw>zvonítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-721_ring-1">
+    <gl>ring (make sound)</gl>
+    <hw>zvonítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-722_tinkle-1">
+    <gl>tinkle</gl>
+    <hw>zvjákatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-723_roar-1">
+    <gl>roar (of sea)</gl>
+    <hw>buševátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-724_rustle-1">
+    <gl>rustle (of leaves)</gl>
+    <hw>šelestétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-725_sound-1">
+    <gl>sound (of instrument or voice)</gl>
+    <hw>zvučátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-726_bark-1">
+    <gl>barking</gl>
+    <hw>lájatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-727_howl-1">
+    <gl>howl</gl>
+    <hw>vytʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-728_blow-1">
+    <gl>to blow</gl>
+    <hw>dúnutʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-729_whistle-1">
+    <gl>whistle</gl>
+    <hw>svistétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-730_shout-1">
+    <gl>shout, cry out</gl>
+    <hw>kričátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-731_groan-1">
+    <gl>groan</gl>
+    <hw>stonátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-732_tremble-1">
+    <gl>shiver</gl>
+    <hw>drožátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-734_beborn-1">
+    <gl>born (to be)</gl>
+    <hw>rodítʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-738_swallow-1">
+    <gl>swallow</gl>
+    <hw>glotátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-739_gettired-1">
+    <gl>get tired</gl>
+    <hw>ustátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-740_fallasleep-1">
+    <gl>fall asleep</gl>
+    <hw>zasnútʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-742_wakeup-1">
+    <gl>wake up</gl>
+    <hw>prosnútʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-743_getup-1">
+    <gl>get up (vb)</gl>
+    <hw>vstatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-744_relax-1">
+    <gl>rest</gl>
+    <hw>otdyxátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-745_fallill-1">
+    <gl>become sick</gl>
+    <hw>zabolétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-746_beill-1">
+    <gl>be ill (vb)</gl>
+    <hw>bolétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-747_ache-1">
+    <gl>ache</gl>
+    <hw>bolétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-748_cough-1">
+    <gl>cough</gl>
+    <hw>kášljatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-749_recover-1">
+    <gl>recover</gl>
+    <hw>poprávitʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-751_perish-1">
+    <gl>die (from accident)</gl>
+    <hw>pogíbnutʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-752_move-1">
+    <gl>move (oneself)</gl>
+    <hw>dvígatʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-753_budge-1">
+    <gl>budge (oneself)</gl>
+    <hw>ševelʹnútʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-754_standup-1">
+    <gl>stand up</gl>
+    <hw>vstatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-755_sitdown-1">
+    <gl>sit down</gl>
+    <hw>sestʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-758_step-1">
+    <gl>step (verb)</gl>
+    <hw>šagátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-759_takeawalk-1">
+    <gl>walk (take a walk)</gl>
+    <hw>guljátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-760_rush-1">
+    <gl>bolt (move in haste)</gl>
+    <hw>spešítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-761_hurry-1">
+    <gl>hasten, hurry</gl>
+    <hw>toropítʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-762_dash-1">
+    <gl>dash (of vehicle)</gl>
+    <hw>mčátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-763_run-1">
+    <gl>run</gl>
+    <hw>bégatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-764_jump-1">
+    <gl>jump, leap</gl>
+    <hw>prýgatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-765_climb-1">
+    <gl>climb</gl>
+    <hw>lázatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-766_seesaw-1">
+    <gl>seesaw (vb)</gl>
+    <hw>raskáčivatʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-767_creep-1">
+    <gl>creep</gl>
+    <hw>pólzatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-769_dive-1">
+    <gl>dive</gl>
+    <hw>nyrjátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-770_row-1">
+    <gl>row (vb)</gl>
+    <hw>grestí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-771_drive-1">
+    <gl>drive</gl>
+    <hw>jéxatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-774_goaway-1">
+    <gl>go away, depart</gl>
+    <hw>ujtí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-775_depart-1">
+    <gl>depart (vb)</gl>
+    <hw>otprávitʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-776_stop-1">
+    <gl>halt (stop)</gl>
+    <hw>ostanovítʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-777_goin-1">
+    <gl>enter</gl>
+    <hw>vxodítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-778_enter-1">
+    <gl>enter (vb)</gl>
+    <hw>vojtí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-780_arrive-1">
+    <gl>reach, arrive</gl>
+    <hw>pribýtʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-781_comeback-1">
+    <gl>come back</gl>
+    <hw>vozvratítʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-782_stay-1">
+    <gl>remain, stay</gl>
+    <hw>ostátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-783_wait-1">
+    <gl>wait (for)</gl>
+    <hw>ždatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-784_await-1">
+    <gl>await (vb)</gl>
+    <hw>ožidátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-785_lookfor-1">
+    <gl>seek, look for</gl>
+    <hw>iskátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-786_find-1">
+    <gl>find</gl>
+    <hw>najtí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-787_try-1">
+    <gl>try, attempt</gl>
+    <hw>pytátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-788_prepare-1">
+    <gl>prepare</gl>
+    <hw>podgotóvitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-789_love-1">
+    <gl>love</gl>
+    <hw>ljubítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-790_like-1">
+    <gl>like</gl>
+    <hw>ljubítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-791_laugh-1">
+    <gl>to laugh</gl>
+    <hw>smejátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-792_move-1">
+    <gl>move (affect emotionally)</gl>
+    <hw>rastrógatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-793_weepcry-1">
+    <gl>cry, weep</gl>
+    <hw>plákatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-794_grumble-1">
+    <gl>grumble (vb)</gl>
+    <hw>rugátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-795_beannoyed-1">
+    <gl>be angry</gl>
+    <hw>serdítʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-798_flee-1">
+    <gl>flee</gl>
+    <hw>ubégatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-799_escape-1">
+    <gl>escape</gl>
+    <hw>ubežátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-801_lookat-1">
+    <gl>look, look at</gl>
+    <hw>posmotrétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-802_watch-1">
+    <gl>watch</gl>
+    <hw>smotrétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-804_listen-1">
+    <gl>listen</gl>
+    <hw>slúšatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-805_taste-1">
+    <gl>taste</gl>
+    <hw>próbovatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-807_feel-1">
+    <gl>feel (tactually)</gl>
+    <hw>čúvstvovatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-808_seem-1">
+    <gl>seem</gl>
+    <hw>kazátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-809_show-1">
+    <gl>visible</gl>
+    <hw>vidnétʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-811_becold-1">
+    <gl>be cold (vb)</gl>
+    <hw>mjórznutʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-812_do-1">
+    <gl>do</gl>
+    <hw>délatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-813_can-1">
+    <gl>be able</gl>
+    <hw>močʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-813_can-2">
+    <gl>be able</gl>
+    <hw>umétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-814_want-1">
+    <gl>desire, want</gl>
+    <hw>xotétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-815_start-1">
+    <gl>begin</gl>
+    <hw>načátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-816_finish-1">
+    <gl>finish</gl>
+    <hw>zakónčitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-817_stop-1">
+    <gl>stop (vb)</gl>
+    <hw>perestátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-818_succeed-1">
+    <gl>succeed</gl>
+    <hw>udátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-819_turnout-1">
+    <gl>result in</gl>
+    <hw>okazátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-820_open-1">
+    <gl>open</gl>
+    <hw>otkrýtʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-821_close-1">
+    <gl>shut, close</gl>
+    <hw>zakrýtʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-822_put-1">
+    <gl>put (vb)</gl>
+    <hw>postávitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-823_place-1">
+    <gl>place (vb)</gl>
+    <hw>posadítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-824_lay-1">
+    <gl>lay (verb)</gl>
+    <hw>klastʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-825_touch-1">
+    <gl>touch</gl>
+    <hw>trógatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-826_connect-1">
+    <gl>connect</gl>
+    <hw>svjazátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-827_cover-1">
+    <gl>cover</gl>
+    <hw>pokrýtʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-828_hangup-1">
+    <gl>hang up</gl>
+    <hw>povésitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-829_light-1">
+    <gl>light, kindle, ignite</gl>
+    <hw>zažéčʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-830_pickup-1">
+    <gl>pick up</gl>
+    <hw>podnjátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-831_leave-1">
+    <gl>leave (vb)</gl>
+    <hw>ostávitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-832_lose-1">
+    <gl>lose</gl>
+    <hw>poterjátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-833_drop-1">
+    <gl>drop (vb)</gl>
+    <hw>uronítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-834_make-1">
+    <gl>make</gl>
+    <hw>sdélatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-835_produce-1">
+    <gl>produce</gl>
+    <hw>izgotóvitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-836_build-1">
+    <gl>build</gl>
+    <hw>stróitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-837_repairmend-1">
+    <gl>repair</gl>
+    <hw>činítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-838_improve-1">
+    <gl>improve (something)</gl>
+    <hw>ulučšítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-839_alter-1">
+    <gl>change</gl>
+    <hw>izmenítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-841_bow-1">
+    <gl>bow (vb)</gl>
+    <hw>sognútʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-842_bend-1">
+    <gl>bend (something)</gl>
+    <hw>pognútʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-844_turnover-1">
+    <gl>turn over</gl>
+    <hw>povernútʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-845_turnturnaround-1">
+    <gl>turn, turn around (vb)</gl>
+    <hw>perevernútʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-846_raise-1">
+    <gl>raise (vb)</gl>
+    <hw>podnimátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-847_lift-1">
+    <gl>raise, lift</gl>
+    <hw>podnjátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-848_seize-1">
+    <gl>seize, grasp</gl>
+    <hw>sxvatítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-850_press-1">
+    <gl>press</gl>
+    <hw>nažimátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-852_scrape-1">
+    <gl>scrape</gl>
+    <hw>skrestí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-853_lick-1">
+    <gl>lick</gl>
+    <hw>lizátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-855_tearoff-1">
+    <gl>tear off (vb)</gl>
+    <hw>otorvátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-856_cutoff-1">
+    <gl>cut off (vb)</gl>
+    <hw>otrézatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-858_stick-1">
+    <gl>stick (vb)</gl>
+    <hw>votknútʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-859_break-1">
+    <gl>break</gl>
+    <hw>slomátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-860_knock-1">
+    <gl>knock</gl>
+    <hw>stučátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-861_hit-1">
+    <gl>to hit</gl>
+    <hw>bitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-862_glue-1">
+    <gl>glue</gl>
+    <hw>kléitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-864_spread-1">
+    <gl>spread out</gl>
+    <hw>namázatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-865_sharpen-1">
+    <gl>sharpen (something)</gl>
+    <hw>točítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-867_jog-1">
+    <gl>jog (something)</gl>
+    <hw>šatátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-868_shake-1">
+    <gl>shake</gl>
+    <hw>trjastí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-869_swing-1">
+    <gl>swing (something)</gl>
+    <hw>maxátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-870_pour-1">
+    <gl>pour</gl>
+    <hw>nalítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-871_fill-1">
+    <gl>fill</gl>
+    <hw>napólnitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-872_wrap-1">
+    <gl>wind, wrap</gl>
+    <hw>zavernútʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-873_carry-1">
+    <gl>carry (bear)</gl>
+    <hw>nestí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-876_keep-1">
+    <gl>keep, retain</gl>
+    <hw>xranítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-878_catch-1">
+    <gl>catch (ball)</gl>
+    <hw>lovítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-879_grab-1">
+    <gl>grab (vb)</gl>
+    <hw>sxvatítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-880_hide-1">
+    <gl>hide (oneself)</gl>
+    <hw>sprjátatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-882_send-1">
+    <gl>send</gl>
+    <hw>posylátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-883_bring-1">
+    <gl>bring</gl>
+    <hw>prinestí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-884_add-1">
+    <gl>add</gl>
+    <hw>dobávitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-885_get-1">
+    <gl>get (vb)</gl>
+    <hw>dostátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-886_receive-1">
+    <gl>get, obtain</gl>
+    <hw>polučítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-887_take-1">
+    <gl>take</gl>
+    <hw>vzjatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-888_choose-1">
+    <gl>choose</gl>
+    <hw>výbratʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-889_select-1">
+    <gl>select (vb)</gl>
+    <hw>otobrátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-890_preserve-1">
+    <gl>preserve, look after</gl>
+    <hw>soxranítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-891_hinder-1">
+    <gl>hinder</gl>
+    <hw>prepjátstvovatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-892_spoil-1">
+    <gl>spoil (somebody or something)</gl>
+    <hw>ispórtitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-893_damage-1">
+    <gl>damage</gl>
+    <hw>povredítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-894_break-1">
+    <gl>break (cleave)</gl>
+    <hw>razbítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-895_tear-1">
+    <gl>tear</gl>
+    <hw>razorvátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-896_destroy-1">
+    <gl>destroy</gl>
+    <hw>razrúšitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-899_hand-1">
+    <gl>hand (vb)</gl>
+    <hw>peredátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-900_give-1">
+    <gl>donate</gl>
+    <hw>darítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-901_promise-1">
+    <gl>promise</gl>
+    <hw>obeščátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-902_wish-1">
+    <gl>wish (vb)</gl>
+    <hw>želátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-903_praise-1">
+    <gl>commend</gl>
+    <hw>xvalítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-904_kiss-1">
+    <gl>kiss</gl>
+    <hw>celovátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-905_rock-1">
+    <gl>rock (vb)</gl>
+    <hw>kačátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-906_cover-1">
+    <gl>cover (vb)</gl>
+    <hw>nakrýtʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-907_wake-1">
+    <gl>wake up (someone)</gl>
+    <hw>razbudítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-908_show-1">
+    <gl>show</gl>
+    <hw>pokazátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-909_guide-1">
+    <gl>lead (vb)</gl>
+    <hw>vestí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-910_teach-1">
+    <gl>teach</gl>
+    <hw>učítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-911_instruct-1">
+    <gl>instruct (vb)</gl>
+    <hw>prepodavátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-912_bringup-1">
+    <gl>raise (bring up)</gl>
+    <hw>vospitátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-913_lead-1">
+    <gl>lead (vb)</gl>
+    <hw>rukovodítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-914_urge-1">
+    <gl>urge (someone)</gl>
+    <hw>podgonjátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-915_let-1">
+    <gl>cause to (let)</gl>
+    <hw>zastávitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-916_invite-1">
+    <gl>invite</gl>
+    <hw>priglasítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-918_visit-1">
+    <gl>visit</gl>
+    <hw>posetítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-919_meet-1">
+    <gl>meet</gl>
+    <hw>vstretítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-920_assemble-1">
+    <gl>assemble (get together)</gl>
+    <hw>sobrátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-923_dance-1">
+    <gl>dance</gl>
+    <hw>pljásatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-923_dance-2">
+    <gl>dance</gl>
+    <hw>tancevátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-924_separate-1">
+    <gl>separate</gl>
+    <hw>rasstátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-925_leave-1">
+    <gl>leave (vb)</gl>
+    <hw>pokínutʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-926_rescue-1">
+    <gl>save, rescue</gl>
+    <hw>spastí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-927_guard-1">
+    <gl>guard (vb)</gl>
+    <hw>oxranjátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-928_protect-1">
+    <gl>protect</gl>
+    <hw>uberegátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-929_defend-1">
+    <gl>defend</gl>
+    <hw>zaščitítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-931_shoot-1">
+    <gl>shoot</gl>
+    <hw>streljátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-932_win-1">
+    <gl>win</gl>
+    <hw>pobedítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-933_annoy-1">
+    <gl>make angry (annoy)</gl>
+    <hw>serdítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-935_kick-1">
+    <gl>kick</gl>
+    <hw>pinátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-936_sting-1">
+    <gl>sting</gl>
+    <hw>ukolótʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-938_steal-1">
+    <gl>steal</gl>
+    <hw>ukrástʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-939_disturb-1">
+    <gl>disturb</gl>
+    <hw>pomešátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-940_bother-1">
+    <gl>bother (harass)</gl>
+    <hw>nadojedátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-941_conceal-1">
+    <gl>hide, conceal</gl>
+    <hw>skrytʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-942_deceive-1">
+    <gl>deceive</gl>
+    <hw>obmanútʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-943_cheat-1">
+    <gl>swindle</gl>
+    <hw>smošénničatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-945_dwell-1">
+    <gl>dwell, live</gl>
+    <hw>proživátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-946_work-1">
+    <gl>work (activity)</gl>
+    <hw>rabótatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-947_gather-1">
+    <gl>collect, gather</gl>
+    <hw>sobrátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-948_pick-2">
+    <gl>pick</gl>
+    <hw>sryvátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-950_fish-1">
+    <gl>fishing</gl>
+    <hw>rybáčitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-951_catch-1">
+    <gl>catch (vb)</gl>
+    <hw>pojmátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-952_herd-1">
+    <gl>herd (something)</gl>
+    <hw>pastí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-953_drive-1">
+    <gl>drive (cattle)</gl>
+    <hw>gnatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-954_tieup-1">
+    <gl>tie up (tether)</gl>
+    <hw>privjazátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-955_feed-1">
+    <gl>feed</gl>
+    <hw>kormítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-956_milk-1">
+    <gl>milk (vb)</gl>
+    <hw>doítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-958_water-1">
+    <gl>irrigate</gl>
+    <hw>polítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-959_ripen-1">
+    <gl>ripen</gl>
+    <hw>sozrétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-960_cook-1">
+    <gl>cook</gl>
+    <hw>prigotóvitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-961_boil-1">
+    <gl>boil (something)</gl>
+    <hw>varítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-962_bake-1">
+    <gl>bake</gl>
+    <hw>pečʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-963_fry-1">
+    <gl>fry</gl>
+    <hw>žáritʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-964_stir-1">
+    <gl>stir</gl>
+    <hw>peremešátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-967_dye-1">
+    <gl>dye</gl>
+    <hw>pokrásitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-968_clean-1">
+    <gl>clean (something)</gl>
+    <hw>očístitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-969_wash-1">
+    <gl>to wash</gl>
+    <hw>stirátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-971_rinse-1">
+    <gl>rinse</gl>
+    <hw>poloskátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-972_sweep-1">
+    <gl>sweep</gl>
+    <hw>podmetátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-973_sweep-1">
+    <gl>sweep (vb)</gl>
+    <hw>mestí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-974_bath-1">
+    <gl>bathe</gl>
+    <hw>kupátʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-975_wash-1">
+    <gl>wash (oneself)</gl>
+    <hw>mýtʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-976_takeoff-1">
+    <gl>undress</gl>
+    <hw>snjatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-977_puton-1">
+    <gl>put on (clothes)</gl>
+    <hw>nadétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-978_getdressed-1">
+    <gl>dress up</gl>
+    <hw>odétʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-979_comb-1">
+    <gl>comb (verb)</gl>
+    <hw>pričesátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-980_decorate-1">
+    <gl>decorate</gl>
+    <hw>ukrásitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-983_talk-1">
+    <gl>talk</gl>
+    <hw>razgovárivatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-984_chat-1">
+    <gl>chat (with somebody)</gl>
+    <hw>besédovatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-985_ask-1">
+    <gl>ask (question, inquire)</gl>
+    <hw>sprosítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-986_request-1">
+    <gl>ask, request</gl>
+    <hw>prosítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-987_tell-1">
+    <gl>tell story</gl>
+    <hw>rasskazátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-988_convey-1">
+    <gl>convey (a message)</gl>
+    <hw>soobščítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-989_name-1">
+    <gl>call (=name)</gl>
+    <hw>nazvátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-990_call-1">
+    <gl>call (=summon)</gl>
+    <hw>zvatʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-991_brag-1">
+    <gl>boast</gl>
+    <hw>xvástatʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-992_translate-1">
+    <gl>translate</gl>
+    <hw>perevestí</hw>
+  </entry>
+  <entry id="rus.NEL.rus-994_believe-1">
+    <gl>believe</gl>
+    <hw>véritʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-995_notice-1">
+    <gl>notice (something)</gl>
+    <hw>zamétitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-996_recognize-1">
+    <gl>recognize (somebody)</gl>
+    <hw>uznátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-997_grasp-1">
+    <gl>grasp (vb)</gl>
+    <hw>ponjátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-997_grasp-2">
+    <gl>grasp (vb)</gl>
+    <hw>postíčʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-999_learn-1">
+    <gl>learn</gl>
+    <hw>učítʹsja</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1001_remember-1">
+    <gl>remember</gl>
+    <hw>vspómnitʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1002_forget-1">
+    <gl>forget</gl>
+    <hw>zabýtʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1003_measure-1">
+    <gl>measure</gl>
+    <hw>méritʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1006_read-1">
+    <gl>read</gl>
+    <hw>čitátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1007_paint-1">
+    <gl>paint (vb)</gl>
+    <hw>risovátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1008_draw-1">
+    <gl>draw (vb)</gl>
+    <hw>risovátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1009_write-1">
+    <gl>write</gl>
+    <hw>pisátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1010_own-1">
+    <gl>own, possess</gl>
+    <hw>imétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1011_buy-1">
+    <gl>buy</gl>
+    <hw>kupítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1012_sell-1">
+    <gl>sell</gl>
+    <hw>prodátʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1013_payfor-1">
+    <gl>pay for (vb)</gl>
+    <hw>zaplatítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1014_pay-1">
+    <gl>pay (vb)</gl>
+    <hw>platítʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1015_rule-1">
+    <gl>rule, govern</gl>
+    <hw>vladétʹ</hw>
+  </entry>
+  <entry id="rus.NEL.rus-1016_endure-1">
+    <gl>endure</gl>
+    <hw>výterpetʹ</hw>
+  </entry>
+</lexicon>

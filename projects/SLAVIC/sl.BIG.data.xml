@@ -1,0 +1,4548 @@
+<lexicon dialecte="sl">
+  <createdat>2026-12-03 21:30:57 UTC</createdat>
+  <!-- sl.data.xml, then forms (ids sl.IDS.* and sl.NEL.*) from Key & Comrie (eds.), The Intercontinental Dictionary Series, ids.clld.org, and Dellert et al. 2020, NorthEuraLex 0.9, northeuralex.org; both CC-BY 4.0. Made by src/slavic_big_lexicons.py. -->
+  <entry id="sl.1">
+    <gl>I (1sg)</gl>
+    <hw>jaz</hw>
+  </entry>
+  <entry id="sl.2">
+    <gl>you (2sg)</gl>
+    <hw>ti</hw>
+  </entry>
+  <entry id="sl.3">
+    <gl>he, she, it (3sg)</gl>
+    <hw>on</hw>
+  </entry>
+  <entry id="sl.4">
+    <gl>we (1pl)</gl>
+    <hw>mi</hw>
+  </entry>
+  <entry id="sl.5">
+    <gl>you (2pl)</gl>
+    <hw>vi</hw>
+  </entry>
+  <entry id="sl.6">
+    <gl>they (3pl)</gl>
+    <hw>oni</hw>
+  </entry>
+  <entry id="sl.7">
+    <gl>this</gl>
+    <hw>ta</hw>
+  </entry>
+  <entry id="sl.8">
+    <gl>this</gl>
+    <hw>to</hw>
+  </entry>
+  <entry id="sl.9">
+    <gl>that</gl>
+    <hw>tisti</hw>
+  </entry>
+  <entry id="sl.10">
+    <gl>that</gl>
+    <hw>tista</hw>
+  </entry>
+  <entry id="sl.11">
+    <gl>that</gl>
+    <hw>tisto</hw>
+  </entry>
+  <entry id="sl.12">
+    <gl>here</gl>
+    <hw>tu</hw>
+  </entry>
+  <entry id="sl.13">
+    <gl>here</gl>
+    <hw>tukaj</hw>
+  </entry>
+  <entry id="sl.14">
+    <gl>there</gl>
+    <hw>tam</hw>
+  </entry>
+  <entry id="sl.15">
+    <gl>who</gl>
+    <hw>kdo</hw>
+  </entry>
+  <entry id="sl.16">
+    <gl>what</gl>
+    <hw>kaj</hw>
+  </entry>
+  <entry id="sl.17">
+    <gl>where</gl>
+    <hw>kje</hw>
+  </entry>
+  <entry id="sl.18">
+    <gl>when</gl>
+    <hw>kdaj</hw>
+  </entry>
+  <entry id="sl.19">
+    <gl>how</gl>
+    <hw>kako</hw>
+  </entry>
+  <entry id="sl.20">
+    <gl>not</gl>
+    <hw>ne</hw>
+  </entry>
+  <entry id="sl.21">
+    <gl>all</gl>
+    <hw>vse</hw>
+  </entry>
+  <entry id="sl.22">
+    <gl>many</gl>
+    <hw>veliko</hw>
+  </entry>
+  <entry id="sl.23">
+    <gl>many</gl>
+    <hw>mnogo</hw>
+  </entry>
+  <entry id="sl.24">
+    <gl>some</gl>
+    <hw>nekoliko</hw>
+  </entry>
+  <entry id="sl.25">
+    <gl>few</gl>
+    <hw>malo</hw>
+  </entry>
+  <entry id="sl.26">
+    <gl>other</gl>
+    <hw>drugi</hw>
+  </entry>
+  <entry id="sl.27">
+    <gl>one</gl>
+    <hw>ena</hw>
+  </entry>
+  <entry id="sl.28">
+    <gl>two</gl>
+    <hw>dva</hw>
+  </entry>
+  <entry id="sl.29">
+    <gl>three</gl>
+    <hw>tri</hw>
+  </entry>
+  <entry id="sl.30">
+    <gl>four</gl>
+    <hw>štiri</hw>
+  </entry>
+  <entry id="sl.31">
+    <gl>five</gl>
+    <hw>pet</hw>
+  </entry>
+  <entry id="sl.32">
+    <gl>big</gl>
+    <hw>velik</hw>
+  </entry>
+  <entry id="sl.33">
+    <gl>long</gl>
+    <hw>dolg</hw>
+  </entry>
+  <entry id="sl.34">
+    <gl>wide</gl>
+    <hw>širok</hw>
+  </entry>
+  <entry id="sl.35">
+    <gl>thick</gl>
+    <hw>debel</hw>
+  </entry>
+  <entry id="sl.36">
+    <gl>heavy</gl>
+    <hw>težek</hw>
+  </entry>
+  <entry id="sl.37">
+    <gl>heavy</gl>
+    <hw>težak</hw>
+  </entry>
+  <entry id="sl.38">
+    <gl>small</gl>
+    <hw>majhen</hw>
+  </entry>
+  <entry id="sl.39">
+    <gl>short</gl>
+    <hw>kratek</hw>
+  </entry>
+  <entry id="sl.40">
+    <gl>narrow</gl>
+    <hw>ozek</hw>
+  </entry>
+  <entry id="sl.41">
+    <gl>thin</gl>
+    <hw>tanek</hw>
+  </entry>
+  <entry id="sl.42">
+    <gl>woman</gl>
+    <hw>ženska</hw>
+  </entry>
+  <entry id="sl.43">
+    <gl>man (adult male)</gl>
+    <hw>moški</hw>
+  </entry>
+  <entry id="sl.44">
+    <gl>man (human being)</gl>
+    <hw>človek</hw>
+  </entry>
+  <entry id="sl.45">
+    <gl>child</gl>
+    <hw>dete</hw>
+  </entry>
+  <entry id="sl.46">
+    <gl>child</gl>
+    <hw>otrok</hw>
+  </entry>
+  <entry id="sl.47">
+    <gl>wife</gl>
+    <hw>žena</hw>
+  </entry>
+  <entry id="sl.47.5">
+    <gl>wife</gl>
+    <hw>soproga</hw>
+  </entry>
+  <entry id="sl.48">
+    <gl>husband</gl>
+    <hw>mož</hw>
+  </entry>
+  <entry id="sl.48.5">
+    <gl>husband</gl>
+    <hw>soprog</hw>
+  </entry>
+  <entry id="sl.49">
+    <gl>mother</gl>
+    <hw>mati</hw>
+  </entry>
+  <entry id="sl.50">
+    <gl>father</gl>
+    <hw>oče</hw>
+  </entry>
+  <entry id="sl.51">
+    <gl>animal</gl>
+    <hw>žival</hw>
+  </entry>
+  <entry id="sl.52">
+    <gl>fish</gl>
+    <hw>riba</hw>
+  </entry>
+  <entry id="sl.53">
+    <gl>bird</gl>
+    <hw>ptič</hw>
+  </entry>
+  <entry id="sl.54">
+    <gl>bird</gl>
+    <hw>ptica</hw>
+  </entry>
+  <entry id="sl.55">
+    <gl>dog</gl>
+    <hw>pes</hw>
+  </entry>
+  <entry id="sl.56">
+    <gl>louse</gl>
+    <hw>uš</hw>
+  </entry>
+  <entry id="sl.57">
+    <gl>snake</gl>
+    <hw>kača</hw>
+  </entry>
+  <entry id="sl.58">
+    <gl>worm</gl>
+    <hw>črv</hw>
+  </entry>
+  <entry id="sl.59">
+    <gl>tree</gl>
+    <hw>drevo</hw>
+  </entry>
+  <entry id="sl.60">
+    <gl>forest</gl>
+    <hw>gozd</hw>
+  </entry>
+  <entry id="sl.61">
+    <gl>stick</gl>
+    <hw>palica</hw>
+  </entry>
+  <entry id="sl.62">
+    <gl>fruit</gl>
+    <hw>plod</hw>
+  </entry>
+  <entry id="sl.63">
+    <gl>seed</gl>
+    <hw>seme</hw>
+  </entry>
+  <entry id="sl.64">
+    <gl>leaf</gl>
+    <hw>list</hw>
+  </entry>
+  <entry id="sl.65">
+    <gl>root</gl>
+    <hw>koren</hw>
+  </entry>
+  <entry id="sl.66">
+    <gl>bark (of a tree)</gl>
+    <hw>skorja</hw>
+  </entry>
+  <entry id="sl.67">
+    <gl>flower</gl>
+    <hw>roža, cvet</hw>
+  </entry>
+  <entry id="sl.68">
+    <gl>grass</gl>
+    <hw>trava</hw>
+  </entry>
+  <entry id="sl.69">
+    <gl>rope</gl>
+    <hw>vrv</hw>
+  </entry>
+  <entry id="sl.70">
+    <gl>skin</gl>
+    <hw>koža</hw>
+  </entry>
+  <entry id="sl.71">
+    <gl>meat</gl>
+    <hw>meso</hw>
+  </entry>
+  <entry id="sl.72">
+    <gl>blood</gl>
+    <hw>kri</hw>
+  </entry>
+  <entry id="sl.73">
+    <gl>bone</gl>
+    <hw>kost</hw>
+  </entry>
+  <entry id="sl.74">
+    <gl>fat (noun)</gl>
+    <hw>maščoba</hw>
+  </entry>
+  <entry id="sl.75">
+    <gl>egg</gl>
+    <hw>jajce</hw>
+  </entry>
+  <entry id="sl.76">
+    <gl>horn</gl>
+    <hw>rog</hw>
+  </entry>
+  <entry id="sl.77">
+    <gl>tail</gl>
+    <hw>rep</hw>
+  </entry>
+  <entry id="sl.78">
+    <gl>feather</gl>
+    <hw>pero</hw>
+  </entry>
+  <entry id="sl.79">
+    <gl>hair</gl>
+    <hw>lasje</hw>
+  </entry>
+  <entry id="sl.80">
+    <gl>head</gl>
+    <hw>glava</hw>
+  </entry>
+  <entry id="sl.81">
+    <gl>ear</gl>
+    <hw>uho</hw>
+  </entry>
+  <entry id="sl.82">
+    <gl>eye</gl>
+    <hw>oko</hw>
+  </entry>
+  <entry id="sl.83">
+    <gl>nose</gl>
+    <hw>nos</hw>
+  </entry>
+  <entry id="sl.84">
+    <gl>mouth</gl>
+    <hw>usta</hw>
+  </entry>
+  <entry id="sl.85">
+    <gl>tooth</gl>
+    <hw>zob</hw>
+  </entry>
+  <entry id="sl.86">
+    <gl>tongue (organ)</gl>
+    <hw>jezik</hw>
+  </entry>
+  <entry id="sl.87">
+    <gl>fingernail</gl>
+    <hw>noht</hw>
+  </entry>
+  <entry id="sl.88">
+    <gl>foot</gl>
+    <hw>noga</hw>
+  </entry>
+  <entry id="sl.89">
+    <gl>foot</gl>
+    <hw>stopalo</hw>
+  </entry>
+  <entry id="sl.90">
+    <gl>leg</gl>
+    <hw>noga</hw>
+  </entry>
+  <entry id="sl.91">
+    <gl>knee</gl>
+    <hw>koleno</hw>
+  </entry>
+  <entry id="sl.92">
+    <gl>hand</gl>
+    <hw>roka</hw>
+  </entry>
+  <entry id="sl.93">
+    <gl>wing</gl>
+    <hw>krilo</hw>
+  </entry>
+  <entry id="sl.94">
+    <gl>belly</gl>
+    <hw>trebuh</hw>
+  </entry>
+  <entry id="sl.95">
+    <gl>guts</gl>
+    <hw>drobovje</hw>
+  </entry>
+  <entry id="sl.96">
+    <gl>neck</gl>
+    <hw>vrat</hw>
+  </entry>
+  <entry id="sl.97">
+    <gl>back</gl>
+    <hw>hrbet</hw>
+  </entry>
+  <entry id="sl.98">
+    <gl>breast</gl>
+    <hw>prsi</hw>
+  </entry>
+  <entry id="sl.99">
+    <gl>breast</gl>
+    <hw>grudi</hw>
+  </entry>
+  <entry id="sl.100">
+    <gl>heart</gl>
+    <hw>srce</hw>
+  </entry>
+  <entry id="sl.101">
+    <gl>liver</gl>
+    <hw>jetra</hw>
+  </entry>
+  <entry id="sl.102">
+    <gl>to drink</gl>
+    <hw>piti</hw>
+  </entry>
+  <entry id="sl.103">
+    <gl>to eat</gl>
+    <hw>jesti</hw>
+  </entry>
+  <entry id="sl.104">
+    <gl>to bite</gl>
+    <hw>gristi</hw>
+  </entry>
+  <entry id="sl.105">
+    <gl>to suck</gl>
+    <hw>sesati</hw>
+  </entry>
+  <entry id="sl.106">
+    <gl>to spit</gl>
+    <hw>pljuvati</hw>
+  </entry>
+  <entry id="sl.107">
+    <gl>to vomit</gl>
+    <hw>bljuvati</hw>
+  </entry>
+  <entry id="sl.108">
+    <gl>to vomit</gl>
+    <hw>bruhati</hw>
+  </entry>
+  <entry id="sl.109">
+    <gl>to blow</gl>
+    <hw>pihati</hw>
+  </entry>
+  <entry id="sl.110">
+    <gl>to breathe</gl>
+    <hw>dihati</hw>
+  </entry>
+  <entry id="sl.111">
+    <gl>to laugh</gl>
+    <hw>smejati</hw>
+  </entry>
+  <entry id="sl.112">
+    <gl>to see</gl>
+    <hw>videti</hw>
+  </entry>
+  <entry id="sl.113">
+    <gl>to hear</gl>
+    <hw>slišati</hw>
+  </entry>
+  <entry id="sl.114">
+    <gl>to know</gl>
+    <hw>vedeti</hw>
+  </entry>
+  <entry id="sl.115">
+    <gl>to think</gl>
+    <hw>misliti</hw>
+  </entry>
+  <entry id="sl.116">
+    <gl>to smell</gl>
+    <hw>(po)duhati</hw>
+  </entry>
+  <entry id="sl.117">
+    <gl>to fear</gl>
+    <hw>bati</hw>
+  </entry>
+  <entry id="sl.118">
+    <gl>to sleep</gl>
+    <hw>spati</hw>
+  </entry>
+  <entry id="sl.119">
+    <gl>to live</gl>
+    <hw>živeti</hw>
+  </entry>
+  <entry id="sl.120">
+    <gl>to die</gl>
+    <hw>umreti</hw>
+  </entry>
+  <entry id="sl.121">
+    <gl>to die</gl>
+    <hw>umirati</hw>
+  </entry>
+  <entry id="sl.122">
+    <gl>to kill</gl>
+    <hw>ubiti</hw>
+  </entry>
+  <entry id="sl.123">
+    <gl>to fight</gl>
+    <hw>boriti</hw>
+  </entry>
+  <entry id="sl.124">
+    <gl>to hunt</gl>
+    <hw>loviti</hw>
+  </entry>
+  <entry id="sl.125">
+    <gl>to hit</gl>
+    <hw>udariti</hw>
+  </entry>
+  <entry id="sl.126">
+    <gl>to cut</gl>
+    <hw>rezati</hw>
+  </entry>
+  <entry id="sl.127">
+    <gl>to split</gl>
+    <hw>razcepiti</hw>
+  </entry>
+  <entry id="sl.128">
+    <gl>to stab</gl>
+    <hw>zabosti</hw>
+  </entry>
+  <entry id="sl.129">
+    <gl>to stab</gl>
+    <hw>zbosti</hw>
+  </entry>
+  <entry id="sl.130">
+    <gl>to scratch</gl>
+    <hw>škrabati</hw>
+  </entry>
+  <entry id="sl.131">
+    <gl>to scratch</gl>
+    <hw>škrabljati</hw>
+  </entry>
+  <entry id="sl.132">
+    <gl>to dig</gl>
+    <hw>kopati</hw>
+  </entry>
+  <entry id="sl.133">
+    <gl>to swim</gl>
+    <hw>plavati</hw>
+  </entry>
+  <entry id="sl.134">
+    <gl>to fly</gl>
+    <hw>leteti</hw>
+  </entry>
+  <entry id="sl.135">
+    <gl>to walk</gl>
+    <hw>hoditi</hw>
+  </entry>
+  <entry id="sl.136">
+    <gl>to come</gl>
+    <hw>priti</hw>
+  </entry>
+  <entry id="sl.137">
+    <gl>to lie (as in a bed)</gl>
+    <hw>ležati</hw>
+  </entry>
+  <entry id="sl.138">
+    <gl>to sit</gl>
+    <hw>sedeti</hw>
+  </entry>
+  <entry id="sl.139">
+    <gl>to stand</gl>
+    <hw>stati</hw>
+  </entry>
+  <entry id="sl.140">
+    <gl>to turn (intransitive)</gl>
+    <hw>obrniti</hw>
+  </entry>
+  <entry id="sl.141">
+    <gl>to fall</gl>
+    <hw>padati</hw>
+  </entry>
+  <entry id="sl.142">
+    <gl>to give</gl>
+    <hw>dajati</hw>
+  </entry>
+  <entry id="sl.143">
+    <gl>to hold</gl>
+    <hw>držati</hw>
+  </entry>
+  <entry id="sl.144">
+    <gl>to squeeze</gl>
+    <hw>stiskati</hw>
+  </entry>
+  <entry id="sl.145">
+    <gl>to rub</gl>
+    <hw>treti</hw>
+  </entry>
+  <entry id="sl.146">
+    <gl>to wash</gl>
+    <hw>umivati</hw>
+  </entry>
+  <entry id="sl.147">
+    <gl>to wipe</gl>
+    <hw>otirati</hw>
+  </entry>
+  <entry id="sl.148">
+    <gl>to wipe</gl>
+    <hw>brisati</hw>
+  </entry>
+  <entry id="sl.149">
+    <gl>to pull</gl>
+    <hw>vleči</hw>
+  </entry>
+  <entry id="sl.150">
+    <gl>to push</gl>
+    <hw>suniti</hw>
+  </entry>
+  <entry id="sl.151">
+    <gl>to throw</gl>
+    <hw>metati</hw>
+  </entry>
+  <entry id="sl.152">
+    <gl>to tie</gl>
+    <hw>vezati</hw>
+  </entry>
+  <entry id="sl.153">
+    <gl>to sew</gl>
+    <hw>šivati</hw>
+  </entry>
+  <entry id="sl.154">
+    <gl>to count</gl>
+    <hw>šteti</hw>
+  </entry>
+  <entry id="sl.155">
+    <gl>to say</gl>
+    <hw>reči</hw>
+  </entry>
+  <entry id="sl.156">
+    <gl>to sing</gl>
+    <hw>peti</hw>
+  </entry>
+  <entry id="sl.157">
+    <gl>to play</gl>
+    <hw>igrati</hw>
+  </entry>
+  <entry id="sl.158">
+    <gl>to float</gl>
+    <hw>plavati</hw>
+  </entry>
+  <entry id="sl.159">
+    <gl>to flow</gl>
+    <hw>teči</hw>
+  </entry>
+  <entry id="sl.160">
+    <gl>to freeze</gl>
+    <hw>zamrzniti</hw>
+  </entry>
+  <entry id="sl.161">
+    <gl>to swell</gl>
+    <hw>otekati</hw>
+  </entry>
+  <entry id="sl.162">
+    <gl>sun</gl>
+    <hw>sonce</hw>
+  </entry>
+  <entry id="sl.163">
+    <gl>moon</gl>
+    <hw>luna</hw>
+  </entry>
+  <entry id="sl.164">
+    <gl>star</gl>
+    <hw>zvezda</hw>
+  </entry>
+  <entry id="sl.165">
+    <gl>water</gl>
+    <hw>voda</hw>
+  </entry>
+  <entry id="sl.166">
+    <gl>rain</gl>
+    <hw>dež</hw>
+  </entry>
+  <entry id="sl.167">
+    <gl>river</gl>
+    <hw>reka</hw>
+  </entry>
+  <entry id="sl.168">
+    <gl>lake</gl>
+    <hw>jezero</hw>
+  </entry>
+  <entry id="sl.169">
+    <gl>sea</gl>
+    <hw>morje</hw>
+  </entry>
+  <entry id="sl.170">
+    <gl>salt</gl>
+    <hw>sol</hw>
+  </entry>
+  <entry id="sl.171">
+    <gl>stone</gl>
+    <hw>kamen</hw>
+  </entry>
+  <entry id="sl.172">
+    <gl>sand</gl>
+    <hw>pesek</hw>
+  </entry>
+  <entry id="sl.173">
+    <gl>dust</gl>
+    <hw>prah</hw>
+  </entry>
+  <entry id="sl.174">
+    <gl>earth</gl>
+    <hw>zemlja</hw>
+  </entry>
+  <entry id="sl.175">
+    <gl>cloud</gl>
+    <hw>oblak</hw>
+  </entry>
+  <entry id="sl.176">
+    <gl>fog</gl>
+    <hw>megla</hw>
+  </entry>
+  <entry id="sl.177">
+    <gl>sky</gl>
+    <hw>nebo</hw>
+  </entry>
+  <entry id="sl.178">
+    <gl>wind</gl>
+    <hw>veter</hw>
+  </entry>
+  <entry id="sl.179">
+    <gl>snow</gl>
+    <hw>sneg</hw>
+  </entry>
+  <entry id="sl.180">
+    <gl>ice</gl>
+    <hw>led</hw>
+  </entry>
+  <entry id="sl.181">
+    <gl>smoke</gl>
+    <hw>dim</hw>
+  </entry>
+  <entry id="sl.182">
+    <gl>fire</gl>
+    <hw>ogenj</hw>
+  </entry>
+  <entry id="sl.183">
+    <gl>ash</gl>
+    <hw>pepel</hw>
+  </entry>
+  <entry id="sl.184">
+    <gl>to burn</gl>
+    <hw>žgati</hw>
+  </entry>
+  <entry id="sl.185">
+    <gl>road</gl>
+    <hw>cesta</hw>
+  </entry>
+  <entry id="sl.186">
+    <gl>mountain</gl>
+    <hw>gora</hw>
+  </entry>
+  <entry id="sl.187">
+    <gl>red</gl>
+    <hw>rdeč</hw>
+  </entry>
+  <entry id="sl.188">
+    <gl>green</gl>
+    <hw>zelen</hw>
+  </entry>
+  <entry id="sl.189">
+    <gl>yellow</gl>
+    <hw>rumen</hw>
+  </entry>
+  <entry id="sl.190">
+    <gl>white</gl>
+    <hw>bel</hw>
+  </entry>
+  <entry id="sl.191">
+    <gl>black</gl>
+    <hw>črn</hw>
+  </entry>
+  <entry id="sl.192">
+    <gl>night</gl>
+    <hw>noč</hw>
+  </entry>
+  <entry id="sl.193">
+    <gl>day</gl>
+    <hw>dan</hw>
+  </entry>
+  <entry id="sl.194">
+    <gl>year</gl>
+    <hw>leto</hw>
+  </entry>
+  <entry id="sl.195">
+    <gl>warm</gl>
+    <hw>topel</hw>
+  </entry>
+  <entry id="sl.196">
+    <gl>cold</gl>
+    <hw>hladen</hw>
+  </entry>
+  <entry id="sl.197">
+    <gl>full</gl>
+    <hw>poln</hw>
+  </entry>
+  <entry id="sl.198">
+    <gl>new</gl>
+    <hw>nov</hw>
+  </entry>
+  <entry id="sl.199">
+    <gl>old</gl>
+    <hw>star</hw>
+  </entry>
+  <entry id="sl.200">
+    <gl>good</gl>
+    <hw>dober</hw>
+  </entry>
+  <entry id="sl.201">
+    <gl>bad</gl>
+    <hw>zloben</hw>
+  </entry>
+  <entry id="sl.202">
+    <gl>rotten</gl>
+    <hw>gnil</hw>
+  </entry>
+  <entry id="sl.203">
+    <gl>dirty</gl>
+    <hw>umazan</hw>
+  </entry>
+  <entry id="sl.204">
+    <gl>straight</gl>
+    <hw>raven</hw>
+  </entry>
+  <entry id="sl.205">
+    <gl>round</gl>
+    <hw>okrogel</hw>
+  </entry>
+  <entry id="sl.206">
+    <gl>sharp (as a knife)</gl>
+    <hw>oster</hw>
+  </entry>
+  <entry id="sl.207">
+    <gl>dull (as a knife)</gl>
+    <hw>top</hw>
+  </entry>
+  <entry id="sl.208">
+    <gl>smooth</gl>
+    <hw>gladek</hw>
+  </entry>
+  <entry id="sl.209">
+    <gl>wet</gl>
+    <hw>moker</hw>
+  </entry>
+  <entry id="sl.210">
+    <gl>dry</gl>
+    <hw>suh</hw>
+  </entry>
+  <entry id="sl.211">
+    <gl>correct</gl>
+    <hw>pravilen</hw>
+  </entry>
+  <entry id="sl.212">
+    <gl>near</gl>
+    <hw>bližnji</hw>
+  </entry>
+  <entry id="sl.213">
+    <gl>far</gl>
+    <hw>oddaljen</hw>
+  </entry>
+  <entry id="sl.214">
+    <gl>right</gl>
+    <hw>desni</hw>
+  </entry>
+  <entry id="sl.215">
+    <gl>left</gl>
+    <hw>levi</hw>
+  </entry>
+  <entry id="sl.216">
+    <gl>at</gl>
+    <hw>pri</hw>
+  </entry>
+  <entry id="sl.217">
+    <gl>in</gl>
+    <hw>v</hw>
+  </entry>
+  <entry id="sl.218">
+    <gl>with</gl>
+    <hw>s, z</hw>
+  </entry>
+  <entry id="sl.219">
+    <gl>and</gl>
+    <hw>in</hw>
+  </entry>
+  <entry id="sl.220">
+    <gl>if</gl>
+    <hw>če</hw>
+  </entry>
+  <entry id="sl.221">
+    <gl>if</gl>
+    <hw>ako</hw>
+  </entry>
+  <entry id="sl.222">
+    <gl>because</gl>
+    <hw>ker</hw>
+  </entry>
+  <entry id="sl.223">
+    <gl>name</gl>
+    <hw>ime</hw>
+  </entry>
+  <entry id="sl.NEL.slv-7_lip-1">
+    <gl>lip</gl>
+    <hw>ustnica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-8_cheek-1">
+    <gl>cheek</gl>
+    <hw>lice</hw>
+  </entry>
+  <entry id="sl.NEL.slv-9_face-1">
+    <gl>face</gl>
+    <hw>obličje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-10_forehead-1">
+    <gl>forehead</gl>
+    <hw>čelo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-11_hair-1">
+    <gl>hair</gl>
+    <hw>las</hw>
+  </entry>
+  <entry id="sl.NEL.slv-12_moustache-1">
+    <gl>moustache</gl>
+    <hw>brki</hw>
+  </entry>
+  <entry id="sl.NEL.slv-13_beard-1">
+    <gl>beard</gl>
+    <hw>brada</hw>
+  </entry>
+  <entry id="sl.NEL.slv-14_chin-1">
+    <gl>chin</gl>
+    <hw>brada</hw>
+  </entry>
+  <entry id="sl.NEL.slv-15_jaw-1">
+    <gl>jaw</gl>
+    <hw>čeljust</hw>
+  </entry>
+  <entry id="sl.NEL.slv-16_throat-1">
+    <gl>throat</gl>
+    <hw>grlo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-18_nape-1">
+    <gl>nape of neck</gl>
+    <hw>zatilnik</hw>
+  </entry>
+  <entry id="sl.NEL.slv-22_navel-1">
+    <gl>navel</gl>
+    <hw>popek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-23_bosom-1">
+    <gl>breast</gl>
+    <hw>nedrja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-25_shoulder-1">
+    <gl>shoulder</gl>
+    <hw>rama</hw>
+  </entry>
+  <entry id="sl.NEL.slv-25_shoulder-2">
+    <gl>shoulder</gl>
+    <hw>pleče</hw>
+  </entry>
+  <entry id="sl.NEL.slv-27_elbow-1">
+    <gl>elbow</gl>
+    <hw>komolec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-29_palm-1">
+    <gl>palm of hand</gl>
+    <hw>dlan</hw>
+  </entry>
+  <entry id="sl.NEL.slv-30_finger-1">
+    <gl>finger</gl>
+    <hw>prst</hw>
+  </entry>
+  <entry id="sl.NEL.slv-35_heel-1">
+    <gl>heel</gl>
+    <hw>peta</hw>
+  </entry>
+  <entry id="sl.NEL.slv-37_thigh-1">
+    <gl>thigh</gl>
+    <hw>stegno</hw>
+  </entry>
+  <entry id="sl.NEL.slv-39_body-1">
+    <gl>body</gl>
+    <hw>telo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-42_vein-1">
+    <gl>vein</gl>
+    <hw>žila</hw>
+  </entry>
+  <entry id="sl.NEL.slv-43_sinew-1">
+    <gl>tendon</gl>
+    <hw>kita</hw>
+  </entry>
+  <entry id="sl.NEL.slv-45_brain-1">
+    <gl>brain</gl>
+    <hw>možgani</hw>
+  </entry>
+  <entry id="sl.NEL.slv-47_stomach-1">
+    <gl>stomach</gl>
+    <hw>želodec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-49_breath-1">
+    <gl>breath</gl>
+    <hw>dih</hw>
+  </entry>
+  <entry id="sl.NEL.slv-50_hunger-1">
+    <gl>hunger</gl>
+    <hw>glad</hw>
+  </entry>
+  <entry id="sl.NEL.slv-51_tear-1">
+    <gl>tear (noun)</gl>
+    <hw>solza</hw>
+  </entry>
+  <entry id="sl.NEL.slv-52_flavour-1">
+    <gl>taste</gl>
+    <hw>okus</hw>
+  </entry>
+  <entry id="sl.NEL.slv-53_odour-1">
+    <gl>odor (smell)</gl>
+    <hw>vonj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-54_sleep-1">
+    <gl>sleep (state)</gl>
+    <hw>sen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-54_sleep-2">
+    <gl>sleep (state)</gl>
+    <hw>spanec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-55_dream-1">
+    <gl>dream</gl>
+    <hw>sanje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-58_moon-2">
+    <gl>moon</gl>
+    <hw>mesec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-60_air-1">
+    <gl>air</gl>
+    <hw>zrak</hw>
+  </entry>
+  <entry id="sl.NEL.slv-62_wave-1">
+    <gl>wave</gl>
+    <hw>val</hw>
+  </entry>
+  <entry id="sl.NEL.slv-65_ground-1">
+    <gl>ground</gl>
+    <hw>tla</hw>
+  </entry>
+  <entry id="sl.NEL.slv-66_earth-1">
+    <gl>earth</gl>
+    <hw>prst</hw>
+  </entry>
+  <entry id="sl.NEL.slv-69_spark-1">
+    <gl>spark</gl>
+    <hw>iskra</hw>
+  </entry>
+  <entry id="sl.NEL.slv-71_light-1">
+    <gl>light (noun)</gl>
+    <hw>luč</hw>
+  </entry>
+  <entry id="sl.NEL.slv-72_shadow-1">
+    <gl>shade, shadow</gl>
+    <hw>senca</hw>
+  </entry>
+  <entry id="sl.NEL.slv-73_weather-1">
+    <gl>weather</gl>
+    <hw>vreme</hw>
+  </entry>
+  <entry id="sl.NEL.slv-79_frost-1">
+    <gl>frost</gl>
+    <hw>zmrzal</hw>
+  </entry>
+  <entry id="sl.NEL.slv-80_chill-1">
+    <gl>cold (chill)</gl>
+    <hw>mraz</hw>
+  </entry>
+  <entry id="sl.NEL.slv-81_heat-1">
+    <gl>heat</gl>
+    <hw>pripeka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-82_hoarfrost-1">
+    <gl>hoarfrost</gl>
+    <hw>ivje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-82_hoarfrost-2">
+    <gl>hoarfrost</gl>
+    <hw>slana</hw>
+  </entry>
+  <entry id="sl.NEL.slv-83_rainbow-1">
+    <gl>rainbow</gl>
+    <hw>mavrica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-84_thunder-1">
+    <gl>thunder</gl>
+    <hw>grom</hw>
+  </entry>
+  <entry id="sl.NEL.slv-85_current-1">
+    <gl>current (stream)</gl>
+    <hw>struja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-86_drop-1">
+    <gl>drop (of a liquid)</gl>
+    <hw>kaplja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-87_foam-1">
+    <gl>foam</gl>
+    <hw>pena</hw>
+  </entry>
+  <entry id="sl.NEL.slv-88_dirt-1">
+    <gl>dirt</gl>
+    <hw>nesnaga</hw>
+  </entry>
+  <entry id="sl.NEL.slv-90_swamp-1">
+    <gl>swamp</gl>
+    <hw>močvirje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-91_moor-1">
+    <gl>moorland</gl>
+    <hw>barje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-92_meadow-1">
+    <gl>grassland</gl>
+    <hw>travnik</hw>
+  </entry>
+  <entry id="sl.NEL.slv-93_forest-1">
+    <gl>forest</gl>
+    <hw>les</hw>
+  </entry>
+  <entry id="sl.NEL.slv-94_hill-1">
+    <gl>hill</gl>
+    <hw>breg</hw>
+  </entry>
+  <entry id="sl.NEL.slv-94_hill-2">
+    <gl>hill</gl>
+    <hw>gorica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-95_elevation-1">
+    <gl>elevation</gl>
+    <hw>grič</hw>
+  </entry>
+  <entry id="sl.NEL.slv-95_elevation-2">
+    <gl>elevation</gl>
+    <hw>višina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-96_mountain-2">
+    <gl>mountain</gl>
+    <hw>planina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-97_summit-1">
+    <gl>summit</gl>
+    <hw>vrh</hw>
+  </entry>
+  <entry id="sl.NEL.slv-98_cave-1">
+    <gl>cave</gl>
+    <hw>jama</hw>
+  </entry>
+  <entry id="sl.NEL.slv-98_cave-2">
+    <gl>cave</gl>
+    <hw>votlina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-99_slope-1">
+    <gl>slope</gl>
+    <hw>pobočje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-100_source-1">
+    <gl>spring (of water)</gl>
+    <hw>izvir</hw>
+  </entry>
+  <entry id="sl.NEL.slv-101_brook-1">
+    <gl>brook</gl>
+    <hw>potok</hw>
+  </entry>
+  <entry id="sl.NEL.slv-103_shore-1">
+    <gl>shore of lake</gl>
+    <hw>breg</hw>
+  </entry>
+  <entry id="sl.NEL.slv-104_coast-1">
+    <gl>coast</gl>
+    <hw>obala</hw>
+  </entry>
+  <entry id="sl.NEL.slv-104_coast-2">
+    <gl>coast</gl>
+    <hw>obrežje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-105_land-1">
+    <gl>mainland</gl>
+    <hw>celina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-105_land-2">
+    <gl>mainland</gl>
+    <hw>kopnina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-107_covebay-1">
+    <gl>gulf, bay</gl>
+    <hw>zaliv</hw>
+  </entry>
+  <entry id="sl.NEL.slv-108_island-1">
+    <gl>island</gl>
+    <hw>otok</hw>
+  </entry>
+  <entry id="sl.NEL.slv-109_flower-1">
+    <gl>flower</gl>
+    <hw>cvetlica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-111_root-1">
+    <gl>root</gl>
+    <hw>korenina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-113_trunk-1">
+    <gl>tree trunk</gl>
+    <hw>deblo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-114_bark-1">
+    <gl>bark (of a tree)</gl>
+    <hw>lubje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-115_limb-1">
+    <gl>branch</gl>
+    <hw>veja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-116_twig-1">
+    <gl>twig</gl>
+    <hw>veja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-118_birch-1">
+    <gl>birch</gl>
+    <hw>breza</hw>
+  </entry>
+  <entry id="sl.NEL.slv-119_pine-1">
+    <gl>pine</gl>
+    <hw>bor</hw>
+  </entry>
+  <entry id="sl.NEL.slv-120_willow-1">
+    <gl>willow</gl>
+    <hw>vrba</hw>
+  </entry>
+  <entry id="sl.NEL.slv-121_fir-1">
+    <gl>fir</gl>
+    <hw>hoja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-124_fur-1">
+    <gl>fur</gl>
+    <hw>krzno</hw>
+  </entry>
+  <entry id="sl.NEL.slv-126_claw-1">
+    <gl>claw</gl>
+    <hw>parkelj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-127_paw-1">
+    <gl>paw</gl>
+    <hw>krempelj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-130_nest-1">
+    <gl>nest</gl>
+    <hw>gnezdo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-131_lair-1">
+    <gl>lair</gl>
+    <hw>brlog</hw>
+  </entry>
+  <entry id="sl.NEL.slv-133_flock-1">
+    <gl>flock (of animals)</gl>
+    <hw>čreda</hw>
+  </entry>
+  <entry id="sl.NEL.slv-134_cow-1">
+    <gl>cow</gl>
+    <hw>krava</hw>
+  </entry>
+  <entry id="sl.NEL.slv-135_bull-1">
+    <gl>bull</gl>
+    <hw>bik</hw>
+  </entry>
+  <entry id="sl.NEL.slv-136_horse-1">
+    <gl>horse (equine)</gl>
+    <hw>konj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-137_sheep-1">
+    <gl>sheep</gl>
+    <hw>ovca</hw>
+  </entry>
+  <entry id="sl.NEL.slv-138_pig-1">
+    <gl>pig</gl>
+    <hw>svinja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-140_cat-1">
+    <gl>cat</gl>
+    <hw>mačka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-141_bear-1">
+    <gl>bear</gl>
+    <hw>medved</hw>
+  </entry>
+  <entry id="sl.NEL.slv-142_squirrel-1">
+    <gl>squirrel</gl>
+    <hw>veverica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-143_elk-1">
+    <gl>elk</gl>
+    <hw>los</hw>
+  </entry>
+  <entry id="sl.NEL.slv-144_fox-1">
+    <gl>fox</gl>
+    <hw>lisica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-145_hare-1">
+    <gl>hare</gl>
+    <hw>zajec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-146_mouse-1">
+    <gl>mouse</gl>
+    <hw>miš</hw>
+  </entry>
+  <entry id="sl.NEL.slv-147_wolf-1">
+    <gl>wolf</gl>
+    <hw>volk</hw>
+  </entry>
+  <entry id="sl.NEL.slv-149_swarm-1">
+    <gl>swarm (of birds)</gl>
+    <hw>jata</hw>
+  </entry>
+  <entry id="sl.NEL.slv-150_chicken-1">
+    <gl>chicken</gl>
+    <hw>kokoš</hw>
+  </entry>
+  <entry id="sl.NEL.slv-151_cock-1">
+    <gl>cock, rooster</gl>
+    <hw>petelin</hw>
+  </entry>
+  <entry id="sl.NEL.slv-152_goose-1">
+    <gl>goose</gl>
+    <hw>gos</hw>
+  </entry>
+  <entry id="sl.NEL.slv-153_eagle-1">
+    <gl>eagle</gl>
+    <hw>orel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-154_duck-1">
+    <gl>duck</gl>
+    <hw>raca</hw>
+  </entry>
+  <entry id="sl.NEL.slv-155_owl-1">
+    <gl>owl</gl>
+    <hw>sova</hw>
+  </entry>
+  <entry id="sl.NEL.slv-156_crane-1">
+    <gl>crane</gl>
+    <hw>žerjav</hw>
+  </entry>
+  <entry id="sl.NEL.slv-157_crow-1">
+    <gl>crow</gl>
+    <hw>vrana</hw>
+  </entry>
+  <entry id="sl.NEL.slv-158_cuckoo-1">
+    <gl>cuckoo</gl>
+    <hw>kukavica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-159_swan-1">
+    <gl>swan</gl>
+    <hw>labod</hw>
+  </entry>
+  <entry id="sl.NEL.slv-161_perch-1">
+    <gl>perch (fish)</gl>
+    <hw>ostriž</hw>
+  </entry>
+  <entry id="sl.NEL.slv-162_pike-1">
+    <gl>pike (fish)</gl>
+    <hw>ščuka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-164_worm-2">
+    <gl>worm</gl>
+    <hw>glista</hw>
+  </entry>
+  <entry id="sl.NEL.slv-165_spider-1">
+    <gl>spider</gl>
+    <hw>pajek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-166_ant-1">
+    <gl>ant</gl>
+    <hw>mravlja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-168_gnat-1">
+    <gl>mosquito</gl>
+    <hw>komar</hw>
+  </entry>
+  <entry id="sl.NEL.slv-169_fly-1">
+    <gl>fly</gl>
+    <hw>muha</hw>
+  </entry>
+  <entry id="sl.NEL.slv-170_butterfly-1">
+    <gl>butterfly</gl>
+    <hw>metulj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-171_berry-1">
+    <gl>berry</gl>
+    <hw>jagoda</hw>
+  </entry>
+  <entry id="sl.NEL.slv-172_apple-1">
+    <gl>apple</gl>
+    <hw>jabolko</hw>
+  </entry>
+  <entry id="sl.NEL.slv-173_mushroom-1">
+    <gl>mushroom</gl>
+    <hw>goba</hw>
+  </entry>
+  <entry id="sl.NEL.slv-174_onion-1">
+    <gl>onion</gl>
+    <hw>čebula</hw>
+  </entry>
+  <entry id="sl.NEL.slv-176_grain-1">
+    <gl>grain (barley, oats etc)</gl>
+    <hw>zrno</hw>
+  </entry>
+  <entry id="sl.NEL.slv-177_hay-1">
+    <gl>hay</gl>
+    <hw>seno</hw>
+  </entry>
+  <entry id="sl.NEL.slv-178_peelhusk-1">
+    <gl>skin (of fruit)</gl>
+    <hw>lupina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-179_pit-1">
+    <gl>pit (pothole)</gl>
+    <hw>jama</hw>
+  </entry>
+  <entry id="sl.NEL.slv-180_trap-1">
+    <gl>trap (noun)</gl>
+    <hw>past</hw>
+  </entry>
+  <entry id="sl.NEL.slv-181_noose-1">
+    <gl>noose</gl>
+    <hw>zanka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-181_noose-2">
+    <gl>noose</gl>
+    <hw>petlja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-182_track-1">
+    <gl>footprint</gl>
+    <hw>sled</hw>
+  </entry>
+  <entry id="sl.NEL.slv-184_filth-1">
+    <gl>filth (n)</gl>
+    <hw>blato</hw>
+  </entry>
+  <entry id="sl.NEL.slv-185_iron-1">
+    <gl>iron</gl>
+    <hw>železo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-186_gold-1">
+    <gl>gold</gl>
+    <hw>zlato</hw>
+  </entry>
+  <entry id="sl.NEL.slv-187_silver-1">
+    <gl>silver</gl>
+    <hw>srebro</hw>
+  </entry>
+  <entry id="sl.NEL.slv-188_coal-1">
+    <gl>coal</gl>
+    <hw>ogel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-189_glass-1">
+    <gl>glass</gl>
+    <hw>steklo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-190_clay-1">
+    <gl>clay</gl>
+    <hw>ilo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-194_woman-1">
+    <gl>woman</gl>
+    <hw>gospa</hw>
+  </entry>
+  <entry id="sl.NEL.slv-196_boy-1">
+    <gl>boy</gl>
+    <hw>fant</hw>
+  </entry>
+  <entry id="sl.NEL.slv-196_boy-2">
+    <gl>boy</gl>
+    <hw>deček</hw>
+  </entry>
+  <entry id="sl.NEL.slv-197_girl-1">
+    <gl>girl</gl>
+    <hw>dekle</hw>
+  </entry>
+  <entry id="sl.NEL.slv-197_girl-2">
+    <gl>girl</gl>
+    <hw>deklica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-198_family-1">
+    <gl>family</gl>
+    <hw>družina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-199_grandfather-1">
+    <gl>grandfather</gl>
+    <hw>ded</hw>
+  </entry>
+  <entry id="sl.NEL.slv-199_grandfather-2">
+    <gl>grandfather</gl>
+    <hw>dedek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-200_grandmother-1">
+    <gl>grandmother</gl>
+    <hw>babica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-201_parents-1">
+    <gl>parents</gl>
+    <hw>starši</hw>
+  </entry>
+  <entry id="sl.NEL.slv-203_mother-1">
+    <gl>mother</gl>
+    <hw>mama</hw>
+  </entry>
+  <entry id="sl.NEL.slv-204_son-1">
+    <gl>son</gl>
+    <hw>sin</hw>
+  </entry>
+  <entry id="sl.NEL.slv-205_daughter-1">
+    <gl>daughter</gl>
+    <hw>hči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-205_daughter-2">
+    <gl>daughter</gl>
+    <hw>hčerka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-206_brother-1">
+    <gl>brother</gl>
+    <hw>brat</hw>
+  </entry>
+  <entry id="sl.NEL.slv-207_sister-1">
+    <gl>sister</gl>
+    <hw>sestra</hw>
+  </entry>
+  <entry id="sl.NEL.slv-208_uncle-1">
+    <gl>uncle</gl>
+    <hw>ujec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-208_uncle-2">
+    <gl>uncle</gl>
+    <hw>stric</hw>
+  </entry>
+  <entry id="sl.NEL.slv-209_aunt-1">
+    <gl>aunt</gl>
+    <hw>teta</hw>
+  </entry>
+  <entry id="sl.NEL.slv-209_aunt-2">
+    <gl>aunt</gl>
+    <hw>strina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-212_joy-1">
+    <gl>joy</gl>
+    <hw>radost</hw>
+  </entry>
+  <entry id="sl.NEL.slv-212_joy-2">
+    <gl>joy</gl>
+    <hw>veselje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-213_laughter-1">
+    <gl>laughter</gl>
+    <hw>smeh</hw>
+  </entry>
+  <entry id="sl.NEL.slv-213_laughter-2">
+    <gl>laughter</gl>
+    <hw>grohot</hw>
+  </entry>
+  <entry id="sl.NEL.slv-214_happiness-1">
+    <gl>happiness</gl>
+    <hw>sreča</hw>
+  </entry>
+  <entry id="sl.NEL.slv-215_grief-1">
+    <gl>grief, sorrow, sadness</gl>
+    <hw>gorje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-216_wish-1">
+    <gl>wish (n)</gl>
+    <hw>želja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-217_desire-1">
+    <gl>longing (wish)</gl>
+    <hw>poželenje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-218_spirit-1">
+    <gl>spirit</gl>
+    <hw>duša</hw>
+  </entry>
+  <entry id="sl.NEL.slv-219_thought-1">
+    <gl>thought</gl>
+    <hw>misel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-220_memory-1">
+    <gl>memory</gl>
+    <hw>pamet</hw>
+  </entry>
+  <entry id="sl.NEL.slv-222_meaning-1">
+    <gl>meaning</gl>
+    <hw>pomen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-222_meaning-2">
+    <gl>meaning</gl>
+    <hw>smisel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-223_reason-1">
+    <gl>reason</gl>
+    <hw>vzrok</hw>
+  </entry>
+  <entry id="sl.NEL.slv-224_truth-1">
+    <gl>truth</gl>
+    <hw>resnica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-225_talk-1">
+    <gl>conversation</gl>
+    <hw>pogovor</hw>
+  </entry>
+  <entry id="sl.NEL.slv-226_fairytale-1">
+    <gl>fairy tale</gl>
+    <hw>pravljica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-227_story-1">
+    <gl>story</gl>
+    <hw>povest</hw>
+  </entry>
+  <entry id="sl.NEL.slv-228_message-1">
+    <gl>message</gl>
+    <hw>sporočilo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-229_news-1">
+    <gl>news</gl>
+    <hw>novost</hw>
+  </entry>
+  <entry id="sl.NEL.slv-231_puzzle-1">
+    <gl>puzzle (n)</gl>
+    <hw>uganka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-232_speech-1">
+    <gl>speech (make a)</gl>
+    <hw>govor</hw>
+  </entry>
+  <entry id="sl.NEL.slv-234_voice-1">
+    <gl>voice</gl>
+    <hw>glas</hw>
+  </entry>
+  <entry id="sl.NEL.slv-235_word-1">
+    <gl>word</gl>
+    <hw>beseda</hw>
+  </entry>
+  <entry id="sl.NEL.slv-236_sign-1">
+    <gl>sign</gl>
+    <hw>znak</hw>
+  </entry>
+  <entry id="sl.NEL.slv-237_call-1">
+    <gl>call (appeal)</gl>
+    <hw>klic</hw>
+  </entry>
+  <entry id="sl.NEL.slv-238_noise-1">
+    <gl>noise</gl>
+    <hw>hrup</hw>
+  </entry>
+  <entry id="sl.NEL.slv-238_noise-2">
+    <gl>noise</gl>
+    <hw>trušč</hw>
+  </entry>
+  <entry id="sl.NEL.slv-239_sound-1">
+    <gl>sound, noise</gl>
+    <hw>glas</hw>
+  </entry>
+  <entry id="sl.NEL.slv-240_tone-1">
+    <gl>tone (music)</gl>
+    <hw>ton</hw>
+  </entry>
+  <entry id="sl.NEL.slv-241_song-1">
+    <gl>song</gl>
+    <hw>pesem</hw>
+  </entry>
+  <entry id="sl.NEL.slv-242_calm-1">
+    <gl>quiet, silence</gl>
+    <hw>pokoj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-243_people-1">
+    <gl>people (n)</gl>
+    <hw>ljudje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-244_nation-1">
+    <gl>people (populace)</gl>
+    <hw>narod</hw>
+  </entry>
+  <entry id="sl.NEL.slv-245_work-1">
+    <gl>work</gl>
+    <hw>delo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-246_guest-1">
+    <gl>guest</gl>
+    <hw>gost</hw>
+  </entry>
+  <entry id="sl.NEL.slv-247_gift-1">
+    <gl>gift</gl>
+    <hw>darilo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-248_game-1">
+    <gl>game</gl>
+    <hw>igra</hw>
+  </entry>
+  <entry id="sl.NEL.slv-249_company-1">
+    <gl>companionship</gl>
+    <hw>družba</hw>
+  </entry>
+  <entry id="sl.NEL.slv-250_help-1">
+    <gl>help (assistance)</gl>
+    <hw>pomoč</hw>
+  </entry>
+  <entry id="sl.NEL.slv-251_friend-1">
+    <gl>friend</gl>
+    <hw>prijatelj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-252_companion-1">
+    <gl>companion</gl>
+    <hw>tovariš</hw>
+  </entry>
+  <entry id="sl.NEL.slv-253_matter-1">
+    <gl>affair</gl>
+    <hw>zadeva</hw>
+  </entry>
+  <entry id="sl.NEL.slv-254_count-1">
+    <gl>count (quantity)</gl>
+    <hw>število</hw>
+  </entry>
+  <entry id="sl.NEL.slv-255_sort-1">
+    <gl>kind (thing)</gl>
+    <hw>vrsta</hw>
+  </entry>
+  <entry id="sl.NEL.slv-256_piece-1">
+    <gl>piece</gl>
+    <hw>kos</hw>
+  </entry>
+  <entry id="sl.NEL.slv-257_part-1">
+    <gl>part, piece</gl>
+    <hw>del</hw>
+  </entry>
+  <entry id="sl.NEL.slv-258_half-1">
+    <gl>half</gl>
+    <hw>polovica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-259_circle-1">
+    <gl>circle</gl>
+    <hw>krog</hw>
+  </entry>
+  <entry id="sl.NEL.slv-259_circle-2">
+    <gl>circle</gl>
+    <hw>kolobar</hw>
+  </entry>
+  <entry id="sl.NEL.slv-260_cross-1">
+    <gl>cross</gl>
+    <hw>križ</hw>
+  </entry>
+  <entry id="sl.NEL.slv-261_line-1">
+    <gl>line</gl>
+    <hw>proga</hw>
+  </entry>
+  <entry id="sl.NEL.slv-262_stroke-1">
+    <gl>stroke (of pen)</gl>
+    <hw>črta</hw>
+  </entry>
+  <entry id="sl.NEL.slv-263_gap-1">
+    <gl>gap (distance)</gl>
+    <hw>presledek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-264_distance-1">
+    <gl>distance</gl>
+    <hw>oddaljenost</hw>
+  </entry>
+  <entry id="sl.NEL.slv-265_area-1">
+    <gl>area</gl>
+    <hw>kraj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-265_area-2">
+    <gl>area</gl>
+    <hw>dežela</hw>
+  </entry>
+  <entry id="sl.NEL.slv-266_space-1">
+    <gl>space (available)</gl>
+    <hw>prostor</hw>
+  </entry>
+  <entry id="sl.NEL.slv-267_place-1">
+    <gl>place</gl>
+    <hw>mesto</hw>
+  </entry>
+  <entry id="sl.NEL.slv-268_side-1">
+    <gl>side</gl>
+    <hw>bok</hw>
+  </entry>
+  <entry id="sl.NEL.slv-268_side-2">
+    <gl>side</gl>
+    <hw>stran</hw>
+  </entry>
+  <entry id="sl.NEL.slv-269_middle-1">
+    <gl>middle</gl>
+    <hw>sredina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-270_item-1">
+    <gl>item</gl>
+    <hw>predmet</hw>
+  </entry>
+  <entry id="sl.NEL.slv-271_thing-1">
+    <gl>thing</gl>
+    <hw>reč</hw>
+  </entry>
+  <entry id="sl.NEL.slv-271_thing-2">
+    <gl>thing</gl>
+    <hw>stvar</hw>
+  </entry>
+  <entry id="sl.NEL.slv-272_fringe-1">
+    <gl>fringe</gl>
+    <hw>kraj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-273_edge-1">
+    <gl>edge</gl>
+    <hw>rob</hw>
+  </entry>
+  <entry id="sl.NEL.slv-274_corner-1">
+    <gl>corner</gl>
+    <hw>vogal</hw>
+  </entry>
+  <entry id="sl.NEL.slv-275_tip-1">
+    <gl>tip (of object)</gl>
+    <hw>ost</hw>
+  </entry>
+  <entry id="sl.NEL.slv-276_end-1">
+    <gl>end</gl>
+    <hw>konec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-277_hole-1">
+    <gl>hole</gl>
+    <hw>luknja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-278_angle-1">
+    <gl>angle (n)</gl>
+    <hw>kot</hw>
+  </entry>
+  <entry id="sl.NEL.slv-279_pattern-1">
+    <gl>pattern</gl>
+    <hw>vzorec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-280_size-1">
+    <gl>size (of object)</gl>
+    <hw>veličina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-281_length-1">
+    <gl>length</gl>
+    <hw>dolžina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-282_height-1">
+    <gl>height</gl>
+    <hw>vršina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-283_weight-1">
+    <gl>weight</gl>
+    <hw>teža</hw>
+  </entry>
+  <entry id="sl.NEL.slv-284_amount-1">
+    <gl>amount</gl>
+    <hw>količina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-285_heap-1">
+    <gl>heap</gl>
+    <hw>kup</hw>
+  </entry>
+  <entry id="sl.NEL.slv-285_heap-2">
+    <gl>heap</gl>
+    <hw>kopica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-286_row-1">
+    <gl>row (n)</gl>
+    <hw>niz</hw>
+  </entry>
+  <entry id="sl.NEL.slv-286_row-2">
+    <gl>row (n)</gl>
+    <hw>vrsta</hw>
+  </entry>
+  <entry id="sl.NEL.slv-287_boat-1">
+    <gl>boat</gl>
+    <hw>čoln</hw>
+  </entry>
+  <entry id="sl.NEL.slv-288_oar-1">
+    <gl>oar</gl>
+    <hw>veslo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-289_sleigh-1">
+    <gl>sled</gl>
+    <hw>sani</hw>
+  </entry>
+  <entry id="sl.NEL.slv-290_ski-1">
+    <gl>ski</gl>
+    <hw>smuči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-292_load-1">
+    <gl>load</gl>
+    <hw>tovor</hw>
+  </entry>
+  <entry id="sl.NEL.slv-293_walk-1">
+    <gl>walk (manner)</gl>
+    <hw>hod</hw>
+  </entry>
+  <entry id="sl.NEL.slv-294_step-1">
+    <gl>step (n)</gl>
+    <hw>korak</hw>
+  </entry>
+  <entry id="sl.NEL.slv-295_north-1">
+    <gl>north</gl>
+    <hw>sever</hw>
+  </entry>
+  <entry id="sl.NEL.slv-296_south-1">
+    <gl>south</gl>
+    <hw>jug</hw>
+  </entry>
+  <entry id="sl.NEL.slv-297_west-1">
+    <gl>west</gl>
+    <hw>zapad</hw>
+  </entry>
+  <entry id="sl.NEL.slv-298_east-1">
+    <gl>east</gl>
+    <hw>vzhod</hw>
+  </entry>
+  <entry id="sl.NEL.slv-299_wood-1">
+    <gl>wood</gl>
+    <hw>les</hw>
+  </entry>
+  <entry id="sl.NEL.slv-300_board-1">
+    <gl>board</gl>
+    <hw>deska</hw>
+  </entry>
+  <entry id="sl.NEL.slv-301_slab-1">
+    <gl>slab</gl>
+    <hw>ploča</hw>
+  </entry>
+  <entry id="sl.NEL.slv-302_supportrest-1">
+    <gl>support (of object)</gl>
+    <hw>opora</hw>
+  </entry>
+  <entry id="sl.NEL.slv-302_supportrest-2">
+    <gl>support (of object)</gl>
+    <hw>zaslomba</hw>
+  </entry>
+  <entry id="sl.NEL.slv-303_pole-1">
+    <gl>post, pole</gl>
+    <hw>gred</hw>
+  </entry>
+  <entry id="sl.NEL.slv-306_pipe-1">
+    <gl>tube</gl>
+    <hw>cev</hw>
+  </entry>
+  <entry id="sl.NEL.slv-307_house-1">
+    <gl>house</gl>
+    <hw>hiša</hw>
+  </entry>
+  <entry id="sl.NEL.slv-308_home-1">
+    <gl>home</gl>
+    <hw>dom</hw>
+  </entry>
+  <entry id="sl.NEL.slv-309_stove-1">
+    <gl>stove</gl>
+    <hw>peč</hw>
+  </entry>
+  <entry id="sl.NEL.slv-310_floor-1">
+    <gl>floor</gl>
+    <hw>pod</hw>
+  </entry>
+  <entry id="sl.NEL.slv-311_table-1">
+    <gl>table</gl>
+    <hw>miza</hw>
+  </entry>
+  <entry id="sl.NEL.slv-312_chair-1">
+    <gl>chair</gl>
+    <hw>stol</hw>
+  </entry>
+  <entry id="sl.NEL.slv-313_cradle-1">
+    <gl>cradle</gl>
+    <hw>zibel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-314_bed-1">
+    <gl>bed</gl>
+    <hw>postelja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-315_shelf-1">
+    <gl>shelf</gl>
+    <hw>polica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-316_box-1">
+    <gl>box</gl>
+    <hw>zaboj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-317_window-1">
+    <gl>window</gl>
+    <hw>okno</hw>
+  </entry>
+  <entry id="sl.NEL.slv-318_door-1">
+    <gl>door, gate</gl>
+    <hw>vrata</hw>
+  </entry>
+  <entry id="sl.NEL.slv-320_fence-1">
+    <gl>fence</gl>
+    <hw>ograja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-321_roof-1">
+    <gl>roof</gl>
+    <hw>streha</hw>
+  </entry>
+  <entry id="sl.NEL.slv-322_ladder-1">
+    <gl>ladder</gl>
+    <hw>lestev</hw>
+  </entry>
+  <entry id="sl.NEL.slv-323_broom-1">
+    <gl>broom</gl>
+    <hw>metla</hw>
+  </entry>
+  <entry id="sl.NEL.slv-324_spade-1">
+    <gl>spade</gl>
+    <hw>lopata</hw>
+  </entry>
+  <entry id="sl.NEL.slv-325_shovel-1">
+    <gl>shovel</gl>
+    <hw>lopata</hw>
+  </entry>
+  <entry id="sl.NEL.slv-326_fork-1">
+    <gl>fork (2)</gl>
+    <hw>vilice</hw>
+  </entry>
+  <entry id="sl.NEL.slv-327_spoon-1">
+    <gl>spoon</gl>
+    <hw>žlica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-328_knife-1">
+    <gl>knife</gl>
+    <hw>nož</hw>
+  </entry>
+  <entry id="sl.NEL.slv-329_nail-1">
+    <gl>nail</gl>
+    <hw>žebelj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-330_net-1">
+    <gl>net</gl>
+    <hw>mreža</hw>
+  </entry>
+  <entry id="sl.NEL.slv-331_hook-1">
+    <gl>hook</gl>
+    <hw>kljuka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-332_handle-1">
+    <gl>handle</gl>
+    <hw>ročaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-332_handle-2">
+    <gl>handle</gl>
+    <hw>oprijem</hw>
+  </entry>
+  <entry id="sl.NEL.slv-333_lock-1">
+    <gl>lock (noun)</gl>
+    <hw>ključavnica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-334_picture-1">
+    <gl>picture (painting)</gl>
+    <hw>slika</hw>
+  </entry>
+  <entry id="sl.NEL.slv-335_figure-1">
+    <gl>idol</gl>
+    <hw>figura</hw>
+  </entry>
+  <entry id="sl.NEL.slv-335_figure-2">
+    <gl>idol</gl>
+    <hw>postava</hw>
+  </entry>
+  <entry id="sl.NEL.slv-336_doll-1">
+    <gl>doll</gl>
+    <hw>lutka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-337_pouch-1">
+    <gl>pouch</gl>
+    <hw>mošnja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-338_bundle-1">
+    <gl>bundle</gl>
+    <hw>cula</hw>
+  </entry>
+  <entry id="sl.NEL.slv-338_bundle-2">
+    <gl>bundle</gl>
+    <hw>sveženj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-339_bag-1">
+    <gl>bag</gl>
+    <hw>torba</hw>
+  </entry>
+  <entry id="sl.NEL.slv-339_bag-2">
+    <gl>bag</gl>
+    <hw>tobolec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-340_bucket-1">
+    <gl>bucket</gl>
+    <hw>vedro</hw>
+  </entry>
+  <entry id="sl.NEL.slv-341_coverlid-1">
+    <gl>lid (cover, cap)</gl>
+    <hw>pokrov</hw>
+  </entry>
+  <entry id="sl.NEL.slv-341_coverlid-2">
+    <gl>lid (cover, cap)</gl>
+    <hw>poklopec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-342_dishes-1">
+    <gl>dish</gl>
+    <hw>posoda</hw>
+  </entry>
+  <entry id="sl.NEL.slv-343_sack-1">
+    <gl>sack</gl>
+    <hw>vreča</hw>
+  </entry>
+  <entry id="sl.NEL.slv-344_cup-1">
+    <gl>cup, drinking vessel</gl>
+    <hw>skodelica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-345_pot-1">
+    <gl>pot</gl>
+    <hw>lonec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-346_kettle-1">
+    <gl>kettle</gl>
+    <hw>kotel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-347_meal-1">
+    <gl>meal (a)</gl>
+    <hw>hrana</hw>
+  </entry>
+  <entry id="sl.NEL.slv-348_food-1">
+    <gl>food</gl>
+    <hw>živilo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-349_dish-1">
+    <gl>dish (n)</gl>
+    <hw>jed</hw>
+  </entry>
+  <entry id="sl.NEL.slv-351_corn-1">
+    <gl>corn (n)</gl>
+    <hw>žito</hw>
+  </entry>
+  <entry id="sl.NEL.slv-352_mush-1">
+    <gl>mush (food)</gl>
+    <hw>kaša</hw>
+  </entry>
+  <entry id="sl.NEL.slv-353_bread-1">
+    <gl>bread</gl>
+    <hw>kruh</hw>
+  </entry>
+  <entry id="sl.NEL.slv-354_slice-1">
+    <gl>slice</gl>
+    <hw>reženj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-355_fat-1">
+    <gl>fat (noun)</gl>
+    <hw>mast</hw>
+  </entry>
+  <entry id="sl.NEL.slv-356_butter-1">
+    <gl>butter</gl>
+    <hw>maslo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-357_oil-1">
+    <gl>oil</gl>
+    <hw>olje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-359_soup-1">
+    <gl>soup, broth</gl>
+    <hw>juha</hw>
+  </entry>
+  <entry id="sl.NEL.slv-360_honey-1">
+    <gl>honey</gl>
+    <hw>med</hw>
+  </entry>
+  <entry id="sl.NEL.slv-361_milk-1">
+    <gl>milk (noun)</gl>
+    <hw>mleko</hw>
+  </entry>
+  <entry id="sl.NEL.slv-362_tea-1">
+    <gl>tea</gl>
+    <hw>čaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-363_leather-1">
+    <gl>leather</gl>
+    <hw>usnje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-364_wool-1">
+    <gl>wool</gl>
+    <hw>volna</hw>
+  </entry>
+  <entry id="sl.NEL.slv-365_cloth-1">
+    <gl>cloth</gl>
+    <hw>blago</hw>
+  </entry>
+  <entry id="sl.NEL.slv-366_needle-1">
+    <gl>needle</gl>
+    <hw>igla</hw>
+  </entry>
+  <entry id="sl.NEL.slv-367_thread-1">
+    <gl>thread</gl>
+    <hw>nit</hw>
+  </entry>
+  <entry id="sl.NEL.slv-368_button-1">
+    <gl>button</gl>
+    <hw>gumb</hw>
+  </entry>
+  <entry id="sl.NEL.slv-369_knot-1">
+    <gl>knot (noun)</gl>
+    <hw>vozel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-370_paint-1">
+    <gl>paint (noun)</gl>
+    <hw>barva</hw>
+  </entry>
+  <entry id="sl.NEL.slv-371_clothes-1">
+    <gl>clothing, clothes</gl>
+    <hw>obleka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-372_shirt-1">
+    <gl>shirt</gl>
+    <hw>srajca</hw>
+  </entry>
+  <entry id="sl.NEL.slv-373_collar-1">
+    <gl>collar</gl>
+    <hw>ovratnik</hw>
+  </entry>
+  <entry id="sl.NEL.slv-374_sleeve-1">
+    <gl>sleeve</gl>
+    <hw>rokav</hw>
+  </entry>
+  <entry id="sl.NEL.slv-375_trousers-1">
+    <gl>trousers</gl>
+    <hw>hlače</hw>
+  </entry>
+  <entry id="sl.NEL.slv-376_belt-1">
+    <gl>belt, girdle</gl>
+    <hw>pas</hw>
+  </entry>
+  <entry id="sl.NEL.slv-377_cap-1">
+    <gl>cap</gl>
+    <hw>kapa</hw>
+  </entry>
+  <entry id="sl.NEL.slv-377_cap-2">
+    <gl>cap</gl>
+    <hw>čepica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-378_shoe-1">
+    <gl>shoe</gl>
+    <hw>čevelj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-379_boot-1">
+    <gl>boot</gl>
+    <hw>škorenj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-380_ring-1">
+    <gl>ring (for finger)</gl>
+    <hw>prstan</hw>
+  </entry>
+  <entry id="sl.NEL.slv-381_ribbon-1">
+    <gl>ribbon</gl>
+    <hw>trak</hw>
+  </entry>
+  <entry id="sl.NEL.slv-382_comb-1">
+    <gl>comb</gl>
+    <hw>glavnik</hw>
+  </entry>
+  <entry id="sl.NEL.slv-383_mirror-1">
+    <gl>mirror</gl>
+    <hw>zrcalo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-383_mirror-2">
+    <gl>mirror</gl>
+    <hw>ogledalo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-384_strap-1">
+    <gl>strap</gl>
+    <hw>jermen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-385_string-1">
+    <gl>string</gl>
+    <hw>vrvca</hw>
+  </entry>
+  <entry id="sl.NEL.slv-386_leash-1">
+    <gl>leash</gl>
+    <hw>konopec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-387_blanket-1">
+    <gl>blanket</gl>
+    <hw>odeja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-388_pillow-1">
+    <gl>pillow</gl>
+    <hw>blazina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-389_scarf-1">
+    <gl>scarf (n)</gl>
+    <hw>prt</hw>
+  </entry>
+  <entry id="sl.NEL.slv-389_scarf-2">
+    <gl>scarf (n)</gl>
+    <hw>ruta</hw>
+  </entry>
+  <entry id="sl.NEL.slv-390_towel-1">
+    <gl>towel</gl>
+    <hw>brisača</hw>
+  </entry>
+  <entry id="sl.NEL.slv-391_force-1">
+    <gl>force (n)</gl>
+    <hw>sila</hw>
+  </entry>
+  <entry id="sl.NEL.slv-392_strength-1">
+    <gl>strength</gl>
+    <hw>jakost</hw>
+  </entry>
+  <entry id="sl.NEL.slv-393_health-1">
+    <gl>well, health</gl>
+    <hw>zdravje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-394_illness-1">
+    <gl>disease</gl>
+    <hw>bolezen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-395_pain-1">
+    <gl>pain</gl>
+    <hw>bol</hw>
+  </entry>
+  <entry id="sl.NEL.slv-395_pain-2">
+    <gl>pain</gl>
+    <hw>bolečina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-396_wound-1">
+    <gl>wound, sore</gl>
+    <hw>rana</hw>
+  </entry>
+  <entry id="sl.NEL.slv-397_fever-1">
+    <gl>fever</gl>
+    <hw>vročina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-398_medicine-1">
+    <gl>medicine, drug</gl>
+    <hw>lek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-398_medicine-2">
+    <gl>medicine, drug</gl>
+    <hw>zdravilo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-399_bridge-1">
+    <gl>bridge</gl>
+    <hw>most</hw>
+  </entry>
+  <entry id="sl.NEL.slv-400_well-1">
+    <gl>well</gl>
+    <hw>vodnjak</hw>
+  </entry>
+  <entry id="sl.NEL.slv-401_pasture-1">
+    <gl>pasture</gl>
+    <hw>paša</hw>
+  </entry>
+  <entry id="sl.NEL.slv-402_path-1">
+    <gl>path</gl>
+    <hw>steza</hw>
+  </entry>
+  <entry id="sl.NEL.slv-403_way-1">
+    <gl>path or road</gl>
+    <hw>pot</hw>
+  </entry>
+  <entry id="sl.NEL.slv-405_village-1">
+    <gl>village</gl>
+    <hw>vas</hw>
+  </entry>
+  <entry id="sl.NEL.slv-406_town-1">
+    <gl>city, town</gl>
+    <hw>mesto</hw>
+  </entry>
+  <entry id="sl.NEL.slv-407_letter-1">
+    <gl>letter</gl>
+    <hw>pismo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-408_book-1">
+    <gl>book</gl>
+    <hw>knjiga</hw>
+  </entry>
+  <entry id="sl.NEL.slv-409_character-1">
+    <gl>character</gl>
+    <hw>črka</hw>
+  </entry>
+  <entry id="sl.NEL.slv-410_newspaper-1">
+    <gl>newspaper</gl>
+    <hw>časnik</hw>
+  </entry>
+  <entry id="sl.NEL.slv-411_life-1">
+    <gl>life</gl>
+    <hw>življenje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-412_death-1">
+    <gl>death</gl>
+    <hw>smrt</hw>
+  </entry>
+  <entry id="sl.NEL.slv-413_grave-1">
+    <gl>grave, tomb</gl>
+    <hw>grob</hw>
+  </entry>
+  <entry id="sl.NEL.slv-414_church-1">
+    <gl>church</gl>
+    <hw>cerkev</hw>
+  </entry>
+  <entry id="sl.NEL.slv-415_sin-1">
+    <gl>sin</gl>
+    <hw>greh</hw>
+  </entry>
+  <entry id="sl.NEL.slv-416_god-1">
+    <gl>deity</gl>
+    <hw>bog</hw>
+  </entry>
+  <entry id="sl.NEL.slv-417_worker-1">
+    <gl>worker</gl>
+    <hw>delavec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-418_boss-1">
+    <gl>boss</gl>
+    <hw>šef</hw>
+  </entry>
+  <entry id="sl.NEL.slv-419_master-1">
+    <gl>master (n)</gl>
+    <hw>mojster</hw>
+  </entry>
+  <entry id="sl.NEL.slv-420_doctor-1">
+    <gl>physician</gl>
+    <hw>zdravnik</hw>
+  </entry>
+  <entry id="sl.NEL.slv-421_teacher-1">
+    <gl>teacher</gl>
+    <hw>učitelj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-422_money-1">
+    <gl>money</gl>
+    <hw>denar</hw>
+  </entry>
+  <entry id="sl.NEL.slv-423_business-1">
+    <gl>business</gl>
+    <hw>kupčija</hw>
+  </entry>
+  <entry id="sl.NEL.slv-424_shop-1">
+    <gl>shop</gl>
+    <hw>trgovina</hw>
+  </entry>
+  <entry id="sl.NEL.slv-425_price-1">
+    <gl>price</gl>
+    <hw>cena</hw>
+  </entry>
+  <entry id="sl.NEL.slv-426_ware-1">
+    <gl>ware</gl>
+    <hw>roba</hw>
+  </entry>
+  <entry id="sl.NEL.slv-427_benefit-1">
+    <gl>benefit</gl>
+    <hw>prid</hw>
+  </entry>
+  <entry id="sl.NEL.slv-428_wealth-1">
+    <gl>wealth</gl>
+    <hw>bogastvo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-429_world-1">
+    <gl>world</gl>
+    <hw>svet</hw>
+  </entry>
+  <entry id="sl.NEL.slv-430_country-1">
+    <gl>country</gl>
+    <hw>dežela</hw>
+  </entry>
+  <entry id="sl.NEL.slv-431_state-1">
+    <gl>state (politics)</gl>
+    <hw>država</hw>
+  </entry>
+  <entry id="sl.NEL.slv-432_king-1">
+    <gl>king, ruler</gl>
+    <hw>kralj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-433_power-1">
+    <gl>power</gl>
+    <hw>oblast</hw>
+  </entry>
+  <entry id="sl.NEL.slv-434_border-1">
+    <gl>border</gl>
+    <hw>meja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-435_war-1">
+    <gl>war</gl>
+    <hw>vojna</hw>
+  </entry>
+  <entry id="sl.NEL.slv-436_enemy-1">
+    <gl>enemy</gl>
+    <hw>sovražnik</hw>
+  </entry>
+  <entry id="sl.NEL.slv-437_violence-1">
+    <gl>violence</gl>
+    <hw>nasilje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-438_fight-1">
+    <gl>fight (n)</gl>
+    <hw>boj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-438_fight-2">
+    <gl>fight (n)</gl>
+    <hw>borba</hw>
+  </entry>
+  <entry id="sl.NEL.slv-439_bow-1">
+    <gl>bow</gl>
+    <hw>lok</hw>
+  </entry>
+  <entry id="sl.NEL.slv-440_arrow-1">
+    <gl>arrow</gl>
+    <hw>puščica</hw>
+  </entry>
+  <entry id="sl.NEL.slv-441_gun-1">
+    <gl>gun</gl>
+    <hw>puška</hw>
+  </entry>
+  <entry id="sl.NEL.slv-442_mistake-1">
+    <gl>mistake, error</gl>
+    <hw>zmota</hw>
+  </entry>
+  <entry id="sl.NEL.slv-443_lie-1">
+    <gl>lie (falsehood)</gl>
+    <hw>laž</hw>
+  </entry>
+  <entry id="sl.NEL.slv-444_damage-1">
+    <gl>damage (injury)</gl>
+    <hw>okvara</hw>
+  </entry>
+  <entry id="sl.NEL.slv-445_misfortune-1">
+    <gl>misfortune, bad luck</gl>
+    <hw>nesreča</hw>
+  </entry>
+  <entry id="sl.NEL.slv-446_fault-1">
+    <gl>fault</gl>
+    <hw>krivda</hw>
+  </entry>
+  <entry id="sl.NEL.slv-447_age-1">
+    <gl>age</gl>
+    <hw>doba</hw>
+  </entry>
+  <entry id="sl.NEL.slv-448_end-1">
+    <gl>end (temporal)</gl>
+    <hw>konec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-449_time-1">
+    <gl>time</gl>
+    <hw>čas</hw>
+  </entry>
+  <entry id="sl.NEL.slv-451_morning-1">
+    <gl>morning</gl>
+    <hw>jutro</hw>
+  </entry>
+  <entry id="sl.NEL.slv-452_noon-1">
+    <gl>noon, midday</gl>
+    <hw>poldan</hw>
+  </entry>
+  <entry id="sl.NEL.slv-453_evening-1">
+    <gl>evening</gl>
+    <hw>večer</hw>
+  </entry>
+  <entry id="sl.NEL.slv-455_week-1">
+    <gl>week</gl>
+    <hw>teden</hw>
+  </entry>
+  <entry id="sl.NEL.slv-456_month-1">
+    <gl>month</gl>
+    <hw>mesec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-458_spring-1">
+    <gl>spring</gl>
+    <hw>pomlad</hw>
+  </entry>
+  <entry id="sl.NEL.slv-459_summer-1">
+    <gl>summer</gl>
+    <hw>poletje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-460_autumn-1">
+    <gl>autumn</gl>
+    <hw>jesen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-461_winter-1">
+    <gl>winter</gl>
+    <hw>zima</hw>
+  </entry>
+  <entry id="sl.NEL.slv-462_january-1">
+    <gl>january</gl>
+    <hw>januar</hw>
+  </entry>
+  <entry id="sl.NEL.slv-463_february-1">
+    <gl>february</gl>
+    <hw>februar</hw>
+  </entry>
+  <entry id="sl.NEL.slv-464_march-1">
+    <gl>march</gl>
+    <hw>marec</hw>
+  </entry>
+  <entry id="sl.NEL.slv-465_april-1">
+    <gl>april</gl>
+    <hw>april</hw>
+  </entry>
+  <entry id="sl.NEL.slv-466_may-1">
+    <gl>may (month)</gl>
+    <hw>maj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-467_june-1">
+    <gl>june</gl>
+    <hw>junij</hw>
+  </entry>
+  <entry id="sl.NEL.slv-468_july-1">
+    <gl>july</gl>
+    <hw>julij</hw>
+  </entry>
+  <entry id="sl.NEL.slv-469_august-1">
+    <gl>august</gl>
+    <hw>avgust</hw>
+  </entry>
+  <entry id="sl.NEL.slv-470_september-1">
+    <gl>september</gl>
+    <hw>september</hw>
+  </entry>
+  <entry id="sl.NEL.slv-471_october-1">
+    <gl>october</gl>
+    <hw>oktober</hw>
+  </entry>
+  <entry id="sl.NEL.slv-472_november-1">
+    <gl>november</gl>
+    <hw>november</hw>
+  </entry>
+  <entry id="sl.NEL.slv-473_december-1">
+    <gl>december</gl>
+    <hw>december</hw>
+  </entry>
+  <entry id="sl.NEL.slv-474_monday-1">
+    <gl>Monday</gl>
+    <hw>ponedeljek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-475_tuesday-1">
+    <gl>Tuesday</gl>
+    <hw>torek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-476_wednesday-1">
+    <gl>Wednesday</gl>
+    <hw>sreda</hw>
+  </entry>
+  <entry id="sl.NEL.slv-477_thursday-1">
+    <gl>Thursday</gl>
+    <hw>četrtek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-478_friday-1">
+    <gl>Friday</gl>
+    <hw>petek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-479_saturday-1">
+    <gl>Saturday</gl>
+    <hw>sobota</hw>
+  </entry>
+  <entry id="sl.NEL.slv-480_sunday-1">
+    <gl>Sunday</gl>
+    <hw>nedelja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-487_dense-1">
+    <gl>dense</gl>
+    <hw>gost</hw>
+  </entry>
+  <entry id="sl.NEL.slv-490_delicatefine-1">
+    <gl>fine or thin</gl>
+    <hw>droben</hw>
+  </entry>
+  <entry id="sl.NEL.slv-491_firmsolid-1">
+    <gl>solid</gl>
+    <hw>trden</hw>
+  </entry>
+  <entry id="sl.NEL.slv-492_flat-1">
+    <gl>flat</gl>
+    <hw>plan</hw>
+  </entry>
+  <entry id="sl.NEL.slv-492_flat-2">
+    <gl>flat</gl>
+    <hw>plosk</hw>
+  </entry>
+  <entry id="sl.NEL.slv-494_hard-1">
+    <gl>hard</gl>
+    <hw>trd</hw>
+  </entry>
+  <entry id="sl.NEL.slv-495_soft-1">
+    <gl>soft</gl>
+    <hw>mehak</hw>
+  </entry>
+  <entry id="sl.NEL.slv-497_pointed-1">
+    <gl>pointed</gl>
+    <hw>šilast</hw>
+  </entry>
+  <entry id="sl.NEL.slv-499_blunt-2">
+    <gl>dull (as a knife)</gl>
+    <hw>skrhan</hw>
+  </entry>
+  <entry id="sl.NEL.slv-501_beautiful-1">
+    <gl>beautiful</gl>
+    <hw>lep</hw>
+  </entry>
+  <entry id="sl.NEL.slv-501_beautiful-2">
+    <gl>beautiful</gl>
+    <hw>krasen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-502_hot-1">
+    <gl>hot</gl>
+    <hw>vroč</hw>
+  </entry>
+  <entry id="sl.NEL.slv-504_cold-1">
+    <gl>cold</gl>
+    <hw>mrzel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-506_fresh-1">
+    <gl>fresh</gl>
+    <hw>svež</hw>
+  </entry>
+  <entry id="sl.NEL.slv-507_damp-1">
+    <gl>damp</gl>
+    <hw>vlažen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-511_empty-1">
+    <gl>empty</gl>
+    <hw>prazen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-512_open-1">
+    <gl>open (state)</gl>
+    <hw>odprt</hw>
+  </entry>
+  <entry id="sl.NEL.slv-513_closed-1">
+    <gl>closed</gl>
+    <hw>zaprt</hw>
+  </entry>
+  <entry id="sl.NEL.slv-514_clean-1">
+    <gl>clean</gl>
+    <hw>čist</hw>
+  </entry>
+  <entry id="sl.NEL.slv-514_clean-2">
+    <gl>clean</gl>
+    <hw>ličen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-516_raw-1">
+    <gl>raw</gl>
+    <hw>surov</hw>
+  </entry>
+  <entry id="sl.NEL.slv-517_ripe-1">
+    <gl>ripe</gl>
+    <hw>zrel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-518_delicious-1">
+    <gl>tasty</gl>
+    <hw>okusen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-519_sweet-1">
+    <gl>sweet</gl>
+    <hw>sladek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-520_bitter-1">
+    <gl>bitter</gl>
+    <hw>grenak</hw>
+  </entry>
+  <entry id="sl.NEL.slv-521_sour-1">
+    <gl>acid, sour</gl>
+    <hw>kisel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-522_bright-1">
+    <gl>bright</gl>
+    <hw>svetel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-523_dark-1">
+    <gl>dark (in color)</gl>
+    <hw>temen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-527_yellow-1">
+    <gl>yellow</gl>
+    <hw>žolt</hw>
+  </entry>
+  <entry id="sl.NEL.slv-528_blue-1">
+    <gl>blue</gl>
+    <hw>moder</hw>
+  </entry>
+  <entry id="sl.NEL.slv-530_grey-1">
+    <gl>grey</gl>
+    <hw>siv</hw>
+  </entry>
+  <entry id="sl.NEL.slv-531_colourful-1">
+    <gl>colorful</gl>
+    <hw>pisan</hw>
+  </entry>
+  <entry id="sl.NEL.slv-532_cheap-1">
+    <gl>cheap</gl>
+    <hw>poceni</hw>
+  </entry>
+  <entry id="sl.NEL.slv-533_expensive-1">
+    <gl>dear (costly, expensive)</gl>
+    <hw>drag</hw>
+  </entry>
+  <entry id="sl.NEL.slv-534_precious-1">
+    <gl>precious</gl>
+    <hw>dragocen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-535_blind-1">
+    <gl>blind</gl>
+    <hw>slep</hw>
+  </entry>
+  <entry id="sl.NEL.slv-536_deaf-1">
+    <gl>deaf</gl>
+    <hw>gluh</hw>
+  </entry>
+  <entry id="sl.NEL.slv-537_powerful-1">
+    <gl>powerful</gl>
+    <hw>močan</hw>
+  </entry>
+  <entry id="sl.NEL.slv-538_strong-1">
+    <gl>strong</gl>
+    <hw>jak</hw>
+  </entry>
+  <entry id="sl.NEL.slv-539_weak-1">
+    <gl>weak</gl>
+    <hw>šibek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-541_slim-1">
+    <gl>thin (slim)</gl>
+    <hw>vitek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-542_pretty-1">
+    <gl>good-looking</gl>
+    <hw>lep</hw>
+  </entry>
+  <entry id="sl.NEL.slv-543_evil-1">
+    <gl>evil</gl>
+    <hw>zel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-543_evil-2">
+    <gl>evil</gl>
+    <hw>hudoben</hw>
+  </entry>
+  <entry id="sl.NEL.slv-544_stupid-1">
+    <gl>foolish, stupid</gl>
+    <hw>glup</hw>
+  </entry>
+  <entry id="sl.NEL.slv-544_stupid-2">
+    <gl>foolish, stupid</gl>
+    <hw>bedast</hw>
+  </entry>
+  <entry id="sl.NEL.slv-545_lazy-1">
+    <gl>lazy</gl>
+    <hw>len</hw>
+  </entry>
+  <entry id="sl.NEL.slv-546_diligent-1">
+    <gl>diligent</gl>
+    <hw>marljiv</hw>
+  </entry>
+  <entry id="sl.NEL.slv-547_stingy-1">
+    <gl>avaricious, stingy</gl>
+    <hw>škrt</hw>
+  </entry>
+  <entry id="sl.NEL.slv-548_clever-1">
+    <gl>clever</gl>
+    <hw>pameten</hw>
+  </entry>
+  <entry id="sl.NEL.slv-549_skilful-1">
+    <gl>dexterous</gl>
+    <hw>spreten</hw>
+  </entry>
+  <entry id="sl.NEL.slv-550_dear-1">
+    <gl>dear</gl>
+    <hw>mil</hw>
+  </entry>
+  <entry id="sl.NEL.slv-550_dear-2">
+    <gl>dear</gl>
+    <hw>ljub</hw>
+  </entry>
+  <entry id="sl.NEL.slv-551_merry-1">
+    <gl>merry</gl>
+    <hw>vesel</hw>
+  </entry>
+  <entry id="sl.NEL.slv-552_gentle-1">
+    <gl>gentle</gl>
+    <hw>lahek</hw>
+  </entry>
+  <entry id="sl.NEL.slv-553_hungry-1">
+    <gl>be hungry</gl>
+    <hw>lačen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-554_sickill-1">
+    <gl>sick, sickness</gl>
+    <hw>bolan</hw>
+  </entry>
+  <entry id="sl.NEL.slv-555_naked-1">
+    <gl>naked, bare</gl>
+    <hw>nag</hw>
+  </entry>
+  <entry id="sl.NEL.slv-556_sad-1">
+    <gl>sad</gl>
+    <hw>tužen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-557_living-1">
+    <gl>to live</gl>
+    <hw>živ</hw>
+  </entry>
+  <entry id="sl.NEL.slv-559_bad-1">
+    <gl>bad</gl>
+    <hw>malopriden</hw>
+  </entry>
+  <entry id="sl.NEL.slv-561_nastydire-1">
+    <gl>severe</gl>
+    <hw>hud</hw>
+  </entry>
+  <entry id="sl.NEL.slv-562_true-1">
+    <gl>true</gl>
+    <hw>resničen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-565_former-1">
+    <gl>former</gl>
+    <hw>nekdanji</hw>
+  </entry>
+  <entry id="sl.NEL.slv-567_young-1">
+    <gl>young</gl>
+    <hw>mlad</hw>
+  </entry>
+  <entry id="sl.NEL.slv-568_poor-1">
+    <gl>poor</gl>
+    <hw>ubog</hw>
+  </entry>
+  <entry id="sl.NEL.slv-568_poor-2">
+    <gl>poor</gl>
+    <hw>reven</hw>
+  </entry>
+  <entry id="sl.NEL.slv-569_rich-1">
+    <gl>rich</gl>
+    <hw>bogat</hw>
+  </entry>
+  <entry id="sl.NEL.slv-570_familiar-1">
+    <gl>familiar</gl>
+    <hw>znan</hw>
+  </entry>
+  <entry id="sl.NEL.slv-571_famous-1">
+    <gl>famous (adj)</gl>
+    <hw>slaven</hw>
+  </entry>
+  <entry id="sl.NEL.slv-571_famous-2">
+    <gl>famous (adj)</gl>
+    <hw>znamenit</hw>
+  </entry>
+  <entry id="sl.NEL.slv-572_foreign-1">
+    <gl>foreign</gl>
+    <hw>tuj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-573_different-1">
+    <gl>different</gl>
+    <hw>različen</hw>
+  </entry>
+  <entry id="sl.NEL.slv-575_far-1">
+    <gl>far</gl>
+    <hw>daleč</hw>
+  </entry>
+  <entry id="sl.NEL.slv-579_first-1">
+    <gl>first</gl>
+    <hw>prvi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-581_third-1">
+    <gl>third</gl>
+    <hw>tretji</hw>
+  </entry>
+  <entry id="sl.NEL.slv-582_last-1">
+    <gl>last</gl>
+    <hw>poslednji</hw>
+  </entry>
+  <entry id="sl.NEL.slv-583_alone-1">
+    <gl>alone</gl>
+    <hw>sam</hw>
+  </entry>
+  <entry id="sl.NEL.slv-584_atonce-1">
+    <gl>immediately</gl>
+    <hw>obenem</hw>
+  </entry>
+  <entry id="sl.NEL.slv-585_together-1">
+    <gl>together</gl>
+    <hw>skupaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-586_long-1">
+    <gl>long-time (for a)</gl>
+    <hw>dolgo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-587_suddenly-1">
+    <gl>suddenly</gl>
+    <hw>naglo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-587_suddenly-2">
+    <gl>suddenly</gl>
+    <hw>nenadoma</hw>
+  </entry>
+  <entry id="sl.NEL.slv-588_instantly-1">
+    <gl>instantly (immediately)</gl>
+    <hw>precej</hw>
+  </entry>
+  <entry id="sl.NEL.slv-589_later-1">
+    <gl>later (adv)</gl>
+    <hw>pozneje</hw>
+  </entry>
+  <entry id="sl.NEL.slv-590_now-1">
+    <gl>now</gl>
+    <hw>zdaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-591_today-1">
+    <gl>today</gl>
+    <hw>danes</hw>
+  </entry>
+  <entry id="sl.NEL.slv-592_tomorrow-1">
+    <gl>tomorrow</gl>
+    <hw>jutri</hw>
+  </entry>
+  <entry id="sl.NEL.slv-593_soon-1">
+    <gl>soon</gl>
+    <hw>kmalu</hw>
+  </entry>
+  <entry id="sl.NEL.slv-594_then-1">
+    <gl>then</gl>
+    <hw>nato</hw>
+  </entry>
+  <entry id="sl.NEL.slv-595_yesterday-1">
+    <gl>yesterday</gl>
+    <hw>včeraj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-596_once-1">
+    <gl>once (in the past)</gl>
+    <hw>nekdaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-597_atthattime-1">
+    <gl>at that time</gl>
+    <hw>tedaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-597_atthattime-2">
+    <gl>at that time</gl>
+    <hw>takrat</hw>
+  </entry>
+  <entry id="sl.NEL.slv-598_afterwards-1">
+    <gl>afterwards</gl>
+    <hw>potem</hw>
+  </entry>
+  <entry id="sl.NEL.slv-599_before-1">
+    <gl>before</gl>
+    <hw>poprej</hw>
+  </entry>
+  <entry id="sl.NEL.slv-600_atfirst-1">
+    <gl>at first</gl>
+    <hw>sprva</hw>
+  </entry>
+  <entry id="sl.NEL.slv-601_once-1">
+    <gl>one time</gl>
+    <hw>enkrat</hw>
+  </entry>
+  <entry id="sl.NEL.slv-602_sometimes-1">
+    <gl>sometimes</gl>
+    <hw>včasih</hw>
+  </entry>
+  <entry id="sl.NEL.slv-603_often-1">
+    <gl>often</gl>
+    <hw>pogosto</hw>
+  </entry>
+  <entry id="sl.NEL.slv-604_always-1">
+    <gl>always</gl>
+    <hw>vedno</hw>
+  </entry>
+  <entry id="sl.NEL.slv-604_always-2">
+    <gl>always</gl>
+    <hw>zmeraj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-605_never-1">
+    <gl>never</gl>
+    <hw>nikdar</hw>
+  </entry>
+  <entry id="sl.NEL.slv-607_hither-1">
+    <gl>hither (here to)</gl>
+    <hw>semkaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-610_thither-1">
+    <gl>thither (there to)</gl>
+    <hw>tja</hw>
+  </entry>
+  <entry id="sl.NEL.slv-612_forward-1">
+    <gl>forward</gl>
+    <hw>naprej</hw>
+  </entry>
+  <entry id="sl.NEL.slv-613_backward-1">
+    <gl>backward</gl>
+    <hw>zadaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-614_back-1">
+    <gl>back (direction)</gl>
+    <hw>nazaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-615_below-1">
+    <gl>low</gl>
+    <hw>doli</hw>
+  </entry>
+  <entry id="sl.NEL.slv-615_below-2">
+    <gl>low</gl>
+    <hw>spodaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-616_down-1">
+    <gl>down</gl>
+    <hw>dol</hw>
+  </entry>
+  <entry id="sl.NEL.slv-617_above-1">
+    <gl>high</gl>
+    <hw>gori</hw>
+  </entry>
+  <entry id="sl.NEL.slv-617_above-2">
+    <gl>high</gl>
+    <hw>zgoraj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-618_up-1">
+    <gl>up, above</gl>
+    <hw>gor</hw>
+  </entry>
+  <entry id="sl.NEL.slv-619_everywhere-1">
+    <gl>everywhere</gl>
+    <hw>povsod</hw>
+  </entry>
+  <entry id="sl.NEL.slv-622_hardly-1">
+    <gl>hardly</gl>
+    <hw>komaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-623_very-1">
+    <gl>very</gl>
+    <hw>zelo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-624_so-1">
+    <gl>of this kind (such)</gl>
+    <hw>tako</hw>
+  </entry>
+  <entry id="sl.NEL.slv-625_still-1">
+    <gl>still (continuing)</gl>
+    <hw>še</hw>
+  </entry>
+  <entry id="sl.NEL.slv-626_only-1">
+    <gl>alone, only</gl>
+    <hw>samo</hw>
+  </entry>
+  <entry id="sl.NEL.slv-627_already-1">
+    <gl>already</gl>
+    <hw>že</hw>
+  </entry>
+  <entry id="sl.NEL.slv-628_again-1">
+    <gl>again</gl>
+    <hw>spet</hw>
+  </entry>
+  <entry id="sl.NEL.slv-629_invain-1">
+    <gl>in vain</gl>
+    <hw>zaman</hw>
+  </entry>
+  <entry id="sl.NEL.slv-629_invain-2">
+    <gl>in vain</gl>
+    <hw>zastonj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-630_infrontof-1">
+    <gl>front</gl>
+    <hw>pred</hw>
+  </entry>
+  <entry id="sl.NEL.slv-631_behind-1">
+    <gl>behind</gl>
+    <hw>za</hw>
+  </entry>
+  <entry id="sl.NEL.slv-632_under-1">
+    <gl>under</gl>
+    <hw>pod</hw>
+  </entry>
+  <entry id="sl.NEL.slv-633_through-1">
+    <gl>through</gl>
+    <hw>skozi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-634_nextto-1">
+    <gl>next to</gl>
+    <hw>kraj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-634_nextto-2">
+    <gl>next to</gl>
+    <hw>poleg</hw>
+  </entry>
+  <entry id="sl.NEL.slv-635_between-1">
+    <gl>between</gl>
+    <hw>med</hw>
+  </entry>
+  <entry id="sl.NEL.slv-635_between-2">
+    <gl>between</gl>
+    <hw>izmed</hw>
+  </entry>
+  <entry id="sl.NEL.slv-636_becauseof-1">
+    <gl>because of</gl>
+    <hw>zaradi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-649_whereto-1">
+    <gl>whither (where to)</gl>
+    <hw>kam</hw>
+  </entry>
+  <entry id="sl.NEL.slv-651_why-1">
+    <gl>why?</gl>
+    <hw>zakaj</hw>
+  </entry>
+  <entry id="sl.NEL.slv-652_howmuch-1">
+    <gl>how many</gl>
+    <hw>koliko</hw>
+  </entry>
+  <entry id="sl.NEL.slv-653_one-1">
+    <gl>one</gl>
+    <hw>eden</hw>
+  </entry>
+  <entry id="sl.NEL.slv-658_six-1">
+    <gl>six</gl>
+    <hw>šest</hw>
+  </entry>
+  <entry id="sl.NEL.slv-659_seven-1">
+    <gl>seven</gl>
+    <hw>sedem</hw>
+  </entry>
+  <entry id="sl.NEL.slv-660_eight-1">
+    <gl>eight</gl>
+    <hw>osem</hw>
+  </entry>
+  <entry id="sl.NEL.slv-661_nine-1">
+    <gl>nine</gl>
+    <hw>devet</hw>
+  </entry>
+  <entry id="sl.NEL.slv-662_ten-1">
+    <gl>ten</gl>
+    <hw>deset</hw>
+  </entry>
+  <entry id="sl.NEL.slv-663_eleven-1">
+    <gl>eleven</gl>
+    <hw>enajst</hw>
+  </entry>
+  <entry id="sl.NEL.slv-664_twelve-1">
+    <gl>twelve</gl>
+    <hw>dvanajst</hw>
+  </entry>
+  <entry id="sl.NEL.slv-665_twenty-1">
+    <gl>twenty</gl>
+    <hw>dvajset</hw>
+  </entry>
+  <entry id="sl.NEL.slv-666_thirty-1">
+    <gl>thirty</gl>
+    <hw>trideset</hw>
+  </entry>
+  <entry id="sl.NEL.slv-667_forty-1">
+    <gl>forty</gl>
+    <hw>štirideset</hw>
+  </entry>
+  <entry id="sl.NEL.slv-668_fifty-1">
+    <gl>fifty</gl>
+    <hw>petdeset</hw>
+  </entry>
+  <entry id="sl.NEL.slv-669_sixty-1">
+    <gl>sixty</gl>
+    <hw>šestdeset</hw>
+  </entry>
+  <entry id="sl.NEL.slv-670_seventy-1">
+    <gl>seventy</gl>
+    <hw>sedemdeset</hw>
+  </entry>
+  <entry id="sl.NEL.slv-671_eighty-1">
+    <gl>eighty</gl>
+    <hw>osemdeset</hw>
+  </entry>
+  <entry id="sl.NEL.slv-672_ninety-1">
+    <gl>ninety</gl>
+    <hw>devetdeset</hw>
+  </entry>
+  <entry id="sl.NEL.slv-673_ahundred-1">
+    <gl>hundred</gl>
+    <hw>sto</hw>
+  </entry>
+  <entry id="sl.NEL.slv-674_athousand-1">
+    <gl>thousand</gl>
+    <hw>tisoč</hw>
+  </entry>
+  <entry id="sl.NEL.slv-676_or-1">
+    <gl>or</gl>
+    <hw>ali</hw>
+  </entry>
+  <entry id="sl.NEL.slv-680_hang-1">
+    <gl>hang</gl>
+    <hw>viseti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-681_become-1">
+    <gl>become</gl>
+    <hw>postati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-682_happen-1">
+    <gl>happen</gl>
+    <hw>zgoditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-683_begin-1">
+    <gl>begin (vb)</gl>
+    <hw>začeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-684_end-1">
+    <gl>cease, stop</gl>
+    <hw>končati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-685_change-1">
+    <gl>change (become different)</gl>
+    <hw>menjati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-686_rise-1">
+    <gl>rise</gl>
+    <hw>vziti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-687_set-1">
+    <gl>set (heavenly bodies)</gl>
+    <hw>zaiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-688_shine-1">
+    <gl>shine</gl>
+    <hw>sijati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-689_thunder-1">
+    <gl>thunder (verb)</gl>
+    <hw>grmeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-691_stream-1">
+    <gl>stream (flow continuously)</gl>
+    <hw>liti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-693_revolve-1">
+    <gl>revolve (vb)</gl>
+    <hw>vrteti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-694_sway-1">
+    <gl>sway</gl>
+    <hw>kolebati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-695_swing-1">
+    <gl>swing (movement)</gl>
+    <hw>nihati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-697_burn-1">
+    <gl>to burn</gl>
+    <hw>goreti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-698_smoke-1">
+    <gl>smoke (emit smoke)</gl>
+    <hw>kaditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-699_rain-1">
+    <gl>rain (raining)</gl>
+    <hw>deževati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-700_freeze-1">
+    <gl>to freeze</gl>
+    <hw>zmrzniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-701_thaw-1">
+    <gl>thaw (dew)</gl>
+    <hw>tajati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-702_melt-1">
+    <gl>melt</gl>
+    <hw>kopneti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-703_dry-1">
+    <gl>dry up</gl>
+    <hw>sušiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-704_boil-1">
+    <gl>boil (vb)</gl>
+    <hw>kipeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-705_rot-1">
+    <gl>spoil (become spoiled)</gl>
+    <hw>gniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-706_decay-1">
+    <gl>rot</gl>
+    <hw>zgniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-707_snap-1">
+    <gl>break (of rope)</gl>
+    <hw>trgati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-708_sink-1">
+    <gl>sink</gl>
+    <hw>pogrezniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-709_pass-1">
+    <gl>pass</gl>
+    <hw>miniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-710_appear-1">
+    <gl>emerge (appear)</gl>
+    <hw>pojaviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-711_disappear-1">
+    <gl>disappear</gl>
+    <hw>izginiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-712_dropdescend-1">
+    <gl>drop, descend (vb)</gl>
+    <hw>pešati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-713_decrease-1">
+    <gl>decrease</gl>
+    <hw>pojemati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-714_increase-1">
+    <gl>increase</gl>
+    <hw>večati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-714_increase-2">
+    <gl>increase</gl>
+    <hw>množiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-715_rise-1">
+    <gl>rise (vb)</gl>
+    <hw>dvigati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-716_grow-1">
+    <gl>grow</gl>
+    <hw>rasti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-717_shine-1">
+    <gl>shine (vb)</gl>
+    <hw>sijati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-718_sparkletwinkle-1">
+    <gl>twinkle</gl>
+    <hw>iskriti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-719_benoisy-1">
+    <gl>be noisy (vb)</gl>
+    <hw>ropotati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-719_benoisy-2">
+    <gl>be noisy (vb)</gl>
+    <hw>razgrajati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-720_chime-1">
+    <gl>chime (action)</gl>
+    <hw>zvoniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-721_ring-1">
+    <gl>ring (make sound)</gl>
+    <hw>zvončkljati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-722_tinkle-1">
+    <gl>tinkle</gl>
+    <hw>žvenketati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-723_roar-1">
+    <gl>roar (of sea)</gl>
+    <hw>šumeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-724_rustle-1">
+    <gl>rustle (of leaves)</gl>
+    <hw>šušteti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-724_rustle-2">
+    <gl>rustle (of leaves)</gl>
+    <hw>šelesteti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-725_sound-1">
+    <gl>sound (of instrument or voice)</gl>
+    <hw>zveneti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-726_bark-1">
+    <gl>barking</gl>
+    <hw>lajati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-727_howl-1">
+    <gl>howl</gl>
+    <hw>zavijati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-728_blow-1">
+    <gl>to blow</gl>
+    <hw>pihniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-729_whistle-1">
+    <gl>whistle</gl>
+    <hw>piskati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-729_whistle-2">
+    <gl>whistle</gl>
+    <hw>žvižgati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-730_shout-1">
+    <gl>shout, cry out</gl>
+    <hw>kričati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-731_groan-1">
+    <gl>groan</gl>
+    <hw>stokati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-732_tremble-1">
+    <gl>shiver</gl>
+    <hw>drgetati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-734_beborn-1">
+    <gl>born (to be)</gl>
+    <hw>roditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-738_swallow-1">
+    <gl>swallow</gl>
+    <hw>požirati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-739_gettired-1">
+    <gl>get tired</gl>
+    <hw>pešati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-739_gettired-2">
+    <gl>get tired</gl>
+    <hw>utruditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-740_fallasleep-1">
+    <gl>fall asleep</gl>
+    <hw>zaspati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-742_wakeup-1">
+    <gl>wake up</gl>
+    <hw>zbuditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-743_getup-1">
+    <gl>get up (vb)</gl>
+    <hw>vstati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-744_relax-1">
+    <gl>rest</gl>
+    <hw>oddahniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-745_fallill-1">
+    <gl>become sick</gl>
+    <hw>oboleti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-747_ache-1">
+    <gl>ache</gl>
+    <hw>boleti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-748_cough-1">
+    <gl>cough</gl>
+    <hw>kašljati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-749_recover-1">
+    <gl>recover</gl>
+    <hw>okrevati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-751_perish-1">
+    <gl>die (from accident)</gl>
+    <hw>poginiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-752_move-1">
+    <gl>move (oneself)</gl>
+    <hw>zganiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-753_budge-1">
+    <gl>budge (oneself)</gl>
+    <hw>premakniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-754_standup-1">
+    <gl>stand up</gl>
+    <hw>vstajati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-754_standup-2">
+    <gl>stand up</gl>
+    <hw>vzdigniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-755_sitdown-1">
+    <gl>sit down</gl>
+    <hw>sesti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-758_step-1">
+    <gl>step (verb)</gl>
+    <hw>stopati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-760_rush-1">
+    <gl>bolt (move in haste)</gl>
+    <hw>drveti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-761_hurry-1">
+    <gl>hasten, hurry</gl>
+    <hw>hiteti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-762_dash-1">
+    <gl>dash (of vehicle)</gl>
+    <hw>dirkati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-763_run-1">
+    <gl>run</gl>
+    <hw>dirjati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-764_jump-1">
+    <gl>jump, leap</gl>
+    <hw>skakati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-765_climb-1">
+    <gl>climb</gl>
+    <hw>plezati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-766_seesaw-1">
+    <gl>seesaw (vb)</gl>
+    <hw>kolebati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-767_creep-1">
+    <gl>creep</gl>
+    <hw>plaziti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-769_dive-1">
+    <gl>dive</gl>
+    <hw>potapljati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-770_row-1">
+    <gl>row (vb)</gl>
+    <hw>veslati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-771_drive-1">
+    <gl>drive</gl>
+    <hw>voziti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-771_drive-2">
+    <gl>drive</gl>
+    <hw>peljati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-772_fly-1">
+    <gl>to fly</gl>
+    <hw>letati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-773_go-1">
+    <gl>go</gl>
+    <hw>iti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-774_goaway-1">
+    <gl>go away, depart</gl>
+    <hw>oditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-775_depart-1">
+    <gl>depart (vb)</gl>
+    <hw>odpeljati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-776_stop-1">
+    <gl>halt (stop)</gl>
+    <hw>ustaviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-778_enter-1">
+    <gl>enter (vb)</gl>
+    <hw>vstopiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-780_arrive-1">
+    <gl>reach, arrive</gl>
+    <hw>prispeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-780_arrive-2">
+    <gl>reach, arrive</gl>
+    <hw>prihajati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-781_comeback-1">
+    <gl>come back</gl>
+    <hw>vrniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-782_stay-1">
+    <gl>remain, stay</gl>
+    <hw>ostati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-783_wait-1">
+    <gl>wait (for)</gl>
+    <hw>čakati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-784_await-1">
+    <gl>await (vb)</gl>
+    <hw>pričakovati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-785_lookfor-1">
+    <gl>seek, look for</gl>
+    <hw>iskati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-786_find-1">
+    <gl>find</gl>
+    <hw>najti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-787_try-1">
+    <gl>try, attempt</gl>
+    <hw>poskušati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-788_prepare-1">
+    <gl>prepare</gl>
+    <hw>pripraviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-789_love-1">
+    <gl>love</gl>
+    <hw>ljubiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-790_like-1">
+    <gl>like</gl>
+    <hw>marati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-792_move-1">
+    <gl>move (affect emotionally)</gl>
+    <hw>ganiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-793_weepcry-1">
+    <gl>cry, weep</gl>
+    <hw>jokati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-793_weepcry-2">
+    <gl>cry, weep</gl>
+    <hw>plakati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-794_grumble-1">
+    <gl>grumble (vb)</gl>
+    <hw>psovati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-794_grumble-2">
+    <gl>grumble (vb)</gl>
+    <hw>zmerjati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-795_beannoyed-1">
+    <gl>be angry</gl>
+    <hw>jeziti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-798_flee-1">
+    <gl>flee</gl>
+    <hw>bežati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-799_escape-1">
+    <gl>escape</gl>
+    <hw>pobegniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-801_lookat-1">
+    <gl>look, look at</gl>
+    <hw>ogledati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-802_watch-1">
+    <gl>watch</gl>
+    <hw>gledati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-804_listen-1">
+    <gl>listen</gl>
+    <hw>poslušati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-805_taste-1">
+    <gl>taste</gl>
+    <hw>poskušati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-806_smell-1">
+    <gl>to smell</gl>
+    <hw>duhati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-807_feel-1">
+    <gl>feel (tactually)</gl>
+    <hw>čutiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-808_seem-1">
+    <gl>seem</gl>
+    <hw>zdeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-810_hear-1">
+    <gl>hear (vb)</gl>
+    <hw>čuti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-811_becold-1">
+    <gl>be cold (vb)</gl>
+    <hw>zebsti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-812_do-1">
+    <gl>do</gl>
+    <hw>delati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-813_can-1">
+    <gl>be able</gl>
+    <hw>moči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-814_want-1">
+    <gl>desire, want</gl>
+    <hw>hoteti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-815_start-1">
+    <gl>begin</gl>
+    <hw>začeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-816_finish-1">
+    <gl>finish</gl>
+    <hw>dokončati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-817_stop-1">
+    <gl>stop (vb)</gl>
+    <hw>prenehati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-818_succeed-1">
+    <gl>succeed</gl>
+    <hw>uspeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-818_succeed-2">
+    <gl>succeed</gl>
+    <hw>posrečiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-819_turnout-1">
+    <gl>result in</gl>
+    <hw>obnesti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-820_open-1">
+    <gl>open</gl>
+    <hw>odpreti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-821_close-1">
+    <gl>shut, close</gl>
+    <hw>zapreti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-822_put-1">
+    <gl>put (vb)</gl>
+    <hw>postaviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-823_place-1">
+    <gl>place (vb)</gl>
+    <hw>posaditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-824_lay-1">
+    <gl>lay (verb)</gl>
+    <hw>položiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-825_touch-1">
+    <gl>touch</gl>
+    <hw>dotikati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-826_connect-1">
+    <gl>connect</gl>
+    <hw>obvezati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-827_cover-1">
+    <gl>cover</gl>
+    <hw>pokriti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-828_hangup-1">
+    <gl>hang up</gl>
+    <hw>obesiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-829_light-1">
+    <gl>light, kindle, ignite</gl>
+    <hw>zažgati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-830_pickup-1">
+    <gl>pick up</gl>
+    <hw>vzdigniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-831_leave-1">
+    <gl>leave (vb)</gl>
+    <hw>zapustiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-832_lose-1">
+    <gl>lose</gl>
+    <hw>izgubiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-833_drop-1">
+    <gl>drop (vb)</gl>
+    <hw>navreči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-834_make-1">
+    <gl>make</gl>
+    <hw>narediti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-834_make-2">
+    <gl>make</gl>
+    <hw>napraviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-835_produce-1">
+    <gl>produce</gl>
+    <hw>izdelati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-836_build-1">
+    <gl>build</gl>
+    <hw>graditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-837_repairmend-1">
+    <gl>repair</gl>
+    <hw>popraviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-838_improve-1">
+    <gl>improve (something)</gl>
+    <hw>izboljšati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-839_alter-1">
+    <gl>change</gl>
+    <hw>spremeniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-840_dig-2">
+    <gl>to dig</gl>
+    <hw>grebsti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-841_bow-1">
+    <gl>bow (vb)</gl>
+    <hw>upogniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-842_bend-1">
+    <gl>bend (something)</gl>
+    <hw>zavijati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-843_spin-1">
+    <gl>spin (vb)</gl>
+    <hw>vrteti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-845_turnturnaround-1">
+    <gl>turn, turn around (vb)</gl>
+    <hw>zasukati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-846_raise-1">
+    <gl>raise (vb)</gl>
+    <hw>dvigati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-847_lift-1">
+    <gl>raise, lift</gl>
+    <hw>privzdigniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-848_seize-1">
+    <gl>seize, grasp</gl>
+    <hw>zgrabiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-850_press-1">
+    <gl>press</gl>
+    <hw>tiščati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-851_push-1">
+    <gl>to push</gl>
+    <hw>riniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-852_scrape-1">
+    <gl>scrape</gl>
+    <hw>praskati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-853_lick-1">
+    <gl>lick</gl>
+    <hw>lizati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-855_tearoff-1">
+    <gl>tear off (vb)</gl>
+    <hw>odtrgati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-856_cutoff-1">
+    <gl>cut off (vb)</gl>
+    <hw>odrezati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-858_stick-1">
+    <gl>stick (vb)</gl>
+    <hw>vtakniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-859_break-1">
+    <gl>break</gl>
+    <hw>lomiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-860_knock-1">
+    <gl>knock</gl>
+    <hw>tolči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-861_hit-1">
+    <gl>to hit</gl>
+    <hw>seči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-862_glue-1">
+    <gl>glue</gl>
+    <hw>lepiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-863_rub-2">
+    <gl>to rub</gl>
+    <hw>drgniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-864_spread-1">
+    <gl>spread out</gl>
+    <hw>namazati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-865_sharpen-1">
+    <gl>sharpen (something)</gl>
+    <hw>brusiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-867_jog-1">
+    <gl>jog (something)</gl>
+    <hw>stresti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-868_shake-1">
+    <gl>shake</gl>
+    <hw>majati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-870_pour-1">
+    <gl>pour</gl>
+    <hw>sipati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-871_fill-1">
+    <gl>fill</gl>
+    <hw>napolniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-872_wrap-1">
+    <gl>wind, wrap</gl>
+    <hw>zaviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-873_carry-1">
+    <gl>carry (bear)</gl>
+    <hw>nesti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-874_drag-1">
+    <gl>drag</gl>
+    <hw>vlačiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-876_keep-1">
+    <gl>keep, retain</gl>
+    <hw>shranjevati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-877_throw-1">
+    <gl>to throw</gl>
+    <hw>lučati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-878_catch-1">
+    <gl>catch (ball)</gl>
+    <hw>ujeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-879_grab-1">
+    <gl>grab (vb)</gl>
+    <hw>prijeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-880_hide-1">
+    <gl>hide (oneself)</gl>
+    <hw>skriti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-881_divide-1">
+    <gl>divide</gl>
+    <hw>razdeliti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-882_send-1">
+    <gl>send</gl>
+    <hw>pošiljati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-883_bring-1">
+    <gl>bring</gl>
+    <hw>prinesti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-884_add-1">
+    <gl>add</gl>
+    <hw>pristaviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-885_get-1">
+    <gl>get (vb)</gl>
+    <hw>dobiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-886_receive-1">
+    <gl>get, obtain</gl>
+    <hw>prejeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-887_take-1">
+    <gl>take</gl>
+    <hw>vzeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-888_choose-1">
+    <gl>choose</gl>
+    <hw>izbirati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-889_select-1">
+    <gl>select (vb)</gl>
+    <hw>izbrati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-890_preserve-1">
+    <gl>preserve, look after</gl>
+    <hw>ohraniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-891_hinder-1">
+    <gl>hinder</gl>
+    <hw>ovirati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-892_spoil-1">
+    <gl>spoil (somebody or something)</gl>
+    <hw>pokvariti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-893_damage-1">
+    <gl>damage</gl>
+    <hw>poškodovati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-894_break-1">
+    <gl>break (cleave)</gl>
+    <hw>razlomiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-895_tear-1">
+    <gl>tear</gl>
+    <hw>raztrgati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-896_destroy-1">
+    <gl>destroy</gl>
+    <hw>razrušiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-897_burn-1">
+    <gl>to burn</gl>
+    <hw>sežgati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-898_give-1">
+    <gl>to give</gl>
+    <hw>dati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-899_hand-1">
+    <gl>hand (vb)</gl>
+    <hw>seči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-899_hand-2">
+    <gl>hand (vb)</gl>
+    <hw>moliti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-900_give-1">
+    <gl>donate</gl>
+    <hw>podariti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-901_promise-1">
+    <gl>promise</gl>
+    <hw>obljubiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-902_wish-1">
+    <gl>wish (vb)</gl>
+    <hw>voščiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-903_praise-1">
+    <gl>commend</gl>
+    <hw>hvaliti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-904_kiss-1">
+    <gl>kiss</gl>
+    <hw>poljubovati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-905_rock-1">
+    <gl>rock (vb)</gl>
+    <hw>zibati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-906_cover-1">
+    <gl>cover (vb)</gl>
+    <hw>pokriti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-907_wake-1">
+    <gl>wake up (someone)</gl>
+    <hw>zbuditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-908_show-1">
+    <gl>show</gl>
+    <hw>pokazati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-909_guide-1">
+    <gl>lead (vb)</gl>
+    <hw>vesti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-910_teach-1">
+    <gl>teach</gl>
+    <hw>učiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-911_instruct-1">
+    <gl>instruct (vb)</gl>
+    <hw>poučevati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-912_bringup-1">
+    <gl>raise (bring up)</gl>
+    <hw>vzgojiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-913_lead-1">
+    <gl>lead (vb)</gl>
+    <hw>upravljati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-914_urge-1">
+    <gl>urge (someone)</gl>
+    <hw>goniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-915_let-1">
+    <gl>cause to (let)</gl>
+    <hw>povzročiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-916_invite-1">
+    <gl>invite</gl>
+    <hw>povabiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-917_unite-1">
+    <gl>join, unite</gl>
+    <hw>združiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-918_visit-1">
+    <gl>visit</gl>
+    <hw>obiskati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-919_meet-1">
+    <gl>meet</gl>
+    <hw>pogoditi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-920_assemble-1">
+    <gl>assemble (get together)</gl>
+    <hw>zbrati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-923_dance-1">
+    <gl>dance</gl>
+    <hw>plesati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-924_separate-1">
+    <gl>separate</gl>
+    <hw>ločiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-926_rescue-1">
+    <gl>save, rescue</gl>
+    <hw>rešiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-927_guard-1">
+    <gl>guard (vb)</gl>
+    <hw>stražiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-928_protect-1">
+    <gl>protect</gl>
+    <hw>sčititi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-929_defend-1">
+    <gl>defend</gl>
+    <hw>braniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-930_brawl-1">
+    <gl>brawl (fight)</gl>
+    <hw>tepsti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-931_shoot-1">
+    <gl>shoot</gl>
+    <hw>streljati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-932_win-1">
+    <gl>win</gl>
+    <hw>zmagati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-933_annoy-1">
+    <gl>make angry (annoy)</gl>
+    <hw>jeziti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-933_annoy-2">
+    <gl>make angry (annoy)</gl>
+    <hw>razburiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-934_beat-1">
+    <gl>strike (someone)</gl>
+    <hw>tepsti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-935_kick-1">
+    <gl>kick</gl>
+    <hw>teptati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-936_sting-1">
+    <gl>sting</gl>
+    <hw>ubosti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-937_shove-1">
+    <gl>shove (vb)</gl>
+    <hw>pehati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-937_shove-2">
+    <gl>shove (vb)</gl>
+    <hw>dregniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-938_steal-1">
+    <gl>steal</gl>
+    <hw>ukrasti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-938_steal-2">
+    <gl>steal</gl>
+    <hw>pokrasti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-939_disturb-1">
+    <gl>disturb</gl>
+    <hw>motiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-940_bother-1">
+    <gl>bother (harass)</gl>
+    <hw>nadlegovati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-941_conceal-1">
+    <gl>hide, conceal</gl>
+    <hw>skriti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-942_deceive-1">
+    <gl>deceive</gl>
+    <hw>slepiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-943_cheat-1">
+    <gl>swindle</gl>
+    <hw>varati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-943_cheat-2">
+    <gl>swindle</gl>
+    <hw>ogoljufati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-945_dwell-1">
+    <gl>dwell, live</gl>
+    <hw>prebivati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-946_work-1">
+    <gl>work (activity)</gl>
+    <hw>delati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-947_gather-1">
+    <gl>collect, gather</gl>
+    <hw>zbrati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-948_pick-1">
+    <gl>pick</gl>
+    <hw>obrati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-950_fish-1">
+    <gl>fishing</gl>
+    <hw>ribariti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-951_catch-1">
+    <gl>catch (vb)</gl>
+    <hw>zajeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-952_herd-1">
+    <gl>herd (something)</gl>
+    <hw>pasti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-953_drive-1">
+    <gl>drive (cattle)</gl>
+    <hw>poganjati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-954_tieup-1">
+    <gl>tie up (tether)</gl>
+    <hw>privezati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-955_feed-1">
+    <gl>feed</gl>
+    <hw>krmiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-956_milk-1">
+    <gl>milk (vb)</gl>
+    <hw>molsti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-957_chop-1">
+    <gl>chop (into pieces)</gl>
+    <hw>sekati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-958_water-1">
+    <gl>irrigate</gl>
+    <hw>uliti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-959_ripen-1">
+    <gl>ripen</gl>
+    <hw>zoreti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-960_cook-1">
+    <gl>cook</gl>
+    <hw>pripraviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-961_boil-1">
+    <gl>boil (something)</gl>
+    <hw>kuhati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-962_bake-1">
+    <gl>bake</gl>
+    <hw>cvreti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-963_fry-1">
+    <gl>fry</gl>
+    <hw>peči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-964_stir-1">
+    <gl>stir</gl>
+    <hw>premešati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-965_knit-1">
+    <gl>knit</gl>
+    <hw>plesti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-967_dye-1">
+    <gl>dye</gl>
+    <hw>barvati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-968_clean-1">
+    <gl>clean (something)</gl>
+    <hw>očistiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-969_wash-1">
+    <gl>to wash</gl>
+    <hw>oprati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-970_wipe-1">
+    <gl>to wipe</gl>
+    <hw>obrisati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-971_rinse-1">
+    <gl>rinse</gl>
+    <hw>splakovati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-972_sweep-1">
+    <gl>sweep</gl>
+    <hw>pometati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-973_sweep-1">
+    <gl>sweep (vb)</gl>
+    <hw>mesti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-975_wash-1">
+    <gl>wash (oneself)</gl>
+    <hw>umiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-976_takeoff-1">
+    <gl>undress</gl>
+    <hw>izvleči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-977_puton-1">
+    <gl>put on (clothes)</gl>
+    <hw>obleči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-978_getdressed-1">
+    <gl>dress up</gl>
+    <hw>obleči</hw>
+  </entry>
+  <entry id="sl.NEL.slv-979_comb-1">
+    <gl>comb (verb)</gl>
+    <hw>česati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-980_decorate-1">
+    <gl>decorate</gl>
+    <hw>okrasiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-981_say-1">
+    <gl>to say</gl>
+    <hw>dejati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-982_speak-1">
+    <gl>speak, talk</gl>
+    <hw>govoriti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-984_chat-1">
+    <gl>chat (with somebody)</gl>
+    <hw>razgovarjati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-985_ask-1">
+    <gl>ask (question, inquire)</gl>
+    <hw>vprašati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-986_request-1">
+    <gl>ask, request</gl>
+    <hw>prositi</hw>
+  </entry>
+  <entry id="sl.NEL.slv-987_tell-1">
+    <gl>tell story</gl>
+    <hw>praviti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-988_convey-1">
+    <gl>convey (a message)</gl>
+    <hw>naznaniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-989_name-1">
+    <gl>call (=name)</gl>
+    <hw>imenovati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-990_call-1">
+    <gl>call (=summon)</gl>
+    <hw>klicati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-991_brag-1">
+    <gl>boast</gl>
+    <hw>bahati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-992_translate-1">
+    <gl>translate</gl>
+    <hw>prevesti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-994_believe-1">
+    <gl>believe</gl>
+    <hw>verjeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-995_notice-1">
+    <gl>notice (something)</gl>
+    <hw>opaziti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-996_recognize-1">
+    <gl>recognize (somebody)</gl>
+    <hw>spoznati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-997_grasp-1">
+    <gl>grasp (vb)</gl>
+    <hw>pojmiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-998_understand-1">
+    <gl>understand</gl>
+    <hw>razumeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-999_learn-1">
+    <gl>learn</gl>
+    <hw>učiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1000_know-1">
+    <gl>to know</gl>
+    <hw>znati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1001_remember-1">
+    <gl>remember</gl>
+    <hw>spomniti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1002_forget-1">
+    <gl>forget</gl>
+    <hw>pozabiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1003_measure-1">
+    <gl>measure</gl>
+    <hw>meriti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1005_calculate-1">
+    <gl>calculate</gl>
+    <hw>računati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1006_read-1">
+    <gl>read</gl>
+    <hw>brati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1006_read-2">
+    <gl>read</gl>
+    <hw>čitati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1007_paint-1">
+    <gl>paint (vb)</gl>
+    <hw>slikati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1008_draw-1">
+    <gl>draw (vb)</gl>
+    <hw>risati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1009_write-1">
+    <gl>write</gl>
+    <hw>pisati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1010_own-1">
+    <gl>own, possess</gl>
+    <hw>imeti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1011_buy-1">
+    <gl>buy</gl>
+    <hw>kupiti</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1012_sell-1">
+    <gl>sell</gl>
+    <hw>prodati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1013_payfor-1">
+    <gl>pay for (vb)</gl>
+    <hw>plačati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1014_pay-1">
+    <gl>pay (vb)</gl>
+    <hw>plačevati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1015_rule-1">
+    <gl>rule, govern</gl>
+    <hw>obvladati</hw>
+  </entry>
+  <entry id="sl.NEL.slv-1016_endure-1">
+    <gl>endure</gl>
+    <hw>prenesti</hw>
+  </entry>
+</lexicon>
