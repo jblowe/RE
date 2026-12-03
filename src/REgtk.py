@@ -1246,7 +1246,7 @@ class SetsWidget(Gtk.Box):
         self.proto_lexicon = None
         self.families = None       # {level name: [Family]} of the last run, or None
         self.morphology = None
-        self._family_info = {}     # id(family) -> (sets, reflexes in no set, meanings differ)
+        self._differ = {}          # id(family) -> whether its reflexes' meanings differ
         self._places = {}          # mode -> where the view was in it (see _place)
 
         # --- Search bar ---
@@ -1350,8 +1350,7 @@ class SetsWidget(Gtk.Box):
                 cell.set_property("markup",
                     link_markup(form.mel.id, link_color(view)) + '  '
                     + GLib.markup_escape_text(', '.join(form.mel.glosses)))
-            elif (isinstance(form, morphology.Family)
-                  and self._family_info.get(id(form), (0, 0, False))[2]):
+            elif isinstance(form, morphology.Family) and self._differ.get(id(form)):
                 cell.set_property("markup", GLib.markup_escape_text(model.get_value(iter_, 3))
                                   + '  ' + dim_markup('meanings differ'))
             else:
@@ -1477,9 +1476,9 @@ class SetsWidget(Gtk.Box):
 
     def _find(self, wanted):
         """The view's path of the first row whose object wanted(object) is
-        true: a set; or a family, a set in it, or a reconstruction of that
-        set (not deeper); or None."""
-        deepest = 0 if self.mode == WORD else 2
+        true: a set; or a family, a family or set in it, or a reconstruction
+        of that set (not deeper); or None."""
+        deepest = 0 if self.mode == WORD else 2 + self._depth(self.mode)
 
         def search(parent, depth):
             child = self.store.iter_children(parent)
@@ -1532,7 +1531,7 @@ class SetsWidget(Gtk.Box):
     def _filter_func(self, model, iter_, data=None):
         form = model.get_value(iter_, 6)
         if (isinstance(form, morphology.Family) and self.hide_single.get_active()
-                and not self._worth(form)):
+                and model.iter_parent(iter_) is None and not self._worth(form)):
             return False
 
         lang_query = self.lang_entry.get_text().strip().lower()
@@ -1703,21 +1702,32 @@ class SetsWidget(Gtk.Box):
         self.view.expand_row(path, False)
         target = path
         if member is not None:
-            parent = self.sorted.get_iter(path)
-            child = self.sorted.iter_children(parent)
-            while child is not None:
-                obj = self.sorted.get_value(child, 6)
-                if obj is member or (isinstance(obj, RE.ProtoForm) and isinstance(member, RE.ProtoForm)
-                                     and obj.attested_support == member.attested_support):
-                    target = self.sorted.get_path(child)
-                    break
-                child = self.sorted.iter_next(child)
+            found = self._find_in(self.sorted.get_iter(path), member)
+            if found is not None:
+                target = self.sorted.get_path(found)
+                self.view.expand_to_path(target)
         self.view.get_selection().select_path(target)
         self.view.scroll_to_cell(target, None, True, 0.2, 0)
         toplevel = self.get_toplevel()
         if isinstance(toplevel, Gtk.Window):
             toplevel.present()
         return True
+
+    def _find_in(self, parent, member):
+        """The view's iter of member (a family, or a set, or one alike: with
+        the same reflexes) among the rows under parent, or None."""
+        child = self.sorted.iter_children(parent)
+        while child is not None:
+            obj = self.sorted.get_value(child, 6)
+            if obj is member or (isinstance(obj, RE.ProtoForm) and isinstance(member, RE.ProtoForm)
+                                 and obj.attested_support == member.attested_support):
+                return child
+            if isinstance(obj, morphology.Family):
+                found = self._find_in(child, member)
+                if found is not None:
+                    return found
+            child = self.sorted.iter_next(child)
+        return None
 
     def set_mode(self, mode):
         """Show the sets (WORD) or the families of a level."""
@@ -1732,21 +1742,25 @@ class SetsWidget(Gtk.Box):
 
     def _build_levels(self):
         """The choices of what to show: the sets, and the families of each
-        level the run made."""
-        for button in self.level_buttons.get_children():
-            self.level_buttons.remove(button)
+        level the run made, each with what it sets aside."""
+        for child in self.level_buttons.get_children():
+            self.level_buttons.remove(child)
         self._level_buttons = {}
         group = None
         for mode in [WORD] + list(self.families or ()):
             button = Gtk.RadioButton(label=self._mode_title(mode), group=group)
-            button.set_tooltip_text('The sets of the run' if mode == WORD else
-                                    f'The {mode} families: the sets that share a {mode}')
+            about = self._about(mode)
+            button.set_tooltip_text(about)
             button.set_active(mode == self.mode)
             button.connect('toggled', lambda b, mode=mode: b.get_active() and self.set_mode(mode))
             group = group or button
             self._level_buttons[mode] = button
             self.level_buttons.pack_start(button, False, False, 0)
+            label = Gtk.Label(xalign=0, margin_start=26, wrap=True, max_width_chars=40)
+            label.set_markup(dim_markup(about))
+            self.level_buttons.pack_start(label, False, False, 0)
             button.show()
+            label.show()
         self.level_button.set_visible(bool(self.families))
         self._sync_levels()
 
@@ -1754,13 +1768,41 @@ class SetsWidget(Gtk.Box):
     def _mode_title(mode):
         return 'Sets' if mode == WORD else f'{mode.capitalize()} families'
 
+    def _depth(self, mode):
+        """How many levels of families are below mode's (0 for the lowest)."""
+        return list(self.families or ()).index(mode) if mode != WORD else 0
+
+    def _held(self, mode):
+        """What a family of mode holds: 'set', or the level below's 'stem family'."""
+        depth = self._depth(mode)
+        return 'set' if depth == 0 else f'{list(self.families)[depth - 1]} family'
+
+    def _about(self, mode):
+        """What a level's families are: the sets, or the families of the level
+        below, alike but for the slots the level sets aside."""
+        if mode == WORD:
+            return 'The sets of the run'
+        levels = {level.name: i for i, level in enumerate(self.morphology.levels)}
+        i = levels[mode]
+        aside = self.morphology.levels[i - 1].slots - self.morphology.levels[i].slots
+        order = morphology.canon_slots(self.morphology.canon)
+        aside = sorted(aside, key=lambda slot: (order.index(slot) if slot in order else len(order), slot))
+        held = self._held(mode)
+        return f'{held[:-1] + "ies" if held.endswith("y") else held + "s"} alike but for {", ".join(aside)}'
 
     def _sync_levels(self):
-        """The level's button pressed, and the columns titled for it."""
+        """The level's button pressed, the hide option saying what it hides,
+        and the columns titled for the level."""
         button = getattr(self, '_level_buttons', {}).get(self.mode)
         if button is not None and not button.get_active():
             button.set_active(True)
         self.hide_single.set_sensitive(self.mode != WORD)
+        if self.mode != WORD:
+            held = self._held(self.mode)
+            self.hide_single.set_label(f'Hide {self.mode} families that are only one {held}')
+            self.hide_single.set_tooltip_text(
+                f'A {self.mode} family that holds one {held}, and no reflex outside it, '
+                f'says no more than the {held} does: those are hidden')
         self.level_label.set_text(f'{self._mode_title(self.mode)} ▾')
         self.text_column.set_title('Reconstructions' if self.mode == WORD
                                    else self._mode_title(self.mode))
@@ -1768,7 +1810,7 @@ class SetsWidget(Gtk.Box):
 
     def _fill(self):
         self.store.clear()
-        self._family_info = {}
+        self._differ = {}
         if self.proto_lexicon is None:
             return
         if self.mode == WORD:
@@ -1780,26 +1822,42 @@ class SetsWidget(Gtk.Box):
         self.update_result_count()
 
     def _worth(self, family):
-        """Whether family holds more than one set, or reflexes in no set."""
-        sets, loose, _ = self._family_info[id(family)]
-        return len(sets) > 1 or bool(loose)
+        """Whether family holds more than one thing of the level below (a
+        set, or a family), or reflexes none of them has."""
+        return morphology.interesting(family)
 
-    def _family_row(self, family):
-        """A family, then each of its sets as its analysis (*kortŭk-ĭjĭ),
-        then the reflexes it has that are in no set (+), each as the
-        reconstruction it joins by."""
-        sets = morphology.family_sets(family)
-        covered = frozenset().union(*(attested for attested, _ in sets))
-        loose = morphology.joined_reflexes(family, self.morphology,
-                                           family.attested - covered)
+    def _family_row(self, family, parent=None):
+        """A family, then what it holds: the families of the level below,
+        or its sets, each as its analysis (*kortŭk-ĭjĭ); then the reflexes
+        none of those has (+), each as the reconstruction it joins by. A
+        family that is its one family below (a root that is its one stem)
+        holds what that holds."""
         meanings, differ = morphology.family_meaning(family)
-        self._family_info[id(family)] = (sets, loose, differ)
-        note = ', '.join(([plural(len(sets), 'set')] if len(sets) > 1 else [])
-                         + ([f'+{plural(len(loose), "reflex", "reflexes")}'] if loose else []))
-        row = self.store.append(None, [f'*{family.display}', '', len(family.attested),
-                                       morphology.meaning_text(meanings), None, None,
-                                       family, note])
-        family_meaning = morphology.meaning_text(meanings)
+        self._differ[id(family)] = differ
+        row = self.store.append(parent, [f'*{family.display}', '', len(family.attested),
+                                         morphology.meaning_text(meanings), None, None,
+                                         family, ''])
+        below = morphology.subfamilies(family)
+        folded = len(below) == 1 and below[0].display == family.display
+        added = (self._family_contents(below[0], row, morphology.meaning_text(meanings))
+                 if folded else 0)
+        added += self._family_contents(family, row, morphology.meaning_text(meanings),
+                                       own_only=folded)
+        held = morphology.groups(family)
+        what = ((f'{below[0].level} family', f'{below[0].level} families') if below
+                else ('set', 'sets'))
+        self.store.set_value(row, 7, ', '.join(
+            ([plural(held, *what)] if held > 1 else [])
+            + ([f'+{plural(added, "reflex", "reflexes")}'] if added else [])))
+
+    def _family_contents(self, family, row, family_meaning, own_only=False):
+        """Under row, what family holds (see _family_row), but only its own
+        reflexes if own_only; how many reflexes (+) it put there."""
+        below = [] if own_only else morphology.subfamilies(family)
+        sets = [] if below or own_only else morphology.word_sets(family)
+        loose = morphology.joined_reflexes(family, self.morphology)
+        for child in below:
+            self._family_row(child, row)
         rows = []
         for attested, proto_forms in sets:
             shown = morphology.set_shown(family, proto_forms, self.morphology)
@@ -1835,6 +1893,7 @@ class SetsWidget(Gtk.Box):
                                note=f'< *{form.glyphs} by rule' + (f' · {note}' if note else ''))
             else:
                 self._form_row(row, form, form.language, text=f'+ {form}', note=note)
+        return len(loose)
 
     def _form_row(self, parent, form, parent_language, text=None, mel=None, note=''):
         if isinstance(form, RE.ProtoForm):

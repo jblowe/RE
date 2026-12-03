@@ -201,8 +201,12 @@ def test_the_sets_pane_offers_the_levels_of_a_run_that_made_families():
     assert not pane.level_button.get_visible()
     pane = sets_pane(result)
     assert pane.level_button.get_visible()
-    assert [b.get_label() for b in pane.level_buttons.get_children()] == [
-        'Sets', 'Stem families', 'Root families']
+    assert [b.get_label() for b in pane.level_buttons.get_children()
+            if isinstance(b, Gtk.RadioButton)] == ['Sets', 'Stem families', 'Root families']
+    # each level says what it sets aside
+    assert [b.get_text() for b in pane.level_buttons.get_children()
+            if isinstance(b, Gtk.Label)] == [
+        'The sets of the run', 'sets alike but for END', 'stem families alike but for SFX']
     assert pane.level_label.get_text() == 'Sets ▾' and not pane.hide_single.get_sensitive()
     assert pane.mode == REgtk.WORD and {text for _, text, _ in rows(pane.sorted)} >= {'*kuku'}
 
@@ -219,6 +223,7 @@ def test_at_a_level_the_pane_shows_families_holding_their_sets():
     held = shown[family + 1:family + 3]
     assert held == [(1, '+ x tapati\tto tap\tx.0', 'as *tapa-ti'),
                     (1, '+ y tapapa\ta tap\ty.0', 'as *tapa-pa')]
+    assert pane.hide_single.get_label() == 'Hide stem families that are only one set'
     # kuku is one set and no more: not shown at first
     assert not any(text == '*kuku' for _, text, _ in shown)
     pane.hide_single.set_active(False)
@@ -227,6 +232,25 @@ def test_at_a_level_the_pane_shows_families_holding_their_sets():
     # the family's meaning: its reflexes' glosses, the commonest first
     meaning = {row[0]: row[3] for row in pane.store}
     assert meaning['*kuku'] == 'cuckoo'
+
+
+def test_a_root_family_holds_its_stem_families():
+    result = run(ENTRIES)
+    pane = sets_pane(result)
+    pane.set_mode('root')
+    assert pane.hide_single.get_label() == 'Hide root families that are only one stem family'
+    shown = rows(pane.sorted)
+    root = shown.index((0, '*tapa-', '2 stem families'))
+    assert shown[root + 1:root + 3] == [(1, '*tapa-', '+2 reflexes'), (1, '*tapa-ka-', '+2 reflexes')]
+    # *kuku is one stem family: hidden, and when shown, it holds the stem's set
+    assert not any(text == '*kuku' for _, text, _ in shown)
+    pane.hide_single.set_active(False)
+    shown = rows(pane.sorted)
+    kuku = shown.index((0, '*kuku', ''))
+    assert shown[kuku + 1] == (1, '*kuku', '')
+    kuku_set = next(pf for pf in result.forms if pf.glyphs == 'kuku')
+    it = pane.sorted.get_iter(pane._find(lambda obj: obj is kuku_set))
+    assert pane.sorted[pane.sorted.iter_parent(it)][6].level == 'root'
 
 
 def test_show_set_finds_a_set_in_its_family_or_else_in_the_sets():
@@ -282,7 +306,8 @@ def test_a_family_s_menu_goes_to_its_entry_and_the_families_above_and_below():
     actions['Show its root family *tapa-']()
     assert pane.mode == 'root'
     model, selected = pane.view.get_selection().get_selected()
-    assert model[selected][6].level == 'root'
+    assert model[selected][6] is stem          # in its root family
+    assert model[model.iter_parent(selected)][6].level == 'root'
     actions['Read its entry in Word Families']()
     assert activated == [stem]
 
