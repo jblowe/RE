@@ -473,8 +473,8 @@ On the =morphology= branch:
   first a family that holds one set, or one stem family, is hidden: in
   SLAVIC, 218 of 308 stem families and 282 of 310 roots. Unticking
   "Show stem families inside root families" has a root hold its sets
-  as a stem does, without the stems between. View ▸ Word
-  Families… lays them out as an etymological dictionary does (Derksen's,
+  as a stem does, without the stems between. View ▸ Etymological
+  Dictionary… lays them out as an etymological dictionary does (Derksen's,
   say): an entry per family, a root's holding its stems, each set a line
   of its analysis and reflexes, a reflex's gloss only where it is not
   the entry's meaning. Which of a key's, or a set's, reconstructions

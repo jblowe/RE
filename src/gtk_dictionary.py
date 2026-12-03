@@ -1,4 +1,4 @@
-"""View > Word Families… in REgtk: the families a run makes above the word
+"""View > Etymological Dictionary… in REgtk: the families a run makes above the word
 when the root's table has a morphology (see morphology.families), laid out
 as an etymological dictionary lays out its entries.
 
@@ -74,14 +74,14 @@ class Fold:
         self.closed.set_property('invisible', unfold)
 
 
-class FamiliesWindow(Gtk.Window):
+class DictionaryWindow(Gtk.Window):
     """show_set(proto_form), show_family(family): show a set, or a family,
     in the main window's Sets pane; form_actions: the main window's
     FormActions (the form menu)."""
 
     def __init__(self, parent, show_set=lambda proto_form: None,
                  show_family=lambda family: None, form_actions=None):
-        super().__init__(title='Word Families', transient_for=parent, destroy_with_parent=True)
+        super().__init__(title='Etymological Dictionary', transient_for=parent, destroy_with_parent=True)
         self.set_default_size(1150, 780)
         self.show_set, self.show_family_in_sets = show_set, show_family
         self.form_actions = form_actions

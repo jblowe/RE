@@ -33,7 +33,7 @@ from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
-from gtk_families import FamiliesWindow, NO_MORPHOLOGY
+from gtk_dictionary import DictionaryWindow, NO_MORPHOLOGY
 import mel_edit
 
 class WrappedTextBuffer():
@@ -1913,12 +1913,12 @@ class SetsWidget(Gtk.Box):
 
     def _row_items(self, model, iter_):
         """What a set's or a family's row adds to its menu: the families it
-        is in or holds, and its entry in Word Families."""
+        is in or holds, and its entry in the Etymological Dictionary."""
         obj = model.get_value(iter_, 6)
         if isinstance(obj, morphology.Family):
             items = []
             if self.on_family_activated:
-                items.append(('Read its entry in Word Families',
+                items.append(('Read its dictionary entry',
                               lambda: self.on_family_activated(obj)))
             for other in self._above[id(obj)]:
                 items.append((f'Show its {other.level} family {morphology.key_text(other.display)}',
@@ -2899,7 +2899,7 @@ class REMenuBar(Gtk.MenuBar):
                 ("Show quick compare...", self.window.show_quick_compare, None),
                 ("Compare Tables…", self.window.show_compare_tables, None),
                 ("Overlapping Sets…", self.window.show_overlaps, None),
-                ("Word Families…", self.window.show_families, None),
+                ("Etymological Dictionary…", self.window.show_dictionary, None),
                 ("Show sets indexed by lexicons...", self.window.show_lexicon_index, None),
                 ("—", None, None),
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
@@ -3170,8 +3170,8 @@ class REWindow(Gtk.Window):
         self.last_proto_lexicon = None
         self.overlaps_result = None   # the open project's last run, for Overlapping Sets
         self.overlaps_window = None
-        self.families_result = None   # (families, morphology) of the last run, for Word Families
-        self.families_window = None
+        self.dictionary_result = None   # (families, morphology) of the last run, for the Etymological Dictionary
+        self.dictionary_window = None
         self.running = False   # a batch run is under way
         self.mel_document = None   # the project's MEL file, being edited
         self.mel_window = None
@@ -3289,9 +3289,9 @@ class REWindow(Gtk.Window):
         self.overlaps_result = proto_lexicon
         if self.overlaps_window is not None:
             self.overlaps_window.set_result(proto_lexicon, self.lexicon_languages())
-        self.families_result = (families, morph)
-        if self.families_window is not None:
-            self.families_window.set_result(families, morph, self.lexicon_languages(),
+        self.dictionary_result = (families, morph)
+        if self.dictionary_window is not None:
+            self.dictionary_window.set_result(families, morph, self.lexicon_languages(),
                                             message=NO_MORPHOLOGY)
         made_families = (' ' + ', '.join(f'{len(fams)} {level}' for level, fams in families.items())
                          + ' families.' if families else '')
@@ -3365,9 +3365,9 @@ class REWindow(Gtk.Window):
         self.overlaps_result = None       # the sets of another project's run
         if self.overlaps_window is not None:
             self.overlaps_window.set_result(None)
-        self.families_result = None
-        if self.families_window is not None:
-            self.families_window.set_result(None, None)
+        self.dictionary_result = None
+        if self.dictionary_window is not None:
+            self.dictionary_window.set_result(None, None)
         self.status_bar.clear_dirty()
 
         # Right-click menu and Ctrl-E for every pane that shows forms
@@ -3391,7 +3391,7 @@ class REWindow(Gtk.Window):
                                       form_actions=self.form_actions,
                                       on_mel_clicked=self.show_mel,
                                       on_family_activated=lambda family:
-                                          self.show_families(family=family))
+                                          self.show_dictionary(family=family))
         self.log_widget = LogWidget()
         self.isolates_widget = IsolatesWidget(self.form_actions)
         self.failed_parses_widget = FailedParsesWidget(self.form_actions)
@@ -3581,23 +3581,23 @@ class REWindow(Gtk.Window):
         self.overlaps_window.show_all()
         self.overlaps_window.present()
 
-    def show_families(self, widget=None, family=None):
-        """View > Word Families...: see gtk_families. family: show its entry."""
-        if self.families_window is None:
-            self.families_window = FamiliesWindow(
+    def show_dictionary(self, widget=None, family=None):
+        """View > Etymological Dictionary...: see gtk_dictionary. family: show its entry."""
+        if self.dictionary_window is None:
+            self.dictionary_window = DictionaryWindow(
                 self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form),
                 show_family=lambda family: self.sets_widget.show_family(family),
                 form_actions=self.form_actions)
-            self.families_window.connect('destroy', lambda w: setattr(self, 'families_window', None)
-                                         if self.families_window is w else None)
-            families, morph = self.families_result or (None, None)
-            self.families_window.set_result(
+            self.dictionary_window.connect('destroy', lambda w: setattr(self, 'dictionary_window', None)
+                                         if self.dictionary_window is w else None)
+            families, morph = self.dictionary_result or (None, None)
+            self.dictionary_window.set_result(
                 families, morph, self.lexicon_languages(),
-                message=None if self.families_result is None else NO_MORPHOLOGY)
-        self.families_window.show_all()
-        self.families_window.present()
+                message=None if self.dictionary_result is None else NO_MORPHOLOGY)
+        self.dictionary_window.show_all()
+        self.dictionary_window.present()
         if family is not None:
-            self.families_window.show_family(family)
+            self.dictionary_window.show_family(family)
 
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""

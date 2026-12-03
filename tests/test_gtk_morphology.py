@@ -1,5 +1,5 @@
 """REgtk's Morphology sheet (in the table editor), the families in its Sets
-pane and Word Families window (gtk_families), and what a run in REgtk does
+pane and Etymological Dictionary window (gtk_dictionary), and what a run in REgtk does
 with a morphology."""
 
 import pickle
@@ -14,7 +14,7 @@ from gi.repository import Gtk
 import morphology
 import RE
 import REgtk
-from gtk_families import FamiliesWindow, NO_MORPHOLOGY, NO_RUN
+from gtk_dictionary import DictionaryWindow, NO_MORPHOLOGY, NO_RUN
 from utils import nfc
 from .test_morphology import XML, LANGUAGES, a_morphology, describe, parameters
 
@@ -403,13 +403,13 @@ def test_a_family_s_menu_goes_to_its_entry_and_the_families_above_and_below():
     title, items = pane._row_items(pane.sorted, pane.sorted.get_iter(path))
     assert title == 'Stem family *tapa-'
     actions = dict(items)
-    assert list(actions) == ['Read its entry in Word Families', 'Show its root family √tapa']
+    assert list(actions) == ['Read its dictionary entry', 'Show its root family √tapa']
     actions['Show its root family √tapa']()
     assert pane.mode == 'root'
     model, selected = pane.view.get_selection().get_selected()
     assert model[selected][6] is stem          # in its root family
     assert model[model.iter_parent(selected)][6].level == 'root'
-    actions['Read its entry in Word Families']()
+    actions['Read its dictionary entry']()
     assert activated == [stem]
 
 
@@ -438,7 +438,7 @@ def test_the_form_menu_has_a_row_s_items_above_the_form_s():
     assert labels(menu) == ['Set *kuku', 'Go']
 
 
-# ── the Word Families window ────────────────────────────────────────────────────
+# ── the Etymological Dictionary window ──────────────────────────────────────────
 
 def text_of(window):
     b = window.buffer
@@ -447,7 +447,7 @@ def text_of(window):
 
 def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     result = run(ENTRIES)
-    window = FamiliesWindow(None)
+    window = DictionaryWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
     assert window.level == 'root'
     # a root that is one stem family is hidden, as in the Sets pane
@@ -473,7 +473,7 @@ def test_word_families_folds_a_key_s_other_reconstructions_behind_an_ellipsis():
     result = run(ENTRIES)
     kuku = next(f for f in result.statistics.families['root'] if f.display == '√kuku')
     kuku.alternatives = ['√kukku', '√kokku']
-    window = FamiliesWindow(None)
+    window = DictionaryWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
     window.hide_single.set_active(False)
     # the first is shown, and a … for the others: which is first is arbitrary
@@ -488,7 +488,7 @@ def test_word_families_folds_a_key_s_other_reconstructions_behind_an_ellipsis():
 
 def test_word_families_counts_a_family_s_reflexes_when_asked():
     result = run(ENTRIES)
-    window = FamiliesWindow(None)
+    window = DictionaryWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
     window.hide_single.set_active(False)
     # not on a line of its own, nor the family's level: beside its key, when Counts is ticked
@@ -499,7 +499,7 @@ def test_word_families_counts_a_family_s_reflexes_when_asked():
 
 def test_word_families_finds_a_family_by_a_gloss():
     result = run(ENTRIES)
-    window = FamiliesWindow(None)
+    window = DictionaryWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology)
     window.hide_single.set_active(False)
     window.search.set_text('cuckoo')
@@ -509,7 +509,7 @@ def test_word_families_finds_a_family_by_a_gloss():
 
 def test_word_families_shows_a_family_whatever_hid_it():
     result = run(ENTRIES)
-    window = FamiliesWindow(None)
+    window = DictionaryWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology)
     kuku = next(f for f in result.statistics.families['stem'] if f.display == 'kuku')
     assert window.show_family(kuku)
@@ -518,7 +518,7 @@ def test_word_families_shows_a_family_whatever_hid_it():
 
 
 def test_without_a_run_or_a_morphology_word_families_says_so():
-    window = FamiliesWindow(None)
+    window = DictionaryWindow(None)
     assert text_of(window) == NO_RUN
     window.set_result(None, None, message=NO_MORPHOLOGY)
     assert text_of(window) == NO_MORPHOLOGY and len(window.index) == 0
