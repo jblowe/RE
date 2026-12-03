@@ -1,5 +1,6 @@
-"""REgtk's Morphology sheet (in the table editor) and Families pane
-(gtk_families), and what a run in REgtk does with a morphology."""
+"""REgtk's Morphology sheet (in the table editor), the families in its Sets
+pane and Families pane (gtk_families), and what a run in REgtk does with a
+morphology."""
 
 import pickle
 
@@ -8,6 +9,7 @@ import pytest
 
 gi = pytest.importorskip('gi')
 gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk
 
 import morphology
 import RE
@@ -169,6 +171,91 @@ def test_a_run_without_a_morphology_makes_none():
                 'y': RE.Lexicon('y', [RE.ModernForm('y', 'tapa', 'g', 'y.1')])}
     result = RE.upstream_tree('P', {'P': ['x', 'y']}, {'P': params}, lexicons, False, None)
     assert RE.add_families(result, params, None, False).statistics.families is None
+
+
+# ── families in the Sets pane ───────────────────────────────────────────────────
+
+def sets_rows(model, parent=None, depth=0):
+    """(depth, text, note) of each row of model, sets and families and
+    what they hold, but not the forms of a set in a family."""
+    found = []
+    it = model.iter_children(parent)
+    while it is not None:
+        found.append((depth, model[it][0], model[it][7]))
+        if depth < 1:
+            found += sets_rows(model, it, depth + 1)
+        it = model.iter_next(it)
+    return found
+
+
+def sets_pane(result):
+    pane = REgtk.SetsWidget()
+    pane.populate(result, result.statistics.families, result.statistics.morphology)
+    return pane
+
+
+def test_the_sets_pane_offers_the_levels_of_a_run_that_made_families():
+    result = run(ENTRIES)
+    pane = REgtk.SetsWidget()
+    pane.populate(result)
+    assert not pane.level_box.get_visible()
+    pane = sets_pane(result)
+    assert pane.level_box.get_visible()
+    assert [b.get_label() for b in pane.level_buttons.get_children()] == ['Sets', 'Stems', 'Roots']
+    assert pane.mode == REgtk.WORD and {text for _, text, _ in sets_rows(pane.sorted)} >= {'*kuku'}
+
+
+def test_at_a_level_the_pane_shows_families_holding_their_sets():
+    pane = sets_pane(run(ENTRIES))
+    pane.set_mode('stem')
+    assert pane.text_column.get_title() == 'Stem families'
+    assert pane.mel_column.get_title() == 'Meaning'
+    shown = sets_rows(pane.sorted)
+    family = shown.index((0, '*tapa-', '+2 in no set'))
+    # tapati and tapapa are in no set: the family joins them
+    held = [text for depth, text, _ in shown[family + 1:family + 3]]
+    assert held == ['+ x tapati\tto tap\tx.0', '+ y tapapa\ta tap\ty.0']
+    # kuku is one set and no more: not shown at first
+    assert not any(text == '*kuku' for _, text, _ in shown)
+    pane.only_worth.set_active(False)
+    shown = sets_rows(pane.sorted)
+    assert (1, '*kuku', '') in shown[shown.index((0, '*kuku', '')):]
+    # the family's meaning: its reflexes' glosses, the commonest first
+    meaning = {row[0]: row[3] for row in pane.store}
+    assert meaning['*kuku'] == 'cuckoo'
+
+
+def test_show_set_finds_a_set_in_its_family_or_else_in_the_sets():
+    result = run(ENTRIES)
+    pane = sets_pane(result)
+    pane.set_mode('stem')
+    pane.only_worth.set_active(False)
+    kuku = next(pf for pf in result.forms if pf.glyphs == 'kuku')
+    assert pane.show_set(kuku) and pane.mode == 'stem'
+    model, selected = pane.view.get_selection().get_selected()
+    assert model[selected][6] is kuku and model.iter_parent(selected) is not None
+    pane.only_worth.set_active(True)     # its family is not shown now
+    assert pane.show_set(kuku) and pane.mode == REgtk.WORD
+
+
+def test_another_run_keeps_the_level_shown():
+    pane = sets_pane(run(ENTRIES))
+    pane.set_mode('root')
+    result = run(ENTRIES)
+    pane.populate(result, result.statistics.families, result.statistics.morphology)
+    assert pane.mode == 'root'
+    pane.populate(result)                 # a run without families: the sets
+    assert pane.mode == REgtk.WORD and not pane.level_box.get_visible()
+
+
+def test_a_family_double_clicked_is_passed_on():
+    activated = []
+    result = run(ENTRIES)
+    pane = REgtk.SetsWidget(on_family_activated=activated.append)
+    pane.populate(result, result.statistics.families, result.statistics.morphology)
+    pane.set_mode('stem')
+    pane.view.row_activated(Gtk.TreePath.new_first(), pane.text_column)
+    assert len(activated) == 1 and isinstance(activated[0], morphology.Family)
 
 
 # ── the Families pane ───────────────────────────────────────────────────────────

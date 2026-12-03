@@ -116,7 +116,7 @@ An exception has a form parsed as if it were another one: the <b>Alternative</b>
 """),
     ('morphology', 'Morphology', """<big><b>Morphology</b></big>
 
-A table may have a morphology (below the Exceptions): the morphs of the proto-language and the order they come in. Words are still reconstructed whole; each reconstruction is then analysed into morphs, and the run also makes sets of the reconstructions that share a stem or a root, its <b>families</b> (see the Families pane). A prototype: see <tt>doc/morphology.org</tt>.
+A table may have a morphology (below the Exceptions): the morphs of the proto-language and the order they come in. Words are still reconstructed whole; each reconstruction is then analysed into morphs, and the run also makes sets of the reconstructions that share a stem or a root, its <b>families</b> (see Results: the Sets pane’s <b>Show</b>, and the Families pane). A prototype: see <tt>doc/morphology.org</tt>.
 
 • <b>Morph canon</b>: the order of the slots, as a regular expression over their names, e.g. <tt>PFX? ROOT SFX* THM? END?</tt>. <tt>ROOT</tt> is what is left once the other slots are filled. With no morph canon the table has no morphology.
 • <b>Morphs</b>: <b>ID</b>, the <b>Slot</b> it goes in, its <b>Function</b>, and its proto-form (<b>*</b>). A reconstruction is analysed into the listed morphs whose proto-forms it has where the canon allows them, and one ROOT. Every analysis that fits is kept. The language columns (listed reflexes) and morphs with no proto-form (innovations) are saved, not yet used.
@@ -162,7 +162,7 @@ The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt
 """),
     ('results', 'Results', """<big><b>Results</b></big>
 
-• <b>Sets</b>: each reconstruction with its supporting forms. Filter by an attested language, form or gloss. In the IDs column, click a correspondence to jump to its row.
+• <b>Sets</b>: each reconstruction with its supporting forms. Filter by an attested language, form or gloss. In the IDs column, click a correspondence to jump to its row. When a table has a morphology, <b>Show: Sets | Stems | Roots</b> shows the run’s <b>families</b> instead: the sets of reconstructions that share a stem or a root. A family’s row gives its meaning (its MEL’s glosses, or else its reflexes’ glosses, the commonest first; “meanings differ” when no two reflexes share one, as words that only look alike do), and holds its sets, each as its analysis into morphs (<tt>*kortŭk-ĭjĭ</tt>) with the functions of its listed morphs, and its meaning where it is not the family’s; a set of several reconstructions holds them, each by its own analysis where that puts it in the family. Then <b>+</b> the reflexes the family has that are in none of its sets, with the analysis that put each there. At first only the families that hold more than one set, or such reflexes, are listed.
 • <b>Log</b>: what the run did.
 • <b>Isolates</b>: forms that parsed but are in no set, with the reconstructions they allow.
 • <b>Failed Parses</b>: forms the table cannot parse at all.

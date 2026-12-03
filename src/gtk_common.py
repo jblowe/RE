@@ -176,6 +176,10 @@ def link_color(view):
                        if found else '#1a5fb4')
     return _link_color
 
+def dim_markup(text):
+    """Markup for text in grey: a note beside what a row says."""
+    return f'<span foreground="#767676">{GLib.markup_escape_text(text)}</span>'
+
 def link_markup(text, color=None, monospace=False):
     """Markup for text shown as a link: underlined, in color (None: the
     colour of the text around it)."""

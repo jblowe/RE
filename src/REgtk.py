@@ -26,7 +26,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
                         sort_indicators, CharacterPicker, WrappingRow, link_color,
-                        link_markup, use_light_selection,
+                        link_markup, dim_markup, use_light_selection,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
@@ -1217,24 +1217,62 @@ def mel_text(m):
     return f'{m.id}  {", ".join(m.glosses)}'
 
 def _has_mel(form):
-    return isinstance(form, RE.ProtoForm) and form.mel is not None and bool(form.mel.glosses)
+    """Whether form is a set or a family with a MEL that has glosses."""
+    return (isinstance(form, (RE.ProtoForm, morphology.Family)) and form.mel is not None
+            and bool(form.mel.glosses))
+
+WORD = 'word'     # SetsWidget.mode: the sets themselves, not families
 
 class SetsWidget(Gtk.Box):
-    # on_mel_clicked(mel): a click on a set's MEL
+    """The sets of a run, or with a run's families (morphology.families),
+    the families of a level above the word, each holding its sets.
+
+    on_mel_clicked(mel): a click on a set's MEL; on_family_activated(family):
+    a family's row double-clicked."""
+    # The store's columns: the text of the first column; the correspondence
+    # ids; the number of attestations; the MEL or meaning; the
+    # correspondences (or rules) the ids are of; the language; the form,
+    # set or family; a note after the text, in grey
     def __init__(self,
                  on_id_clicked=lambda l, id: None,
                  form_actions=None,
-                 on_mel_clicked=None):
+                 on_mel_clicked=None,
+                 on_family_activated=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
 
-        self.store = Gtk.TreeStore(str, str, int, str, object, object, object)
+        self.store = Gtk.TreeStore(str, str, int, str, object, object, object, str)
+        self.mode = WORD           # or the name of a level of the families shown
+        self.proto_lexicon = None
+        self.families = None       # {level name: [Family]} of the last run, or None
+        self.morphology = None
+        self._family_info = {}     # id(family) -> (sets, reflexes in no set, meanings differ)
+        self._places = {}          # mode -> where the view was in it (see _place)
 
         # --- Search bar ---
         search_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         label = Gtk.Label(label="Filter by attested:")
         label.set_halign(Gtk.Align.START)
         self.pack_start(search_box, False, False, 6)
+
+        # Show: Sets | Stems | Roots, when the run made families
+        self.level_box = Gtk.Box(spacing=6)
+        self.level_box.pack_start(Gtk.Label(label='Show:'), False, False, 0)
+        self.level_buttons = Gtk.Box()
+        self.level_buttons.get_style_context().add_class('linked')
+        self.level_box.pack_start(self.level_buttons, False, False, 0)
+        self.only_worth = Gtk.CheckButton(label='Only those that group or join', active=True)
+        self.only_worth.set_tooltip_text(
+            'Only the families that hold more than one set, or reflexes that are in no set')
+        self.only_worth.connect('toggled', lambda _: (self.filter.refilter(),
+                                                      self.update_result_count()))
+        self.level_box.pack_start(self.only_worth, False, False, 0)
+        self.level_box.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL),
+                                  False, False, 0)
+        self.level_box.show_all()
+        self.level_box.set_no_show_all(True)
+        self.level_box.set_visible(False)
+        search_box.pack_start(self.level_box, False, False, 0)
 
         self.lang_entry = Gtk.Entry(placeholder_text="Language")
         self.form_entry = Gtk.Entry(placeholder_text="Form")
@@ -1304,8 +1342,20 @@ class SetsWidget(Gtk.Box):
                 cell.set_property("markup",
                     link_markup(form.mel.id, link_color(view)) + '  '
                     + GLib.markup_escape_text(', '.join(form.mel.glosses)))
+            elif (isinstance(form, morphology.Family)
+                  and self._family_info.get(id(form), (0, 0, False))[2]):
+                cell.set_property("markup", GLib.markup_escape_text(model.get_value(iter_, 3))
+                                  + '  ' + dim_markup('meanings differ'))
             else:
                 cell.set_property("text", model.get_value(iter_, 3))
+
+        # a family in bold; a note after the text in grey
+        def text_cell_fun(column, cell, model, iter_, data=None):
+            markup = GLib.markup_escape_text(model.get_value(iter_, 0))
+            if isinstance(model.get_value(iter_, 6), morphology.Family):
+                markup = f'<b>{markup}</b>'
+            note = model.get_value(iter_, 7)
+            cell.set_property("markup", markup + '  ' + dim_markup(note) if note else markup)
 
         for (i, column_name) in enumerate(['Reconstructions', 'IDs', '# attestations', 'mel']):
             renderer = Gtk.CellRendererText()
@@ -1313,10 +1363,15 @@ class SetsWidget(Gtk.Box):
             column.set_sort_column_id(i)
             column.set_resizable(True)
             column.renderer = renderer
-            if column_name == 'IDs':
+            if column_name == 'Reconstructions':
+                column.set_cell_data_func(renderer, text_cell_fun)
+                self.text_column = column
+            elif column_name == 'IDs':
                 column.set_cell_data_func(renderer, id_cell_fun)
+                self.ids_column = column
             elif column_name == 'mel':
                 column.set_cell_data_func(renderer, mel_cell_fun)
+                self.mel_column = column
             elif column_name == '# attestations':
                 column.set_alignment(1.0)
                 renderer.set_alignment(1.0, 1.0)
@@ -1337,12 +1392,12 @@ class SetsWidget(Gtk.Box):
                 pthinfo = view.get_path_at_pos(x, y)
                 if pthinfo is not None:
                     path, col, cellx, celly = pthinfo
-                    if col.get_title() == "mel" and on_mel_clicked:
+                    if col is self.mel_column and on_mel_clicked:
                         form = view.get_model()[path][6]
                         if _has_mel(form):
                             on_mel_clicked(form.mel)
                             return True
-                    if col.get_title() != "IDs":
+                    if col is not self.ids_column:
                         return False
                     model = view.get_model()
                     iter_ = model.get_iter(path)
@@ -1390,39 +1445,74 @@ class SetsWidget(Gtk.Box):
                 model = view.get_model()
                 iter_ = model.get_iter(path)
                 target = model.get_value(iter_, 4)
-                if (col.get_title() == "IDs" and target is not None) or (
-                        col.get_title() == "mel" and on_mel_clicked
+                if (col is self.ids_column and target is not None) or (
+                        col is self.mel_column and on_mel_clicked
                         and _has_mel(model.get_value(iter_, 6))):
                     window.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND2))
                     return False
                 window.set_cursor(None)  # reset
             return False
 
+        def on_row_activated(view, path, column):
+            family = view.get_model()[path][6]
+            if isinstance(family, morphology.Family) and on_family_activated:
+                on_family_activated(family)
+
         view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
         view.connect("button-press-event", on_button_press)
         view.connect("motion-notify-event", on_motion_notify)
+        view.connect("row-activated", on_row_activated)
         if form_actions:
             form_actions.attach(view, object_row_key(6), sets_widget=self)
 
+    def _find(self, wanted):
+        """The view's path of the first row whose object wanted(object) is
+        true: a set; or a family, a set in it, or a reconstruction of that
+        set (not deeper); or None."""
+        deepest = 0 if self.mode == WORD else 2
+
+        def search(parent, depth):
+            child = self.store.iter_children(parent)
+            while child is not None:
+                if wanted(self.store.get_value(child, 6)):
+                    return child
+                if depth < deepest:
+                    found = search(child, depth + 1)
+                    if found is not None:
+                        return found
+                child = self.store.iter_next(child)
+            return None
+        found = search(None, 0)
+        if found is None:
+            return None
+        filtered = self.filter.convert_child_path_to_path(self.store.get_path(found))
+        return self.sorted.convert_child_path_to_path(filtered) if filtered is not None else None
+
+    def _find_anywhere(self, wanted):
+        """_find, in the Sets if the families shown do not have it."""
+        path = self._find(wanted)
+        if path is None and self.mode != WORD:
+            self.set_mode(WORD)
+            path = self._find(wanted)
+        return path
+
     def show_set(self, proto_form):
-        """Clear the filter and select the set of proto_form, scrolled to."""
+        """Clear the filter and select the set of proto_form, scrolled to: in
+        the families shown, if one has it, or else in the Sets."""
         for entry in (self.lang_entry, self.form_entry, self.gloss_entry):
             entry.set_text('')
         self.filter.refilter()
         self.update_result_count()
-        for row in self.store:
-            if row[6] is proto_form:
-                path = self.sorted.convert_child_path_to_path(
-                    self.filter.convert_child_path_to_path(row.path))
-                if path is not None:
-                    self.view.expand_row(path, False)
-                    self.view.get_selection().select_path(path)
-                    self.view.scroll_to_cell(path, None, True, 0.2, 0)
-                    toplevel = self.get_toplevel()
-                    if isinstance(toplevel, Gtk.Window):
-                        toplevel.present()
-                return True
-        return False
+        path = self._find_anywhere(lambda obj: obj is proto_form)
+        if path is None:
+            return False
+        self.view.expand_to_path(path)
+        self.view.get_selection().select_path(path)
+        self.view.scroll_to_cell(path, None, True, 0.2, 0)
+        toplevel = self.get_toplevel()
+        if isinstance(toplevel, Gtk.Window):
+            toplevel.present()
+        return True
 
     def update_result_count(self):
         total = sum(1 for _ in self.store)
@@ -1430,6 +1520,11 @@ class SetsWidget(Gtk.Box):
         self.result_label.set_text(f"{filtered} / {total} results")
 
     def _filter_func(self, model, iter_, data=None):
+        form = model.get_value(iter_, 6)
+        if (isinstance(form, morphology.Family) and self.only_worth.get_active()
+                and not self._worth(form)):
+            return False
+
         lang_query = self.lang_entry.get_text().strip().lower()
         form_query = self.form_entry.get_text().strip().lower()
         gloss_query = self.gloss_entry.get_text().strip().lower()
@@ -1437,10 +1532,10 @@ class SetsWidget(Gtk.Box):
         if (lang_query == '' and form_query == '' and gloss_query == ''):
             return True
 
-        # Pull the original form object
-        form = model.get_value(iter_, 6)
-        if isinstance(form, RE.ProtoForm):
-            for support in form.attested_support:
+        if isinstance(form, (RE.ProtoForm, morphology.Family)):
+            attested = (form.attested_support if isinstance(form, RE.ProtoForm)
+                        else form.attested)
+            for support in attested:
                 if ((lang_query == '' or (lang_query in support.language.lower()))
                     and
                     (form_query == '' or (form_query in support.glyphs.lower()))
@@ -1518,89 +1613,198 @@ class SetsWidget(Gtk.Box):
             return False
         GLib.idle_add(scroll)   # once the rows are laid out
 
-    def populate(self, proto_lexicon):
-        """Populate this store with forms. After another run of the same
-        proto-language, the sets that were expanded or selected still are,
-        and the view is scrolled as it was."""
+    def populate(self, proto_lexicon, families=None, morph=None):
+        """Show the sets of a run, and its families ({level name: [Family]},
+        made with the morphology morph) if it made any. After another run of
+        the same proto-language, the sets or families shown still are, those
+        that were expanded or selected still are, and the view is scrolled
+        as it was."""
         language = getattr(proto_lexicon, 'language', None)
-        place = (self._place() if len(self.store) and language == getattr(self, '_language', None)
-                 else None)
+        same = len(self.store) and language == getattr(self, '_language', None)
+        place = self._place() if same else None
+        if not same:
+            self._places = {}
         self._language = language
-        self.store.clear()
-
-        def store_row(parent, form, parent_language):
-            if isinstance(form, RE.ProtoForm):
-                language = form.language
-                row = self.store.append(
-                    parent=parent,
-                    row=['*' + form.glyphs if parent is None else str(form),
-                         ' '.join(RE.correspondences_as_ids(form.correspondences).split()),
-                         len(form.attested_support),
-                         mel_text(form.mel),
-                         form.correspondences,
-                         language,
-                         form])
-                for supporting_form in form.sorted_supporting_forms():
-                    store_row(row, supporting_form, language)
-            elif isinstance(form, RE.AlternateForm):
-                if isinstance(form.actual, RE.ModernForm):
-                    row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
-                                                                parent_language,
-                                                                form])
-                else:
-                    raise Exception('Unimplemented: Alternate form for stage0/Meso-form!')
-            elif isinstance(form, RE.ModernForm):
-                row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
-                                                            parent_language,
-                                                            form])
-            elif isinstance(form, RE.Stage0Form):
-                row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
-                                                            parent_language,
-                                                            form])
-                last_applied = None
-                ids = None
-                for (stage, rules_applied) in form.history:
-                    if last_applied:
-                        self.store.append(parent=row,
-                                          row=["> *" + stage,
-                                               f"{ids}",
-                                               0,
-                                               "",
-                                               last_applied,
-                                               parent_language,
-                                               form])
-                    last_applied = rules_applied
-                    ids = " ".join([rule.id for rule in rules_applied])
-                self.store.append(parent=row,
-                                  row=["> " + str(form.modern),
-                                       f"{ids}",
-                                       0,
-                                       "",
-                                       last_applied,
-                                       parent_language,
-                                       form])
-            else:
-                raise Exception('Why is there no form here?')
-
-        for form in proto_lexicon.forms:
-            store_row(None, form, None)
-
-        self.update_result_count()
+        self.proto_lexicon, self.families, self.morphology = proto_lexicon, families, morph
+        if not families or self.mode not in families:
+            self.mode = WORD
+        self._build_levels()
+        self._fill()
         if place is not None:
             self._restore_place(place)
 
-    def scroll_to_form(self, form):
-        """Scroll and select the row with the given form."""
-        treeview = self.view
-        model = treeview.get_model()
+    def set_mode(self, mode):
+        """Show the sets (WORD) or the families of a level."""
+        if mode == self.mode or (mode != WORD and mode not in (self.families or {})):
+            return
+        self._places[self.mode] = self._place()
+        self.mode = mode
+        self._sync_levels()
+        self._fill()
+        if self._places.get(mode):
+            self._restore_place(self._places[mode])
 
-        for row in model:
-            if row[6] == form:
-                path = model.get_path(row.iter)
-                treeview.scroll_to_cell(path, None, True, 0.5, 0.0)
-                treeview.set_cursor(path)
-                return True
-        return False
+    def _build_levels(self):
+        """Show: Sets | Stems | Roots, as the run's families have levels."""
+        for button in self.level_buttons.get_children():
+            self.level_buttons.remove(button)
+        self._level_buttons = {}
+        group = None
+        for mode in [WORD] + list(self.families or ()):
+            button = Gtk.RadioButton(label='Sets' if mode == WORD else f'{mode.capitalize()}s',
+                                     group=group, draw_indicator=False)
+            button.set_tooltip_text('The sets of the run' if mode == WORD else
+                                    f'The {mode} families: the sets that share a {mode}')
+            button.set_active(mode == self.mode)
+            button.connect('toggled', lambda b, mode=mode: b.get_active() and self.set_mode(mode))
+            group = group or button
+            self._level_buttons[mode] = button
+            self.level_buttons.pack_start(button, False, False, 0)
+            button.show()
+        self.level_box.set_visible(bool(self.families))
+        self._sync_levels()
+
+    def _sync_levels(self):
+        """The level's button pressed, and the columns titled for it."""
+        button = getattr(self, '_level_buttons', {}).get(self.mode)
+        if button is not None and not button.get_active():
+            button.set_active(True)
+        self.only_worth.set_visible(self.mode != WORD)
+        self.text_column.set_title('Reconstructions' if self.mode == WORD
+                                   else f'{self.mode.capitalize()} families')
+        self.mel_column.set_title('mel' if self.mode == WORD else 'Meaning')
+
+    def _fill(self):
+        self.store.clear()
+        self._family_info = {}
+        if self.proto_lexicon is None:
+            return
+        if self.mode == WORD:
+            for form in self.proto_lexicon.forms:
+                self._form_row(None, form, None)
+        else:
+            for family in self.families[self.mode]:
+                self._family_row(family)
+        self.update_result_count()
+
+    def _worth(self, family):
+        """Whether family holds more than one set, or reflexes in no set."""
+        sets, loose, _ = self._family_info[id(family)]
+        return len(sets) > 1 or bool(loose)
+
+    def _family_row(self, family):
+        """A family, then each of its sets as its analysis (*kortŭk-ĭjĭ),
+        then the reflexes it has that are in no set (+)."""
+        sets = morphology.family_sets(family)
+        covered = frozenset().union(*(attested for attested, _ in sets))
+        loose = morphology.joined_reflexes(family, self.morphology,
+                                           family.attested - covered)
+        meanings, differ = morphology.family_meaning(family)
+        self._family_info[id(family)] = (sets, loose, differ)
+        note = ', '.join(([plural(len(sets), 'set')] if len(sets) > 1 else [])
+                         + ([f'+{len(loose)} in no set'] if loose else []))
+        row = self.store.append(None, [f'*{family.display}', '', len(family.attested),
+                                       morphology.meaning_text(meanings), None, None,
+                                       family, note])
+        family_meaning = morphology.meaning_text(meanings)
+        rows = []
+        for attested, proto_forms in sets:
+            shown = morphology.set_shown(family, proto_forms, self.morphology)
+            rows.append((shown, sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs))))
+        for shown, proto_forms in sorted(rows, key=lambda r: (r[0][0][0], len(r[1]))):
+            first = shown[0][2]
+            # a set's meaning, where it is not the family's
+            mel = (mel_text(first.mel) if _has_mel(first) else
+                   morphology.meaning_text(morphology.glosses(first.attested_support)))
+            if mel == family_meaning:
+                mel = ''
+            text = ' ~ '.join(f'*{display}' for display, _, _ in shown[:2]) + (
+                ' ~ …' if len(shown) > 2 else '')
+            note = ', '.join(shown[0][1])
+            if len(proto_forms) == 1:
+                self._form_row(row, first, None, text=text, mel=mel, note=note)
+                continue
+            # a set of several reconstructions: each below it
+            note = (note + ' · ' if note else '') + f'{len(proto_forms)} reconstructions'
+            set_row = self.store.append(row, [text, '', len(first.attested_support), mel,
+                                              None, first.language, first, note])
+            for proto_form in proto_forms:   # each by its own analysis, if it is in the family
+                how = morphology.set_analysis(family, proto_form, exact=True)
+                self._form_row(set_row, proto_form, None,
+                               text=f'*{self.morphology.display(*how) if how else proto_form.glyphs}',
+                               mel='', note=', '.join(morphology.functions(how[1])) if how else '')
+        for form, recon in loose:
+            self.store.append(row, [f'+ {form}', '', 0, '', None, form.language, form,
+                                    f'*{recon}, in no set' if recon else 'in no set'])
+
+    def _form_row(self, parent, form, parent_language, text=None, mel=None, note=''):
+        if isinstance(form, RE.ProtoForm):
+            language = form.language
+            row = self.store.append(
+                parent=parent,
+                row=[text or ('*' + form.glyphs if parent is None else str(form)),
+                     ' '.join(RE.correspondences_as_ids(form.correspondences).split()),
+                     len(form.attested_support),
+                     mel_text(form.mel) if mel is None else mel,
+                     form.correspondences,
+                     language,
+                     form,
+                     note])
+            for supporting_form in form.sorted_supporting_forms():
+                self._form_row(row, supporting_form, language)
+        elif isinstance(form, RE.AlternateForm):
+            if isinstance(form.actual, RE.ModernForm):
+                row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
+                                                            parent_language,
+                                                            form, ''])
+            else:
+                raise Exception('Unimplemented: Alternate form for stage0/Meso-form!')
+        elif isinstance(form, RE.ModernForm):
+            row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
+                                                        parent_language,
+                                                        form, ''])
+        elif isinstance(form, RE.Stage0Form):
+            row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
+                                                        parent_language,
+                                                        form, ''])
+            last_applied = None
+            ids = None
+            for (stage, rules_applied) in form.history:
+                if last_applied:
+                    self.store.append(parent=row,
+                                      row=["> *" + stage,
+                                           f"{ids}",
+                                           0,
+                                           "",
+                                           last_applied,
+                                           parent_language,
+                                           form, ''])
+                last_applied = rules_applied
+                ids = " ".join([rule.id for rule in rules_applied])
+            self.store.append(parent=row,
+                              row=["> " + str(form.modern),
+                                   f"{ids}",
+                                   0,
+                                   "",
+                                   last_applied,
+                                   parent_language,
+                                   form, ''])
+        else:
+            raise Exception('Why is there no form here?')
+
+    def scroll_to_form(self, form):
+        """Scroll and select the row with the given form: in the families
+        shown, if one has it, or else in the Sets."""
+        path = self._find_anywhere(lambda obj: obj == form)
+        if path is None:
+            return False
+        if path.get_depth() > 1:   # a set in a family
+            parent = path.copy()
+            parent.up()
+            self.view.expand_to_path(parent)
+        self.view.scroll_to_cell(path, None, True, 0.5, 0.0)
+        self.view.set_cursor(path)
+        return True
 
 class LogWidget(Pane):
     def __init__(self):
@@ -2575,14 +2779,15 @@ class REWindow(Gtk.Window):
         if loads != self.loads:   # another project was opened during the run
             self._show_run_status('')
             return False
-        self.sets_widget.populate(proto_lexicon)
         statistics = proto_lexicon.statistics
+        families = getattr(statistics, 'families', None)
+        morph = getattr(statistics, 'morphology', None)
+        self.sets_widget.populate(proto_lexicon, families, morph)
         self.isolates_widget.populate(RE.extract_isolates(proto_lexicon))
         self.failed_parses_widget.populate(statistics.failed_parses)
         self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index)
         self.lexicon_index_widget.populate(proto_lexicon)
-        families = getattr(statistics, 'families', None)
-        self.families_widget.populate(families, getattr(statistics, 'morphology', None))
+        self.families_widget.populate(families, morph)
         if families is not None:
             self.families_widget.set_visible(True)
         if parameter_tree is not None:   # colour the tables by what the sets used
