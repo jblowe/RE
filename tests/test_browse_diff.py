@@ -528,7 +528,7 @@ def test_a_change_is_a_deletion_plus_an_addition(repo_root):
     assert '~' not in html.split('<table', 1)[1]                 # no 'changed' row mark
     css = open(os.path.join(repo_root, 'REwww/static/asset/css/reconengine.css'),
                encoding='utf-8').read()
-    css_diff = css.split('Browse pane: diff', 1)[1]
+    css_diff = css.split('Browse pane: diff', 1)[1].split('/* ──', 1)[0]   # its section
     assert 'diff-changed' not in css and 'underline' not in css_diff and 'line-through' not in css_diff
     # GitHub's diff colours (@primer/primitives, light theme)
     for shade in ('#dafbe1', '#aceebb', '#ffebe9', '#ffcecb'):
