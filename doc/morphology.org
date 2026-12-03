@@ -391,7 +391,7 @@ yet.
 4. Levels (section 3), with families in the sets XML, the REgtk Sets
    pane and REwww. Done when SLAVIC runs without its morphology
    exceptions and those forms land in stem- or root-level sets. *Built,
-   with families in their own files, not yet in the sets XML, REgtk or
+   with families in REgtk and their own files, not yet in the sets XML or
    REwww.*
 5. Relation types on merges (section 4).
 6. Inflectional paradigms (section 6).
@@ -425,7 +425,9 @@ On the =morphology= branch:
 - Morphology table and morph canon :: the =<morphology>= section as in
   section 2 (with =<slot name="ROOT" min="2"/>= for the fewest segments
   a root may have), read with the table and written back when REgtk or
-  the web saves it; neither edits it yet. Parsing is step 4 of section 2
+  the web saves it. REgtk edits it, as the Morphology sheet under the
+  Exceptions (the morph canon; Morphs, a column for each language;
+  Slots; Levels); the web does not yet. Parsing is step 4 of section 2
   alone: a reconstruction is analysed into the listed morphs whose
   proto-forms it contains where the canon allows them, and one ROOT,
   which is what is left; every analysis that fits is kept (up to 64).
@@ -438,7 +440,10 @@ On the =morphology= branch:
   *kortŭkĭjĭ, and the stem must not tell them apart. Families with the
   same reflexes are one, under the shortest key; a family holds the
   families of the level below, or the word sets, whose reflexes it has.
-  REcli writes them to ={project}.{run}.families.txt= and =.xml=.
+  REcli writes them to ={project}.{run}.families.txt= and =.xml=;
+  REgtk's run makes them too (=RE.add_families=) and shows them in its
+  Families pane, root families holding stem families and they the sets,
+  a click on a set showing it in the Sets pane.
 
 ** SLAVIC with a morphology
 
@@ -480,8 +485,8 @@ fewer segments the root has.
   in Rules; =<suffix>= kept by the reader (TGTM).
 - Listed reflexes (a morph's =<modern>= cells) and innovations (a morph
   with no =<proto>=) in parsing: they are read and kept, not used.
-- Families in the sets XML, the REgtk Sets pane and REwww; a Morphology
-  tab in REgtk and a CSV export.
+- Families in the sets XML and REwww; the morphology in REwww's table
+  editor; a CSV export of it.
 - Semantic control of families (above).
 - Relation types on merges (section 4); paradigms (section 6).
 
