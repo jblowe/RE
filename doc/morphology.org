@@ -1,7 +1,8 @@
 #+TITLE: A morphology module for RE
 #+DATE: 2026-12-03
 
-A design, not yet built. It starts from the SLAVIC project's exceptions
+A design, part of it built on the =morphology= branch: see [[*Built so far (2026-12-03)][Built so
+far]] for what runs and what it does to SLAVIC. It starts from the SLAVIC project's exceptions
 and from how RE parses and groups forms today ([[file:../src/RE.py::1312][project_back]],
 [[file:../src/RE.py::1460][create_sets]]).
 
@@ -32,25 +33,28 @@ and from how RE parses and groups forms today ([[file:../src/RE.py::1312][projec
 
 ** What the exceptions are
 
-=SLAVIC.exceptions.2025-11-04_16-46-48.csv= has 22 exceptions. 16 are
+=SLAVIC.standard.correspondences.xml= has 35 exceptions. 26 are
 morphology, not irregular sound change:
 
-| Kind                  | Exceptions                                                        | What's going on                                                            |
-|-----------------------+-------------------------------------------------------------------+----------------------------------------------------------------------------|
-| Which form is cited   | cz krátký, pravý, červený; pl krótki, czerwony; rus korótkij, krátkij, právyj | long (definite) adjective *-ĭjĭ vs. the short form OCS, BCS and Slovene cite |
-| Derivation            | bcs and sl stopalo; ocs kruglŭ; pl skrzydło                        | suffix *-alo; prefix *o-; s-                                                |
-| Verb class            | cz mysleti, pl myśleć                                             | *mysl-ě-ti vs. *mysl-i-ti                                                   |
-| Ending                | cz několik                                                        | lost *-o                                                                    |
-| Back-formation        | pl liść                                                           |                                                                            |
+| Kind                | Exceptions                                                                                                                         | What's going on                                                              |
+|---------------------+------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------|
+| Which form is cited | cz krátký, levý, pravý, studený, červený; pl krótki, lewy, czerwony; rus korótkij, krátkij, lévyj, právyj, studjónyj; bcs levo; sl levi | long (definite) adjective *-ĭjĭ vs. the short form OCS, BCS and Slovene cite |
+| Derivation          | bcs and sl stopalo; ocs kruglŭ; pl krągły, rus krúglyj; pl skrzydło                                                                | suffix *-adl-; prefix *o-; s-                                                 |
+| Verb class          | cz mysleti, pl myśleć                                                                                                              | *mysl-ě-ti vs. *mysl-i-ti                                                     |
+| Ending              | cz několik                                                                                                                         | lost *-o                                                                      |
+| Univerbation        | pl jeśli, rus jésli                                                                                                                | jest + li                                                                     |
 
-The other six are real exceptions:
+One is a back-formation (pl liść), and the other eight are real
+exceptions:
 
-| Kind            | Exceptions          |
-|-----------------+---------------------|
-| Borrowing       | rus glavá (from OCS) |
-| Contamination   | rus kryló (kryti)    |
-| Metathesis      | cz mlha              |
-| Dissimilation   | cz déšť              |
+| Kind            | Exceptions                              |
+|-----------------+-----------------------------------------|
+| Borrowing       | rus glavá (from OCS)                    |
+| Contamination   | rus kryló (kryti)                       |
+| Metathesis      | cz mlha                                 |
+| Dissimilation   | cz déšť                                 |
+| Sound change    | cz nehet (Old Czech o)                  |
+| Sporadic        | pl mówić (ł lost)                       |
 | Unexplained     | bcs magla, sl megla (strong yer reflex) |
 
 ** Why the hacks go in both directions
@@ -340,7 +344,7 @@ merge; the stem and root levels already group them.
 
 ** 5. Exception types
 
-The six real SLAVIC exceptions stay, with a *Type* column (borrowing,
+The real SLAVIC exceptions stay, with a *Type* column (borrowing,
 contamination, metathesis, dissimilation, back-formation, unexplained),
 so the run can count them by kind. The type is free text, kept as a
 =<type>= element of =<quirk>= (written only when there is one) and as a
@@ -349,9 +353,9 @@ Type column between Alternative and Notes in the CSV, REgtk and REwww.
 format's example (=<slot>T</slot><value>3</value>=) shows they were
 meant for which part of the form is exceptional, not for the kind of
 story. A CSV exported before the Type column is still read right. The
-run notes say e.g. =exceptions by type: metathesis 1, morphology 16,
-untyped 5=. This needs nothing else from the module and can be done
-first.
+run notes say e.g. =exceptions by type: back-formation 1, borrowing 1,
+…, morphology 3, unexplained 2= (SLAVIC's morph table). This needs
+nothing else from the module and can be done first.
 
 ** 6. Inflectional paradigms, later
 
@@ -365,25 +369,30 @@ yet.
 
 | Exceptions                                   | With the module                                                 |
 |----------------------------------------------+-----------------------------------------------------------------|
-| 8 adjectives (krátký, právyj, czerwony, …)   | ordinary members of stem-level sets; ADJ.LONG vs. ADJ.SHORT     |
-| cz mysleti, pl myśleć                        | one stem *mysl-, word-level sets for TH.Ě and TH.I             |
-| bcs, sl stopalo; ocs kruglŭ; pl skrzydło     | derived members of root families: *stop-, *krǫgl-; skrzydło is s- plus *kridlo |
+| 15 adjectives (krátký, právyj, czerwony, …)  | ordinary members of stem-level sets; ADJ.LONG vs. ADJ.SHORT     |
+| cz mysleti, pl myśleć                        | one root *mysl-; the theme is part of the stem, so not one stem |
+| bcs, sl stopalo; ocs kruglŭ; pl krągły, rus krúglyj; pl skrzydło | derived members of root families: *stop-, *krǫgl-; skrzydło is s- plus *kridlo |
 | cz několik                                   | ∅ as a listed cz reflex of the ending *-o                       |
+| pl jeśli, rus jésli                          | stay, typed morphology (two words become one)                   |
 | pl liść                                      | stays, typed back-formation (or a derivation, if analysed)      |
-| glavá, kryló, mlha, déšť, magla, megla        | stay, with a type                                               |
+| glavá, kryló, mlha, déšť, nehet, mówić, magla, megla | stay, with a type                                       |
 
 * Order of work
 
-1. Exception types (section 5). Small; useful now.
+1. Exception types (section 5). Small; useful now. *Built.*
 2. Boundaries through the reader, Rules, the tokenizer, contexts and the
    canon, and =*= in contexts with the reading of older tables
    (section 1). Done when TGTM parses with its suffixes kept, SLAVIC's
-   =smijati se= parses, and every project's sets are unchanged.
+   =smijati se= parses, and every project's sets are unchanged. *Built
+   in the tokenizer and the canon only* (see below).
 3. The Morphology table and morph canon (section 2). Done when SLAVIC's
-   reconstructions come out segmented, e.g. *kortŭk-ĭjĭ.
+   reconstructions come out segmented, e.g. *kortŭk-ĭjĭ. *Built, without
+   listed reflexes or innovations.*
 4. Levels (section 3), with families in the sets XML, the REgtk Sets
-   pane and REwww. Done when SLAVIC runs without its 16 morphology
-   exceptions and those forms land in stem- or root-level sets.
+   pane and REwww. Done when SLAVIC runs without its morphology
+   exceptions and those forms land in stem- or root-level sets. *Built,
+   with families in their own files, not yet in the sets XML, REgtk or
+   REwww.*
 5. Relation types on merges (section 4).
 6. Inflectional paradigms (section 6).
 
@@ -392,6 +401,89 @@ yet.
 Step 3 multiplies the possible segmentations, and so the parses. Czech
 in SLAVIC already gives 11,382 reconstructions from 295 forms. Build it
 on SLAVIC and profile there before running it on HMONGMIEN.
+
+As built, the morphology does not add parses: it analyses the
+reconstructions RE already makes. SLAVIC's 63,441 reconstructions take
+4.1 s and 314 MB with the morph table, against 1.2 s and 133 MB without
+its =<morphology>= section. The analyses depend only on the
+proto-segments of a reconstruction, so they are made once for each
+shape. It has not been run on HMONGMIEN.
+
+* Built so far (2026-12-03)
+
+On the =morphology= branch:
+
+- Exception types :: as section 5 says.
+- Boundaries :: a form may write =-= between morphs, ~=~ before a
+  clitic and a space between words. A morph boundary is seen through by
+  contexts and the syllable canon and taken out of the reconstruction
+  again; where it was is kept, and the analysis must put a morph
+  boundary there. A clitic or word boundary ends a phonological word,
+  restarts the canon and stays in the reconstruction, so a phrase is
+  only cognate with a phrase. SLAVIC and ROMANCE keep exactly the sets
+  they had.
+- Morphology table and morph canon :: the =<morphology>= section as in
+  section 2 (with =<slot name="ROOT" min="2"/>= for the fewest segments
+  a root may have), read with the table and written back when REgtk or
+  the web saves it; neither edits it yet. Parsing is step 4 of section 2
+  alone: a reconstruction is analysed into the listed morphs whose
+  proto-forms it contains where the canon allows them, and one ROOT,
+  which is what is left; every analysis that fits is kept (up to 64).
+- Levels and families :: word, stem and root by default, or the levels
+  the canon declares. At each level above the word the reconstructions
+  with the same key are grouped and made into sets as reconstructions
+  are; those are the families. The key is the proto-segments in the
+  level's slots, not the correspondences: Havlík's law makes the table
+  write the yer of *kortŭk- as ŭ-strong in *kortŭkŭ and as ŭ-weak in
+  *kortŭkĭjĭ, and the stem must not tell them apart. Families with the
+  same reflexes are one, under the shortest key; a family holds the
+  families of the level below, or the word sets, whose reflexes it has.
+  REcli writes them to ={project}.{run}.families.txt= and =.xml=.
+
+** SLAVIC with a morphology
+
+=SLAVIC.morph.correspondences.xml= is the standard table plus a
+morphology (=PFX? ROOT SFX* THM? END?=; o-; -adl-; the themes -ě-, -i-,
+-a-; the endings -ĭjĭ, -y, -ŭ, -a, -o, -ti) and without the 23
+exceptions it is to account for. The 12 it keeps have types.
+
+#+begin_src sh
+python REcli.py upstream SLAVIC --run morph --recon morph
+#+end_src
+
+The word-level sets are exactly those of the same table without the
+=<morphology>= section: the morphology adds levels, it does not change
+the sets. Of the 77 pairings with other reflexes that the 23 exceptions
+made, the word level makes 20 again, the stem level 57, the root level
+70:
+
+| Forms                                 | Found again at          |
+|---------------------------------------+-------------------------|
+| the long adjectives (krátký, levý, …) | stem: *kortŭk-, *lěv-, … |
+| bcs, sl stopalo                       | root: *stop- holds stems *stop- and *stop-adl- |
+| cz mysleti, pl myśleć                 | root: *mysl- holds stems *mysel- and *mysl-i- |
+| cz několik                            | stem                    |
+| ocs kruglŭ, pl krągły, rus krúglyj    | not found: kruglŭ reconstructs with *u, not *ǫ; a real difference |
+
+Without MELs, the families also join words that only look alike:
+*kos- puts bcs kosa "hair" with rus kostʹ "bone", whose -tʹ parses as
+the infinitive *-ti; *mět- puts ocs mati "mother" with sl metati "to throw". At the
+word level the canon and the correspondences keep such pairs apart;
+above it, a short root and a listed ending are all it takes. Families
+need the same semantic control as sets (a MEL, or glosses), more so the
+fewer segments the root has.
+
+** Not yet
+
+- =*= in contexts for the proto side, with the reading of older tables;
+  contexts that name a boundary (=_*-=); boundaries as zero-width tokens
+  in Rules; =<suffix>= kept by the reader (TGTM).
+- Listed reflexes (a morph's =<modern>= cells) and innovations (a morph
+  with no =<proto>=) in parsing: they are read and kept, not used.
+- Families in the sets XML, the REgtk Sets pane and REwww; a Morphology
+  tab in REgtk and a CSV export.
+- Semantic control of families (above).
+- Relation types on merges (section 4); paradigms (section 6).
 
 * Decisions (2026-12-03)
 
