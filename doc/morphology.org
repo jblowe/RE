@@ -426,11 +426,12 @@ On the =morphology= branch:
   section 2 (with =<slot name="ROOT" min="2"/>= for the fewest segments
   a root may have), read with the table and written back when REgtk or
   the web saves it. REgtk edits it, as the Morphology sheet under the
-  Exceptions: a grid of the slots, a row each in the order they come
-  (dragged to move), with how often each occurs, a column of boxes for
-  each level saying whether it keeps the slot (a level keeps none the
-  one below drops), and ROOT's fewest segments; the canon, made from
-  them, or typed as a pattern for an order they cannot say; then Morphs,
+  Exceptions: the Slot Canon, a grid of the slots, a row each in the
+  order they come (dragged to move), with how often each occurs, a
+  column of boxes for each level saying whether it keeps the slot (a
+  level keeps none the one below drops), and ROOT's fewest segments;
+  below them the canon, made from them (a table's canon that is a
+  pattern, with groups or alternatives, is kept as it is); then Morphs,
   a column for each language, the slot chosen from the grid's. Stem and
   root that are the defaults are saved as the inflection kind, other
   levels as levels. The web does not edit it yet. Parsing is step 4 of

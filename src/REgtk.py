@@ -1016,9 +1016,9 @@ class _GridLevel:
 class SlotGrid(Gtk.Box):
     """The slots of a morphology, a row each in the order they come: how
     often each occurs, which levels keep it (a column of boxes a level),
-    and for ROOT the fewest segments. The morph canon is made from them;
-    a canon typed in its entry as a pattern (groups, alternatives) is
-    kept as it is, the rows then only listing its slots."""
+    and for ROOT the fewest segments. The morph canon is made from them
+    and shown below them; a table's canon that is a pattern (groups,
+    alternatives) is kept as it is, the rows then only listing its slots."""
     NAME, OCCURS, FEWEST, KEPT = range(4)
     HOW_OFTEN = [('', 'once'), ('?', 'optional'), ('*', 'any number'), ('+', 'one or more')]
 
@@ -1062,13 +1062,8 @@ class SlotGrid(Gtk.Box):
         buttons.add(make_clickable_button('Add level', lambda _: self.add_level()))
         self.pack_start(buttons, False, False, 0)
 
-        self.canon_entry = Gtk.Entry(hexpand=True)
-        self.canon_entry.set_tooltip_text(
-            'Made from the slots above. Type a pattern here for an order they cannot '
-            'say, with groups or alternatives: (PFX ROOT | ROOT) END?')
-        self.canon_entry.connect('activate', lambda _: self.read_canon())
-        self.canon_entry.connect('focus-out-event', lambda *_: self.read_canon() and False)
-        self.pack_start(make_labeled_entry(self.canon_entry, 'Canon: '), False, False, 0)
+        self.canon_label = Gtk.Label(xalign=0, selectable=True, margin_start=4)
+        self.pack_start(self.canon_label, False, False, 0)
         self.message = Gtk.Label(xalign=0)
         self.pack_start(self.message, False, False, 0)
         for signal in ('row-inserted', 'row-changed', 'row-deleted', 'rows-reordered'):
@@ -1137,7 +1132,12 @@ class SlotGrid(Gtk.Box):
         cell.set_property('editable', root)
 
     def _show_canon(self):
-        self.canon_entry.set_text(self.canon())
+        self.canon_label.set_markup(dim_markup('Canon') + '   '
+                                    + GLib.markup_escape_text(self.canon()))
+        self.canon_label.set_tooltip_text(
+            'Made from the slots above' if self._pattern is None else
+            'The table\'s canon, a pattern with groups or alternatives, kept as it is: '
+            'the slots above are its slots')
 
     def _changed(self):
         if self._loading:
@@ -1258,33 +1258,6 @@ class SlotGrid(Gtk.Box):
         popover.popup()
         entry.grab_focus()
 
-    def read_canon(self):
-        """Take the canon typed in: slots one after another set the rows'
-        order and how often each occurs, slots added kept by every level
-        but the coarsest; a pattern is kept as typed, the rows listing its
-        slots. An empty entry gives back the rows' canon."""
-        text = self.canon_entry.get_text().strip()
-        if not text or text == self.canon():
-            self._show_canon()
-            return True
-        sequence = morphology.canon_sequence(text)
-        self._pattern = None if sequence is not None else text
-        if sequence is None:
-            sequence = [(slot, '') for slot in morphology.canon_slots(text)]
-        old = {row[self.NAME]: (row[self.OCCURS], row[self.FEWEST], set(row[self.KEPT]))
-               for row in self.store}
-        self._loading = True
-        self.store.clear()
-        for slot, occurs in sequence:
-            _, fewest, kept = old.get(slot, ('', '', set(self.levels[:-1])))
-            self.store.append([slot, occurs if self._pattern is None else old.get(slot, ('',))[0],
-                               fewest, kept])
-        self._loading = False
-        self._changed()
-        if self._pattern is not None:
-            self._show_canon()
-        return True
-
     # ── what it says ─────────────────────────────────────────────────────────
 
     def canon(self):
@@ -1343,8 +1316,10 @@ class MorphologyWidget(Gtk.Expander):
         self.morph_sheet.set_slots(self.slot_grid.slot_names())
         self.slot_grid.on_slots_changed = self.morph_sheet.set_slots
         self.slot_grid.on_rename = self.morph_sheet.rename_slot
-        box.add(Gtk.Label(label='Slots, in the order they come', xalign=0))
-        box.add(self.slot_grid)
+        # the slots, in their own expander as the table's other parts are
+        self.slot_canon = Gtk.Expander(label='Slot Canon')
+        self.slot_canon.add(self.slot_grid)
+        box.add(self.slot_canon)
         box.add(self.morph_sheet)
 
     def morphology(self, serialize=False, norm=None):

@@ -92,11 +92,6 @@ def test_what_cannot_be_read_says_why():
     w.slot_grid.store[0][REgtk.SlotGrid.FEWEST] = 'two'
     with pytest.raises(ValueError, match='not a number'):
         w.morphology()
-    w = widget(a_morphology())
-    w.slot_grid.canon_entry.set_text('ROOT (SFX END?')
-    w.slot_grid.read_canon()
-    with pytest.raises(ValueError, match='cannot be read'):
-        w.morphology()
 
 
 # ── the slot grid ──
@@ -112,7 +107,10 @@ def test_the_grid_has_a_row_a_slot_and_a_column_a_level():
         'Slot', 'Occurs', 'Word', 'Stem', 'Root', 'Fewest segments']
     assert grid_rows(grid) == [('ROOT', '', '2', ['root', 'stem']), ('SFX', '?', '', ['stem']),
                                ('END', '?', '', [])]
-    assert grid.canon_entry.get_text() == 'ROOT SFX? END?'
+    assert grid.canon() == 'ROOT SFX? END?'
+    assert grid.canon_label.get_text() == 'Canon   ROOT SFX? END?'     # shown, not typed in
+    # the slots have an expander of their own in the Morphology sheet
+    assert w.slot_canon.get_label() == 'Slot Canon' and w.slot_canon.get_child() is grid
     # the morphs' slots are chosen from the grid's
     assert [row[0] for row in w.morph_sheet.slot_model] == ['ROOT', 'SFX', 'END']
 
@@ -121,9 +119,9 @@ def test_the_canon_is_made_from_the_rows():
     w = widget(a_morphology())
     grid = w.slot_grid
     grid._set_occurs(None, '1', 'any number')
-    assert grid.canon_entry.get_text() == 'ROOT SFX* END?'
+    assert grid.canon() == 'ROOT SFX* END?'
     grid.store.move_before(grid.store.get_iter('2'), grid.store.get_iter('1'))
-    assert grid.canon_entry.get_text() == 'ROOT END? SFX*'
+    assert grid.canon() == 'ROOT END? SFX*'
     assert w.morphology().canon == 'ROOT END? SFX*'
 
 
@@ -177,27 +175,19 @@ def test_a_slot_added_and_removed():
     grid.view.get_selection().select_path('0')
     grid.add_slot('PFX')                       # after ROOT, kept by the stem
     assert grid_rows(grid)[1] == ('PFX', '?', '', ['stem'])
-    assert grid.canon_entry.get_text() == 'ROOT PFX? SFX? END?'
+    assert grid.canon() == 'ROOT PFX? SFX? END?'
     grid.view.get_selection().select_path('1')
     grid.remove_slot()
     assert describe(w.morphology()) == describe(a_morphology())
 
 
-def test_a_canon_typed_in_sets_the_rows():
-    grid = widget(a_morphology()).slot_grid
-    grid.canon_entry.set_text('PFX? ROOT SFX* END?')
-    grid.read_canon()
-    assert grid_rows(grid) == [('PFX', '?', '', ['stem']), ('ROOT', '', '2', ['root', 'stem']),
-                               ('SFX', '*', '', ['stem']), ('END', '?', '', [])]
-
-
-def test_a_canon_pattern_is_kept_as_typed():
-    w = widget(a_morphology())
+def test_a_canon_pattern_from_the_table_is_kept_as_it_is():
+    pattern = '(SFX ROOT | ROOT) END?'
+    w = widget(a_morphology(canon=pattern))
     grid = w.slot_grid
-    grid.canon_entry.set_text('(SFX ROOT | ROOT) END?')
-    grid.read_canon()
     assert [row[0] for row in grid.store] == ['SFX', 'ROOT', 'END']
-    assert w.morphology().canon == '(SFX ROOT | ROOT) END?'
+    assert describe(w.morphology()) == describe(a_morphology(canon=pattern))
+    assert pattern in grid.canon_label.get_text()
     grid._rename_slot('0', 'DIM')
     assert w.morphology().canon == '(DIM ROOT | ROOT) END?'
 
