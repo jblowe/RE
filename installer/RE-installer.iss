@@ -101,9 +101,10 @@ Source: "..\projects\SLAVIC\*";    DestDir: "{app}\projects\SLAVIC";    Flags: i
 Source: "..\projects\VANUATU\*";  DestDir: "{app}\projects\VANUATU";  Flags: ignoreversion recursesubdirs; Excludes: "*.????????-??????.*,*.pyc"
 
 ; ── Default projects.toml ────────────────────────────────────────────────────
+; Installed from the repository's projects.toml.example, so there is one list to keep.
 ; onlyifdoesntexist preserves any edits the user has made on upgrade.
 ; Paths inside the file are relative so they work for any install directory.
-Source: "projects.toml.default"; DestDir: "{app}"; DestName: "projects.toml"; \
+Source: "..\projects.toml.example"; DestDir: "{app}"; DestName: "projects.toml"; \
   Flags: onlyifdoesntexist
 
 [Run]
