@@ -479,6 +479,59 @@ def summary(result):
     return notes
 
 
+def subfamilies(family):
+    """The families of the level below that family holds, by their keys."""
+    return sorted((c for c in family.children if isinstance(c, Family)),
+                  key=lambda c: c.display)
+
+
+def word_sets(family):
+    """[(attested support, [proto-forms])] of the word sets family holds,
+    a set's several reconstructions together."""
+    return _by_set(c for c in family.children if not isinstance(c, Family))
+
+
+def joined_reflexes(family, morphology):
+    """[(supporting form, the analysed reconstruction that put it in the
+    family)] of the reflexes family joins: those in nothing below it."""
+    found = []
+    for form in family.support:
+        if form.attested_support & family.joined:
+            how = family.how.get(form)
+            found.append((form, morphology.display(*how) if how else ''))
+    return sorted(found, key=lambda fr: (fr[0].language, fr[0].glyphs, fr[0].gloss or '', fr[1]))
+
+
+def worth_showing(family):
+    """Whether family, or a family below it, is interesting."""
+    return interesting(family) or any(worth_showing(c) for c in subfamilies(family))
+
+
+def top_families(result):
+    """The tops of the tree of families: those of the coarsest level, and
+    those of a lower level that are in none of them, by their keys."""
+    top, reached = [], set()
+
+    def reach(family):
+        if id(family) not in reached:
+            reached.add(id(family))
+            for child in subfamilies(family):
+                reach(child)
+
+    for fams in reversed(list(result.values())):
+        for family in fams:
+            if id(family) not in reached:
+                top.append(family)
+                reach(family)
+    return sorted(top, key=lambda f: (f.display, len(f.attested)))
+
+
+def reconstructions_text(proto_forms, most=3):
+    """*a ~ *b ~ *c ~ … (5): a set's reconstructions."""
+    recons = sorted({f'*{pf.glyphs}' for pf in proto_forms})
+    return ' ~ '.join(recons[:most]) + (f' ~ … ({len(recons)})' if len(recons) > most else '')
+
+
 # ── output ──────────────────────────────────────────────────────────────────────
 
 def set_ids(sets_xml_file):
@@ -524,20 +577,11 @@ def write_families(result, morphology, sets_xml_file, txt_file, xml_file):
 
     def set_line(attested, proto_forms):
         sid = ids.get(_reflexes(_written(proto_forms[0])), '?')
-        recons = sorted({f'*{pf.glyphs}' for pf in proto_forms})
-        recon = ' ~ '.join(recons[:3]) + (f' ~ … ({len(recons)})' if len(recons) > 3 else '')
-        return (sid, recon, _forms_text(attested))
+        return (sid, reconstructions_text(proto_forms), _forms_text(attested))
 
     def joined_lines(family):
-        lines = []
-        for form in family.support:
-            if not (form.attested_support & family.joined):
-                continue
-            how = family.how.get(form)
-            recon = morphology.display(*how) if how else ''
-            lines.append((form.language, form.glyphs, form.gloss or '',
-                          f'{form.language} {form.glyphs} *{recon}'))
-        return [line for (*_, line) in sorted(lines)]
+        return [f'{form.language} {form.glyphs} *{recon}'
+                for form, recon in joined_reflexes(family, morphology)]
 
     root_el = ET.Element('families')
     text = []
@@ -554,17 +598,14 @@ def write_families(result, morphology, sets_xml_file, txt_file, xml_file):
             also = (f'   also *{", *".join(family.alternatives[:3])}'
                     if family.alternatives else '')
             text.append(f'  *{family.display}   ({", ".join(languages)}){also}')
-            subfamilies = [c for c in family.children if isinstance(c, Family)]
-            for child in sorted(subfamilies, key=lambda c: c.display):
+            for child in subfamilies(family):
                 ET.SubElement(family_el, 'member', level=child.level,
                               key=f'*{child.display}')
                 text.append(f'     {child.level} *{child.display}')
-                for attested, pfs in _by_set(c for c in child.children
-                                             if not isinstance(c, Family)):
+                for attested, pfs in word_sets(child):
                     sid, recon, forms = set_line(attested, pfs)
                     text.append(f'        set {sid:>4}  {recon:<28} {forms}')
-            for attested, pfs in _by_set(c for c in family.children
-                                         if not isinstance(c, Family)):
+            for attested, pfs in word_sets(family):
                 sid, recon, forms = set_line(attested, pfs)
                 ET.SubElement(family_el, 'set', id=str(sid), pfm=recon)
                 text.append(f'     set {sid:>4}  {recon:<28} {forms}')

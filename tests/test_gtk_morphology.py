@@ -1,4 +1,5 @@
-"""REgtk's Morphology sheet, in the table editor."""
+"""REgtk's Morphology sheet (in the table editor) and Families pane
+(gtk_families), and what a run in REgtk does with a morphology."""
 
 import pickle
 
@@ -11,6 +12,7 @@ gi.require_version('Gtk', '3.0')
 import morphology
 import RE
 import REgtk
+from gtk_families import FamiliesWidget, NO_MORPHOLOGY, NO_RUN, KIND, OBJECT, TEXT, SET, REFLEX
 from utils import nfc
 from .test_morphology import XML, LANGUAGES, a_morphology, describe, parameters
 
@@ -134,3 +136,104 @@ def test_a_checkpoint_keeps_the_morphology():
     by_id = {c.id: c for c in params.table.correspondences}
     cs = tuple(by_id[ch] for ch in 'tapati')
     assert len(params.morphology.analyses(cs)) == 2     # *tapa-ti, *tapati
+
+
+# ── a run ───────────────────────────────────────────────────────────────────────
+
+def run(entries, morph=None):
+    """A run as REgtk makes it: upstream_tree, then add_families."""
+    params = parameters(morph=morph)
+    lexicons = {lg: RE.Lexicon(lg, [RE.ModernForm(lg, f, g, f'{lg}.{i}')
+                                    for i, (f, g) in enumerate(forms)])
+                for lg, forms in entries.items()}
+    result = RE.upstream_tree('P', {'P': list(entries)}, {'P': params}, lexicons,
+                              False, None)
+    return RE.add_families(result, params, None, False)
+
+
+ENTRIES = {'x': [('tapati', 'to tap'), ('tapakati', 'to tap a little'), ('kuku', 'cuckoo')],
+           'y': [('tapapa', 'a tap'), ('tapakapa', 'a little tap'), ('kuku', 'cuckoo')]}
+
+
+def test_a_run_makes_the_families_of_its_morphology():
+    result = run(ENTRIES)
+    assert list(result.statistics.families) == ['stem', 'root']
+    assert result.statistics.morphology is not None
+    assert any(n.startswith('root level:') for n in result.statistics.notes)
+
+
+def test_a_run_without_a_morphology_makes_none():
+    params = parameters(morph=morphology.Morphology('ROOT'))
+    params.morphology = None
+    lexicons = {'x': RE.Lexicon('x', [RE.ModernForm('x', 'tapa', 'g', 'x.1')]),
+                'y': RE.Lexicon('y', [RE.ModernForm('y', 'tapa', 'g', 'y.1')])}
+    result = RE.upstream_tree('P', {'P': ['x', 'y']}, {'P': params}, lexicons, False, None)
+    assert RE.add_families(result, params, None, False).statistics.families is None
+
+
+# ── the Families pane ───────────────────────────────────────────────────────────
+
+def rows(model, parent=None, depth=0):
+    """(depth, text, kind) of each row of model, depth first."""
+    found = []
+    it = model.iter_children(parent)
+    while it is not None:
+        found.append((depth, model[it][TEXT], model[it][KIND]))
+        found += rows(model, it, depth + 1)
+        it = model.iter_next(it)
+    return found
+
+
+def test_the_pane_shows_root_families_holding_stem_families_and_sets():
+    result = run(ENTRIES)
+    pane = FamiliesWidget()
+    pane.populate(result.statistics.families, result.statistics.morphology)
+    shown = rows(pane.filter)
+    root = shown.index((0, '*tapa-', 'family'))
+    below = shown[root + 1:root + 1 + 4]
+    assert (1, '*tapa-', 'family') in below and (1, '*tapa-ka-', 'family') in below
+    # the stem families' members are not in a word set: they are joined
+    assert any(kind == REFLEX and text == '+ x tapati' for _, text, kind in shown)
+    # kuku is a word set and no more: not listed at first
+    assert not any(text == '*kuku' for _, text, _ in shown)
+    pane.only_worth.set_active(False)
+    shown = rows(pane.filter)
+    assert (0, '*kuku', 'family') in shown
+    assert any(kind == SET and text == '*kuku' for _, text, kind in shown)
+
+
+def test_the_search_finds_a_family_by_a_form_or_gloss():
+    result = run(ENTRIES)
+    pane = FamiliesWidget()
+    pane.populate(result.statistics.families, result.statistics.morphology)
+    pane.only_worth.set_active(False)
+    pane.search.set_text('cuckoo')
+    pane._refilter()
+    assert {text for depth, text, _ in rows(pane.filter) if depth == 0} == {'*kuku'}
+
+
+def test_a_click_on_a_set_shows_it():
+    result = run(ENTRIES)
+    clicked = []
+    pane = FamiliesWidget(on_set_clicked=clicked.append)
+    pane.populate(result.statistics.families, result.statistics.morphology)
+    pane.only_worth.set_active(False)
+    model = pane.filter
+    found = []
+
+    def visit(model, path, it):
+        if model[it][KIND] == SET:
+            found.append(path.copy())
+        return False
+
+    model.foreach(visit)
+    pane._on_row_activated(pane.view, found[0], pane.view.get_column(0))
+    assert len(clicked) == 1 and clicked[0] in result.forms
+
+
+def test_without_a_run_or_a_morphology_the_pane_says_so():
+    pane = FamiliesWidget()
+    assert pane.summary.get_text() == NO_RUN
+    pane.populate(None, None)
+    assert pane.summary.get_text() == NO_MORPHOLOGY
+    assert len(pane.store) == 0

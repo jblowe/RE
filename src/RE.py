@@ -2037,18 +2037,26 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
             f"{o['sets_overlapping']} of {o['sets']} sets overlap another, in {o['clusters']} clusters")
     except Exception as exc:
         result.statistics.add_note(f'WARNING: overlap statistics could not be made: {exc!r}')
-    # Families above the word, when the root's table has a morphology.
-    result.statistics.families = None
-    root_parameters = param_tree.get(settings.upstream_target)
-    if getattr(root_parameters, 'morphology', None) is not None:
-        import morphology
-        result.statistics.morphology = root_parameters.morphology
-        result.statistics.families = morphology.families(
-            root_parameters.morphology, result.statistics, result.forms,
-            associated_mels_table, only_with_mel,
-            supra=root_parameters.syllable_canon.supra_segmentals)
-        for note in morphology.summary(result.statistics.families):
-            result.statistics.add_note(note)
+    add_families(result, param_tree.get(settings.upstream_target),
+                 associated_mels_table, only_with_mel)
+    return result
+
+def add_families(result, root_parameters, associated_mels_table, only_with_mel):
+    """The families above the word (morphology.families) of a run's result,
+    when the root's table has a morphology, in result.statistics.families,
+    with notes that count them; otherwise None there. The table's
+    morphology goes in result.statistics.morphology."""
+    statistics = result.statistics
+    statistics.morphology = getattr(root_parameters, 'morphology', None)
+    statistics.families = None
+    if statistics.morphology is None:
+        return result
+    import morphology
+    statistics.families = morphology.families(
+        statistics.morphology, statistics, result.forms, associated_mels_table,
+        only_with_mel, supra=root_parameters.syllable_canon.supra_segmentals)
+    for note in morphology.summary(statistics.families):
+        statistics.add_note(note)
     return result
 
 def print_form(form, level):

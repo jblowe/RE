@@ -33,6 +33,7 @@ from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
+from gtk_families import FamiliesWidget
 import mel_edit
 
 class WrappedTextBuffer():
@@ -2558,6 +2559,9 @@ class REWindow(Gtk.Window):
                 True,   # only_with_mel — strict mode is the default for REgtk
                 associated_mels_table,
             )
+            # the families of the root's morphology, if it has one
+            RE.add_families(proto_lexicon, parameter_tree.get(self.settings.upstream_target),
+                            associated_mels_table, True)
         except Exception:
             GLib.idle_add(self._run_failed, sys.exc_info(), loads)
             return
@@ -2577,6 +2581,10 @@ class REWindow(Gtk.Window):
         self.failed_parses_widget.populate(statistics.failed_parses)
         self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index)
         self.lexicon_index_widget.populate(proto_lexicon)
+        families = getattr(statistics, 'families', None)
+        self.families_widget.populate(families, getattr(statistics, 'morphology', None))
+        if families is not None:
+            self.families_widget.set_visible(True)
         if parameter_tree is not None:   # colour the tables by what the sets used
             self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None))
         compared = ''
@@ -2593,10 +2601,12 @@ class REWindow(Gtk.Window):
         self.overlaps_result = proto_lexicon
         if self.overlaps_window is not None:
             self.overlaps_window.set_result(proto_lexicon, self.lexicon_languages())
+        made_families = (' ' + ', '.join(f'{len(fams)} {level}' for level, fams in families.items())
+                         + ' families.' if families else '')
         self._show_run_status(
             f'<span foreground="#26a269">✓</span> Done at {datetime.now():%H:%M:%S} '
             f'in {seconds:.1f} s: {plural(len(proto_lexicon.forms), "set")}, '
-            f'{plural(len(statistics.failed_parses), "failed parse")}.{compared}')
+            f'{plural(len(statistics.failed_parses), "failed parse")}.{made_families}{compared}')
         if not self.is_active():   # in the background: flash it in the taskbar
             self.set_urgency_hint(True)
         return False
@@ -2731,6 +2741,17 @@ class REWindow(Gtk.Window):
                                          "failed", "Failed Parses")
         self.statistics_stack.add_titled(self.correspondence_index_widget,
                                          "index", "Correspondence/Rule index")
+        # The families of a morphology (gtk_families): its tab is there when
+        # a table has a morphology, or a run made families.
+        self.families_widget = FamiliesWidget(
+            on_set_clicked=self.sets_widget.show_set,
+            attach=lambda view, column: self.form_actions.attach(view, object_row_key(column)))
+        self.statistics_stack.add_titled(self.families_widget, "families", "Families")
+        self.families_widget.show_all()
+        self.families_widget.set_no_show_all(True)
+        self.families_widget.set_visible(any(
+            getattr(parameters, 'morphology', None) is not None
+            for parameters in initial_parameter_tree.values()))
         # StackSwitcher to switch between views
         stack_switcher = Gtk.StackSwitcher()
         stack_switcher.set_stack(self.statistics_stack)
