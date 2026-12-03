@@ -1804,6 +1804,15 @@
     <morph id="ADL" slot="SFX" function="instrument">
       <proto>adl</proto>
     </morph>
+    <morph id="ŬK" slot="SFX" function="suffix -ŭk-">
+      <proto>ŭk</proto>
+    </morph>
+    <morph id="ĬK" slot="SFX" function="suffix -ĭk-">
+      <proto>ĭk</proto>
+    </morph>
+    <morph id="ĬN" slot="SFX" function="suffix -ĭn-">
+      <proto>ĭn</proto>
+    </morph>
     <morph id="TH.Ě" slot="THM" function="ě-verbs">
       <proto>ě</proto>
     </morph>
@@ -1812,6 +1821,9 @@
     </morph>
     <morph id="TH.A" slot="THM" function="a-verbs">
       <proto>a</proto>
+    </morph>
+    <morph id="TH.NǪ" slot="THM" function="nǫ-verbs">
+      <proto>nǫ</proto>
     </morph>
     <morph id="ADJ.LONG" slot="END" function="definite adj.">
       <proto>ĭjĭ</proto>
