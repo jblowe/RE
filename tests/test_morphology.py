@@ -301,6 +301,21 @@ def test_inflected_forms_of_one_stem_are_a_family():
     assert family.joined == family.attested  # in no word set
 
 
+def test_a_family_means_its_reflexes_glosses_the_commonest_first():
+    _, families = run({'x': [('tapati', 'tap'), ('tapapa', 'pat')], 'y': [('tapapa', 'tap')]})
+    (family,) = family_of(families, 'stem', 'x tapati')
+    assert morphology.family_meaning(family) == (['tap', 'pat'], False)
+    assert morphology.meaning_text(['a', 'b', 'c'], most=2) == 'a, b, …'
+
+
+def test_a_family_whose_reflexes_share_no_gloss_says_its_meanings_differ():
+    _, families = run({'x': [('tapati', 'to tap')], 'y': [('tapapa', 'a tap')]})
+    (family,) = family_of(families, 'stem', 'x tapati')
+    assert morphology.family_meaning(family) == (['a tap', 'to tap'], True)
+    assert morphology.worth_showing(family)          # its reflexes are in no set
+    assert morphology.in_no_set(family) == family.attested
+
+
 def test_a_root_family_holds_the_stem_families():
     words, families = run({'x': [('tapati', 'to tap'), ('tapakati', 'to tap a little')],
                            'y': [('tapapa', 'a tap'), ('tapakapa', 'a little tap')]})

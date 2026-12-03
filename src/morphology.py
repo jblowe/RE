@@ -491,15 +491,112 @@ def word_sets(family):
     return _by_set(c for c in family.children if not isinstance(c, Family))
 
 
-def joined_reflexes(family, morphology):
+def joined_reflexes(family, morphology, reflexes=None):
     """[(supporting form, the analysed reconstruction that put it in the
-    family)] of the reflexes family joins: those in nothing below it."""
+    family)] of the reflexes family joins: those in nothing below it, or
+    else those of reflexes (attested forms)."""
+    reflexes = family.joined if reflexes is None else reflexes
     found = []
     for form in family.support:
-        if form.attested_support & family.joined:
+        if form.attested_support & reflexes:
             how = family.how.get(form)
             found.append((form, morphology.display(*how) if how else ''))
     return sorted(found, key=lambda fr: (fr[0].language, fr[0].glyphs, fr[0].gloss or '', fr[1]))
+
+
+def family_sets(family):
+    """[(attested support, [proto-forms])] of the word sets in family or in
+    the families below it, a set's several reconstructions together."""
+    found, seen = [], set()
+
+    def gather(f):
+        for c in f.children:
+            if isinstance(c, Family):
+                gather(c)
+            elif id(c) not in seen:
+                seen.add(id(c))
+                found.append(c)
+    gather(family)
+    return _by_set(found)
+
+
+def _gloss_counts(forms):
+    return collections.Counter(f.gloss.strip() for f in forms if (f.gloss or '').strip())
+
+
+def glosses(forms):
+    """The glosses of forms, the commonest first."""
+    counts = _gloss_counts(forms)
+    return [g for g, _ in sorted(counts.items(), key=lambda gc: (-gc[1], gc[0]))]
+
+
+def family_meaning(family):
+    """(glosses, differ): what a family means. Its MEL's glosses if it has
+    one, else its reflexes' glosses, the commonest first; differ when it has
+    no MEL and no two of its reflexes share a gloss (*kos-: bcs kosa "hair",
+    rus kostʹ "bone"), which is a family of forms that only look alike."""
+    mel = family.mel
+    if mel is not None and getattr(mel, 'glosses', None):
+        return list(mel.glosses), False
+    counts = _gloss_counts(family.attested)
+    return (glosses(family.attested),
+            len(family.attested) > 1 and max(counts.values(), default=0) < 2)
+
+
+def meaning_text(found, most=4):
+    """'foot, sole, …' of glosses."""
+    return ', '.join(found[:most]) + (', …' if len(found) > most else '')
+
+
+def set_analysis(family, proto_form, exact=False):
+    """(cs, analysis) that put proto_form's set in family: of proto_form's
+    own reconstruction where the family has it, else (unless exact) of
+    another that its reflexes support; None if none did."""
+    found = None
+    cs = tuple(proto_form.correspondences)
+    for form in proto_form.supporting_forms:
+        how = family.how.get(form)
+        if how is not None:
+            if tuple(how[0]) == cs:
+                return how
+            found = found or how
+    if found is None:      # a root family: its stem families have the forms
+        for child in subfamilies(family):
+            found = set_analysis(child, proto_form)
+            if found is not None and tuple(found[0]) == cs:
+                return found
+    return None if exact else found
+
+
+def set_shown(family, proto_forms, morphology):
+    """How family shows one of its sets (its reconstructions proto_forms):
+    [(analysis as a display, functions of its morphs, a proto-form)] of
+    each different analysis that puts the set in the family, the shortest
+    first, each shown by the reconstruction whose analysis it is. Of a
+    set's reconstructions (*kortŭkĭjĭ, *kortkĭjĭ, *korĭtkĭjĭ) often only
+    one has the analysis that puts it in the family (*kortŭk-ĭjĭ)."""
+    shown = {}
+    for proto_form in sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)):
+        how = set_analysis(family, proto_form, exact=True)
+        own = how is not None
+        how = how or set_analysis(family, proto_form)
+        display = morphology.display(*how) if how else proto_form.glyphs
+        # shown by the reconstruction whose analysis it is, if one is
+        if display not in shown or (own and not shown[display][3]):
+            shown[display] = (display, functions(how[1]) if how else [], proto_form, own)
+    return [s[:3] for s in sorted(shown.values(), key=lambda s: (len(s[0]), s[0]))]
+
+
+def functions(analysis):
+    """The functions of the listed morphs of an analysis (their ids where
+    the table gives no function)."""
+    return [m.function or m.id for (_slot, m, _s, _e) in analysis if m is not None]
+
+
+def in_no_set(family):
+    """The reflexes of family in none of its sets (see family_sets)."""
+    covered = frozenset().union(*(attested for attested, _ in family_sets(family)))
+    return family.attested - covered
 
 
 def worth_showing(family):
