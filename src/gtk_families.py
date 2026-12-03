@@ -124,7 +124,15 @@ class FamiliesWindow(Gtk.Window):
 
         self.search.connect('search-changed', lambda _: self._schedule_fill())
         self.only_worth.connect('toggled', lambda _: self._fill())
+        # closed, it is hidden, to be shown again as it was
+        self.connect('delete-event', lambda window, _event: window.hide_on_delete())
+        self.connect('destroy', lambda _: self._cancel_fill())
         self.set_result(None, None)
+
+    def _cancel_fill(self):
+        if self._refill_id:
+            GLib.source_remove(self._refill_id)
+            self._refill_id = None
 
     def _tags(self):
         link = link_color(self.text)
@@ -242,9 +250,7 @@ class FamiliesWindow(Gtk.Window):
         self._filling = False
 
     def _fill(self):
-        if self._refill_id:
-            GLib.source_remove(self._refill_id)
-            self._refill_id = None
+        self._cancel_fill()
         if not self.families or self.level is None:
             return
         chosen_by = (self.level, fold(self.search.get_text()).strip(), self.only_worth.get_active())

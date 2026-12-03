@@ -3103,6 +3103,8 @@ class REWindow(Gtk.Window):
         if self.families_window is None:
             self.families_window = FamiliesWindow(
                 self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form))
+            self.families_window.connect('destroy', lambda w: setattr(self, 'families_window', None)
+                                         if self.families_window is w else None)
             families, morph = self.families_result or (None, None)
             self.families_window.set_result(
                 families, morph, self.lexicon_languages(),
