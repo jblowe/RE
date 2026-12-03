@@ -78,19 +78,26 @@ class Entry:
 
 
 class Fold:
-    """A … that unfolds what it stands for, and the « that folds it again:
-    closed, the tag of the …; opened, of what it stands for and the «."""
-    def __init__(self, closed, opened, note):
-        self.closed, self.opened, self.note = closed, opened, note
+    """The other reconstructions of a key or a set, folded behind a … that
+    unfolds them in place, the « after them folding them again: rest, their
+    (text, target); tags, the line's, and rest_tags, theirs as well; mark,
+    where its text starts, and length, how long that text is now. (Its text
+    is written again each time, not hidden: GTK places invisible text
+    unreliably, and clicks with it.)"""
+    def __init__(self, rest, tags, rest_tags):
+        self.rest, self.tags, self.rest_tags = rest, tags, rest_tags
+        self.note = f'{plural(len(rest), "other reconstruction")}: click to show'
+        self.open = False
+        self.mark = None
+        self.length = 0
 
-    @property
-    def open(self):
-        return not self.opened.get_property('invisible')
 
-    def toggle(self):
-        unfold = not self.open
-        self.opened.set_property('invisible', not unfold)
-        self.closed.set_property('invisible', unfold)
+def resplice(spans, new, start, end, delta):
+    """spans (start, end, target), in order, with those from start to end
+    replaced by new, and those after moved by delta."""
+    i = bisect.bisect_left(spans, (start,))
+    j = bisect.bisect_left(spans, (end,))
+    return spans[:i] + new + [(s + delta, e + delta, t) for s, e, t in spans[j:]]
 
 
 class DictionaryWindow(Gtk.Window):
@@ -113,7 +120,9 @@ class DictionaryWindow(Gtk.Window):
         self._links = []           # (start offset, end offset, set or family) of each link
         self._reflexes_at = []     # (start offset, end offset, attested form) of each reflex
         self._folds = []           # (start offset, end offset, Fold) of each … and «
-        self._fold_tags = []       # the tags of the folds, removed with the text
+        self._fold_marks = []      # where each fold's text starts
+        self._writer = None        # a mark where text is written, if not at the end
+        self._pressed = None       # the fold or link a click started on
         self._refill_id = None
         self._filling = False
         self._filled_for = None    # what the entries shown were chosen by
@@ -163,7 +172,7 @@ class DictionaryWindow(Gtk.Window):
         self.text.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
                              | Gdk.EventMask.POINTER_MOTION_MASK)
         self.text.connect('button-press-event', self._on_press)
-        self.text.connect('button-release-event', self._on_click)
+        self.text.connect('button-release-event', self._on_release)
         self.text.connect('motion-notify-event', self._on_motion)
         self.text.set_has_tooltip(True)
         self.text.connect('query-tooltip', self._on_query_tooltip)
@@ -337,12 +346,11 @@ class DictionaryWindow(Gtk.Window):
         self._filled_for = None
         for mark in self._marks.values():
             self.buffer.delete_mark(mark)
+        for mark in self._fold_marks:
+            self.buffer.delete_mark(mark)
         self._marks, self._links, self._reflexes_at, self._folds = {}, [], [], []
+        self._fold_marks, self._pressed = [], None
         self.buffer.set_text('')
-        table = self.buffer.get_tag_table()
-        for tag in self._fold_tags:
-            table.remove(tag)
-        self._fold_tags = []
         self._filling = True
         self.index.clear()
         self._filling = False
@@ -374,13 +382,21 @@ class DictionaryWindow(Gtk.Window):
 
     # -- an entry ----------------------------------------------------------
 
+    def _here(self):
+        """Where text is written: the end, or the writer mark (see _toggle)."""
+        return (self.buffer.get_end_iter() if self._writer is None
+                else self.buffer.get_iter_at_mark(self._writer))
+
+    def _offset(self):
+        return self._here().get_offset()
+
     def _put(self, text, *tags):
-        self.buffer.insert_with_tags_by_name(self.buffer.get_end_iter(), text, *tags)
+        self.buffer.insert_with_tags_by_name(self._here(), text, *tags)
 
     def _link(self, text, target, *tags):
-        start = self.buffer.get_char_count()
+        start = self._offset()
         self._put(text, *tags)
-        self._links.append((start, self.buffer.get_char_count(), target))
+        self._links.append((start, self._offset(), target))
 
     def _fold(self, first, rest, tags, rest_tags=()):
         """first reconstruction, then ' ~ ' and a … that unfolds the rest («
@@ -391,18 +407,44 @@ class DictionaryWindow(Gtk.Window):
         if not rest:
             return
         self._put(' ~ ', *tags, 'grey')
-        n = len(self._fold_tags)
-        closed = self.buffer.create_tag(f'fold{n}')                    # the …
-        opened = self.buffer.create_tag(f'fold{n + 1}', invisible=True)  # the rest and «
-        self._fold_tags += [closed, opened]
-        fold = Fold(closed, opened, f'{plural(len(rest), "other reconstruction")}: click to show')
-        self._control('…', fold, *tags, closed.get_property('name'))
-        for i, item in enumerate(rest):
-            if i:
-                self._put(' ~ ', *tags, 'grey', opened.get_property('name'))
-            self._alternative(item, (*tags, *rest_tags, opened.get_property('name')))
-        self._put(' ', *tags, opened.get_property('name'))
-        self._control('«', fold, *tags, opened.get_property('name'))
+        fold = Fold(rest, tags, rest_tags)
+        fold.mark = self.buffer.create_mark(None, self._here(), True)
+        self._fold_marks.append(fold.mark)
+        fold.length = self._write_fold(fold)
+
+    def _write_fold(self, fold):
+        """A fold's text, as it is now: a …, or the rest and a «; its length."""
+        start = self._offset()
+        if fold.open:
+            for i, item in enumerate(fold.rest):
+                if i:
+                    self._put(' ~ ', *fold.tags, 'grey')
+                self._alternative(item, (*fold.tags, *fold.rest_tags))
+            self._put(' ', *fold.tags)
+            self._control('«', fold, *fold.tags)
+        else:
+            self._control('…', fold, *fold.tags)
+        return self._offset() - start
+
+    def _toggle(self, fold):
+        """Unfold a fold, or fold it again: its text written again in place,
+        the links, reflexes and folds after it moved along."""
+        start = self.buffer.get_iter_at_mark(fold.mark).get_offset()
+        end = start + fold.length
+        self.buffer.delete(self.buffer.get_iter_at_offset(start), self.buffer.get_iter_at_offset(end))
+        fold.open = not fold.open
+        spans = self._links, self._reflexes_at, self._folds
+        self._links, self._reflexes_at, self._folds = [], [], []
+        self._writer = self.buffer.create_mark(None, self.buffer.get_iter_at_offset(start), False)
+        try:
+            length = self._write_fold(fold)
+            written = self._links, self._reflexes_at, self._folds
+        finally:
+            self.buffer.delete_mark(self._writer)
+            self._writer = None
+        delta, fold.length = length - fold.length, length
+        self._links, self._reflexes_at, self._folds = (
+            resplice(old, new, start, end, delta) for old, new in zip(spans, written))
 
     def _alternative(self, item, tags):
         text, target = item
@@ -414,9 +456,9 @@ class DictionaryWindow(Gtk.Window):
             self._link(text, target, *tags, 'headword' if heading else 'link')
 
     def _control(self, text, fold, *tags):
-        start = self.buffer.get_char_count()
+        start = self._offset()
         self._put(text, *tags, 'fold')
-        self._folds.append((start, self.buffer.get_char_count(), fold))
+        self._folds.append((start, self._offset(), fold))
 
     def _key(self, family, entry, tags, meanings):
         """A family's key, or a set's reconstruction, the others folded (a
@@ -504,10 +546,10 @@ class DictionaryWindow(Gtk.Window):
         for i, form in enumerate(forms):
             if i:
                 self._put(', ', line)
-            start = self.buffer.get_char_count()
+            start = self._offset()
             self._put(f'{form.language} ', line, 'grey')
             self._put(form.glyphs, line, 'form')
-            self._reflexes_at.append((start, self.buffer.get_char_count(), form))
+            self._reflexes_at.append((start, self._offset(), form))
             gloss = (form.gloss or '').strip()
             if gloss and gloss not in entry.same:
                 self._put(f' ‘{gloss}’', line)
@@ -533,11 +575,12 @@ class DictionaryWindow(Gtk.Window):
 
     def _at(self, spans, x, y):
         """What the span of spans (start, end, target) at x, y of the view
-        is about, or None."""
+        is about, or None: by the character under x, y (get_iter_at_location
+        gives the place nearest it, after the character past its middle,
+        and missed half of a one-character … or «)."""
         bx, by = self.text.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, int(x), int(y))
-        found = self.text.get_iter_at_location(bx, by)
-        it = found[1] if isinstance(found, tuple) else found
-        if isinstance(found, tuple) and not found[0]:
+        over, it, _trailing = self.text.get_iter_at_position(bx, by)
+        if not over:
             return None
         offset = it.get_offset()
         i = bisect.bisect_right(spans, (offset, float('inf'))) - 1
@@ -548,21 +591,25 @@ class DictionaryWindow(Gtk.Window):
     def _link_at(self, x, y):
         return self._at(self._links, x, y)
 
-    def _on_click(self, view, event):
-        if event.button != 1 or self.buffer.get_has_selection():
+    def _target_at(self, x, y):
+        """The fold, or what the link is to, at x, y, or None."""
+        fold = self._at(self._folds, x, y)
+        return fold if fold is not None else self._link_at(x, y)
+
+    def _on_release(self, view, event):
+        """A click on a … or a « unfolds or folds; on a link, shows what it
+        is to in the Sets pane: pressed and released on it."""
+        if event.button != 1 or self._pressed is None:
             return False
-        fold = self._at(self._folds, event.x, event.y)
-        if fold is not None:
-            fold.toggle()
-            return True
-        target = self._link_at(event.x, event.y)
-        if isinstance(target, morphology.Family):
-            self.show_family_in_sets(target)
-            return True
-        if target is not None:
-            self.show_set(target)
-            return True
-        return False
+        pressed, self._pressed = self._pressed, None
+        if self._target_at(event.x, event.y) is pressed:
+            if isinstance(pressed, Fold):
+                self._toggle(pressed)
+            elif isinstance(pressed, morphology.Family):
+                self.show_family_in_sets(pressed)
+            else:
+                self.show_set(pressed)
+        return True
 
     def _on_query_tooltip(self, view, x, y, _keyboard, tooltip):
         fold = self._at(self._folds, x, y)
@@ -572,7 +619,19 @@ class DictionaryWindow(Gtk.Window):
         return True
 
     def _on_press(self, view, event):
-        """A right-click on a reflex: the form menu."""
+        """A press on a fold or a link starts a click on it (see
+        _on_release), which the view does not see, press nor release: given
+        only the press, it took the button as held, and selected text, or
+        made the next click a double one. A right-click on a reflex: the
+        form menu."""
+        if event.button == 1:
+            target = self._target_at(event.x, event.y)
+            if target is None:
+                self._pressed = None
+                return False
+            if event.type == Gdk.EventType.BUTTON_PRESS:     # not a double click's second
+                self._pressed = target
+            return True
         if not (event.type == Gdk.EventType.BUTTON_PRESS and event.triggers_context_menu()
                 and self.form_actions is not None):
             return False
@@ -587,7 +646,6 @@ class DictionaryWindow(Gtk.Window):
     def _on_motion(self, view, event):
         window = view.get_window(Gtk.TextWindowType.TEXT)
         if window is not None:
-            hand = (self._link_at(event.x, event.y) is not None
-                    or self._at(self._folds, event.x, event.y) is not None)
+            hand = self._target_at(event.x, event.y) is not None
             window.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND2) if hand else None)
         return False

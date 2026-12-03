@@ -480,10 +480,50 @@ def test_word_families_folds_a_key_s_other_reconstructions_behind_an_ellipsis():
     assert '√kuku ~ …   ‘cuckoo’' in text_of(window) and '√kukku' not in text_of(window)
     fold = window._folds[0][2]
     assert fold.note == '2 other reconstructions: click to show'
-    fold.toggle()
+    before = text_of(window)
+    window._toggle(fold)
     assert '√kuku ~ √kukku ~ √kokku «   ‘cuckoo’' in text_of(window)
-    fold.toggle()
-    assert '√kukku' not in text_of(window)
+    spans_are_their_text(window)
+    window._toggle(fold)
+    assert text_of(window) == before
+    spans_are_their_text(window)
+
+
+def spans_are_their_text(window):
+    """Each link, reflex, … and « of the window over its own text: none
+    moved off it by a fold opened or closed before it."""
+    assert [text_of_span(window, s, e) for s, e, _ in window._folds] == [
+        '«' if fold.open else '…' for _, _, fold in window._folds]
+    for start, end, form in window._reflexes_at:
+        assert text_of_span(window, start, end) == f'{form.language} {form.glyphs}'
+    for start, end, target in window._links:
+        text = text_of_span(window, start, end)
+        if isinstance(target, morphology.Family):
+            assert text == morphology.key_text(target.display)
+        else:
+            assert text.startswith('*') and len(text) > 1
+
+
+def test_a_fold_opened_and_closed_moves_what_follows_it():
+    result = run(ENTRIES)
+    families = result.statistics.families
+    for family in families['stem'] + families['root']:      # every key with others
+        family.alternatives = [family.display + 'x', family.display + 'yy']
+    window = DictionaryWindow(None)
+    window.set_result(families, result.statistics.morphology, ['x', 'y'])
+    window.hide_single.set_active(False)
+    folds = list(dict.fromkeys(fold for _, _, fold in window._folds))
+    assert len(folds) == 4       # √kuku's, √tapa's, and its stems' *tapa- and *tapa-ka-
+    before = text_of(window)
+    for fold in reversed(folds):       # the last first, then the first: others after it move
+        window._toggle(fold)
+        spans_are_their_text(window)
+    window._toggle(folds[0])
+    window._toggle(folds[0])
+    for fold in folds:
+        window._toggle(fold)
+        spans_are_their_text(window)
+    assert text_of(window) == before
 
 
 def test_word_families_counts_a_family_s_reflexes_when_asked():
