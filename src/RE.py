@@ -1861,6 +1861,12 @@ def pick_derivation(cognate_sets, statistics, only_with_mel):
 # glyphs the same way the tokenizer matched them (the glyphs are those that
 # were parsed, i.e. already fuzzied; the table's tokens are matched as written).
 
+def reflexes_of(c, language):
+    """c's reflexes in language as a form shows them: for a listed morph
+    whose cell is blank there, the regular ones (morphology.Listed.regular),
+    as a regular parse of it was read as the morph."""
+    return c.daughter_forms.get(language) or getattr(c, 'regular', {}).get(language) or []
+
 def align_parse(parse, glyphs, accessor):
     """Return [(correspondence, variant_index), ...] aligning parse to glyphs,
     or None when no alignment exists.
@@ -1947,7 +1953,7 @@ def tally_set_usage(root_forms, param_tree, statistics):
                 aligned = align_parse(
                     proto_form.correspondences,
                     boundary_text(form.glyphs).replace('-', ''),
-                    lambda c, language=language: c.daughter_forms.get(language) or [])
+                    lambda c, language=language: reflexes_of(c, language))
                 item['corrs'].update(c.id for c in proto_form.correspondences
                                      if not isinstance(c, Boundary))
                 if aligned is None:

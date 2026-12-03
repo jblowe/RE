@@ -91,6 +91,9 @@ class Listed(RE.Correspondence):
                          morph.proto, reflexes)
         self.morph = morph
         self.pieces = tuple(pieces)     # its proto-form in the table's proto-forms: its segments
+        # language -> what the correspondences make of its segments there, as
+        # a form whose cell is blank shows the morph (see RE.reflexes_of)
+        self.regular = {}
 
     def __repr__(self):
         return f'<Listed({self.morph.id}, *{self.proto_form})>'
@@ -184,9 +187,13 @@ class Morphology:
         if self._listed is not None and self._listed[0] == table:
             return self._listed[1]
         types = collections.defaultdict(set)        # proto-form -> its syllable types
+        forms = collections.defaultdict(lambda: collections.defaultdict(set))  # proto-form -> language -> reflexes
         for c in correspondences:
             if c.proto_form and not isinstance(c, RE.Boundary):
                 types[c.proto_form].update(c.syllable_types)
+                for language, reflexes in c.daughter_forms.items():
+                    forms[c.proto_form][language].update(r for r in reflexes if r)
+        languages = sorted({language for by_language in forms.values() for language in by_language})
         lengths = sorted({len(p) for p in types})
         listed, notes = [], []
         for m in self.morphs:
@@ -197,8 +204,11 @@ class Morphology:
             else:
                 found = _syllable_types(m.proto, types, lengths)
                 if found:
-                    listed.append(Listed(m, sorted(found), not self.followed(m.slot),
-                                         _finest(m.proto, types, lengths)))
+                    morph = Listed(m, sorted(found), not self.followed(m.slot),
+                                   _finest(m.proto, types, lengths))
+                    for language in languages:
+                        morph.regular[language] = _regular(morph.pieces, forms, language)
+                    listed.append(morph)
                 else:
                     notes.append(f'{m.id}: *{m.proto} cannot be written with the proto-forms '
                                  f'of the correspondences; its listed reflexes are not parsed')
@@ -418,6 +428,17 @@ def _kept(segments):
             yield from s
         elif s is not None:
             yield s
+
+
+def _regular(pieces, forms, language):
+    """What the correspondences make of pieces in language, contexts aside
+    (forms: proto-form -> language -> reflexes): ∅ for nothing at all."""
+    made = {''}
+    for piece in pieces:
+        made = {m + ('' if r == RE.ZERO else r) for m in made for r in forms[piece][language]}
+        if not made or len(made) > MAX_SYLLABLE_TYPES:
+            return sorted(made, key=len, reverse=True)[:MAX_SYLLABLE_TYPES]
+    return sorted((m or RE.ZERO for m in made), key=lambda m: (-len(m), m))
 
 
 def _finest(proto, types, lengths):

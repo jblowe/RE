@@ -295,6 +295,18 @@ def test_an_ending_s_listed_reflex_is_matched_whole_at_the_end_of_a_word():
     assert tokenizer(params, 'x')('tapasu') == set()
 
 
+def test_a_blank_cell_s_reading_of_a_listed_morph_aligns_by_its_regular_reflexes():
+    # the usage counts align each reflex of a set to its reconstruction: x's
+    # tapati, read as *t a p a INF, shows INF as the correspondences make *ti
+    params = parameters(morph=with_listed(y=['su']))
+    (inf,) = RE.parsing_correspondences(params)[len(params.table.correspondences):]
+    assert inf.regular == {'x': ['ti'], 'y': ['ti']}
+    assert RE.reflexes_of(inf, 'x') == ['ti'] and RE.reflexes_of(inf, 'y') == ['su']
+    cs = cs_of('tapa', params.table) + (inf,)
+    aligned = RE.align_parse(cs, 'tapati', lambda c: RE.reflexes_of(c, 'x'))
+    assert [(c.id, i) for c, i in aligned] == [('t', 0), ('a', 0), ('p', 0), ('a', 0), ('INF', 0)]
+
+
 def test_a_blank_cell_s_regular_parse_is_the_morph_only_where_the_morph_may_go():
     x = tokenizer(parameters(morph=with_listed(y=['su'])), 'x')
     assert x('tatipa') == {'t a t i p a'}                 # an ending: at the end only
