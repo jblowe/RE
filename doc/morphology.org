@@ -245,22 +245,36 @@ For each attested form:
    boundaries). Keep every analysis that fits the canon, as the
    tokenizer keeps every parse.
 
-As built, for endings: a morph with a proto-form and listed reflexes,
-whose slot the canon lets end a word, becomes one correspondence for the
-run (=morphology.Listed=, made by =listed_correspondences= and parsed by
-way of =RE.parsing_correspondences=): its proto-form the morph's, its
-reflexes the listed ones, its context =_#=, so it is matched whole at
-the end of a word, and its syllable types those the table's
-correspondences give the segments of its proto-form (*ĭjĭ: YCY, YCy,
-yCY, yCy), so the syllable canon sees the ending as it did. It is matched
-as the tokenizer matches any correspondence, after the Rules, and the
-correspondence before it sees its proto-form in its right context
-(=_*ĭjĭ=); a context that names the attested reflex (=_-ij=) is not built.
-An analysis keeps it as its morph: no other morph, nor the ROOT, has a
-part of it. The IDs of a reconstruction show it as the morph's id
-(=d o b r ADJ.LONG=). So SLAVIC's =yj-suffix= correspondence (*ĭjĭ# for cz
--ý, pl -y, -i, rus -yj, -ij) became ADJ.LONG's listed reflexes, and the
-run is the same: 925 sets, 308 stem families, 310 roots.
+As built: a morph with a proto-form and listed reflexes becomes one
+correspondence for the run (=morphology.Listed=, made by
+=listed_correspondences= and parsed by way of
+=RE.parsing_correspondences=): its proto-form the morph's, its reflexes
+the listed ones, its syllable types those the table's correspondences
+give the segments of its proto-form (*ĭjĭ: YCY, YCy, yCY, yCy), so the
+syllable canon sees the affix as it would see it spelled out. It is
+matched wherever the form has the reflex, and the tokenizer keeps a
+reconstruction only if the morph canon can place each listed morph where
+it fell (=Morphology.can_place=); a form with none placed fails with
+that reason. A morph whose slot nothing may follow (an ending) has the
+context =_#=, so it is tried at the end of a word only. It is matched as
+the tokenizer matches any correspondence, after the Rules, and the
+correspondence before it sees its whole proto-form in its right context
+(=_*ĭjĭ=, so a context naming a segment class does not match it in a
+table matched by constituents); a context that names the attested reflex
+(=_-ij=) is not built. An analysis keeps it as its morph: no other morph,
+nor the ROOT, has a part of it. In a family's key it is its proto-form's
+segments (*ka: k, a), so it is the same as a regular parse of them. The
+IDs of a reconstruction show it as the morph's id (=d o b r ADJ.LONG=).
+
+A language whose cell is blank parses the morph by the correspondences;
+that reconstruction is not the listed one (sets are made of
+reconstructions, correspondence by correspondence), so the two make no
+word set together; they meet in a family, at a level that keeps the
+morph by its segments or one that leaves it out.
+
+So SLAVIC's =yj-suffix= correspondence (*ĭjĭ# for cz -ý, pl -y, -i, rus
+-yj, -ij) became ADJ.LONG's listed reflexes, and the run is the same: 925
+sets, 308 stem families, 310 roots.
 
 The result is a reconstruction that knows its parts: a sequence of
 (slot, MID, proto-string), with the root among them.
@@ -404,7 +418,7 @@ yet.
    in the tokenizer and the canon only* (see below).
 3. The Morphology table and morph canon (section 2). Done when SLAVIC's
    reconstructions come out segmented, e.g. *kortŭk-ĭjĭ. *Built, with
-   listed reflexes for endings, without innovations.*
+   listed reflexes, without innovations.*
 4. Levels (section 3), with families in the sets XML, the REgtk Sets
    pane and REwww. Done when SLAVIC runs without its morphology
    exceptions and those forms land in stem- or root-level sets. *Built,
@@ -551,10 +565,10 @@ fewer segments the root has.
 - =*= in contexts for the proto side, with the reading of older tables;
   contexts that name a boundary (=_*-=); boundaries as zero-width tokens
   in Rules; =<suffix>= kept by the reader (TGTM).
-- Listed reflexes of a morph that cannot end a word (a prefix, matched at
-  the start), and innovations (a morph with no =<proto>=), in parsing:
-  they are read and kept, not used (the run notes them). A context that
-  names a listed reflex as attested (=_-ij=).
+- Innovations (a morph with no =<proto>=) in parsing: they are read and
+  kept, not used (the run notes them). A context that names a listed
+  reflex as attested (=_-ij=), or a listed morph's edge segment. A word
+  set of a listed reflex and a language's regular parse of the morph.
 - Families in the sets XML and REwww; the morphology in REwww's table
   editor; a CSV export of it.
 - Semantic control of families (above).

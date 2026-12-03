@@ -968,7 +968,7 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
             elif column.get_title() in self.names:
                 column.get_button().set_tooltip_text(
                     'Listed reflexes, where they are not regular (comma-separated): '
-                    'an ending\'s are matched whole at the end of a word')
+                    'matched whole wherever the slot canon can place the morph')
         self.set_expanded(True)
 
     def _set_slot(self, cell, path, slot):
