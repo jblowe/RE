@@ -449,17 +449,17 @@ On the =morphology= branch:
   of them grouping or joining; with it, 310 and 108.)
   REcli writes them to ={project}.{run}.families.txt= and =.xml=;
   REgtk's run makes them too (=RE.add_families=) and shows them two
-  ways. The Sets pane's Show: Sets | Stems | Roots lists a level's
-  families in place of the sets, each with its meaning (its MEL's
-  glosses, or its reflexes' commonest first, "meanings differ" when no
-  two share one) and holding its sets, each as its analysis
-  (*kortŭk-ĭjĭ) with its morphs' functions, then the reflexes in none of
-  its sets. View ▸ Word Families… lays them out as an etymological
-  dictionary does (Derksen's, say): an entry per family, a root's
-  holding its stems, each set a line of its analysis and reflexes, a
-  reflex's gloss only where it is not the entry's meaning; a set is a
-  link to it in the Sets pane, and a family double-clicked there opens
-  its entry.
+  ways. The Sets pane's button at the end of its bar (Sets, Stem
+  families, Root families) lists a level's families in place of the
+  sets, each with its meaning (its MEL's glosses, or its reflexes'
+  commonest first, "meanings differ" when no two share one) and holding
+  its sets, each as its analysis (*kortŭk-ĭjĭ) with its morphs'
+  functions, then the reflexes in none of its sets. View ▸ Word
+  Families… lays them out as an etymological dictionary does (Derksen's,
+  say): an entry per family, a root's holding its stems, each set a line
+  of its analysis and reflexes, a reflex's gloss only where it is not
+  the entry's meaning; a set is a link to it in the Sets pane, and a
+  family double-clicked there opens its entry.
 
 ** SLAVIC with a morphology
 

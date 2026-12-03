@@ -1255,24 +1255,31 @@ class SetsWidget(Gtk.Box):
         label.set_halign(Gtk.Align.START)
         self.pack_start(search_box, False, False, 6)
 
-        # Show: Sets | Stems | Roots, when the run made families
-        self.level_box = Gtk.Box(spacing=6)
-        self.level_box.pack_start(Gtk.Label(label='Show:'), False, False, 0)
-        self.level_buttons = Gtk.Box()
-        self.level_buttons.get_style_context().add_class('linked')
-        self.level_box.pack_start(self.level_buttons, False, False, 0)
-        self.only_worth = Gtk.CheckButton(label='Only those that group or join', active=True)
-        self.only_worth.set_tooltip_text(
-            'Only the families that hold more than one set, or reflexes that are in no set')
-        self.only_worth.connect('toggled', lambda _: (self.filter.refilter(),
+        # What is shown: the sets, or (when the run made families) the
+        # families of a level, chosen in a popover at the end of the bar
+        self.level_buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.hide_single = Gtk.CheckButton(label='Hide families that are only one set', active=True)
+        self.hide_single.set_tooltip_text(
+            'A family that holds one set, and no reflex outside it, says no more than '
+            'the set does: those are hidden')
+        self.hide_single.connect('toggled', lambda _: (self.filter.refilter(),
                                                       self.update_result_count()))
-        self.level_box.pack_start(self.only_worth, False, False, 0)
-        self.level_box.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL),
-                                  False, False, 0)
-        self.level_box.show_all()
-        self.level_box.set_no_show_all(True)
-        self.level_box.set_visible(False)
-        search_box.pack_start(self.level_box, False, False, 0)
+        choices = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=10)
+        choices.pack_start(Gtk.Label(label='Show', xalign=0), False, False, 0)
+        choices.pack_start(self.level_buttons, False, False, 0)
+        choices.pack_start(Gtk.Separator(), False, False, 0)
+        choices.pack_start(self.hide_single, False, False, 0)
+        choices.show_all()
+        self.level_label = Gtk.Label(label='Sets ▾')
+        self.level_button = Gtk.MenuButton(popover=Gtk.Popover())
+        self.level_button.get_popover().add(choices)
+        self.level_button.add(self.level_label)
+        self.level_button.set_tooltip_text(
+            'Show the sets, or the families of a level above the word: the sets '
+            'whose reconstructions share a stem or a root')
+        self.level_button.show_all()
+        self.level_button.set_no_show_all(True)
+        self.level_button.set_visible(False)
 
         self.lang_entry = Gtk.Entry(placeholder_text="Language")
         self.form_entry = Gtk.Entry(placeholder_text="Form")
@@ -1289,6 +1296,7 @@ class SetsWidget(Gtk.Box):
         self.result_label = Gtk.Label(label="0 / 0 results")
         self.result_label.set_halign(Gtk.Align.START)
         search_box.pack_start(self.result_label, False, False, 6)
+        search_box.pack_start(self.level_button, False, False, 0)
 
         def on_changed():
             self._filter_idle_id = None
@@ -1521,7 +1529,7 @@ class SetsWidget(Gtk.Box):
 
     def _filter_func(self, model, iter_, data=None):
         form = model.get_value(iter_, 6)
-        if (isinstance(form, morphology.Family) and self.only_worth.get_active()
+        if (isinstance(form, morphology.Family) and self.hide_single.get_active()
                 and not self._worth(form)):
             return False
 
@@ -1645,14 +1653,14 @@ class SetsWidget(Gtk.Box):
             self._restore_place(self._places[mode])
 
     def _build_levels(self):
-        """Show: Sets | Stems | Roots, as the run's families have levels."""
+        """The choices of what to show: the sets, and the families of each
+        level the run made."""
         for button in self.level_buttons.get_children():
             self.level_buttons.remove(button)
         self._level_buttons = {}
         group = None
         for mode in [WORD] + list(self.families or ()):
-            button = Gtk.RadioButton(label='Sets' if mode == WORD else f'{mode.capitalize()}s',
-                                     group=group, draw_indicator=False)
+            button = Gtk.RadioButton(label=self._mode_title(mode), group=group)
             button.set_tooltip_text('The sets of the run' if mode == WORD else
                                     f'The {mode} families: the sets that share a {mode}')
             button.set_active(mode == self.mode)
@@ -1661,17 +1669,23 @@ class SetsWidget(Gtk.Box):
             self._level_buttons[mode] = button
             self.level_buttons.pack_start(button, False, False, 0)
             button.show()
-        self.level_box.set_visible(bool(self.families))
+        self.level_button.set_visible(bool(self.families))
         self._sync_levels()
+
+    @staticmethod
+    def _mode_title(mode):
+        return 'Sets' if mode == WORD else f'{mode.capitalize()} families'
+
 
     def _sync_levels(self):
         """The level's button pressed, and the columns titled for it."""
         button = getattr(self, '_level_buttons', {}).get(self.mode)
         if button is not None and not button.get_active():
             button.set_active(True)
-        self.only_worth.set_visible(self.mode != WORD)
+        self.hide_single.set_sensitive(self.mode != WORD)
+        self.level_label.set_text(f'{self._mode_title(self.mode)} ▾')
         self.text_column.set_title('Reconstructions' if self.mode == WORD
-                                   else f'{self.mode.capitalize()} families')
+                                   else self._mode_title(self.mode))
         self.mel_column.set_title('mel' if self.mode == WORD else 'Meaning')
 
     def _fill(self):

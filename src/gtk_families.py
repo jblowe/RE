@@ -78,10 +78,11 @@ class FamiliesWindow(Gtk.Window):
         bar.pack_start(self.level_buttons, False, False, 0)
         self.search = Gtk.SearchEntry(placeholder_text='Family, form or gloss', width_chars=24)
         bar.pack_start(self.search, False, False, 0)
-        self.only_worth = Gtk.CheckButton(label='Only those that group or join', active=True)
-        self.only_worth.set_tooltip_text(
-            'Only the families that hold more than one set, or reflexes that are in no set')
-        bar.pack_start(self.only_worth, False, False, 0)
+        self.hide_single = Gtk.CheckButton(label='Hide families that are only one set', active=True)
+        self.hide_single.set_tooltip_text(
+            'A family that holds one set, and no reflex outside it, says no more than '
+            'the set does: those are hidden')
+        bar.pack_start(self.hide_single, False, False, 0)
         self.count = Gtk.Label(xalign=0)
         bar.pack_start(self.count, False, False, 0)
 
@@ -123,7 +124,7 @@ class FamiliesWindow(Gtk.Window):
         self.add(box)
 
         self.search.connect('search-changed', lambda _: self._schedule_fill())
-        self.only_worth.connect('toggled', lambda _: self._fill())
+        self.hide_single.connect('toggled', lambda _: self._fill())
         # closed, it is hidden, to be shown again as it was
         self.connect('delete-event', lambda window, _event: window.hide_on_delete())
         self.connect('destroy', lambda _: self._cancel_fill())
@@ -200,7 +201,7 @@ class FamiliesWindow(Gtk.Window):
         if not self._shown(family):
             self.search.set_text('')
             if not self._shown(family):
-                self.only_worth.set_active(False)
+                self.hide_single.set_active(False)
             self._fill()
         self._scroll_to(family)
         for row in self.index:
@@ -219,7 +220,7 @@ class FamiliesWindow(Gtk.Window):
         return entry
 
     def _shown(self, family):
-        if self.only_worth.get_active() and not morphology.worth_showing(family):
+        if self.hide_single.get_active() and not morphology.worth_showing(family):
             return False
         text = fold(self.search.get_text()).strip()
         return not text or text in self._entry(family).haystack
@@ -253,7 +254,7 @@ class FamiliesWindow(Gtk.Window):
         self._cancel_fill()
         if not self.families or self.level is None:
             return
-        chosen_by = (self.level, fold(self.search.get_text()).strip(), self.only_worth.get_active())
+        chosen_by = (self.level, fold(self.search.get_text()).strip(), self.hide_single.get_active())
         if chosen_by == self._filled_for:
             return
         self._clear()
@@ -269,8 +270,8 @@ class FamiliesWindow(Gtk.Window):
             self._write_entry(family)
         if not shown:
             self.buffer.insert_with_tags_by_name(
-                self.buffer.get_end_iter(), 'No family is shown: clear the search, or show '
-                'those that hold only one set too.', 'message')
+                self.buffer.get_end_iter(), 'No family is shown: clear the search, or untick '
+                'Hide families that are only one set.', 'message')
         self.count.set_text(f'{len(shown)} / {len(all_families)}')
 
     # -- an entry ----------------------------------------------------------

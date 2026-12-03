@@ -198,10 +198,12 @@ def test_the_sets_pane_offers_the_levels_of_a_run_that_made_families():
     result = run(ENTRIES)
     pane = REgtk.SetsWidget()
     pane.populate(result)
-    assert not pane.level_box.get_visible()
+    assert not pane.level_button.get_visible()
     pane = sets_pane(result)
-    assert pane.level_box.get_visible()
-    assert [b.get_label() for b in pane.level_buttons.get_children()] == ['Sets', 'Stems', 'Roots']
+    assert pane.level_button.get_visible()
+    assert [b.get_label() for b in pane.level_buttons.get_children()] == [
+        'Sets', 'Stem families', 'Root families']
+    assert pane.level_label.get_text() == 'Sets ▾' and not pane.hide_single.get_sensitive()
     assert pane.mode == REgtk.WORD and {text for _, text, _ in rows(pane.sorted)} >= {'*kuku'}
 
 
@@ -217,7 +219,7 @@ def test_at_a_level_the_pane_shows_families_holding_their_sets():
     assert held == ['+ x tapati\tto tap\tx.0', '+ y tapapa\ta tap\ty.0']
     # kuku is one set and no more: not shown at first
     assert not any(text == '*kuku' for _, text, _ in shown)
-    pane.only_worth.set_active(False)
+    pane.hide_single.set_active(False)
     shown = rows(pane.sorted)
     assert (1, '*kuku', '') in shown[shown.index((0, '*kuku', '')):]
     # the family's meaning: its reflexes' glosses, the commonest first
@@ -229,12 +231,12 @@ def test_show_set_finds_a_set_in_its_family_or_else_in_the_sets():
     result = run(ENTRIES)
     pane = sets_pane(result)
     pane.set_mode('stem')
-    pane.only_worth.set_active(False)
+    pane.hide_single.set_active(False)
     kuku = next(pf for pf in result.forms if pf.glyphs == 'kuku')
     assert pane.show_set(kuku) and pane.mode == 'stem'
     model, selected = pane.view.get_selection().get_selected()
     assert model[selected][6] is kuku and model.iter_parent(selected) is not None
-    pane.only_worth.set_active(True)     # its family is not shown now
+    pane.hide_single.set_active(True)     # its family is not shown now
     assert pane.show_set(kuku) and pane.mode == REgtk.WORD
 
 
@@ -245,7 +247,7 @@ def test_another_run_keeps_the_level_shown():
     pane.populate(result, result.statistics.families, result.statistics.morphology)
     assert pane.mode == 'root'
     pane.populate(result)                 # a run without families: the sets
-    assert pane.mode == REgtk.WORD and not pane.level_box.get_visible()
+    assert pane.mode == REgtk.WORD and not pane.level_button.get_visible()
 
 
 def test_a_family_double_clicked_is_shown_in_word_families():
@@ -272,19 +274,18 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     assert window.level == 'root'
     text = text_of(window)
     assert '*tapa-' in text and '+ in no set: x tapati' in text and '*kuku' not in text
-    window.only_worth.set_active(False)
+    window.hide_single.set_active(False)
     text = text_of(window)
     assert '*kuku' in text and 'x kuku, y kuku' in text
     # the gloss of a reflex is not repeated where it is the entry's meaning
     assert 'kuku ‘cuckoo’' not in text
     assert all(proto_form in result.forms for _, _, proto_form in window._links)
 
-
 def test_word_families_finds_a_family_by_a_gloss():
     result = run(ENTRIES)
     window = FamiliesWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology)
-    window.only_worth.set_active(False)
+    window.hide_single.set_active(False)
     window.search.set_text('cuckoo')
     window._fill()
     assert [row[0] for row in window.index] == ['*kuku']
@@ -296,7 +297,7 @@ def test_word_families_shows_a_family_whatever_hid_it():
     window.set_result(result.statistics.families, result.statistics.morphology)
     kuku = next(f for f in result.statistics.families['stem'] if f.display == 'kuku')
     assert window.show_family(kuku)
-    assert window.level == 'stem' and not window.only_worth.get_active()
+    assert window.level == 'stem' and not window.hide_single.get_active()
     assert id(kuku) in window._marks
 
 
