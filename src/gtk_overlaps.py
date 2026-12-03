@@ -10,7 +10,10 @@ with ● where the reflex is in the set; or as an Euler diagram of two to ten
 of its sets, each region with its reflexes written in it (overlaps.euler_layout:
 the web interface draws the same one). Sets with the same reconstruction are
 told apart by the correspondence ids they differ in (overlaps.set_tags).
-Below it, the details of a set whose header was clicked, or of a region.
+Below it, the details of a set whose header was clicked, or what keeps the
+sets of a region apart (their correspondence ids and MELs, with links to the
+correspondences' rows, the MEL window and the Sets pane); a set's name in the
+diagram opens a popover with those links.
 """
 import collections
 import itertools
@@ -30,6 +33,23 @@ SHARED_GROUND = '#fdf1c7'     # a reflex in more than one of the sets shown
 LANGUAGE_GROUND = '#ececec'   # a language's heading row
 FOOT_GROUND = '#f6f6f6'
 VENN_GROW_MAX = 1.5           # a diagram drawn at most this many times the size its words need
+VENN_HOMOPHONE_GLOSS = 24     # the most of a meaning written beside reflexes that read the same
+SIDE_WIDTH = 300              # the list of the diagram's reflexes with their meanings
+OUT_SWATCH = '#d4d4d4'        # in that list, a set a region is not in
+HELP = ('<b>Overlapping sets</b>\n'
+        'A reflex is in several sets when their reconstructions or their meanings (MELs) differ. '
+        'On the left, the reflexes in more than one set, or the clusters (chains of sets sharing '
+        'reflexes); on the right, the sets of the one chosen.\n\n'
+        '<b>Table</b>: a column per set, a row per reflex; rows on yellow are in more than one of the '
+        'sets shown. Click a set’s header for its details; right-click a reflex for its actions.\n\n'
+        '<b>Euler</b>: a circle per set; each region has the reflexes in exactly those sets, and the '
+        'list beside the diagram gives their meanings, region by region (the squares: the sets '
+        'the region is in). Click a region, or its entry in the list, to see what keeps its sets '
+        'apart; click a set’s name for its MEL and correspondences (links to them), and '
+        'ctrl-click names to compare those sets. Hover a word for its meaning and the sets it is '
+        'in that are not drawn.')
+DIFFER_GROUND = '#fde9a9'     # a correspondence id the sets compared differ in
+INVISIBLE_SWATCH = '<span alpha="1">■</span> '
 BIG_CLUSTER = 8   # a reflex chosen in a larger cluster first shows its own sets only
 MIN_SETS = (2, 3, 4, 5, 10)
 
@@ -144,6 +164,15 @@ class Model:
         return sorted({(proto_form.glyphs, tuple(RE.correspondences_as_ids(proto_form.correspondences).split()))
                        for proto_form in self.groups[index]})
 
+    def proto_forms(self, index):
+        """A set's reconstructions, each with its correspondence ids, as
+        correspondences gives them: [(ProtoForm, ids)]."""
+        seen = {}
+        for proto_form in self.groups[index]:
+            ids = tuple(RE.correspondences_as_ids(proto_form.correspondences).split())
+            seen.setdefault((proto_form.glyphs, ids), proto_form)
+        return [(seen[key], key[1]) for key in sorted(seen)]
+
     def tag(self, index):
         """The correspondence ids that tell a set from the others of its
         cluster with the same (first) reconstruction ('' if none has it)."""
@@ -157,16 +186,18 @@ class Model:
             self._tags[number] = dict(zip(cluster, tags))
         return self._tags[number][index]
 
+    def mel(self, index):
+        return getattr(self.groups[index][0], 'mel', None)
+
     def mel_glosses(self, index):
-        mel = getattr(self.groups[index][0], 'mel', None)
-        return list(getattr(mel, 'glosses', None) or [])
+        return list(getattr(self.mel(index), 'glosses', None) or [])
 
     def mel_gloss(self, index):
         glosses = self.mel_glosses(index)
         return glosses[0] if glosses else ''
 
     def mel_id(self, index):
-        return getattr(getattr(self.groups[index][0], 'mel', None), 'id', '') or ''
+        return getattr(self.mel(index), 'id', '') or ''
 
     def summary(self):
         ov = self.ov
@@ -194,9 +225,14 @@ class OverlapsWindow(Gtk.Window):
         self.focus = None         # the set whose details are shown (its index)
         self.view_mode = 'table'  # or 'venn'
         self.venn_sets = []       # the sets in the Euler diagram (indexes), at most EULER_MAX
-        self.venn_region = None   # the region whose reflexes are shown (its mask)
+        self.venn_region = None   # the sets compared (a mask: a region clicked, or names ctrl-clicked)
         self._venn = None         # (layout, regions) drawn, or None
-        self._venn_words = None   # (scale, lines, where they go) of the regions' words
+        self._venn_words = None   # (scale, lines, where they go, their widths) of the regions' words
+        self._venn_labels = []    # the size of each set's name, as measured for the layout
+        self._venn_hover = None   # the set whose name the pointer is on (its place in venn_sets)
+        self._popover = None      # a set's popover, while it is up
+        self._side_rows = {}      # the rows of the list beside the diagram, by region (mask)
+        self._note = ''           # markup: what the last run changed of what is shown
         self._venn_for = None     # what venn_sets were chosen for (cluster, reflex, sets shown)
         self._venn_transform = (0, 0, 1)
         self._filling = False
@@ -283,14 +319,38 @@ class OverlapsWindow(Gtk.Window):
             f'An Euler diagram of two to {overlaps.EULER_MAX} of the sets shown: only the '
             'combinations of sets that have reflexes, with the reflexes written in them')
         self.view_box = view_box
+        self.venn_glosses = Gtk.CheckButton(label='Glosses', active=True)
+        self.venn_glosses.set_tooltip_text('List the reflexes drawn with their meanings beside the '
+                                           'diagram, region by region (as Lowe and Mazaudon 1994 do)')
+        self.venn_glosses.connect('toggled', lambda _: self.show_table())
+        self.venn_glosses.set_no_show_all(True)     # shown with the diagram only
         tools = Gtk.Box(spacing=12)
         tools.pack_start(view_box, False, False, 0)
         tools.pack_start(scope_box, False, False, 0)
         tools.pack_start(self.only_shared, False, False, 0)
+        tools.pack_start(self.venn_glosses, False, False, 0)
+        # how to read the window: in a popover, not always taking room
+        help_button = Gtk.MenuButton()
+        help_button.set_label('?')
+        help_button.set_tooltip_text('How to read this window')
+        help_text = wrapped_label(HELP)
+        help_text.set_max_width_chars(60)
+        help_text.set_margin_start(12)
+        help_text.set_margin_end(12)
+        help_text.set_margin_top(10)
+        help_text.set_margin_bottom(10)
+        help_text.show()
+        help_popover = Gtk.Popover()
+        help_popover.add(help_text)
+        help_button.set_popover(help_popover)
+        tools.pack_end(help_button, False, False, 0)
+        self.help_button = help_button
         self.table_pane = Pane(vexpand=True, hexpand=True)
         self.details = wrapped_label()
         self.details.set_selectable(True)
         self.details.set_valign(Gtk.Align.START)
+        self.details.set_track_visited_links(False)
+        self.details.connect('activate-link', self._on_link)
         self.show_button = make_clickable_button('Show in the Sets pane', self._on_show_set)
         self.show_button.set_no_show_all(True)
         self.show_button.set_halign(Gtk.Align.START)
@@ -303,15 +363,9 @@ class OverlapsWindow(Gtk.Window):
         split.pack1(self.table_pane, True, False)
         split.pack2(details_pane, False, True)
         split.set_position(500)
-        hint = wrapped_label(
-            '<small>A reflex is in several sets when their reconstructions or their meanings '
-            '(MELs) differ. Rows on yellow are in more than one of the sets shown. Click a '
-            'set’s header for its details; right-click a reflex for its actions. Euler: each region lists the reflexes in exactly '
-            'those sets; click it for their meanings.</small>')
-        hint.get_style_context().add_class('dim-label')
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         for widget, expand in ((self.summary, False), (self.title, False), (tools, False),
-                               (split, True), (hint, False)):
+                               (split, True)):
             main.pack_start(widget, expand, expand, 0)
 
         paned = Gtk.Paned()
@@ -325,16 +379,24 @@ class OverlapsWindow(Gtk.Window):
     # -- the run ---------------------------------------------------------------
 
     def set_result(self, proto_lexicon, languages=()):
-        """Show the overlaps of a run's sets (None: no run yet)."""
+        """Show the overlaps of a run's sets (None: no run yet, or another
+        project). Another run keeps what was shown (see _kept), with the
+        new sets: change a correspondence or a MEL, run again, and see what
+        it did to the same reflex's sets."""
+        kept = self._kept() if proto_lexicon is not None else None
+        language = self.language.get_active_id() if kept else ''
         self.model = Model(proto_lexicon.forms, languages) if proto_lexicon is not None else None
         self.reflex = self.cluster = self.focus = None
+        self.venn_region, self._venn_for, self._note = None, None, ''
         self._filling = True
         self.language.remove_all()
         self.language.append('', 'All languages')
-        for language in (self.model.languages if self.model else []):
-            self.language.append(language, language)
-        self.language.set_active_id('')
+        for name in (self.model.languages if self.model else []):
+            self.language.append(name, name)
+        self.language.set_active_id(language if self.model and language in self.model.languages else '')
         self._filling = False
+        if kept:
+            self._restore(kept)
         if self.model is None:
             self.summary.set_text('Run Batch All Upstream to see the sets that share reflexes.')
         elif not self.model.ov.clusters:
@@ -343,6 +405,87 @@ class OverlapsWindow(Gtk.Window):
             self.summary.set_text(self.model.summary())
         self.fill_list()
         self.show_table()
+
+    # -- across runs -----------------------------------------------------------
+
+    def _signature(self, index):
+        """What a set is, across runs: its reconstructions with their ids, its MEL."""
+        return (tuple(self.model.correspondences(index)), self.model.mel_id(index))
+
+    def _kept(self):
+        """What is shown, to show it again after a run: the reflex chosen
+        (its key does not change), the cluster (its reflexes), the sets drawn,
+        compared and focused (their signatures and reflexes)."""
+        if self.model is None or self.cluster is None:
+            return None
+        ov = self.model.ov
+
+        def identity(index):
+            return self._signature(index), frozenset(ov.sets[index].reflexes)
+        compared = self.venn_region or 0
+        return {'reflex': self.reflex,
+                'in': len(ov.sets_of[self.reflex]) if self.reflex is not None else 0,
+                'cluster': frozenset(ov.cluster_reflexes(self.model.cluster(self.cluster))),
+                'sets': len(self.model.cluster(self.cluster)),
+                'scope': self.scope,
+                # the sets drawn, if they were chosen for what is shown
+                'venn': [identity(i) for i in self.venn_sets]
+                        if self._venn_for == (self.cluster, self.reflex, tuple(self.shown_sets())) else [],
+                'compared': [identity(i) for b, i in enumerate(self.venn_sets) if compared >> b & 1],
+                'focus': identity(self.focus) if self.focus is not None else None}
+
+    def _restore(self, kept):
+        """Show again what _kept kept, in the new run's sets: the same reflex
+        if it is still in more than one set, else the cluster with most of the
+        old one's reflexes; each set drawn, compared or focused found by its
+        signature, else as the set sharing most of its reflexes (half of them
+        at least); and a note of what changed."""
+        model, ov = self.model, self.model.ov
+        key, note = kept['reflex'], ''
+        if key is not None and len(ov.sets_of.get(key, ())) > 1:
+            self.reflex, self.scope = key, kept['scope']
+            self.cluster = model.cluster_of[ov.sets_of[key][0]]
+            if len(ov.sets_of[key]) != kept['in']:
+                note = f'Before this run it was in {kept["in"]}.'
+        else:
+            scores = [(len(kept['cluster'] & set(ov.cluster_reflexes(cluster))), number)
+                      for number, cluster in enumerate(ov.clusters, 1)]
+            best = max(scores, default=(0, None))
+            if best[0]:
+                self.cluster, self.scope = best[1], 'cluster'
+            if key is not None:
+                reflex, now = ov.reflexes.get(key), len(ov.sets_of.get(key, ()))
+                what = (f'{esc(reflex.language)} <b>{esc(reflex.glyphs)}</b> “{esc(reflex.gloss)}”'
+                        if reflex is not None else 'The reflex chosen')
+                note = (f'{what} is in {"one set" if now == 1 else f"{now} sets"} now; before this run '
+                        f'it was in {kept["in"]}.')
+            elif self.cluster is not None and len(model.cluster(self.cluster)) != kept['sets']:
+                note = f'Before this run it had {kept["sets"]} sets.'
+        self._note = note
+        if self.cluster is None:
+            return
+        sets = self.shown_sets()
+
+        def find(identity, taken):
+            signature, reflexes = identity
+            for index in sets:
+                if index not in taken and self._signature(index) == signature:
+                    return index
+            score, index = max(((len(reflexes & ov.sets[i].reflexes) / len(reflexes | ov.sets[i].reflexes), i)
+                                for i in sets if i not in taken), default=(0, None))
+            return index if score >= 0.5 else None
+        venn = []
+        for identity in kept['venn']:
+            index = find(identity, venn)
+            if index is not None:
+                venn.append(index)
+        if len(venn) >= 2:          # else show_venn chooses them, as for a reflex chosen
+            self.venn_sets = venn[:overlaps.EULER_MAX]
+            self._venn_for = (self.cluster, self.reflex, tuple(sets))
+            compared = {find(identity, []) for identity in kept['compared']}
+            self.venn_region = sum(1 << b for b, index in enumerate(self.venn_sets) if index in compared) or None
+        if kept['focus'] is not None:
+            self.focus = find(kept['focus'], [])
 
     # -- the list --------------------------------------------------------------
 
@@ -436,6 +579,7 @@ class OverlapsWindow(Gtk.Window):
             self.choose_cluster(model[path][4])
 
     def choose_reflex(self, key):
+        self._note = ''
         self.reflex = key
         self.cluster = self.model.cluster_of[self.model.ov.sets_of[key][0]]
         self.scope = 'cluster' if len(self.model.cluster(self.cluster)) <= BIG_CLUSTER else 'reflex'
@@ -443,6 +587,7 @@ class OverlapsWindow(Gtk.Window):
         self.show_table()
 
     def choose_cluster(self, number):
+        self._note = ''
         self.reflex, self.cluster, self.scope, self.focus = None, number, 'cluster', None
         self.show_table()
 
@@ -452,6 +597,10 @@ class OverlapsWindow(Gtk.Window):
         if button.get_active() and not self._filling:
             self.scope = scope
             self.show_table()
+
+    def _note_markup(self):
+        """What the last run changed of what is shown (see _restore)."""
+        return f'<span foreground="#1a7f37">{self._note}</span> ' if self._note else ''
 
     def shown_sets(self):
         ordered = self.model.ordered(self.cluster)
@@ -470,10 +619,12 @@ class OverlapsWindow(Gtk.Window):
             self.table_pane.remove(child)
         model = self.model
         if model is None or self.cluster is None:
-            self.title.set_text('' if model is None or not model.ov.clusters else
-                                'Choose a reflex or a cluster on the left to see the sets it belongs to.')
+            self.title.set_markup('' if model is None else
+                                  self._note_markup() + ('' if not model.ov.clusters else
+                                  'Choose a reflex or a cluster on the left to see the sets it belongs to.'))
             self.scope_box.hide()
             self.only_shared.hide()
+            self.venn_glosses.hide()
             self.view_box.hide()
             self.show_details()
             return
@@ -488,6 +639,10 @@ class OverlapsWindow(Gtk.Window):
         title.append(f'<span alpha="70%">Cluster {self.cluster}: {len(cluster)} sets, '
                      f'{n_reflexes} reflex{"" if n_reflexes == 1 else "es"}'
                      + (f'; showing {len(sets)}' if len(sets) < len(cluster) else '') + '.</span>')
+        if self._note and self.reflex is not None:
+            title.insert(1, self._note_markup())
+        elif self._note:
+            title.insert(0, self._note_markup())
         self.title.set_markup(''.join(title))
         self._filling = True
         self.scope_buttons[self.scope].set_active(True)
@@ -496,6 +651,7 @@ class OverlapsWindow(Gtk.Window):
                                    and len(cluster) > len(ov.sets_of[self.reflex]))
         self.view_box.show()
         self.only_shared.set_visible(self.view_mode == 'table')
+        self.venn_glosses.set_visible(self.view_mode == 'venn')
         if self.focus not in sets:
             self.focus = None
         if self.view_mode == 'venn':
@@ -667,9 +823,11 @@ class OverlapsWindow(Gtk.Window):
             widths = {mask: [self._venn_width(line) for line in ls] for mask, ls in lines.items() if ls}
             labels = [self._venn_size(self._venn_label(index, '#000000'), 15) for index in chosen]
             layout = overlaps.euler_layout(len(chosen), widths, labels)
+        self._venn_hover = None
         if layout is not None:
             scale, placed = overlaps.venn_arrange(layout, widths, lambda k: self._venn_width(self._venn_more(k)))
-            self._venn, self._venn_words = (layout, regions), (scale, lines, placed)
+            self._venn, self._venn_words = (layout, regions), (scale, lines, placed, widths)
+            self._venn_labels = labels
         else:
             self._venn, self._venn_words, self.venn_region = None, None, None
 
@@ -700,7 +858,12 @@ class OverlapsWindow(Gtk.Window):
         self.venn_area = area
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.pack_start(picker, False, False, 0)
-        box.pack_start(area, True, True, 0)
+        body = Gtk.Box(spacing=8)
+        body.pack_start(area, True, True, 0)
+        self._side_rows = {}
+        if self._venn is not None and self.venn_glosses.get_active():
+            body.pack_start(self._venn_side(), False, False, 0)
+        box.pack_start(body, True, True, 0)
         if self._venn is not None and self._venn[0].get('missing'):
             # combinations no room was found for: their reflexes, under the diagram
             regions = self._venn[1]
@@ -712,6 +875,63 @@ class OverlapsWindow(Gtk.Window):
             box.pack_start(missing, False, False, 0)
         self.table_pane.add(box)
         box.show_all()
+
+    def _venn_side(self):
+        """The reflexes drawn with their meanings, as Lowe and Mazaudon 1994
+        list them beside their diagrams: a row per region, the sets it is in
+        (a square per set drawn, in its colour if the region is in it), then
+        its reflexes; the regions in most sets first. A row clicked compares
+        the region's sets, as clicking the region does."""
+        layout, regions = self._venn
+        colours = [shape['colour'] for shape in layout['shapes']]
+        missing = set(layout.get('missing') or [])
+        masks = sorted((mask for mask, keys in regions.items() if keys),
+                       key=lambda mask: (-bin(mask).count('1'), [-(mask >> b & 1) for b in range(len(colours))]))
+        listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, activate_on_single_click=True)
+        for mask in masks:
+            strip = ''.join(f'<span foreground="{colour if mask >> b & 1 else OUT_SWATCH}">■</span>'
+                            for b, colour in enumerate(colours))
+            keys = regions[mask]
+            lines = [f'{strip}  <small><span alpha="60%">{len(keys)}'
+                     + (' · not drawn' if mask in missing else '') + '</span></small>']
+            for key in keys:
+                reflex = self.model.reflex(key)
+                line = (f'<span alpha="60%">{esc(reflex.language)}</span> {esc(reflex.glyphs)}'
+                        + (f'  <i><span alpha="70%">{esc(reflex.gloss)}</span></i>' if reflex.gloss else ''))
+                lines.append(f'<b>{line}</b>' if key == self.reflex else line)
+            label = Gtk.Label(xalign=0, margin=4)
+            label.set_line_wrap(True)
+            label.set_max_width_chars(36)
+            label.set_markup('\n'.join(lines))
+            row = Gtk.ListBoxRow()
+            row.add(label)
+            row.set_tooltip_text(self._region_text(mask) + ('\nClick to see what keeps these sets apart'
+                                                             if mask & (mask - 1) else ''))
+            row.mask = mask
+            listbox.add(row)
+            self._side_rows[mask] = row
+        listbox.connect('row-activated', self._on_side_row)
+        side = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        side.set_size_request(SIDE_WIDTH, -1)
+        side.add(listbox)
+        return side
+
+    def _on_side_row(self, _listbox, row):
+        self.venn_region = row.mask
+        self.venn_area.queue_draw()
+        self.show_details()
+
+    def _sync_side(self):
+        """The region compared selected in the list beside the diagram."""
+        rows = self._side_rows
+        if not rows:
+            return
+        listbox = next(iter(rows.values())).get_parent()
+        row = rows.get(self.venn_region)
+        if row is not None:
+            listbox.select_row(row)
+        else:
+            listbox.unselect_all()
 
     def in_language_order(self, keys):
         rank = {language: n for n, language in enumerate(self.model.languages)}
@@ -730,13 +950,15 @@ class OverlapsWindow(Gtk.Window):
         reflex = self.model.reflex(key)
         markup = f'<span alpha="60%">{esc(reflex.language)}</span> {esc(reflex.glyphs)}'
         if gloss and reflex.gloss:
-            text = reflex.gloss if len(reflex.gloss) <= 24 else reflex.gloss[:23] + '…'
+            most = VENN_HOMOPHONE_GLOSS
+            text = reflex.gloss if len(reflex.gloss) <= most else reflex.gloss[:most - 1] + '…'
             markup += f' <i><span alpha="60%">‘{esc(text)}’</span></i>'
         return f'<b>{markup}</b>' if key == self.reflex else markup
 
     def _venn_lines(self, keys):
         """A region's lines: reflexes that read the same (homophones, which
-        correspondences cannot tell apart) with their meanings."""
+        correspondences cannot tell apart) with their meanings; the others'
+        are in the list beside the diagram."""
         reads = collections.Counter((self.model.reflex(k).language, self.model.reflex(k).glyphs) for k in keys)
         return [self._venn_line(k, reads[self.model.reflex(k).language, self.model.reflex(k).glyphs] > 1)
                 for k in keys]
@@ -757,10 +979,14 @@ class OverlapsWindow(Gtk.Window):
         """How wide markup is in the regions' font, at overlaps.VENN_TEXT."""
         return self._venn_size(markup, overlaps.VENN_TEXT)[0]
 
-    def _venn_label(self, index, colour):
-        """A set's name as the diagram shows it, with its meaning under it."""
+    def _venn_label(self, index, colour, hover=False):
+        """A set's name as the diagram shows it, with its meaning under it
+        (underlined, as a link is, under the pointer)."""
         gloss = self.set_gloss(index)
-        return (f'<span foreground="{colour}">■</span> <b>{esc(self.set_name(index))}</b>'
+        name = esc(self.set_name(index))
+        if hover:
+            name = f'<u>{name}</u>'
+        return (f'<span foreground="{colour}">■</span> <b>{name}</b>'
                 + (f'\n<small><span alpha="70%">{esc(gloss)}</span></small>' if gloss else ''))
 
     def _on_venn_set(self, check, index):
@@ -842,13 +1068,15 @@ class OverlapsWindow(Gtk.Window):
             cr.set_source_rgb(*rgb('#dde7f5'))
             cr.paint()
             cr.restore()
-        for shape in venn['shapes']:
+        for b, shape in enumerate(venn['shapes']):
             ellipse(shape)
             cr.set_source_rgba(*rgb(shape['colour']), 0.9)
-            cr.set_line_width(2 / scale)
+            # the set under the pointer, and the sets compared, outlined thicker
+            thick = b == self._venn_hover or (self.venn_region or 0) >> b & 1
+            cr.set_line_width((4 if thick else 2) / scale)
             cr.stroke()
 
-        _, lines, placed = self._venn_words
+        _, lines, placed, _ = self._venn_words
 
         def text(markup, x, y, size):
             # the diagram is drawn grow times its layout's size or more, so
@@ -862,8 +1090,9 @@ class OverlapsWindow(Gtk.Window):
             PangoCairo.show_layout(cr, layout)
 
         cr.set_source_rgb(0.12, 0.12, 0.12)
-        for index, shape in zip(self.venn_sets, venn['shapes']):
-            text(self._venn_label(index, shape['colour']), shape['label_x'], shape['label_y'], 15)
+        for b, (index, shape) in enumerate(zip(self.venn_sets, venn['shapes'])):
+            text(self._venn_label(index, shape['colour'], b == self._venn_hover),
+                 shape['label_x'], shape['label_y'], 15)
         for mask, spots in placed.items():
             for i, x, y in spots:
                 if i is not None:
@@ -874,28 +1103,323 @@ class OverlapsWindow(Gtk.Window):
                     markup = f'<b>{len(regions[mask])}</b>'
                 text(markup, x, y, overlaps.VENN_TEXT)
 
-    def _on_venn_click(self, area, event):
+    def _venn_hit(self, x, y):
+        """What is at (x, y) of the drawing: ('name', b) for the name of the
+        set venn_sets[b], ('word', key) for a reflex written in a region,
+        ('region', mask), or None."""
         if self._venn is None:
-            return False
-        mask = overlaps.venn_mask_at(self._venn[0], *self._venn_point(event.x, event.y))
-        self.venn_region = mask or None
+            return None
+        layout, regions = self._venn
+        x, y = self._venn_point(x, y)
+        grow, _, placed, widths = self._venn_words
+        # drawn grow times smaller than measured (see _draw_venn)
+        for b, (shape, (w, h)) in enumerate(zip(layout['shapes'], self._venn_labels)):
+            if abs(x - shape['label_x']) <= w / grow / 2 and abs(y - shape['label_y']) <= h / grow / 2:
+                return ('name', b)
+        for mask, spots in placed.items():
+            for i, sx, sy in spots:
+                if (i is not None and abs(x - sx) <= widths[mask][i] / grow / 2
+                        and abs(y - sy) <= overlaps.VENN_LINE / grow / 2):
+                    return ('word', regions[mask][i])
+        mask = overlaps.venn_mask_at(layout, x, y)
+        return ('region', mask) if mask else None
+
+    def _on_venn_click(self, area, event):
+        hit = self._venn_hit(event.x, event.y)
+        if hit is None:
+            if self._venn is not None:
+                self.venn_region = None
+                area.queue_draw()
+                self.show_details()
+            return self._venn is not None
+        kind, what = hit
+        if kind == 'name':
+            if event.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK):
+                # the set into (or out of) the comparison
+                self.venn_region = ((self.venn_region or 0) ^ (1 << what)) or None
+            else:
+                self._set_popover(what)
+                return True
+        elif kind == 'word':
+            self.venn_region = self._venn_mask_of(what)
+        else:
+            self.venn_region = what
         area.queue_draw()
         self.show_details()
         return True
 
+    def _venn_mask_of(self, key):
+        """The region of the diagram a reflex is in (its sets drawn, a mask)."""
+        owners = set(self.model.ov.sets_of[key])
+        return sum(1 << b for b, index in enumerate(self.venn_sets) if index in owners)
+
     def _on_venn_motion(self, area, event):
-        mask = (overlaps.venn_mask_at(self._venn[0], *self._venn_point(event.x, event.y))
-                if self._venn else 0)
-        if mask:
+        hit = self._venn_hit(event.x, event.y)
+        hover = hit[1] if hit and hit[0] == 'name' else None
+        if hover != self._venn_hover:
+            self._venn_hover = hover
+            area.queue_draw()
+        if hit is None:
+            area.set_tooltip_text(None)
+        elif hit[0] == 'name':
+            area.set_tooltip_markup(self._set_card(self.venn_sets[hit[1]]))
+        elif hit[0] == 'word':
+            area.set_tooltip_markup(self._word_card(hit[1]))
+        else:
+            mask = hit[1]
             n = len(self._venn[1][mask])
             area.set_tooltip_text(f'{self._region_text(mask)}: {n} reflex{"" if n == 1 else "es"}'
-                                  + ('\nClick to list them' if n else ''))
-        else:
-            area.set_tooltip_text(None)
+                                  + ('\nClick to see what keeps these sets apart'
+                                     if bin(mask).count('1') > 1 else '\nClick for this set'))
         window = area.get_window()
         if window is not None:
-            window.set_cursor(Gdk.Cursor.new_from_name(area.get_display(), 'pointer') if mask else None)
+            window.set_cursor(Gdk.Cursor.new_from_name(area.get_display(), 'pointer') if hit else None)
         return False
+
+    def _set_card(self, index):
+        """A set as its name's tooltip has it: its reconstructions with
+        their correspondence ids, its MEL, how many reflexes."""
+        model = self.model
+        lines = [f'<b>{esc(self.set_name(index))}</b>  <span alpha="70%">Set {esc(model.ov.sets[index].id)}</span>']
+        lines += [f'<tt>*{esc(proto_form.glyphs)}   {esc(" ".join(ids))}</tt>'
+                  for proto_form, ids in model.proto_forms(index)]
+        lines.append(self._mel_markup(index, links=False))
+        own = model.ov.sets[index].reflexes
+        others = set().union(*(model.ov.sets[i].reflexes for i in self.venn_sets if i != index))
+        lines.append(f'{len(own)} reflex{"" if len(own) == 1 else "es"}, {len(own - others)} in no other set drawn')
+        lines.append('<span alpha="70%">Click for links to its MEL and correspondences; '
+                     'ctrl-click to compare it with others</span>')
+        return '\n'.join(lines)
+
+    def _word_card(self, key):
+        """A reflex as its tooltip has it: its whole meaning, and the sets
+        it is in that the diagram does not draw."""
+        model = self.model
+        reflex = model.reflex(key)
+        lines = [f'{esc(reflex.language)} <b>{esc(model.label(key))}</b> ‘{esc(reflex.gloss)}’']
+        owners = model.ov.sets_of[key]
+        others = [i for i in owners if i not in self.venn_sets]
+        if not others:
+            lines.append(f'<span alpha="70%">In {len(owners)} sets, all drawn here</span>' if len(owners) > 1
+                         else '<span alpha="70%">In this set only</span>')
+        else:
+            lines.append(f'Also in {len(others)} set{"" if len(others) == 1 else "s"} not drawn:')
+            for index in others[:8]:
+                gloss = model.mel_gloss(index)
+                lines.append(f'  {esc(self.set_name(index))}'
+                             + (f'  <span alpha="70%">{esc(gloss)}</span>' if gloss else ''))
+            if len(others) > 8:
+                lines.append(f'  … and {len(others) - 8} more')
+        lines.append('<span alpha="70%">Click to compare its sets</span>')
+        return '\n'.join(lines)
+
+    # -- what keeps sets apart: their correspondences and MELs, with links ------
+
+    def _main(self, method):
+        """The main window's show_mel or show_correspondence, or None."""
+        return getattr(self.get_transient_for(), method, None)
+
+    def _mel_markup(self, index, links=True, shared=()):
+        """'MEL m2089: ami, bear': the MEL a link to the MEL window (if links);
+        the glosses in shared bold."""
+        mel_id, glosses = self.model.mel_id(index), self.model.mel_glosses(index)
+        if not mel_id and not glosses:
+            return '<span alpha="70%">no MEL</span>'
+        name = esc(f'MEL {mel_id}' if mel_id else 'MEL')
+        if links and self.model.mel(index) is not None and self._main('show_mel'):
+            name = f'<a href="mel:{index}">{name}</a>'
+        shown = [f'<b>{esc(g)}</b>' if g in shared else esc(g) for g in glosses]
+        return name + (': ' + ', '.join(shown) if shown else '')
+
+    def _ids_markup(self, index, p, ids, widths=None, differ=()):
+        """A reconstruction's correspondence ids, each a link to its row of
+        the table (those at the places in differ marked), padded to widths."""
+        linked = self._main('show_correspondence') is not None
+        out = []
+        for j, cid in enumerate(ids):
+            text = f'<a href="corr:{index}:{p}:{j}">{esc(cid)}</a>' if linked else esc(cid)
+            if j in differ:
+                text = f'<span background="{DIFFER_GROUND}"><b>{text}</b></span>'
+            out.append(text + ' ' * ((widths[j] if widths else len(cid)) - len(cid)))
+        return ' '.join(out)
+
+    def _identity_rows(self, sets, compare=False):
+        """A row per reconstruction of sets: the set (a link to the Sets
+        pane), the reconstruction and its correspondence ids (links to their
+        rows), the MEL under them (a link to the MEL window). Compared, the
+        ids they differ in are marked, the ids of reconstructions as long
+        as each other aligned, the glosses every MEL has bold."""
+        model = self.model
+        rows = [(index, p, proto_form, ids) for index in sets
+                for p, (proto_form, ids) in enumerate(model.proto_forms(index))]
+        all_ids = [ids for *_, ids in rows]
+        widths, marks = None, [()] * len(rows)
+        if all_ids and len({len(ids) for ids in all_ids}) == 1:      # slot by slot
+            widths = [max(len(ids[j]) for ids in all_ids) for j in range(len(all_ids[0]))]
+            if compare:
+                differ = {j for j, w in enumerate(widths) if len({ids[j] for ids in all_ids}) > 1}
+                marks = [differ] * len(rows)
+        elif compare:
+            marks = [{j for j, cid in enumerate(ids) if not all(cid in other for other in all_ids)}
+                     for ids in all_ids]
+        shared = ()
+        if compare and len({model.mel_id(i) for i in sets}) > 1:
+            shared = set.intersection(*(set(model.mel_glosses(i)) for i in sets))
+        set_width = max(len(f'Set {model.ov.sets[i].id}') for i in sets)
+        glyph_width = max((len(proto_form.glyphs) for _, _, proto_form, _ in rows), default=0)
+        linked = self.show_set is not None
+        lines = []
+        for (index, p, proto_form, ids), differ in zip(rows, marks):
+            colour = (overlaps.VENN_COLOURS[self.venn_sets.index(index)]
+                      if self.view_mode == 'venn' and index in self.venn_sets else None)
+            swatch = f'<span foreground="{colour}">■</span> ' if colour else ''
+            label = f'Set {model.ov.sets[index].id}'
+            head = (f'<a href="set:{index}">{esc(label)}</a>' if linked else esc(label)) if p == 0 else ''
+            pad = ' ' * (set_width - (len(label) if p == 0 else 0))
+            # a swatch's room left on the lines after the first: an unseen one
+            room = INVISIBLE_SWATCH if swatch else ''
+            lines.append(f'{swatch if p == 0 else room}<tt>{head}{pad}  '
+                         f'*{esc(proto_form.glyphs)}{" " * (glyph_width - len(proto_form.glyphs))}  '
+                         f'{self._ids_markup(index, p, ids, widths, differ)}</tt>')
+            if p == len(model.proto_forms(index)) - 1:
+                lines.append(f'{room}<tt>{" " * set_width}  </tt>' + self._mel_markup(index, shared=shared))
+        return lines
+
+    def _apart(self, sets):
+        """Why sets are apart, in a sentence: what would make them one."""
+        model = self.model
+        same_corr = len({frozenset(model.correspondences(i)) for i in sets}) == 1
+        mels = [model.mel_id(i) for i in sets]
+        same_mel = len(set(mels)) == 1
+        if same_corr and same_mel:
+            return (f'<b>{overlaps.CAUSE_LABELS[overlaps.CAUSE_SAME]}</b>: '
+                    'made by different derivations of their reflexes.')
+        if same_corr:
+            shared = [g for g in model.mel_glosses(sets[0])
+                      if all(g in model.mel_glosses(i) for i in sets[1:])]
+            names = self._listed([f'{m}' for m in dict.fromkeys(mels) if m] or ['their MELs'], 'and')
+            return (f'<b>{overlaps.CAUSE_LABELS[overlaps.CAUSE_MEL]}</b>: they would be one set if '
+                    f'MELs {esc(names)} were one'
+                    + (f' (each has {esc(self._listed([f"‘{g}’" for g in shared[:3]], "and"))})'
+                       if shared else ' (they have no gloss in common)') + '.')
+        if same_mel:
+            ids = [model.correspondences(i) for i in sets]
+            singles = [r[0][1] for r in ids if len(r) == 1]
+            if len(singles) == len(sets) and len({len(s) for s in singles}) == 1:
+                differ = [j for j in range(len(singles[0])) if len({s[j] for s in singles}) > 1]
+                if len(differ) == 1:
+                    j = differ[0]
+                    alike = self._listed(list(dict.fromkeys(s[j] for s in singles)), 'and')
+                    return (f'<b>{overlaps.CAUSE_LABELS[overlaps.CAUSE_RECON]}</b>: they would be one set if '
+                            f'correspondences {esc(alike)} were one.')
+                return (f'<b>{overlaps.CAUSE_LABELS[overlaps.CAUSE_RECON]}</b>: their reconstructions '
+                        f'differ in {len(differ)} places (marked).')
+            return (f'<b>{overlaps.CAUSE_LABELS[overlaps.CAUSE_RECON]}</b>: their reconstructions differ '
+                    '(the ids not in all of them marked).')
+        names = self._listed([m for m in dict.fromkeys(mels) if m] or ['their MELs'], 'and')
+        return (f'<b>{overlaps.CAUSE_LABELS[overlaps.CAUSE_BOTH]}</b>: both their correspondences '
+                f'(marked) and MELs {esc(names)} would have to be made one.')
+
+    @staticmethod
+    def _listed(items, conjunction):
+        items = list(items)
+        return items[0] if len(items) == 1 else ', '.join(items[:-1]) + f' {conjunction} ' + items[-1]
+
+    def _compare_markup(self, mask):
+        """The details of the sets compared (a mask of venn_sets): the
+        region's reflexes, why the sets are apart, their identity rows, and
+        the reflexes the diagram has no room to write."""
+        sets = [index for b, index in enumerate(self.venn_sets) if mask >> b & 1]
+        keys = self._venn[1].get(mask, [])
+        lines = [f'<b>{esc(self._region_text(mask))}</b>: {len(keys)} reflex{"" if len(keys) == 1 else "es"}']
+        if len(sets) > 1:
+            lines.append(self._apart(sets))
+        lines.append('')
+        lines += self._identity_rows(sets, compare=len(sets) > 1)
+        _, _, placed, _ = self._venn_words
+        written = {i for i, _, _ in placed.get(mask, []) if i is not None}
+        unwritten = [key for i, key in enumerate(keys) if i not in written]
+        if unwritten:
+            lines.append('')
+            lines.append(f'<span alpha="70%">Not written in the diagram:</span> '
+                         + ', '.join(f'{esc(self.model.reflex(k).language)} <b>{esc(self.model.label(k))}</b> '
+                                     f'<span alpha="70%">‘{esc(self.model.reflex(k).gloss)}’</span>'
+                                     for k in unwritten))
+        return '\n'.join(lines)
+
+    def _on_link(self, _label, uri):
+        """A link of the details or of a set's popover: corr:set:reconstruction:place,
+        mel:set or set:set."""
+        kind, _, rest = uri.partition(':')
+        try:
+            numbers = [int(n) for n in rest.split(':')]
+        except ValueError:
+            return False
+        if self.model is None:
+            return True
+        index = numbers[0]
+        if kind == 'corr' and self._main('show_correspondence'):
+            proto_form, _ = self.model.proto_forms(index)[numbers[1]]
+            self._main('show_correspondence')(proto_form.language, proto_form.correspondences[numbers[2]])
+        elif kind == 'mel' and self._main('show_mel') and self.model.mel(index) is not None:
+            self._main('show_mel')(self.model.mel(index))
+        elif kind == 'set' and self.show_set is not None:
+            self.show_set(self.model.groups[index][0])
+        return True
+
+    def _set_popover(self, b):
+        """A popover on the name of venn_sets[b]: the set's reconstructions
+        with links to their correspondences, a link to its MEL, and buttons
+        to show it in the Sets pane or compare it with the others drawn."""
+        index = self.venn_sets[b]
+        layout = self._venn[0]
+        shape = layout['shapes'][b]
+        ox, oy, scale = self._venn_transform
+        grow = self._venn_words[0]
+        w, h = self._venn_labels[b]
+        rect = Gdk.Rectangle()
+        rect.x = int(ox + (shape['label_x'] - w / grow / 2) * scale)
+        rect.y = int(oy + (shape['label_y'] - h / grow / 2) * scale)
+        rect.width, rect.height = max(1, int(w / grow * scale)), max(1, int(h / grow * scale))
+        popover = Gtk.Popover(relative_to=self.venn_area)
+        popover.set_pointing_to(rect)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
+        title = Gtk.Label(xalign=0)
+        title.set_markup(f'<span foreground="{shape["colour"]}">■</span> <b>{esc(self.set_name(index))}</b>')
+        body = Gtk.Label(xalign=0, selectable=True, track_visited_links=False)
+        body.set_line_wrap(True)
+        body.set_max_width_chars(70)
+        own = self.model.ov.sets[index].reflexes
+        body.set_markup('\n'.join(self._identity_rows([index]))
+                        + f'\n<span alpha="70%">{len(own)} reflex{"" if len(own) == 1 else "es"}</span>')
+        body.connect('activate-link', lambda label, uri: (popover.popdown(), self._on_link(label, uri))[1])
+        buttons = Gtk.Box(spacing=6)
+        if self.show_set is not None:
+            show = Gtk.Button(label='Show in the Sets pane')
+            show.connect('clicked', lambda _: (popover.popdown(), self.show_set(self.model.groups[index][0])))
+            buttons.pack_start(show, False, False, 0)
+        neighbours = self._venn_neighbours(index)
+        if neighbours:
+            compare = Gtk.Button(label='Compare with its overlaps')
+            compare.set_tooltip_text('What keeps this set apart from the sets drawn it shares reflexes with')
+            compare.connect('clicked', lambda _: (popover.popdown(), self._compare(index, neighbours)))
+            buttons.pack_start(compare, False, False, 0)
+        for widget in (title, body, buttons):
+            box.pack_start(widget, False, False, 0)
+        popover.add(box)
+        box.show_all()
+        popover.popup()
+        self._popover = popover
+
+    def _venn_neighbours(self, index):
+        """The sets drawn that share a reflex with index."""
+        own = self.model.ov.sets[index].reflexes
+        return [i for i in self.venn_sets if i != index and own & self.model.ov.sets[i].reflexes]
+
+    def _compare(self, index, others):
+        self.venn_region = sum(1 << self.venn_sets.index(i) for i in [index] + others)
+        self.venn_area.queue_draw()
+        self.show_details()
 
     # -- a set's details ------------------------------------------------------
 
@@ -906,17 +1430,11 @@ class OverlapsWindow(Gtk.Window):
     def show_details(self):
         if self.model is not None and self.view_mode == 'venn' and self.cluster is not None:
             self.show_button.hide()
+            self._sync_side()
             if not self.venn_region or self._venn is None:
-                self.details.set_markup('<span alpha="70%">Click a region for its reflexes.</span>')
+                self.details.set_markup('<span alpha="70%">Click a region, or a set’s name.</span>')
                 return
-            keys = self._venn[1][self.venn_region]       # in language order
-            lines = [f'<b>{esc(self._region_text(self.venn_region))}</b>: '
-                     f'{len(keys)} reflex{"" if len(keys) == 1 else "es"}']
-            for key in keys:
-                reflex = self.model.reflex(key)
-                lines.append(f'{esc(reflex.language)}  <b>{esc(self.model.label(key))}</b>  '
-                             f'<span alpha="70%">‘{esc(reflex.gloss)}’</span>')
-            self.details.set_markup('\n'.join(lines))
+            self.details.set_markup(self._compare_markup(self.venn_region))
             return
         if self.model is None or self.focus is None:
             self.details.set_markup('<span alpha="70%">Click a set’s header for its details.</span>'
@@ -924,16 +1442,7 @@ class OverlapsWindow(Gtk.Window):
             self.show_button.hide()
             return
         model, index = self.model, self.focus
-        group = model.groups[index]
-        mel = getattr(group[0], 'mel', None)
-        mel_id = getattr(mel, 'id', '') or ''
-        glosses = ', '.join(getattr(mel, 'glosses', None) or [])
-        lines = [f'<b>Set {esc(model.ov.sets[index].id)}</b>'
-                 + (f'  ·  MEL {esc(mel_id)}' if mel_id else '')
-                 + (f'  ·  {esc(glosses)}' if glosses else '')]
-        for proto_form in group:
-            ids = ' '.join(RE.correspondences_as_ids(proto_form.correspondences).split())
-            lines.append(f'*{esc(proto_form.glyphs)}   <tt>{esc(ids)}</tt>')
+        lines = [f'<b>{esc(self.set_name(index))}</b>'] + self._identity_rows([index])
         sets = self.shown_sets()
         own = model.ov.sets[index].reflexes
         others = set().union(*(model.ov.sets[i].reflexes for i in sets if i != index))
