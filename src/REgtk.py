@@ -3067,13 +3067,15 @@ class StatusBar(Gtk.Box):
         self.show_all()
         self.dirtied = set()   # what has changed since the last save
 
-    def set_project_context(self, project, recon, mel, fuzzy, upstream=None):
+    def set_project_context(self, project, recon, mel, fuzzy, upstream=None, preset=None):
         """Set the persistent project-context line in the status bar. (The
         match type and suprasegmentals are not repeated here: they are shown,
         and edited, under Syllable Canon.)"""
         def fmt(val):
             return val if val else '—'
         text = f'project: {fmt(project)}    ToC: {fmt(recon)}    MEL: {fmt(mel)}    Fuzzy: {fmt(fuzzy)}'
+        if preset:
+            text += f'    preset: {preset}'
         if upstream:
             text += f'    upstream: {upstream}'
         self.project_label.set_text(text)
@@ -3539,12 +3541,14 @@ class REWindow(Gtk.Window):
                                  recon=selection['recon'],
                                  mel=selection['mel'],
                                  fuzzy=selection['fuzzy'],
-                                 upstream=selection['upstream'])
+                                 upstream=selection['upstream'],
+                                 preset=selection.get('preset'))
         settings = read.read_settings(projects.projects[project], project,
                                            selection['recon'],
                                            mel_token=selection['mel'],
                                            fuzzy_token=selection['fuzzy'],
-                                           upstream=selection['upstream'])
+                                           upstream=selection['upstream'],
+                                           preset=selection.get('preset'))
         # dummy an arg object for load hooks. FIXME
         dummy.mel = selection['mel']
         dummy.fuzzy = selection['fuzzy']
@@ -3555,7 +3559,8 @@ class REWindow(Gtk.Window):
                                              selection['recon'],
                                              selection['mel'],
                                              selection['fuzzy'],
-                                             selection['upstream'])
+                                             selection['upstream'],
+                                             selection.get('preset'))
 
     def create_checkpoint(self, widget):
         checkpoint_path = choose_file(self, 'Create Checkpoint', Gtk.FileChooserAction.SAVE,
@@ -3740,10 +3745,11 @@ class REWindow(Gtk.Window):
             selection['mel'] = os.path.basename(filename)[len(self.project) + 1:-len('.mel.xml')]
             save_project_ui_settings(self.project, recon=selection['recon'],
                                      mel=selection['mel'], fuzzy=selection['fuzzy'],
-                                     upstream=selection['upstream'])
+                                     upstream=selection['upstream'],
+                                     preset=selection.get('preset'))
             self.status_bar.set_project_context(self.project, selection['recon'],
                                                 selection['mel'], selection['fuzzy'],
-                                                selection['upstream'])
+                                                selection['upstream'], selection.get('preset'))
         return True
 
     def show_mels(self, widget=None):

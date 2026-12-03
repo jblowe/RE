@@ -192,10 +192,54 @@ def parse_upstream(upstream_str):
         result[pl] = lgs
     return result
 
-def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy_token=None, upstream=None, context_match_type=None):
+def read_preset(project_path, project_code, preset_token):
+    """The lexicons a preset names, as {language: filename}.
+
+    A preset, <PROJECT>.<name>.preset.toml, lists the lexicons a run reads
+    in place of the ones named after their languages:
+
+        lexicons = ["cz.BIG.data.xml", "pl.BIG.data.xml"]
+
+    A lexicon's language is the one it declares (<lexicon dialecte="cz">),
+    so the tables of correspondences serve every preset."""
+    try:
+        import tomllib
+    except ImportError:
+        import tomli as tomllib
+    preset_file = resolve_file(project_path, project_code, preset_token, '.preset.toml')
+    if preset_file is None:
+        raise Exception(f"--preset '{preset_token}' does not resolve to an existing file in "
+                        f"{project_path} (expected {project_code}.{preset_token}.preset.toml)")
+    with open(preset_file, 'rb') as f:
+        names = tomllib.load(f).get('lexicons', [])
+    if not names:
+        raise Exception(f'{os.path.basename(preset_file)} names no lexicons '
+                        f'(lexicons = ["....data.xml", ...])')
+    lexicons = {}
+    for name in names:
+        filename = os.path.join(project_path, name)
+        if not os.path.isfile(filename):
+            raise Exception(f'{os.path.basename(preset_file)} names {name}, '
+                            f'which is not in {project_path}')
+        language = lexicon_language(filename)
+        if not language:
+            raise Exception(f'{name} declares no language (<lexicon dialecte="...">)')
+        if language in lexicons:
+            raise Exception(f'{os.path.basename(preset_file)} names two lexicons of '
+                            f'{language}: {os.path.basename(lexicons[language])} and {name}')
+        lexicons[language] = filename
+    print(f'using preset {preset_token}: {", ".join(names)}')
+    return lexicons
+
+
+def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy_token=None, upstream=None, context_match_type=None, preset=None):
 # f read_settings(filename, mel=None, recon=None, fuzzy=None):
 
-    """Build RE.ProjectSettings from project directory and parameters."""
+    """Build RE.ProjectSettings from project directory and parameters.
+
+    preset names a <PROJECT>.<preset>.preset.toml listing the lexicons to
+    read (see read_preset); a language it does not name is read from the
+    lexicon named after it."""
     languages = None
     # downstream = []
     proto_language = None
@@ -242,14 +286,15 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
     upstream_target = next(iter(proto_languages))
 
     # 2) languages / attested lexicons
+    preset_lexicons = read_preset(project_path, project_code, preset) if preset else {}
     if languages is None:
-        languages = list_attested_languages(project_path)
+        languages = list(preset_lexicons) or list_attested_languages(project_path)
     if not languages:
         raise Exception(f'No attested lexicons found in {project_path} (expected *.<LANG>.data.xml)')
 
     attested = {}
     for lg in languages:
-        fn = resolve_file(project_path, project_code, lg, '.data.xml')
+        fn = preset_lexicons.get(lg) or resolve_file(project_path, project_code, lg, '.data.xml')
         if not fn:
             raise Exception(f"Language '{lg}' requested, but file not found: *.{lg}.data.xml")
         attested[lg] = fn

@@ -23,7 +23,7 @@ from gtk_common import (Pane, Sheet, choose_file, commit_on_focus_out, make_clic
                         wrapped_label, ALL_FILES)
 from gtk_reconstruction_tree import ReconstructionTreeDialog
 
-# Per-project UI settings (recon/mel/fuzzy/upstream), saved
+# Per-project UI settings (recon/mel/fuzzy/preset/upstream), saved
 # next to projects.toml as re_settings.toml so they survive restarts.
 
 _SETTINGS_FILE = os.path.normpath(
@@ -46,13 +46,14 @@ def _save_ui_settings(data: dict) -> None:
 def load_project_ui_settings(project: str) -> dict:
     return _load_ui_settings().get(project, {})
 
-def save_project_ui_settings(project: str, recon, mel, fuzzy, upstream):
+def save_project_ui_settings(project: str, recon, mel, fuzzy, upstream, preset=None):
     data = _load_ui_settings()
     # TOML doesn't support null; store None as empty string, restore on load
     data[project] = {
         'recon':    recon    or '',
         'mel':      mel      or '',
         'fuzzy':    fuzzy    or '',
+        'preset':   preset   or '',
         'upstream': upstream or '',
     }
     _save_ui_settings(data)
@@ -103,6 +104,13 @@ class ProjectManagerDialog(Gtk.Dialog):
 
         self.fuzzy_combo = Gtk.ComboBoxText()
         controls.pack_start(make_labeled_entry(self.fuzzy_combo, 'fuzzy:'), False, False, 0)
+
+        # a preset (PROJECT.<name>.preset.toml) lists other lexicons to read
+        self.preset_combo = Gtk.ComboBoxText()
+        self.preset_combo.set_tooltip_text(
+            'N/A reads each language\'s own lexicon, LANG.data.xml; '
+            'a preset reads the lexicons it lists')
+        controls.pack_start(make_labeled_entry(self.preset_combo, 'preset:'), False, False, 0)
 
         vbox.pack_start(controls, False, False, 0)
 
@@ -168,10 +176,16 @@ class ProjectManagerDialog(Gtk.Dialog):
         self.mel_combo.remove_all()
         self.recon_combo.remove_all()
         self.fuzzy_combo.remove_all()
+        self.preset_combo.remove_all()
         try:
             recons = find_candidates(projects.projects[project], 'correspondences.xml', project)
             mels = find_candidates(projects.projects[project], 'mel.xml', project)
             fuzzies = find_candidates(projects.projects[project], 'fuz.xml', project)
+            presets = find_candidates(projects.projects[project], 'preset.toml', project)
+            self.preset_combo.append_text('N/A')
+            for preset in presets:
+                self.preset_combo.append_text(preset)
+            self.preset_combo.set_active(0)                   # default N/A
             self.mel_combo.append_text('N/A')
             for mel in mels:
                 self.mel_combo.append_text(mel)
@@ -194,6 +208,8 @@ class ProjectManagerDialog(Gtk.Dialog):
                 self.mel_combo.set_active(mels.index(saved['mel']) + 1)
             if saved.get('fuzzy') and saved['fuzzy'] in fuzzies:
                 self.fuzzy_combo.set_active(fuzzies.index(saved['fuzzy']) + 1)
+            if saved.get('preset') and saved['preset'] in presets:
+                self.preset_combo.set_active(presets.index(saved['preset']) + 1)
             if saved.get('upstream'):
                 self.upstream_entry.set_text(saved['upstream'])
         except Exception as e:
@@ -216,6 +232,7 @@ class ProjectManagerDialog(Gtk.Dialog):
             'mel':      combo_value(self.mel_combo),
             'recon':    combo_value(self.recon_combo),
             'fuzzy':    combo_value(self.fuzzy_combo),
+            'preset':   combo_value(self.preset_combo),
             'upstream': upstream_text if upstream_text else None,
         }
 

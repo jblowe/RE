@@ -126,7 +126,8 @@ elif command_args.command == 'upstream':
     settings = read_settings(args.project_path, args.project, args.recon,
                                             mel_token=args.mel,
                                             fuzzy_token=args.fuzzy,
-                                            upstream=args.upstream)
+                                            upstream=args.upstream,
+                                            preset=args.preset)
     check_setup(command_args.command, args, settings)
 
     mel_status = 'strict MELs' if args.only_with_mel else 'MELs not enforced'
