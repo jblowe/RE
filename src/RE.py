@@ -1084,6 +1084,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             '''We generate context and "phonotactic" sensitive parses recursively,
             making sure to skip over suprasegmental features when matching
             contexts.
+
+            parse is the path so far: one list for the whole search, which
+            each step appends to before going deeper and pops after.
             '''
             # we can abandon parses that we know can't be completed
             # to satisfy the syllable canon. for DEMO93 this cuts the
@@ -1145,14 +1148,15 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 if c in successors:
                     blocked_given = blocked.get(c)
                     if blocked_given is None or not blocked_given(lastlast):
-                        next_parse = parse + [c]
+                        parse.append(c)
                         if c.proto_form in supra:
                             next_last, next_lastlast = last, lastlast
                         else:
                             next_last, next_lastlast = c, last
                         for syllable_type in c.syllable_types:
-                            gen(position, next_parse, next_last, next_lastlast,
+                            gen(position, parse, next_last, next_lastlast,
                                 syllable_parse + syllable_type)
+                        parse.pop()
             if position >= form_length:
                 return
             text_matched_corrs = []   # (c, next_pos) pairs whose daughter form matches here
@@ -1167,14 +1171,15 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         blocked_given = blocked.get(c)
                         if blocked_given is None or not blocked_given(lastlast):
                             text_progress = True
-                            next_parse = parse + [c]
+                            parse.append(c)
                             if c.proto_form in supra:
                                 next_last, next_lastlast = last, lastlast
                             else:
                                 next_last, next_lastlast = c, last
                             for syllable_type in c.syllable_types:
-                                gen(next_position, next_parse, next_last, next_lastlast,
+                                gen(next_position, parse, next_last, next_lastlast,
                                     syllable_parse + syllable_type)
+                            parse.pop()
             if track and not text_progress:
                 if text_matched_corrs:
                     # Reason 2: constituent exists but every candidate was context-blocked.
