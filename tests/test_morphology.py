@@ -268,6 +268,90 @@ def test_a_table_keeps_its_morphology_when_saved(tmp_path):
     assert describe(again.morphology) == describe(params.morphology)
 
 
+# ── listed reflexes ─────────────────────────────────────────────────────────────
+
+def with_listed(**reflexes):
+    """a_morphology, its INF *ti listing reflexes {language: [reflexes]}."""
+    return a_morphology(morphs=[Morph('DIM', 'SFX', 'diminutive', 'ka', {}),
+                                Morph('INF', 'END', 'infinitive', 'ti', reflexes),
+                                Morph('NOM', 'END', 'nominative', 'pa', {})])
+
+
+def tokenizer(params, language):
+    next_map, blocked = RE.next_correspondence_map(params)
+    tokenize = RE.make_tokenizer(params, lambda c: c.daughter_forms[language], next_map, blocked)
+    return lambda form: {' '.join(c.id for c in cs) for cs in tokenize(form, RE.Statistics())}
+
+
+def test_an_ending_s_listed_reflex_is_matched_whole_at_the_end_of_a_word():
+    # y's infinitive is -su, which no sound correspondence makes of *ti
+    params = parameters(morph=with_listed(y=['-su']))
+    y = tokenizer(params, 'y')
+    assert y('tapasu') == {'t a p a INF'}
+    assert y('tasupa') == set() and y('sutapa') == set()     # only at the end
+    # x lists none: its ending is parsed by the sound correspondences
+    assert tokenizer(params, 'x')('tapati') == {'t a p a t i'}
+    assert tokenizer(params, 'x')('tapasu') == set()
+
+
+def test_an_ending_s_listed_reflex_joins_a_set_and_its_family():
+    entries = {'x': [('tapati', 'to tap')], 'y': [('tapasu', 'to tap'), ('tapapa', 'a tap')]}
+    words, families = run(entries, with_listed(x=['ti'], y=['su']))
+    assert [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
+            for w in words] == [('tapati', ['x tapati', 'y tapasu'])]
+    (family,) = family_of(families, 'stem', 'y tapasu')
+    assert family.display == 'tapa-' and members(family) == ['x tapati', 'y tapapa', 'y tapasu']
+    # without the listed reflex, y tapasu parses as nothing
+    words, families = run(entries)
+    assert words == [] and family_of(families, 'stem', 'y tapasu') == []
+
+
+def test_an_analysis_keeps_a_listed_ending_as_its_morph():
+    m = with_listed(y=['su'])
+    t = table()
+    (listed,) = m.listed_correspondences(t.correspondences)
+    assert isinstance(listed, morphology.Listed) and listed.proto_form == 'ti'
+    cs = cs_of('tapa', t) + (listed,)
+    # the ending is INF, never part of the root (*tapati, undivided, is not an analysis)
+    assert [[(slot, mm.id if mm else None) for slot, mm, _, _ in a] for a in m.analyses(cs)] == [
+        [(ROOT, None), ('END', 'INF')]]
+    assert shown(m, cs) == ['tapa-ti'] and shown(m, cs, m.levels[1]) == ['tapa-']
+
+
+def test_a_listed_ending_has_the_syllable_types_of_its_segments():
+    types = {'t': {'C'}, 'i': {'V', 'v'}, 'ti': {'CV'}}
+    assert morphology._syllable_types('ti', types, [1, 2]) == {'CV', 'Cv'}
+    assert morphology._syllable_types('tu', types, [1, 2]) == set()    # no u
+    (listed,) = with_listed(y=['su']).listed_correspondences(table().correspondences)
+    assert listed.syllable_types == ['CV'] and listed.context == (None, ['#'])
+
+
+def test_the_same_listed_correspondences_for_the_same_table():
+    m = with_listed(y=['su'])
+    t = table()
+    assert m.listed_correspondences(t.correspondences)[0] is \
+        m.listed_correspondences(list(t.correspondences))[0]
+    other = table([('s', '', 'C', 's', 's', 's')])
+    assert m.listed_correspondences(other.correspondences)[0] is not \
+        m.listed_correspondences(t.correspondences)[0]
+
+
+def test_listed_reflexes_that_are_not_parsed_say_why():
+    m = Morphology('PFX? ROOT SFX? END?',
+                   [Morph('O', 'PFX', '', 'o', {'y': ['ob']}),
+                    Morph('DIM', 'SFX', '', '', {'y': ['ka']}),
+                    Morph('END.E', 'END', '', 'e', {'y': ['ej']}),
+                    Morph('INF', 'END', '', 'ti', {'y': []})])
+    assert not m.can_end('PFX') and m.can_end('SFX') and m.can_end('END')
+    assert not Morphology('ROOT (SFX END)?').can_end('SFX')
+    assert m.listed_correspondences(table().correspondences) == []
+    assert m.listed_notes == [
+        'O: its slot PFX cannot end a word; its listed reflexes are not yet parsed',
+        'DIM: an innovation; its listed reflexes are not yet parsed',
+        'END.E: *e cannot be written with the proto-forms of the correspondences; '
+        'its listed reflexes are not parsed']
+
+
 # ── families ────────────────────────────────────────────────────────────────────
 
 def run(entries, morph=None):

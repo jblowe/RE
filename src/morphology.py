@@ -21,6 +21,13 @@ analysed into morphs: listed morphs where the canon allows them, and one
 ROOT, which is what is left. A morph boundary the form marks must fall
 between two morphs of an analysis (the data wins over the inference).
 
+A morph's listed reflexes (its <modern> cells, where analogy has made an
+ending what sound change would not) are matched whole at the end of a
+word, for a morph whose slot may end one (an ending): the tokenizer reads
+them as one correspondence (Listed), whose proto-form is the morph's, and
+an analysis keeps that correspondence as the morph. A language with no
+listed reflex parses the ending by the sound correspondences, as any other.
+
 Each level keeps some of the slots: word all of them, stem all but those of
 kind inflection, root ROOT alone, unless the canon declares its own levels.
 At each level above the word, reconstructions with the same morphs in the
@@ -29,8 +36,8 @@ reconstructions (create_sets, filter_subsets, pick_derivation): these are
 the level's families. A family holds the families of the level below it
 whose reflexes it has, and at the lowest level the word-level sets.
 
-Not yet: listed reflexes (a morph's <modern> cells) and innovations (a morph
-with no <proto>) are read and kept, but not used in parsing.
+Not yet: listed reflexes of a morph that cannot end a word (a prefix), and
+innovations (a morph with no <proto>), are read and kept, not used in parsing.
 """
 
 import collections
@@ -45,6 +52,7 @@ import RE
 ROOT = 'ROOT'
 WORD = 'word'
 MAX_ANALYSES = 64          # a word, past which the rest are not tried
+MAX_SYLLABLE_TYPES = 256   # the syllable types a listed morph's proto-form may have
 
 
 class Morph:
@@ -57,6 +65,31 @@ class Morph:
 
     def __repr__(self):
         return f'<Morph({self.id}, {self.slot}, *{self.proto})>'
+
+
+class _Reflexes(dict):
+    """A listed morph's reflexes by language: none where its cell is blank."""
+    def __missing__(self, language):
+        return []
+
+
+class Listed(RE.Correspondence):
+    """A morph's listed reflexes as the tokenizer reads them: one
+    correspondence, matched whole at the end of a word only, whose
+    proto-form is the morph's, with the syllable types the table gives its
+    segments (so the syllable canon sees the ending's syllables as it saw
+    them before). Made by Morphology.listed_correspondences."""
+    def __init__(self, morph, syllable_types):
+        reflexes = _Reflexes()
+        for language, listed in morph.reflexes.items():
+            written = [r.strip('-') for r in listed if r.strip('-')]   # -yj: an ending
+            if written:
+                reflexes[language] = written
+        super().__init__(morph.id, (None, ['#']), list(syllable_types), morph.proto, reflexes)
+        self.morph = morph
+
+    def __repr__(self):
+        return f'<Listed({self.morph.id}, *{self.proto_form})>'
 
 
 class Level:
@@ -103,6 +136,57 @@ class Morphology:
                 self._by_proto[m.proto].append(m)
         self._longest = max((len(p) for p in self._by_proto), default=0)
         self._order = {m: i for i, m in enumerate(self.morphs)}
+        self._listed = None             # (the table it was made for, [Listed])
+        self.listed_notes = []          # what listed_correspondences could not use
+
+    def can_end(self, slot):
+        """Whether the canon lets slot be the last of a word's morphs."""
+        frontier, seen = [''], set()
+        for _ in range(len(self.slots) + 2):
+            longer = []
+            for letters in frontier:
+                for s in self.slots:
+                    next_letters = letters + self._letter[s]
+                    if s == slot and self._fits(next_letters, False):
+                        return True
+                    if next_letters not in seen and self._fits(next_letters, True):
+                        seen.add(next_letters)
+                        longer.append(next_letters)
+            frontier = longer
+        return False
+
+    def listed_correspondences(self, correspondences):
+        """A Listed for each morph with a proto-form and listed reflexes that
+        may end a word, for a table of these correspondences: the same
+        objects each time for the same table, as the tokenizer and
+        next_correspondence_map must share them. listed_notes says which
+        morphs' listed reflexes are not used, and why."""
+        table = tuple((c.proto_form, tuple(c.syllable_types)) for c in correspondences)
+        if self._listed is not None and self._listed[0] == table:
+            return self._listed[1]
+        types = collections.defaultdict(set)        # proto-form -> its syllable types
+        for c in correspondences:
+            if c.proto_form and not isinstance(c, RE.Boundary):
+                types[c.proto_form].update(c.syllable_types)
+        lengths = sorted({len(p) for p in types})
+        listed, notes = [], []
+        for m in self.morphs:
+            if not any(r.strip('-') for rs in m.reflexes.values() for r in rs):
+                continue
+            if not m.proto:
+                notes.append(f'{m.id}: an innovation; its listed reflexes are not yet parsed')
+            elif not self.can_end(m.slot):
+                notes.append(f'{m.id}: its slot {m.slot} cannot end a word; its listed '
+                             f'reflexes are not yet parsed')
+            else:
+                found = _syllable_types(m.proto, types, lengths)
+                if found:
+                    listed.append(Listed(m, sorted(found)))
+                else:
+                    notes.append(f'{m.id}: *{m.proto} cannot be written with the proto-forms '
+                                 f'of the correspondences; its listed reflexes are not parsed')
+        self._listed, self.listed_notes = (table, listed), notes
+        return listed
 
     @property
     def levels(self):
@@ -140,7 +224,7 @@ class Morphology:
         without suprasegmentals, a word boundary as itself. Reconstructions
         with the same shape (ŭ-strong or ŭ-weak, say) parse alike."""
         supra = frozenset(supra)
-        return tuple(c if isinstance(c, RE.Boundary) else _strip(c.proto_form, supra)
+        return tuple(c if isinstance(c, (RE.Boundary, Listed)) else _strip(c.proto_form, supra)
                      for c in cs)
 
     def analyses(self, cs, breaks=(), supra=()):
@@ -176,11 +260,19 @@ class Morphology:
         # i -> [(morph, j)]: morph's proto-form is proto[i:j], in the order of
         # the morphs; a zero (a correspondence with no proto-form) is the
         # morph's at its start, not at its end
+        # a listed morph's correspondence (Listed) is that morph and no other,
+        # and no other morph, nor the ROOT, has a part of it
         ends = collections.defaultdict(list)
         by_proto, longest = self._by_proto, self._longest
+        listed_from = [n] * (n + 1)     # i -> the first place from i on that is Listed
+        for i in range(n - 1, -1, -1):
+            listed_from[i] = i if isinstance(proto[i], Listed) else listed_from[i + 1]
         for i in range(n):
+            if listed_from[i] == i:
+                ends[i].append((proto[i].morph, i + 1))
+                continue
             text = ''
-            for j in range(i, n):
+            for j in range(i, listed_from[i]):
                 if not proto[j]:
                     continue
                 text += proto[j]
@@ -207,7 +299,7 @@ class Morphology:
                 search(j, analysis, letters + letter[m.slot], has_root)
                 analysis.pop()
             if not has_root:
-                for j in range(i + shortest_root, n + 1):
+                for j in range(i + shortest_root, listed_from[i] + 1):
                     analysis.append((ROOT, None, i, j))
                     search(j, analysis, letters + root_letter, True)
                     analysis.pop()
@@ -295,7 +387,28 @@ _SEGMENTS = {}
 def _segments(shape):
     """The proto-segment (segment) of each place of a shape, its word
     boundaries as themselves, None for a zero."""
-    return [p if isinstance(p, RE.Boundary) else segment(p) if p else None for p in shape]
+    return [p if isinstance(p, RE.Boundary) else segment(p.proto_form) if isinstance(p, Listed)
+            else segment(p) if p else None for p in shape]
+
+
+def _syllable_types(proto, types, lengths):
+    """The syllable types proto may have, written with the proto-forms of
+    types (proto-form -> its syllable types): ĭjĭ, of ĭ (Y or y) and j (C),
+    is YCY, YCy, yCY or yCy. None if it cannot be written with them."""
+    ways = [set() for _ in range(len(proto) + 1)]
+    ways[0].add('')
+    for i in range(len(proto)):
+        if not ways[i]:
+            continue
+        for length in lengths:
+            piece = proto[i:i + length]
+            if len(piece) < length:
+                break
+            for t in types.get(piece, ()):
+                for w in ways[i]:
+                    if len(ways[i + length]) < MAX_SYLLABLE_TYPES:
+                        ways[i + length].add(w + t)
+    return ways[-1]
 
 
 def segment(proto):

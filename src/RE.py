@@ -682,10 +682,20 @@ def without_morph_boundaries(cs):
     breaks = tuple(b for b in breaks if b < len(kept))
     return tuple(kept), breaks
 
+def parsing_correspondences(parameters):
+    """The correspondences forms are parsed by: the table's, and one for
+    each ending of its morphology with listed reflexes (morphology.Listed),
+    matched whole at the end of a word."""
+    morphology = getattr(parameters, 'morphology', None)
+    if morphology is None:
+        return parameters.table.correspondences
+    listed = morphology.listed_correspondences(parameters.table.correspondences)
+    return parameters.table.correspondences + listed if listed else parameters.table.correspondences
+
 def next_correspondence_map(parameters):
     regex = parameters.syllable_canon.regex
     sound_classes = parameters.syllable_canon.sound_classes
-    correspondences = parameters.table.correspondences
+    correspondences = parsing_correspondences(parameters)
     supra_segmentals = parameters.syllable_canon.supra_segmentals
     context_match_type = parameters.syllable_canon.context_match_type
 
@@ -1017,7 +1027,7 @@ def make_apply_rules(parameters, language):
 def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     regex = parameters.syllable_canon.regex
     supra_segmentals = parameters.syllable_canon.supra_segmentals
-    correspondences = parameters.table.correspondences
+    correspondences = parsing_correspondences(parameters)
     context_match_type = parameters.syllable_canon.context_match_type
     rule_map, token_lengths = partition_correspondences(
         correspondences,
@@ -1419,6 +1429,14 @@ def postdict_daughter_forms(proto_form, parameters):
 def project_back(lexicons, parameters, statistics):
     reconstructions = collections.defaultdict(list)
     next_map, blocked_given_map = next_correspondence_map(parameters)
+    morphology = getattr(parameters, 'morphology', None)
+    if morphology is not None:
+        for c in parsing_correspondences(parameters)[len(parameters.table.correspondences):]:
+            statistics.add_note(f'listed reflexes of {c.id} (*{c.proto_form}), at the end of a '
+                                f'word: ' + '; '.join(f'{language} {", ".join(reflexes)}'
+                                                     for language, reflexes in c.daughter_forms.items()))
+        for note in morphology.listed_notes:
+            statistics.add_note(note)
     number_of_forms = 0
     for lexicon in lexicons:
         # we don't want to tokenize the same glyphs more than once, so
