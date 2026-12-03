@@ -1,6 +1,9 @@
 """Morphology (src/morphology.py): the morph canon, the analyses of a
-reconstruction into morphs, the keys of the levels above the word, and
-reading and writing a table's <morphology> section."""
+reconstruction into morphs, the keys of the levels above the word, reading
+and writing a table's <morphology> section, and the families made of
+reconstructions alike at a level."""
+
+import types
 
 import lxml.etree as ET
 import pytest
@@ -249,6 +252,70 @@ def test_a_table_keeps_its_morphology_when_saved(tmp_path):
     again = read.read_correspondence_file(str(path), 'P', None, None)
     assert again.morphology is not None
     assert describe(again.morphology) == describe(params.morphology)
+
+
+# ── families ────────────────────────────────────────────────────────────────────
+
+def run(entries, morph=None):
+    """The word sets and the families of a project with lexicons
+    {language: [(form, gloss)]}."""
+    params = parameters(morph=morph)
+    lexicons = [RE.Lexicon(lg, [RE.ModernForm(lg, f, g, f'{lg}.{i}')
+                                for i, (f, g) in enumerate(forms)])
+                for lg, forms in entries.items()]
+    word_sets, statistics = RE.batch_upstream(lexicons, params, False, True, None)
+    words = [types.SimpleNamespace(attested_support=s[2], glyphs=
+                                   RE.correspondences_as_proto_form_string(s[0]))
+             for s in word_sets]
+    return words, morphology.families(params.morphology, statistics, words, None, False)
+
+
+def members(family):
+    return sorted(f'{a.language} {a.glyphs}' for a in family.attested)
+
+
+def family_of(families, level, form):
+    language, glyphs = form.split()
+    return [f for f in families[level]
+            if any(a.language == language and a.glyphs == glyphs for a in f.attested)]
+
+
+def test_inflected_forms_of_one_stem_are_a_family():
+    words, families = run({'x': [('tapati', 'to tap')], 'y': [('tapapa', 'a tap')]})
+    assert words == []                       # no word set: the endings differ
+    (family,) = family_of(families, 'stem', 'x tapati')
+    assert family.display == 'tapa-'
+    assert members(family) == ['x tapati', 'y tapapa']
+    assert family.joined == family.attested  # in no word set
+
+
+def test_a_root_family_holds_the_stem_families():
+    words, families = run({'x': [('tapati', 'to tap'), ('tapakati', 'to tap a little')],
+                           'y': [('tapapa', 'a tap'), ('tapakapa', 'a little tap')]})
+    stems = sorted(f.display for f in families['stem'])
+    assert 'tapa-' in stems and 'tapa-ka-' in stems
+    (root,) = [f for f in families['root'] if f.display == 'tapa-']
+    assert members(root) == ['x tapakati', 'x tapati', 'y tapakapa', 'y tapapa']
+    assert sorted(c.display for c in root.children) == ['tapa-', 'tapa-ka-']
+    assert morphology.groups(root) == 2
+    assert not root.joined
+
+
+def test_a_word_set_is_a_child_of_its_stem_family():
+    words, families = run({'x': [('tapati', 'to tap'), ('tapapa', 'a tap')],
+                           'y': [('tapati', 'to tap')]})
+    assert [w.glyphs for w in words] == ['tapati']
+    (family,) = [f for f in families['stem'] if f.display == 'tapa-']
+    assert members(family) == ['x tapapa', 'x tapati', 'y tapati']
+    assert family.children == words
+    assert members(types.SimpleNamespace(attested=family.joined)) == ['x tapapa']
+
+
+def test_the_summary_counts_the_families():
+    _, families = run({'x': [('tapati', 'to tap')], 'y': [('tapapa', 'a tap')]})
+    (stem, root) = morphology.summary(families)
+    assert stem.startswith('stem level: ')
+    assert root.startswith('root level: ')
 
 
 def test_saving_a_table_on_the_web_keeps_its_morphology(client, tmp_path):

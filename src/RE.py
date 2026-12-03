@@ -2009,9 +2009,10 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
     if attested_lexicons is None:
         attested_lexicons = read.read_attested_lexicons(settings)
     mels, associated_mels_table = semantic_setup(settings, attested_lexicons)
+    param_tree = parameter_tree_from_settings(settings, mels)
     result = upstream_tree(settings.upstream_target,
                            settings.upstream,
-                           parameter_tree_from_settings(settings, mels),
+                           param_tree,
                            attested_lexicons,
                            only_with_mel,
                            associated_mels_table,
@@ -2036,6 +2037,18 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
             f"{o['sets_overlapping']} of {o['sets']} sets overlap another, in {o['clusters']} clusters")
     except Exception as exc:
         result.statistics.add_note(f'WARNING: overlap statistics could not be made: {exc!r}')
+    # Families above the word, when the root's table has a morphology.
+    result.statistics.families = None
+    root_parameters = param_tree.get(settings.upstream_target)
+    if getattr(root_parameters, 'morphology', None) is not None:
+        import morphology
+        result.statistics.morphology = root_parameters.morphology
+        result.statistics.families = morphology.families(
+            root_parameters.morphology, result.statistics, result.forms,
+            associated_mels_table, only_with_mel,
+            supra=root_parameters.syllable_canon.supra_segmentals)
+        for note in morphology.summary(result.statistics.families):
+            result.statistics.add_note(note)
     return result
 
 def print_form(form, level):

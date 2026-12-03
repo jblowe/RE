@@ -24,7 +24,10 @@ between two morphs of an analysis (the data wins over the inference).
 Each level keeps some of the slots: word all of them, stem all but those of
 kind inflection, root ROOT alone, unless the canon declares its own levels.
 At each level above the word, reconstructions with the same morphs in the
-level's slots are alike (key).
+level's slots are grouped, and sets are made of the groups as they are of
+reconstructions (create_sets, filter_subsets, pick_derivation): these are
+the level's families. A family holds the families of the level below it
+whose reflexes it has, and at the lowest level the word-level sets.
 
 Not yet: listed reflexes (a morph's <modern> cells) and innovations (a morph
 with no <proto>) are read and kept, but not used in parsing.
@@ -336,3 +339,230 @@ def morphology_element(parent, morphology, ET):
             for reflex in reflexes:
                 ET.SubElement(modern, 'seg').text = reflex
     return element
+
+
+# ── families ────────────────────────────────────────────────────────────────────
+
+class Family:
+    def __init__(self, level, key, display, support, attested, mel):
+        self.level = level
+        self.key = key
+        self.display = display
+        self.support = support          # supporting forms
+        self.attested = attested        # attested forms
+        self.mel = mel
+        self.children = []              # families of the level below, or word sets
+        self.joined = frozenset()       # attested forms in no child
+        self.how = {}                   # supporting form -> (cs, analysis)
+        self.alternatives = []          # displays of other keys with the same reflexes
+
+
+def families(morphology, statistics, word_sets, associated_mels_table, only_with_mel,
+             supra=()):
+    """{level name: [Family]} for each level above the word, the coarsest
+    last. word_sets are the final ProtoForms of the root."""
+    supra = frozenset(supra or ())
+    breaks_of = statistics.morph_breaks
+    # each reconstruction, with its supporting forms grouped by where they
+    # mark morph boundaries (mostly nowhere)
+    parses = []
+    shapes = {}
+    for cs, support in statistics.keys.items():
+        shape = morphology.shape(cs, supra)
+        shape = shapes.setdefault(shape, shape)
+        by_breaks = collections.defaultdict(list)
+        for form in support:
+            breaks = next((breaks_of[(a, cs)] for a in form.attested_support
+                           if (a, cs) in breaks_of), ()) if breaks_of else ()
+            by_breaks[breaks].append(form)
+        parses.extend((cs, shape, breaks, forms) for breaks, forms in by_breaks.items())
+    # statistics.keys comes in no fixed order; the first reconstruction to give
+    # a key is the one shown for it, so take the shortest first
+    parses.sort(key=lambda p: (len(p[0]), tuple(c.id for c in p[0]), p[2]))
+    analysed = {}                    # (shape, breaks) -> analyses
+    shown = {}                       # (level, key) -> display
+    how = {}                         # (level, key, supporting form) -> (cs, analysis)
+    result = {}
+    lower = [('word', s) for s in word_sets]
+    for level in morphology.levels[1:]:
+        projections = collections.defaultdict(dict)     # key -> {form: None}
+        keyed = {}                                      # (shape, breaks) -> [key]
+        best = {}                                       # key -> (cs, analysis)
+        for cs, shape, breaks, forms in parses:
+            if (shape, breaks) not in analysed:
+                analysed[(shape, breaks)] = morphology.analyses_of_shape(shape, breaks)
+            analyses = analysed[(shape, breaks)]
+            if (shape, breaks) not in keyed:
+                keyed[(shape, breaks)] = morphology.keys_of_shape(shape, analyses, level)
+            for analysis, key in zip(analyses, keyed[(shape, breaks)]):
+                if not key:
+                    continue
+                projected = projections[key]
+                for form in forms:
+                    if form not in projected:
+                        projected[form] = None
+                        how.setdefault((level.name, key, form), (cs, analysis))
+                # shown as the analysis that recognises the most morphs
+                if key not in best or len(analysis) > len(best[key][1]):
+                    best[key] = (cs, analysis)
+        projections = {key: list(forms) for key, forms in projections.items()}
+
+        def show(key, level=level, best=best):
+            if (level.name, key) not in shown:
+                shown[(level.name, key)] = morphology.display(*best[key], level)
+            return shown[(level.name, key)]
+        scratch = RE.Statistics()
+        made, scratch = RE.create_sets(projections, scratch, associated_mels_table,
+                                       only_with_mel, root=True)
+        made, scratch = RE.filter_subsets(made, scratch, root=True)
+        made, scratch = RE.pick_derivation(made, scratch, only_with_mel)
+        # Keys with the same reflexes (*kortŭk- and *kortŭkĭjĭ, the latter not
+        # analysed) are one family, under the shortest key: the analysis that
+        # recognises the most.
+        alike = collections.defaultdict(list)
+        for made_set in made:
+            alike[(made_set[2], made_set[3])].append(made_set)
+        level_families = []
+        for group in alike.values():
+            group.sort(key=lambda s: (len(s[0]), show(s[0])))
+            (key, support, attested, mel) = group[0]
+            family = Family(level.name, key, show(key), support, attested, mel)
+            family.alternatives = [show(s[0]) for s in group[1:]]
+            family.how = {form: how.get((level.name, key, form)) for form in support}
+            for kind, member in lower:
+                member_attested = member.attested if kind == 'family' else member.attested_support
+                if member_attested <= attested:
+                    family.children.append(member)
+            covered = frozenset().union(*(
+                (c.attested if isinstance(c, Family) else c.attested_support)
+                for c in family.children)) if family.children else frozenset()
+            family.joined = attested - covered
+            level_families.append(family)
+        level_families.sort(key=lambda f: (f.display, len(f.attested)))
+        result[level.name] = level_families
+        lower = [('family', f) for f in level_families]
+    return result
+
+
+def groups(family):
+    """How many sets or families (by their reflexes) a family groups; a
+    set's several reconstructions are one."""
+    return len({c.attested if isinstance(c, Family) else c.attested_support
+                for c in family.children})
+
+
+def interesting(family):
+    """A family that groups more than one thing below it, or reflexes that
+    are in nothing below it."""
+    return groups(family) > 1 or bool(family.joined)
+
+
+def summary(result):
+    """Notes for the run: how many families each level makes."""
+    notes = []
+    for level, fams in result.items():
+        merging = [f for f in fams if groups(f) > 1]
+        joined = frozenset().union(*(f.joined for f in fams)) if fams else frozenset()
+        notes.append(f'{level} level: {len(fams)} families, {len(merging)} of them group '
+                     f'more than one {"set" if level == next(iter(result)) else "family"}; '
+                     f'{len(joined)} reflexes are in a family but in no set below it')
+    return notes
+
+
+# ── output ──────────────────────────────────────────────────────────────────────
+
+def set_ids(sets_xml_file):
+    """{frozenset of (lg, lx, gl) of a set's reflexes: its id} in a sets.xml."""
+    import lxml.etree as ET
+    ids = {}
+    for s in ET.parse(sets_xml_file).getroot().iter('set'):
+        reflexes = frozenset((r.findtext('lg'), r.findtext('lx'), r.findtext('gl'))
+                             for r in s.iter('rfx'))
+        ids.setdefault(reflexes, s.findtext('id'))
+    return ids
+
+
+def _reflexes(forms):
+    return frozenset((f.language, f.glyphs, f.gloss) for f in forms)
+
+
+def _written(proto_form):
+    """The reflexes of a set as sets.xml has them: it leaves out those that
+    support the set through a stage-0 form (a form rules have changed)."""
+    return frozenset().union(*(f.attested_support for f in proto_form.supporting_forms
+                               if not isinstance(f, RE.Stage0Form)))
+
+
+def _forms_text(forms):
+    return '; '.join(f'{f.language} {f.glyphs}' for f in
+                     sorted(forms, key=lambda f: (f.language, f.glyphs)))
+
+
+def _by_set(proto_forms):
+    """[(attested support, [proto-forms])]: a set's reconstructions together."""
+    together = collections.defaultdict(list)
+    for pf in proto_forms:
+        together[pf.attested_support].append(pf)
+    return sorted(together.items(), key=lambda item: min(pf.glyphs for pf in item[1]))
+
+
+def write_families(result, morphology, sets_xml_file, txt_file, xml_file):
+    """The families of a run, as text and as XML; only those that group
+    more than one thing, or reflexes in nothing below them."""
+    import lxml.etree as ET
+    ids = set_ids(sets_xml_file)
+
+    def set_line(attested, proto_forms):
+        sid = ids.get(_reflexes(_written(proto_forms[0])), '?')
+        recons = sorted({f'*{pf.glyphs}' for pf in proto_forms})
+        recon = ' ~ '.join(recons[:3]) + (f' ~ … ({len(recons)})' if len(recons) > 3 else '')
+        return (sid, recon, _forms_text(attested))
+
+    def joined_lines(family):
+        lines = []
+        for form in family.support:
+            if not (form.attested_support & family.joined):
+                continue
+            how = family.how.get(form)
+            recon = morphology.display(*how) if how else ''
+            lines.append((form.language, form.glyphs, form.gloss or '',
+                          f'{form.language} {form.glyphs} *{recon}'))
+        return [line for (*_, line) in sorted(lines)]
+
+    root_el = ET.Element('families')
+    text = []
+    for level, fams in result.items():
+        shown = [f for f in fams if interesting(f)]
+        level_el = ET.SubElement(root_el, 'level', name=level,
+                                 families=str(len(fams)), shown=str(len(shown)))
+        text.append(f'{level} level: {len(shown)} of {len(fams)} families group more '
+                    f'than one thing, or have reflexes in nothing below them\n')
+        for family in shown:
+            languages = sorted({f.language for f in family.attested})
+            family_el = ET.SubElement(level_el, 'family', key=f'*{family.display}',
+                                      languages=','.join(languages))
+            also = (f'   also *{", *".join(family.alternatives[:3])}'
+                    if family.alternatives else '')
+            text.append(f'  *{family.display}   ({", ".join(languages)}){also}')
+            subfamilies = [c for c in family.children if isinstance(c, Family)]
+            for child in sorted(subfamilies, key=lambda c: c.display):
+                ET.SubElement(family_el, 'member', level=child.level,
+                              key=f'*{child.display}')
+                text.append(f'     {child.level} *{child.display}')
+                for attested, pfs in _by_set(c for c in child.children
+                                             if not isinstance(c, Family)):
+                    sid, recon, forms = set_line(attested, pfs)
+                    text.append(f'        set {sid:>4}  {recon:<28} {forms}')
+            for attested, pfs in _by_set(c for c in family.children
+                                         if not isinstance(c, Family)):
+                sid, recon, forms = set_line(attested, pfs)
+                ET.SubElement(family_el, 'set', id=str(sid), pfm=recon)
+                text.append(f'     set {sid:>4}  {recon:<28} {forms}')
+            for line in joined_lines(family):
+                ET.SubElement(family_el, 'joined').text = line
+                text.append(f'     + {line}   (in nothing below)')
+        text.append('')
+    with open(txt_file, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(text) + '\n')
+    with open(xml_file, 'w', encoding='utf-8') as f:
+        f.write(ET.tostring(root_el, pretty_print=True, encoding='unicode'))

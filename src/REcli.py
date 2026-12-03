@@ -153,6 +153,13 @@ elif command_args.command == 'upstream':
     intermediate_pls = [pl for pl in settings.proto_languages if pl != settings.upstream_target]
     all_languages = intermediate_pls + list(settings.attested.keys())
     RE.dump_xml_sets(B, all_languages, sets_xml_file, args.only_with_mel)
+    if getattr(B.statistics, 'families', None):
+        import morphology
+        families_txt = os.path.join(runs_dir, f'{args.project}.{args.run}.families.txt')
+        morphology.write_families(
+            B.statistics.families, B.statistics.morphology, sets_xml_file,
+            families_txt, os.path.join(runs_dir, f'{args.project}.{args.run}.families.xml'))
+        print(f'wrote families to {families_txt}')
     # print(f'wrote {len(B.forms)} xml sets, {len(B.failures.supporting_forms)} failures and {len(B.isolates)} isolates to {sets_xml_file}')
     unique_sets = len({pf.supporting_forms for pf in B.forms})
     B.statistics.add_stat('isolates', len(B.isolates))
