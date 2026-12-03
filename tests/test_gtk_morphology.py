@@ -45,8 +45,19 @@ def test_the_sheet_gives_back_the_morphology_it_shows():
     assert describe(w.morphology()) == describe(m)
     # a column for each language, rus with its listed reflexes
     titles = [c.get_title() for c in w.morph_sheet.sheet.view.get_columns()]
-    assert titles == ['ID', 'Slot', 'Function', '*', 'rus', 'cz']
-    assert [row[4] for row in w.morph_sheet.store] == ['', 'ij, yj', '']
+    assert titles == ['ID', 'Slot', 'Function', '*', 'Opaque', 'rus', 'cz']
+    assert [row[5] for row in w.morph_sheet.store] == ['', 'ij, yj', '']
+
+
+def test_the_opaque_box_is_kept_and_ticking_it_marks_the_morphology_changed():
+    m = a_morphology(morphs=[morphology.Morph('INF', 'END', 'infinitive', 'ti', {}, opaque=True),
+                             morphology.Morph('DIM', 'SFX', '', 'ka', {})])
+    status_bar = StatusBar()
+    w = REgtk.MorphologyWidget(m, LANGUAGES, status_bar)
+    assert [x.opaque for x in w.morphology().morphs] == [True, False]
+    w.morph_sheet._toggle_opaque(None, '1')
+    assert [x.opaque for x in w.morphology().morphs] == [True, True]
+    assert 'morphology' in status_bar.dirty
 
 
 def test_a_language_only_a_morph_lists_gets_a_column():
@@ -73,20 +84,20 @@ def test_no_slots_no_morphology():
 
 def test_morphs_need_slots():
     w = widget()
-    w.morph_sheet.store.append(['INF', 'END', '', 'ti', '', '', True])
+    w.morph_sheet.store.append(['INF', 'END', '', 'ti', '', '', '', True])
     with pytest.raises(ValueError, match='slots'):
         w.morphology()
 
 
 def test_a_blank_row_is_left_out():
     w = widget(a_morphology())
-    w.morph_sheet.store.append(['', '', '', '', '', '', True])
+    w.morph_sheet.store.append(['', '', '', '', '', '', '', True])
     assert describe(w.morphology()) == describe(a_morphology())
 
 
 def test_a_morph_needs_a_slot():
     w = widget(a_morphology())
-    w.morph_sheet.store.append(['X', '', '', 'xa', '', '', True])
+    w.morph_sheet.store.append(['X', '', '', 'xa', '', '', '', True])
     with pytest.raises(ValueError, match='no slot'):
         w.morphology()
 
@@ -100,7 +111,7 @@ def test_a_disabled_morph_is_saved_but_not_used():
 
 def test_what_cannot_be_read_says_why():
     w = widget(a_morphology())
-    w.morph_sheet.store.append(['X', 'THM', '', 'xa', '', '', True])
+    w.morph_sheet.store.append(['X', 'THM', '', 'xa', '', '', '', True])
     with pytest.raises(ValueError, match='THM'):
         w.morphology()
     w = widget(a_morphology())
@@ -209,7 +220,7 @@ def test_a_canon_pattern_from_the_table_is_kept_as_it_is():
 
 def test_what_is_typed_is_normalized_as_the_file_is_read():
     w = widget(a_morphology())
-    w.morph_sheet.store.append(['LONG', 'END', '', 'ĭjĭ', 'ij', '', True])
+    w.morph_sheet.store.append(['LONG', 'END', '', 'ĭjĭ', '', 'ij', '', True])
     long = w.morphology(norm=nfc).morphs[-1]
     assert long.proto == '\u012dj\u012d'          # ĭjĭ, composed
 

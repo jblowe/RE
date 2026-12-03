@@ -934,7 +934,8 @@ class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
 # It is saved with the table, as its <morphology> section. With no slots
 # the table has none.
 class MorphSheet(ExpandableSheet, DisableableRowsMixin):
-    HEADER = ['ID', 'Slot', 'Function', '*']
+    HEADER = ['ID', 'Slot', 'Function', '*', 'Opaque']
+    OPAQUE = 4          # the Opaque column: 'yes' where ticked, shown as a box
 
     def __init__(self, morph, languages, status_bar):
         morphs = morph.morphs if morph is not None else []
@@ -943,7 +944,7 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
         self.names = list(languages) + list(dict.fromkeys(others))
         store = Gtk.ListStore(*([str] * (len(self.HEADER) + len(self.names)) + [bool]))
         for m in morphs:
-            store.append([m.id, m.slot, m.function, m.proto]
+            store.append([m.id, m.slot, m.function, m.proto, 'yes' if m.opaque else '']
                          + [', '.join(m.reflexes.get(language, [])) for language in self.names]
                          + [True])
         super().__init__(self.HEADER + self.names, store, 'Morphs',
@@ -960,8 +961,19 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
         column.add_attribute(slot, 'text', 1)
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
         self.setup_duplicate_rows()
+        # Opaque: a box, ticked where the cell says yes
+        column = self.sheet.view.get_columns()[self.OPAQUE]
+        column.clear()
+        box = Gtk.CellRendererToggle(activatable=True)
+        box.connect('toggled', self._toggle_opaque)
+        column.pack_start(box, False)
+        column.set_cell_data_func(box, self._opaque_cell)
         tips = {'Slot': 'The slot of the morph canon the morph goes in',
-                '*': 'The proto-form of the morph; none for an innovation'}
+                '*': 'The proto-form of the morph; none for an innovation',
+                'Opaque': 'Ticked: the contexts of the sounds next to the morph see only its '
+                          'whole proto-form, as when analogy levelled the stem before it. '
+                          'Unticked: they see the segment at its edge, as sound change sees '
+                          'through a morph boundary'}
         for column in self.sheet.view.get_columns():
             if column.get_title() in tips:
                 column.get_button().set_tooltip_text(tips[column.get_title()])
@@ -970,6 +982,15 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
                     'Listed reflexes, where they are not regular (comma-separated): '
                     'matched whole wherever the slot canon can place the morph')
         self.set_expanded(True)
+
+    def _opaque_cell(self, column, cell, model, iter_, data=None):
+        cell.set_property('active', model.get_value(iter_, self.OPAQUE) == 'yes')
+        enabled = model.get_value(iter_, self.enabled_index)
+        cell.set_property('cell-background', None if enabled else '#f6f6f6')
+
+    def _toggle_opaque(self, cell, path):
+        self.store[path][self.OPAQUE] = '' if self.store[path][self.OPAQUE] == 'yes' else 'yes'
+        self._dirty()
 
     def _set_slot(self, cell, path, slot):
         if self.store[path][1] != slot:
@@ -998,12 +1019,13 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
             values = [(row[i] or '').strip() for i in range(self.enabled_index)]
             if not any(values):     # a row added and left blank
                 continue
-            mid, slot, function, proto = values[:4]
+            mid, slot, function, proto, opaque = values[:len(self.HEADER)]
             if not slot:
                 raise ValueError(f'The morph {mid or "*" + proto} has no slot.')
             reflexes = {language: [norm(x.strip()) for x in cell.split(',') if x.strip()]
-                        for language, cell in zip(self.names, values[4:]) if cell}
-            found.append(morphology.Morph(mid, slot, function, norm(proto), reflexes))
+                        for language, cell in zip(self.names, values[len(self.HEADER):]) if cell}
+            found.append(morphology.Morph(mid, slot, function, norm(proto), reflexes,
+                                          opaque=opaque == 'yes'))
         return found
 
 

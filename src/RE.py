@@ -700,6 +700,29 @@ def parsing_correspondences(parameters):
     listed = morphology.listed_correspondences(parameters.table.correspondences)
     return parameters.table.correspondences + listed if listed else parameters.table.correspondences
 
+def seen_by_context(c, side):
+    """What the context of c's neighbour sees of c, in a table matched by
+    constituents (side -1: c's end, seen from its right; 0: its start, seen
+    from its left): its proto-form, but for a listed morph
+    (morphology.Listed) the proto-segment at that edge, as sound change
+    sees through a morph boundary (*dobr-ŭjĭ: the r before a back ŭ),
+    unless the morph is opaque, when it is its whole proto-form, which a
+    context naming a class of segments does not match."""
+    pieces = getattr(c, 'pieces', None)
+    if pieces and not getattr(c, 'opaque', False):
+        return pieces[side]
+    return c.proto_form
+
+
+def glyphs_context_matches(c, context, side):
+    """Whether a context written in glyphs matches c's proto-form at that
+    edge (side -1: its end; 0: its start); an opaque listed morph's only as
+    a whole (see seen_by_context)."""
+    if getattr(c, 'opaque', False):
+        return c.proto_form == context
+    return c.proto_form.endswith(context) if side == -1 else c.proto_form.startswith(context)
+
+
 def next_correspondence_map(parameters):
     regex = parameters.syllable_canon.regex
     sound_classes = parameters.syllable_canon.sound_classes
@@ -715,10 +738,10 @@ def next_correspondence_map(parameters):
 
     def matches_this_left_context(c, last):
         return (c.context[0] is None or
-                (any(last.proto_form.endswith(context)
+                (any(glyphs_context_matches(last, context, -1)
                      for context in c.expanded_context[0])
                  if context_match_type == 'glyphs' else
-                 last.proto_form in c.expanded_context[0]))
+                 seen_by_context(last, -1) in c.expanded_context[0]))
 
     def matches_last_right_context(c, last, bypass_supra=True):
         # implements bypassing of suprasegmentals the other way
@@ -726,10 +749,10 @@ def next_correspondence_map(parameters):
             if c.proto_form in supra_segmentals:
                 return True
         return (last.context[1] is None or
-                (any(c.proto_form.startswith(context)
+                (any(glyphs_context_matches(c, context, 0)
                      for context in last.expanded_context[1])
                  if context_match_type == 'glyphs' else
-                 c.proto_form in last.expanded_context[1]))
+                 seen_by_context(c, 0) in last.expanded_context[1]))
 
     def matches_context(c, last, bypass_supra=True):
         return (matches_this_left_context(c, last) and
@@ -1234,16 +1257,16 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 # Determine which side of the context failed.
                 if context_match_type == 'glyphs':
                     left_ok = (c.context[0] is None or
-                               any(last.proto_form.endswith(ctx)
+                               any(glyphs_context_matches(last, ctx, -1)
                                    for ctx in c.expanded_context[0]))
                     right_ok = (last.context[1] is None or
-                                any(c.proto_form.startswith(ctx)
+                                any(glyphs_context_matches(c, ctx, 0)
                                     for ctx in last.expanded_context[1]))
                 else:
                     left_ok  = (c.context[0] is None or
-                                last.proto_form in c.expanded_context[0])
+                                seen_by_context(last, -1) in c.expanded_context[0])
                     right_ok = (last.context[1] is None or
-                                c.proto_form in last.expanded_context[1])
+                                seen_by_context(c, 0) in last.expanded_context[1])
 
                 if not left_ok and c.context[0] is not None:
                     return (False, f"left context {', '.join(c.context[0])} fails")

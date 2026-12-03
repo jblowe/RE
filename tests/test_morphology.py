@@ -418,6 +418,38 @@ def test_the_run_notes_where_a_listed_morph_is_matched():
                      'listed reflexes of INF (*ti), at the end of a word: y so']
 
 
+def _fronting(opaque):
+    """*t is c in x before *i (t-i); the ending E *ika lists y e, opaque or not."""
+    m = a_morphology(canon='ROOT END?',
+                     morphs=[Morph('E', 'END', '', 'ika', {'y': ['e']}, opaque=opaque)])
+    return parameters(rows=[('t-i', '_i', 'C', 't', 'c', 't')], morph=m)
+
+
+def test_a_listed_morph_shows_its_neighbours_contexts_the_segment_at_its_edge():
+    # sound change sees through the boundary: the t before E *ika is before
+    # an *i, so it is t-i, and x's tapacika is the ending E as y's tapate is
+    params = _fronting(opaque=False)
+    assert tokenizer(params, 'y')('tapate') == {'t a p a t-i E'}
+    assert tokenizer(params, 'x')('tapacika') == {'t a p a t-i i k a', 't a p a t-i E'}
+
+
+def test_an_opaque_listed_morph_shows_them_only_its_whole_proto_form():
+    # as if analogy had levelled the stem: the t before E is not before an *i
+    params = _fronting(opaque=True)
+    assert tokenizer(params, 'y')('tapate') == {'t a p a t E'}
+    assert tokenizer(params, 'x')('tapacika') == {'t a p a t-i i k a'}
+
+
+def test_opaque_is_read_and_written_with_the_morph():
+    xml = XML.replace('<morph id="O" slot="PFX" function="around">',
+                      '<morph id="O" slot="PFX" function="around" opaque="yes">')
+    m = morphology.read_morphology(ET.fromstring(xml))
+    assert [x.opaque for x in m.morphs] == [True, False, False]
+    parent = ET.Element('tableOfCorr')
+    morphology.morphology_element(parent, m, ET)
+    assert [e.get('opaque') for e in parent.iter('morph')] == ['yes', None, None]
+
+
 def test_a_prefix_s_listed_reflex_is_matched_where_the_canon_puts_a_prefix():
     y = tokenizer(parameters(morph=affixes(PA=['su'])), 'y')
     assert y('sutapa') == {'PA t a p a'}

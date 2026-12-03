@@ -10,8 +10,8 @@ A table of correspondences may have a <morphology> section:
         <slot name="ROOT" min="2"/>                 (at least 2 segments)
         <level name="root" slots="ROOT"/>          (optional; see levels)
       </canon>
-      <morph id="ADJ.LONG" slot="END" function="definite adj.">
-        <proto>ĭjĭ</proto>
+      <morph id="ADJ.LONG" slot="END" function="definite adj.">   (opaque="yes": see below)
+        <proto>ŭjĭ</proto>
         <modern dialecte="rus"><seg>ij</seg></modern>   (listed reflexes)
       </morph>
     </morphology>
@@ -28,7 +28,10 @@ wherever the form has them, and a reconstruction is kept only if the canon
 can place each listed morph where it fell (an analysis keeps it as that
 morph); a morph whose slot nothing may follow (an ending) only at the end
 of a word. A language with no listed reflex parses the affix by the sound
-correspondences, as any other.
+correspondences, as any other. Its neighbours' contexts see the segment
+at its edge, as sound change sees through a morph boundary, unless the
+morph is opaque (<morph opaque="yes">): then they see only its whole
+proto-form, as when analogy levelled the stem before it.
 
 Each level keeps some of the slots: word all of them, stem all but those of
 kind inflection, root ROOT alone, unless the canon declares its own levels.
@@ -58,12 +61,17 @@ MAX_SYLLABLE_TYPES = 256   # the syllable types a listed morph's proto-form may 
 
 
 class Morph:
-    def __init__(self, id, slot, function, proto, reflexes):
+    def __init__(self, id, slot, function, proto, reflexes, opaque=False):
         self.id = id
         self.slot = slot
         self.function = function
         self.proto = proto              # '' for an innovation
         self.reflexes = reflexes        # language -> [listed reflexes]
+        # whether its neighbours' contexts see only its whole proto-form, not
+        # the segment at its edge (RE.seen_by_context): the sound change that
+        # its segments would condition did not happen next to it, as when
+        # analogy levelled the stem it follows
+        self.opaque = opaque
 
     def __repr__(self):
         return f'<Morph({self.id}, {self.slot}, *{self.proto})>'
@@ -98,6 +106,7 @@ class Listed(RE.Correspondence):
                          morph.proto, reflexes)
         self.morph = morph
         self.pieces = tuple(pieces)     # its proto-form in the table's proto-forms: its segments
+        self.opaque = getattr(morph, "opaque", False)   # see RE.seen_by_context
         # language -> what the correspondences make of its segments there, as
         # a form whose cell is blank shows the morph (see RE.reflexes_of)
         self.regular = {}
@@ -595,7 +604,8 @@ def read_morphology(tree, norm=lambda x: x):
                                              if seg.text]
                     for modern in m.iterfind('modern')}
         morphs.append(Morph(m.get('id') or '', m.get('slot') or '', m.get('function') or '',
-                            norm((m.findtext('proto') or '').strip()), reflexes))
+                            norm((m.findtext('proto') or '').strip()), reflexes,
+                            opaque=(m.get('opaque') or '').strip().lower() in ('yes', 'true')))
     return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, minimum)
 
 
@@ -618,6 +628,8 @@ def morphology_element(parent, morphology, ET):
         attributes = {'id': m.id, 'slot': m.slot}
         if m.function:
             attributes['function'] = m.function
+        if m.opaque:
+            attributes['opaque'] = 'yes'
         morph_el = ET.SubElement(element, 'morph', **attributes)
         if m.proto:
             ET.SubElement(morph_el, 'proto').text = m.proto
