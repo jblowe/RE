@@ -6,7 +6,7 @@ ids and MELs are there, a click away).
 
 An entry is a word, a set (Words): its reconstruction and meaning, then its
 reflexes; or a family (Stems, Roots): its key and meaning, then the sets
-it holds, each by its analysis (*kortŭk-ĭjĭ) and the functions of its
+it holds, each by its analysis (*kortŭk-ŭjĭ) and the functions of its
 morphs, with its reflexes. A reflex's gloss is given where it is not the
 entry's meaning. A root family's entry holds its stem families. A key,
 or a set, that has other reconstructions shows the first, and a … that

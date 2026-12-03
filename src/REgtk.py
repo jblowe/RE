@@ -2128,7 +2128,7 @@ class SetsWidget(Gtk.Box):
 
     def _family_row(self, family, parent=None):
         """A family, then what it holds: the families of the level below,
-        or its sets, each as its analysis (*kortŭk-ĭjĭ), and the reflexes
+        or its sets, each as its analysis (*kortŭk-ŭjĭ), and the reflexes
         none of those has, each under the reconstruction it joins by as a
         set's are. A family that is its one family below (a root that is
         its one stem) holds what that holds; with Show … inside unticked, a

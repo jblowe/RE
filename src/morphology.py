@@ -357,7 +357,7 @@ class Morphology:
         """The proto-segments of cs in the level's slots, words apart: one
         object a proto-segment (segment), not the correspondences, so that
         two rows of the same proto-segment are alike here; e.g. a yer the
-        table writes as ŭ-strong in *kortŭk-ŭ and as ŭ-weak in *kortŭk-ĭjĭ,
+        table writes as ŭ-strong in *kortŭk-ŭ and as ŭ-weak in *kortŭk-ŭjĭ,
         as Havlík's law has it, is the same ŭ of the stem *kortŭk-.
         Suprasegmentals are left out."""
         return self.key_of_shape(self.shape(cs, supra), analysis, level)
@@ -403,7 +403,7 @@ class Morphology:
         return structures
 
     def display(self, cs, analysis, level=None):
-        """kortŭk-ĭjĭ; at a level, only its slots: kortŭk-, a slot left out
+        """kortŭk-ŭjĭ; at a level, only its slots: kortŭk-, a slot left out
         marked by a hyphen; at a root's (see bare), the root after a √:
         √krǫgl, not -krǫgl-, which reads as an infix."""
         words, word, last_end = [], [], None
@@ -743,7 +743,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                                        only_with_mel, root=True)
         made, scratch = RE.filter_subsets(made, scratch, root=True)
         made, scratch = RE.pick_derivation(made, scratch, only_with_mel)
-        # Keys with the same reflexes (*kortŭk- and *kortŭkĭjĭ, the latter not
+        # Keys with the same reflexes (*kortŭk- and *kortŭkŭjĭ, the latter not
         # analysed) are one family, under the shortest key: the analysis that
         # recognises the most.
         alike = collections.defaultdict(list)
@@ -759,7 +759,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             family.alternatives = [display for _, display in others]
             family.how = {form: how.get((level.name, key, form)) for form in support}
             # each reconstruction by the analysis that puts it under the key
-            # or one of the others (*kĭrǫgl-ĭjĭ, under *kĭrǫgl-)
+            # or one of the others (*kĭrǫgl-ŭjĭ, under *kĭrǫgl-)
             for other in [key] + [other for other, _ in others]:
                 for cs, analysis in by_cs[(level.name, other)].items():
                     if cs not in family.analyses or len(analysis) > len(family.analyses[cs]):
@@ -791,7 +791,7 @@ def alternatives(family, others, best, show):
     """[(key, display)] of the other keys with family's reflexes (others:
     their sets) that are other reconstructions of it, each display once:
     *kĭrǫgl- beside *krǫgl-, each analysed as far as the key is. A key
-    analysed less is the same reconstruction undivided (*krǫglĭjĭ, its
+    analysed less is the same reconstruction undivided (*krǫglŭjĭ, its
     ending not split off; the root √borti beside √bort), and is left out."""
     morphs = len(best[family.key][1])
     found, seen = [], {family.display}
@@ -963,8 +963,8 @@ def set_shown(family, proto_forms, morphology):
     [(analysis as a display, functions of its morphs, a proto-form)] of
     each different analysis that puts the set in the family, the shortest
     first, each shown by the reconstruction whose analysis it is. Of a
-    set's reconstructions (*kortŭkĭjĭ, *kortkĭjĭ, *korĭtkĭjĭ) often only
-    one has the analysis that puts it in the family (*kortŭk-ĭjĭ)."""
+    set's reconstructions (*kortŭkŭjĭ, *kortkŭjĭ, *korĭtkŭjĭ) often only
+    one has the analysis that puts it in the family (*kortŭk-ŭjĭ)."""
     shown = {}
     for proto_form in sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)):
         how = set_analysis(family, proto_form, exact=True)

@@ -679,7 +679,7 @@ def boundary_text(glyphs):
 
 def without_morph_boundaries(cs):
     """(cs without its morph boundaries, the places they were): a place is
-    the number of correspondences before it, e.g. (5,) for kratŭk-ĭjĭ."""
+    the number of correspondences before it, e.g. (5,) for kratŭk-ŭjĭ."""
     kept, breaks = [], []
     for c in cs:
         if isinstance(c, Boundary) and c.kind == 'morph':
