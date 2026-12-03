@@ -411,6 +411,13 @@ def affixes(**listed):
                       {'END': 'inflection'}, minimum={ROOT: 2})
 
 
+def test_the_run_notes_where_a_listed_morph_is_matched():
+    params = parameters(morph=affixes(PA=['su'], INF=['so']))
+    notes = [RE.listed_note(c) for c in RE.parsing_correspondences(params)[len(params.table.correspondences):]]
+    assert notes == ['listed reflexes of PA (*pa), where the morph canon places it: y su',
+                     'listed reflexes of INF (*ti), at the end of a word: y so']
+
+
 def test_a_prefix_s_listed_reflex_is_matched_where_the_canon_puts_a_prefix():
     y = tokenizer(parameters(morph=affixes(PA=['su'])), 'y')
     assert y('sutapa') == {'PA t a p a'}

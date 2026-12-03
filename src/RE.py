@@ -1526,9 +1526,7 @@ def project_back(lexicons, parameters, statistics):
     morphology = getattr(parameters, 'morphology', None)
     if morphology is not None:
         for c in parsing_correspondences(parameters)[len(parameters.table.correspondences):]:
-            statistics.add_note(f'listed reflexes of {c.id} (*{c.proto_form}), at the end of a '
-                                f'word: ' + '; '.join(f'{language} {", ".join(reflexes)}'
-                                                     for language, reflexes in c.daughter_forms.items()))
+            statistics.add_note(listed_note(c))
         for note in morphology.listed_notes:
             statistics.add_note(note)
     number_of_forms = 0
@@ -1860,6 +1858,15 @@ def pick_derivation(cognate_sets, statistics, only_with_mel):
 # align_parse recovers that by walking the parse against the reflex's
 # glyphs the same way the tokenizer matched them (the glyphs are those that
 # were parsed, i.e. already fuzzied; the table's tokens are matched as written).
+
+def listed_note(c):
+    """The run's note on a listed morph (morphology.Listed): its reflexes,
+    and where they are matched: an ending's at the end of a word only."""
+    where = ('at the end of a word' if c.context[1] == ['#']
+             else 'where the morph canon places it')
+    return (f'listed reflexes of {c.id} (*{c.proto_form}), {where}: '
+            + '; '.join(f'{language} {", ".join(reflexes)}'
+                        for language, reflexes in c.daughter_forms.items()))
 
 def reflexes_of(c, language):
     """c's reflexes in language as a form shows them: for a listed morph
