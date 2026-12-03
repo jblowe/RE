@@ -1296,8 +1296,81 @@ class SetsWidget(Gtk.Box):
 
         return True
 
+    def _row_names(self, iter_):
+        """A row of the store as it can be found again after another run:
+        the (text, ids, MEL) of it and of each row above it."""
+        names = []
+        while iter_ is not None:
+            names.append(tuple(self.store.get(iter_, 0, 1, 3)))
+            iter_ = self.store.iter_parent(iter_)
+        return tuple(reversed(names))
+
+    def _store_iter(self, path):
+        """The store's iter of a path of the view (sorted and filtered), or None."""
+        filtered = self.sorted.convert_path_to_child_path(path)
+        child = self.filter.convert_path_to_child_path(filtered) if filtered is not None else None
+        return self.store.get_iter(child) if child is not None else None
+
+    def _view_path(self, names):
+        """The view's path of the row named names (see _row_names), or None."""
+        if not names:
+            return None
+        iter_ = None
+        for name in names:
+            child = self.store.iter_children(iter_)
+            while child is not None and tuple(self.store.get(child, 0, 1, 3)) != name:
+                child = self.store.iter_next(child)
+            if child is None:
+                return None
+            iter_ = child
+        filtered = self.filter.convert_child_path_to_path(self.store.get_path(iter_))
+        return self.sorted.convert_child_path_to_path(filtered) if filtered is not None else None
+
+    def _place(self):
+        """Where the view is: the sets expanded, the row selected, the first
+        row in view (by their names) and how far it is from the top, and how
+        far the view is scrolled."""
+        expanded = []
+        self.view.map_expanded_rows(lambda _view, path: expanded.append(self._row_names(self._store_iter(path))))
+        model, selected = self.view.get_selection().get_selected()
+        visible = self.view.get_visible_range()
+        return {'expanded': expanded,
+                'selected': self._row_names(self._store_iter(model.get_path(selected)))
+                            if selected is not None else None,
+                'first': self._row_names(self._store_iter(visible[0])) if visible else None,
+                'offset': self.view.get_background_area(visible[0], None).y if visible else 0,
+                'scrolled': self.window.get_vadjustment().get_value()}
+
+    def _restore_place(self, place):
+        """Put the view back where _place found it, as far as the rows are still there."""
+        for names in place['expanded']:
+            path = self._view_path(names)
+            if path is not None:
+                self.view.expand_row(path, False)
+        if place['selected']:
+            path = self._view_path(place['selected'])
+            if path is not None:
+                self.view.get_selection().select_path(path)
+
+        def scroll():
+            path = self._view_path(place['first']) if place['first'] else None
+            adjustment = self.window.get_vadjustment()
+            if path is not None:   # that row as far from the top as it was
+                adjustment.set_value(adjustment.get_value() + self.view.get_background_area(path, None).y
+                                     - place['offset'])
+            else:
+                adjustment.set_value(place['scrolled'])
+            return False
+        GLib.idle_add(scroll)   # once the rows are laid out
+
     def populate(self, proto_lexicon):
-        """Populate this store with forms."""
+        """Populate this store with forms. After another run of the same
+        proto-language, the sets that were expanded or selected still are,
+        and the view is scrolled as it was."""
+        language = getattr(proto_lexicon, 'language', None)
+        place = (self._place() if len(self.store) and language == getattr(self, '_language', None)
+                 else None)
+        self._language = language
         self.store.clear()
 
         def store_row(parent, form, parent_language):
@@ -1358,6 +1431,8 @@ class SetsWidget(Gtk.Box):
             store_row(None, form, None)
 
         self.update_result_count()
+        if place is not None:
+            self._restore_place(place)
 
     def scroll_to_form(self, form):
         """Scroll and select the row with the given form."""
