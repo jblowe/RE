@@ -137,7 +137,7 @@
               ['num','input','output','contextL','contextR','stage','languages'],
               'btn-del-rule-row');
             var quirkRows = makeSimpleTable('#quirks-body', 'quirk-row', 'quirk',
-              ['id','source_id','lg','lx','gl','alternative','analysis_slot','analysis_value','note'],
+              ['id','source_id','lg','lx','gl','alternative','type','analysis_slot','analysis_value','note'],
               'btn-del-quirk-row');
 
             // Wire up add and delete
@@ -496,6 +496,7 @@
                                 <th>lexeme</th>
                                 <th>gloss</th>
                                 <th>alternative</th>
+                                <th>type</th>
                                 <th>analysis slot</th>
                                 <th>analysis value</th>
                                 <th>notes</th>
@@ -555,6 +556,14 @@
                                                name="quirk-{$q}-alternative" id="quirk-{$q}-alternative">
                                             <xsl:attribute name="value">
                                                 <xsl:value-of select="normalize-space(alternative)"/>
+                                            </xsl:attribute>
+                                        </input>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm"
+                                               name="quirk-{$q}-type" id="quirk-{$q}-type">
+                                            <xsl:attribute name="value">
+                                                <xsl:value-of select="normalize-space(type)"/>
                                             </xsl:attribute>
                                         </input>
                                     </td>

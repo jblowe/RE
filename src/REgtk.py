@@ -872,7 +872,7 @@ class SoundClassSheet(ExpandableSheet):
 # specify exceptions.
 class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
     def __init__(self, table, status_bar):
-        store = Gtk.ListStore(*([str, str, str, str, str, bool]))
+        store = Gtk.ListStore(*([str] * len(table.quirks_header_row()) + [bool]))
         for quirk in table.quirks.values():
             store.append(quirk.as_row() + [True])
         super().__init__(table.quirks_header_row(),

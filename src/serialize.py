@@ -88,6 +88,8 @@ def correspondence_tree(parameters):
         ET.SubElement(entry, 'lx').text = quirk.form
         ET.SubElement(entry, 'gl').text = quirk.gloss
         ET.SubElement(entry, 'alternative').text = quirk.alternative
+        if quirk.type:
+            ET.SubElement(entry, 'type').text = quirk.type
         ET.SubElement(entry, 'analysis_slot').text = quirk.slot
         ET.SubElement(entry, 'analysis_value').text = quirk.value
         for note in list(quirk.notes):

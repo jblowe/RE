@@ -127,7 +127,8 @@ def read_correspondences(tree, norm=nfc):
                      norm(quirk.find('alternative').text) or '',
                      norm(quirk.find('analysis_slot').text) or '',
                      norm(quirk.find('analysis_value').text) or '',
-                     [norm(q.text) for q in quirk.findall('note')]))
+                     [norm(q.text) for q in quirk.findall('note')],
+                     type=norm(quirk.findtext('type') or '').strip()))
     return table
 
 def skip_comments(reader):

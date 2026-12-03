@@ -342,10 +342,16 @@ merge; the stem and root levels already group them.
 
 The six real SLAVIC exceptions stay, with a *Type* column (borrowing,
 contamination, metathesis, dissimilation, back-formation, unexplained),
-so the Statistics can count them by kind. =Quirk= already has unused
-=slot= and =value= fields, saved as =<analysis_slot>= and
-=<analysis_value>=; the type can go there. This needs nothing else from
-the module and can be done first.
+so the run can count them by kind. The type is free text, kept as a
+=<type>= element of =<quirk>= (written only when there is one) and as a
+Type column between Alternative and Notes in the CSV, REgtk and REwww.
+=<analysis_slot>= and =<analysis_value>= are left alone: the old
+format's example (=<slot>T</slot><value>3</value>=) shows they were
+meant for which part of the form is exceptional, not for the kind of
+story. A CSV exported before the Type column is still read right. The
+run notes say e.g. =exceptions by type: metathesis 1, morphology 16,
+untyped 5=. This needs nothing else from the module and can be done
+first.
 
 ** 6. Inflectional paradigms, later
 

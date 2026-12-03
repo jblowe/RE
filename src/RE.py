@@ -212,8 +212,13 @@ class Lexicon:
 # to avoid collisions, code or conceptual, with python components
 # it is an distinct object in which the user can store info about
 # exceptions to regular reconstruction for which a story can be told.
+#
+# type is the kind of story, in the linguist's words (morphology,
+# borrowing, contamination, ...), so exceptions can be counted by kind;
+# blank when not given.
 class Quirk:
-    def __init__(self, id, source_id, language, form, gloss, alternative, slot, value, notes):
+    def __init__(self, id, source_id, language, form, gloss, alternative, slot, value, notes,
+                 type=''):
         self.id = id
         self.source_id = source_id
         self.language = language
@@ -223,20 +228,29 @@ class Quirk:
         self.slot = slot
         self.value = value
         self.notes = notes
+        self.type = type
 
     def __repr__(self):
-        return f'<Quirk({self.id}, {self.source_id}, {self.language}, {self.form}, {self.gloss}, {self.alternative}, {self.slot}, {self.value}, {" ".join(self.notes)})>'
+        return f'<Quirk({self.id}, {self.source_id}, {self.language}, {self.form}, {self.gloss}, {self.alternative}, {self.slot}, {self.value}, {" ".join(self.notes)}, {self.type})>'
 
     def as_row(self):
         return [self.language,
                 self.form,
                 self.gloss,
                 self.alternative,
+                self.type,
                 # HACK.
                 self.notes[0] if self.notes else '']
 
     def from_row(row):
-        return Quirk('', '', row[0], row[1], row[2], row[3], '', '', [row[4]])
+        return Quirk('', '', row[0], row[1], row[2], row[3], '', '', [row[5]],
+                     type=row[4].strip())
+
+def exception_types_note(quirks):
+    """'exceptions by type: borrowing 1, morphology 16, untyped 2'."""
+    counts = collections.Counter(quirk.type or 'untyped' for quirk in quirks)
+    return 'exceptions by type: ' + ', '.join(
+        f'{kind} {n}' for kind, n in sorted(counts.items()))
 
 def correspondences_as_proto_form_string(cs):
     return ''.join(c.proto_form for c in cs)
@@ -333,7 +347,7 @@ class TableOfCorrespondences:
         return ['RID', 'Context', 'Input', 'Outcome', 'Languages', 'Stage']
 
     def quirks_header_row(self):
-        return ['Language', 'Form', 'Gloss', 'Alternative', 'Notes']
+        return ['Language', 'Form', 'Gloss', 'Alternative', 'Type', 'Notes']
 
     # The CSV files File > Export writes (tab-separated); the import also
     # reads comma- or semicolon-separated ones, as spreadsheets save them.
@@ -353,8 +367,12 @@ class TableOfCorrespondences:
 
     def quirks_from_csv(self, filename):
         self.quirks = dict()
-        _, rows = read.read_csv_table(filename, columns=len(self.quirks_header_row()))
+        header, rows = read.read_csv_table(filename, columns=len(self.quirks_header_row()))
+        # a file exported before exceptions had a Type has Notes where Type is now
+        has_type = 'type' in (x.strip().lower() for x in header)
         for row in rows:
+            if not has_type:
+                row = row[:4] + [''] + row[4:]
             self.add_quirk(Quirk.from_row(row))
 
     def rule_view(self):
@@ -1342,6 +1360,8 @@ def project_back(lexicons, parameters, statistics):
         quirky_forms = []
         if parameters.table.quirks:
             quirky_forms = lexicon.quirky_forms(parameters.table.quirks)
+            if lexicon is lexicons[0]:
+                statistics.add_note(exception_types_note(parameters.table.quirks.values()))
             statistics.add_note(f'{lexicon.language}: found {len(quirky_forms)} forms with expected alternatives')
 
         failure_memo     = {}   # glyphs → deepest failure reasons

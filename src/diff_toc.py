@@ -119,6 +119,7 @@ QUIRK_FIELDS = {
     'lx':          lambda q: text(q.find('lx')),
     'gl':          lambda q: text(q.find('gl')),
     'alternative': lambda q: text(q.find('alternative')),
+    'type':        lambda q: text(q.find('type')),
     'analysis':    _analysis,
     'notes':       lambda q: '; '.join(text(n) for n in q.findall('note')),
 }

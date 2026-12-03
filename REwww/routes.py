@@ -1783,6 +1783,9 @@ def api_save_toc(run_id):
         ET.SubElement(quirk_el, 'lx').text = fields.get(f'quirk-{quirk_n}-lx', '')
         ET.SubElement(quirk_el, 'gl').text = fields.get(f'quirk-{quirk_n}-gl', '')
         ET.SubElement(quirk_el, 'alternative').text = fields.get(f'quirk-{quirk_n}-alternative', '')
+        quirk_type = fields.get(f'quirk-{quirk_n}-type', '').strip()
+        if quirk_type:
+            ET.SubElement(quirk_el, 'type').text = quirk_type
         ET.SubElement(quirk_el, 'analysis_slot').text = fields.get(f'quirk-{quirk_n}-analysis_slot', '')
         ET.SubElement(quirk_el, 'analysis_value').text = fields.get(f'quirk-{quirk_n}-analysis_value', '')
         note_text = fields.get(f'quirk-{quirk_n}-note', '')
