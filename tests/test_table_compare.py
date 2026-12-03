@@ -144,3 +144,27 @@ def test_rows_sharing_a_repeated_id_are_paired_by_what_they_hold():
     assert all(row.repeated for row in c.rows if row.left and row.left.id in ('4', '7'))
     assert c.repeated == ({'4', '7'}, set())
     assert c.summary().endswith('IDs used more than once in L: 4, 7.')
+
+
+def test_match_by_content_then_id():
+    # as the web's diff of two versions of a table matches rows: a row
+    # renumbered is the same row, and a row changed keeps its ID
+    left = table(['x'], [('c1', '', 'C', 'p', 'p'), ('c2', '', 'C', 'k', 'k'), ('c3', '', 'C', 't', 't')])
+    right = table(['x'], [('c1', '', 'C', 'n', 'n'), ('c2', '', 'C', 'p', 'p'),
+                          ('c3', '', 'C', 'k', 'k'), ('c4', '', 'V', 't', 't')])
+    rows = rows_by_id(tc.compare(left, right, 'L', 'R', match='content'))
+    assert rows[('c1', 'c2')].matched_by == 'proto' and rows[('c1', 'c2')].fields['ID'].changed
+    assert rows[('c2', 'c3')].matched_by == 'proto'
+    # t's slot changed, and its ID went to the row that holds k: t is in one table each
+    assert rows[('c3', None)].status == tc.LEFT and rows[(None, 'c4')].status == tc.RIGHT
+    by_id = rows_by_id(tc.compare(left, right, 'L', 'R'))
+    assert by_id[('c1', 'c1')].status == tc.CHANGED                 # by ID: p changed into n
+    assert set(tc.MATCHES) == {'id', 'content', 'proto'}
+
+
+def test_content_then_id_pairs_what_content_leaves_by_id():
+    left = table(['x'], [('c1', '', 'C', 'p', 'p'), ('c2', '', 'C', 'k', 'k')])
+    right = table(['x'], [('c1', '', 'V', 'p', 'p'), ('c2', '', 'C', 'k', 'k')])   # c1's slot changed
+    rows = rows_by_id(tc.compare(left, right, 'L', 'R', match='content'))
+    assert rows[('c2', 'c2')].matched_by == 'proto' and rows[('c2', 'c2')].status == tc.SAME
+    assert rows[('c1', 'c1')].matched_by == 'id' and rows[('c1', 'c1')].fields['Slot'].changed

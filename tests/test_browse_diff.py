@@ -88,6 +88,25 @@ def test_renumbering_is_not_a_change():
     assert summary['corr']['added'] == 1 and summary['corr']['deleted'] == 0
 
 
+def test_rows_sharing_a_repeated_number_pair_by_what_they_hold():
+    # TGTM's C2023-09-14 uses some numbers twice: their order says nothing.
+    # (The slot changed, so content does not match them: the number does.)
+    old = toc(corr(5, 'i', {'x': ['i'], 'y': ['i']}, syll='V')
+              + corr(5, 'e', {'x': ['e'], 'y': ['e']}, syll='V')
+              + corr(6, 'o', {'x': ['o']}, syll='V') + corr(6, 'u', {'x': ['u']}, syll='V'))
+    new = toc(corr(5, 'e', {'x': ['e'], 'y': ['e']}, syll='R')
+              + corr(5, 'i', {'x': ['i'], 'y': ['i']}, syll='R')
+              + corr(6, 'a', {'x': ['a']}, syll='R'))
+    out, summary = diff_toc.annotate(old, new)
+    fives = [c for c in out.findall('corr') if c.get('num') == '5']
+    assert [(c.findtext('proto'), c.get('diff'), c.get('old_proto')) for c in fives] == [
+        ('e', 'changed', None), ('i', 'changed', None)]           # not e paired with i
+    assert all(c.get('old_syll') == 'V' for c in fives)
+    sixes = [(c.findtext('proto'), c.get('diff')) for c in out.findall('corr') if c.get('num') == '6']
+    assert sorted(sixes) == [('a', 'added'), ('o', 'deleted'), ('u', 'deleted')]   # nothing alike
+    assert summary['corr'] == {'added': 1, 'deleted': 2, 'changed': 2}
+
+
 def test_deleted_corr_is_kept_in_place():
     old = toc(corr(1, 'a', {'x': ['a']}) + corr(2, 'b', {'x': ['b']})
               + corr(3, 'c', {'x': ['c']}))

@@ -8,16 +8,18 @@ the old or new version, so the table has a column for each.
 
 <corr>s are matched by content (proto form + syllable position + contexts), then
 by number, so renumbering or inserting a correspondence does not make everything
-after it look changed. The number, and the other fields, are marked when they
-differ (diff_num / old_num, ...).
+after it look changed; rows sharing a number their table uses more than once
+pair by what they hold (diff_common.Similar and likeness), as REgtk's Compare
+Tables pairs them (table_compare.py, match='content'). The number, and the
+other fields, are marked when they differ (diff_num / old_num, ...).
 """
 
 import copy
 
 import lxml.etree as ET
 
-from diff_common import (attr, diff_list, diff_records, insert_deleted,
-                         mark_subtree, new_count, pair, summarize, text)
+from diff_common import (Similar, attr, diff_list, diff_records, insert_deleted,
+                         likeness, mark_subtree, new_count, pair, summarize, text)
 
 SECTIONS = ('corr', 'seg', 'class', 'control', 'rule', 'quirk')
 _SUB = ('modern', 'seg')            # marked along with an added / deleted <corr>
@@ -41,6 +43,16 @@ def _corr_key(c):
 
 def _seg_sig(s):
     return (text(s), attr(s, 'statut'))
+
+
+def _held(c):
+    """What a <corr> holds, as diff_common.likeness weighs it."""
+    return (_corr_key(c), text(c.find('proto')),
+            {m.get('dialecte'): [_seg_sig(s) for s in m.findall('seg')] for m in c.findall('modern')})
+
+
+# by number; rows sharing a number their table repeats: the most alike first
+_BY_NUM = Similar(lambda c: attr(c, 'num') or None, lambda o, n: likeness(_held(o), _held(n)))
 
 
 def _seg_shown(s):
@@ -137,7 +149,7 @@ def annotate(old_root, new_root):
         _diff_parameters(old_p, new_p, count)
 
     diff_records(old_root, new, 'corr',
-                 [_corr_key, lambda c: attr(c, 'num') or None],
+                 [_corr_key, _BY_NUM],
                  _CORR_FIELDS, count, 'corr',
                  on_match=lambda o, n: _diff_corr_moderns(o, n, count),
                  subtree_tags=_SUB)

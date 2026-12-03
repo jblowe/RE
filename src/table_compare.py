@@ -3,11 +3,16 @@ by language columns, and within a changed value by characters.
 
 Rows are matched by their ID -- tables of related projects keep them, e.g.
 DEMO93's C794DEM and TGTM's C794 share all their IDs -- and rows left over
-by proto-form, context and slot; with match='proto', by those alone (for
-tables whose IDs mean nothing to each other). An ID used more than once in a
-table (TGTM's C2023-09-14 has three) says little: the rows sharing it are
-paired by what they hold (see similarity), and those it pairs with nothing
-are matched like the rest. Languages are matched by name.
+by proto-form, context and slot; with match='content', by proto-form,
+context and slot first and the rest by ID (as the web interface's diff of two
+versions of a table matches them, so a row renumbered is the same row); with
+match='proto', by proto-form, context and slot alone (for tables whose IDs
+mean nothing to each other). An ID used more than once in a table (TGTM's
+C2023-09-14 has three) says little: the rows sharing it are paired by what
+they hold (diff_common.likeness), and those it pairs with nothing are matched
+like the rest. Languages are matched by name. The pairing, the order of the
+rows and the diff of a cell's items are diff_common's, which the web's
+differs use too.
 
 Everything comma-separated is compared item by item, as the web interface
 counts a table's usage: a cell's variants ("d, ∅"), each side of a context
@@ -33,11 +38,15 @@ import unicodedata
 import regex
 
 import RE
+import diff_common
 import read
 import utils
 
 SAME, CHANGED, LEFT, RIGHT = 'same', 'changed', 'left', 'right'   # RowPair.status
 FIELDS = ['ID', '*', 'Context', 'Slot']
+MATCHES = {'id': 'Rows matched by ID',          # compare(match=...): how rows are matched
+           'content': 'Rows matched by proto-form, context and slot, then ID',
+           'proto': 'Rows matched by proto-form, context and slot'}
 
 
 def nfc(text):
@@ -84,19 +93,14 @@ def variants_diff(left, right):
     if sorted(left) == sorted(right):
         return ValueDiff(left, right, [('same', v) for v in left])
     ops = []
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, left, right, autojunk=False).get_opcodes():
-        if tag == 'equal':
-            ops += [('same', v) for v in left[i1:i2]]
-        elif tag == 'delete':
-            ops += [('removed', v) for v in left[i1:i2]]
-        elif tag == 'insert':
-            ops += [('added', v) for v in right[j1:j2]]
-        else:   # replace: pair them off, the rest removed or added
-            pairs = min(i2 - i1, j2 - j1)
-            for a, b in zip(left[i1:i1 + pairs], right[j1:j1 + pairs]):
-                ops.append(('changed', a, b, char_diff(a, b)))
-            ops += [('removed', v) for v in left[i1 + pairs:i2]]
-            ops += [('added', v) for v in right[j1 + pairs:j2]]
+    for op in diff_common.list_ops(left, right):
+        if op[0] == 'added':
+            ops.append(('added', right[op[1]]))
+        elif op[0] == 'changed':
+            a, b = left[op[1]], right[op[2]]
+            ops.append(('changed', a, b, char_diff(a, b)))
+        else:   # same, removed
+            ops.append((op[0], left[op[1]]))
     return ValueDiff(left, right, ops)
 
 
@@ -143,12 +147,11 @@ def key(correspondence):
 
 
 def similarity(a, b, languages):
-    """How alike two rows are, to pair rows that share a repeated ID: the
-    same proto-form, context and slot count most, then the same proto-form,
-    then each language whose values are the same. 0: nothing alike."""
-    score = 100 if key(a) == key(b) else 10 if nfc(a.proto_form) == nfc(b.proto_form) else 0
-    return score + sum(1 for language in languages
-                       if sorted(variants(a, language)) == sorted(variants(b, language)))
+    """How alike two rows are, to pair rows that share a repeated ID (see
+    diff_common.likeness), by the languages given."""
+    def held(c):
+        return key(c), nfc(c.proto_form), {language: variants(c, language) for language in languages}
+    return diff_common.likeness(held(a), held(b))
 
 
 class RowPair:
@@ -274,63 +277,28 @@ def repeated_ids(table):
 
 
 def _pair_rows(left, right, match, languages, repeated=(set(), set())):
-    """RowPairs of left and right rows: matched by ID (unless match is
-    'proto'; an ID used more than once on either side pairs the rows sharing
-    it by similarity), then by key; in the left's order, a row only in the
-    right after the row it follows there."""
-    partner = {}                                   # left index -> (right index, how)
-    taken = set()
-    if match == 'id':
-        left_by_id, right_by_id = collections.defaultdict(list), collections.defaultdict(list)
-        for i, c in enumerate(left):
-            left_by_id[nfc(c.id)].append(i)
-        for j, c in enumerate(right):
-            right_by_id[nfc(c.id)].append(j)
-        for id_, lefts in left_by_id.items():
-            rights = right_by_id.get(id_, [])
-            if len(lefts) == 1 and len(rights) == 1:
-                partner[lefts[0]] = (rights[0], 'id')
-                taken.add(rights[0])
-                continue
-            # a repeated ID: the most alike rows first, nothing alike not at all
-            pairs = sorted(((similarity(left[i], right[j], languages), i, j)
-                            for i in lefts for j in rights), key=lambda p: -p[0])
-            for score, i, j in pairs:
-                if score > 0 and i not in partner and j not in taken:
-                    partner[i] = (j, 'repeated id')
-                    taken.add(j)
-    by_key = collections.defaultdict(collections.deque)
-    for j, c in enumerate(right):
-        if j not in taken:
-            by_key[key(c)].append(j)
-    for i, c in enumerate(left):
-        if i not in partner and by_key.get(key(c)):
-            j = by_key[key(c)].popleft()
-            partner[i] = (j, 'proto')
-            taken.add(j)
-    rows = [RowPair(c, right[partner[i][0]] if i in partner else None,
-                    partner[i][1] if i in partner else None, languages)
-            for i, c in enumerate(left)]
+    """RowPairs of left and right rows, matched as match says (see the
+    module's docstring) by diff_common.pair: in the left's order, a row only
+    in the right after the row it follows there (diff_common.interleave)."""
+    by_id = diff_common.Similar(lambda c: nfc(c.id), lambda a, b: similarity(a, b, languages))
+    rules = {'id': [by_id, key], 'content': [key, by_id], 'proto': [key]}[match]
+    how = {}
+    partner, _ = diff_common.pair(left, right, *rules, how=how)   # right index -> left index
     left_repeated, right_repeated = repeated
-    for row in rows:
-        row.repeated = (nfc(row.left.id) in left_repeated
-                        or (row.right is not None and nfc(row.right.id) in right_repeated))
-    # each right-only row goes after the row of the right row before it
-    row_of_right = {j: i for i, (j, _) in partner.items()}
-    after = collections.defaultdict(list)          # row index (-1: the top) -> right-only rows
-    anchor = -1
-    for j, c in enumerate(right):
-        if j in row_of_right:
-            anchor = row_of_right[j]
-        else:
-            row = RowPair(None, c, None, languages)
-            row.repeated = nfc(c.id) in right_repeated
-            after[anchor].append(row)
-    ordered = list(after[-1])
-    for i, row in enumerate(rows):
-        ordered.append(row)
-        ordered += after[i]
-    return ordered
+
+    def matched_by(j):
+        if rules[how[j]] is key:
+            return 'proto'
+        return 'repeated id' if nfc(right[j].id) in left_repeated | right_repeated else 'id'
+
+    rows = []
+    for i, j in diff_common.interleave(len(left), len(right), partner):
+        row = RowPair(left[i] if i is not None else None, right[j] if j is not None else None,
+                      matched_by(j) if i is not None and j is not None else None, languages)
+        row.repeated = ((i is not None and nfc(left[i].id) in left_repeated)
+                        or (j is not None and nfc(right[j].id) in right_repeated))
+        rows.append(row)
+    return rows
 
 
 def compare(left, right, left_name='left', right_name='right', match='id'):
