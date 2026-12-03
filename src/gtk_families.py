@@ -1,11 +1,17 @@
-"""The Families pane of REgtk: the families a run makes above the word when
-the root's table has a morphology (see morphology.families). A family of
-the coarsest level (by default the root) holds the families of the level
-below it whose reflexes it has, and they the word-level sets; a family
-also lists the reflexes it joins, which are in nothing below it.
+"""View > Word Families… in REgtk: the families a run makes above the word
+when the root's table has a morphology (see morphology.families), laid out
+as an etymological dictionary lays out its entries.
 
-A click on a set shows it in the Sets pane."""
+An entry is a family: its key and meaning, then the sets it holds, each by
+its analysis (*kortŭk-ĭjĭ) and the functions of its morphs, with its
+reflexes; a reflex's gloss is given where it is not the entry's meaning.
+A root family's entry holds its stem families. + marks the reflexes of a
+family in none of its sets. A click on a set shows it in the Sets pane.
 
+The Sets pane shows the families too (Show: Sets | Stems | Roots); a
+family double-clicked there is shown here."""
+
+import bisect
 import unicodedata
 
 import gi
@@ -13,213 +19,383 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 
 import morphology
-from gtk_common import Pane, link_color, link_markup, plural
-
-# the columns of the store
-TEXT, LEVEL, COUNT, LANGUAGES, FORMS, OBJECT, KIND, TIP, WORTH, HAYSTACK = range(10)
-FAMILY, SET, REFLEX = 'family', 'set', 'reflex'
+from gtk_common import Pane, link_color, plural
 
 NO_RUN = 'Run Batch All Upstream to make the families of the morphology.'
 NO_MORPHOLOGY = ('The last run’s table has no morphology. Give it a morph canon '
                  '(Morphology, below the Exceptions) to make families.')
+NO_FAMILIES = ('The morph canon keeps every slot at every level: there are no '
+               'families above the word.')
+GREY = '#767676'
 
 
 def fold(text):
     return unicodedata.normalize('NFC', text or '').casefold()
 
 
-def languages_text(forms):
-    return ', '.join(sorted({f.language for f in forms}))
+def level_title(level):
+    return f'{level.capitalize()}s'
 
 
-def forms_text(forms):
-    return '; '.join(f'{f.language} {f.glyphs}'
-                     for f in sorted(forms, key=lambda f: (f.language, f.glyphs)))
+class Entry:
+    """What the window shows of a family: its meaning, which glosses are
+    its meaning (and are not repeated after its reflexes), and what a search
+    looks through."""
+    def __init__(self, family):
+        self.family = family
+        self.meanings, self.differ = morphology.family_meaning(family)
+        mel = family.mel
+        if mel is not None and getattr(mel, 'glosses', None):
+            self.same = set(mel.glosses)
+        else:
+            self.same = set(self.meanings[:1]) if not self.differ else set()
+        self.haystack = fold(' '.join(
+            [family.display] + family.alternatives + self.meanings
+            + [f'{f.glyphs} {f.gloss or ""}' for f in family.attested]))
 
 
-def family_note(family):
-    """What a family does: groups n sets or families, joins reflexes."""
-    notes = []
-    subfamilies = morphology.subfamilies(family)
-    n = morphology.groups(family)
-    if n > 1:
-        notes.append(f'groups {n} {"families" if subfamilies else "sets"}')
-    if family.joined:
-        notes.append(f'joins {plural(len(family.joined), "reflex", "reflexes")} '
-                     f'in nothing below')
-    return '; '.join(notes)
+class FamiliesWindow(Gtk.Window):
+    """show_set(proto_form): show a set in the main window's Sets pane."""
 
+    def __init__(self, parent, show_set=lambda proto_form: None):
+        super().__init__(title='Word Families', transient_for=parent, destroy_with_parent=True)
+        self.set_default_size(1150, 780)
+        self.show_set = show_set
+        self.families = None       # {level name: [Family]}, or None
+        self.morph = None
+        self.languages = []        # the order reflexes are listed in
+        self.level = None          # the level shown
+        self._entries = {}         # id(family) -> Entry
+        self._marks = {}           # id(family) -> the mark where its entry starts
+        self._links = []           # (start offset, end offset, proto-form) of each set's link
+        self._refill_id = None
+        self._filling = False
+        self._filled_for = None    # what the entries shown were chosen by
 
-class FamiliesWidget(Gtk.Box):
-    """on_set_clicked(proto_form): a click on a set; attach(view, column):
-    gives view the form actions of a pane whose store holds forms in
-    column."""
-    def __init__(self, on_set_clicked=lambda proto_form: None,
-                 attach=lambda view, column: None):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        self.on_set_clicked = on_set_clicked
-        self.families = None
-
-        bar = Gtk.Box(spacing=6, margin=4)
+        bar = Gtk.Box(spacing=6, margin=6)
+        self.level_buttons = Gtk.Box()
+        self.level_buttons.get_style_context().add_class('linked')
+        bar.pack_start(self.level_buttons, False, False, 0)
+        self.search = Gtk.SearchEntry(placeholder_text='Family, form or gloss', width_chars=24)
+        bar.pack_start(self.search, False, False, 0)
         self.only_worth = Gtk.CheckButton(label='Only those that group or join', active=True)
         self.only_worth.set_tooltip_text(
-            'Only families that group more than one set or family, or join reflexes '
-            'that are in nothing below them, and the families above those')
-        self.search = Gtk.SearchEntry(placeholder_text='Family, form or gloss')
-        self.count = Gtk.Label(xalign=0)
-        bar.pack_start(self.search, False, False, 0)
+            'Only the families that hold more than one set, or reflexes that are in no set')
         bar.pack_start(self.only_worth, False, False, 0)
+        self.count = Gtk.Label(xalign=0)
         bar.pack_start(self.count, False, False, 0)
-        self.pack_start(bar, False, False, 0)
-        self.summary = Gtk.Label(xalign=0, wrap=True, margin_start=4, margin_end=4,
-                                 selectable=True)
-        self.pack_start(self.summary, False, False, 0)
 
-        self.store = Gtk.TreeStore(str, str, int, str, str, object, str, str, bool, str)
-        self.filter = self.store.filter_new()
-        self.filter.set_visible_func(self._visible)
-        self.view = Gtk.TreeView(model=self.filter)
-        self.view.set_tooltip_column(TIP)
-        self._columns()
-        pane = Pane(vexpand=True)
-        pane.add(self.view)
-        self.pack_start(pane, True, True, 0)
-
-        self.only_worth.connect('toggled', lambda _: self._refilter())
-        self.search.connect('search-changed', lambda _: self._refilter())
-        self.view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
-        self.view.connect('button-press-event', self._on_button_press)
-        self.view.connect('motion-notify-event', self._on_motion)
-        self.view.connect('row-activated', self._on_row_activated)
-        attach(self.view, OBJECT)
-        self.clear(NO_RUN)
-
-    def _columns(self):
-        def text_cell(column, cell, model, iter_, data=None):
-            text = model[iter_][TEXT]
-            kind = model[iter_][KIND]
-            if kind == SET:
-                cell.set_property('markup', link_markup(text, link_color(self.view)))
-            elif kind == FAMILY:
-                cell.set_property('markup', f'<b>{GLib.markup_escape_text(text)}</b>')
-            else:
-                cell.set_property('text', text)
-
-        def count_cell(column, cell, model, iter_, data=None):
-            value = model[iter_][COUNT]
-            cell.set_property('text', str(value) if value else '')
-
-        for title, index, func in [('Family', TEXT, text_cell), ('Level', LEVEL, None),
-                                   ('Reflexes', COUNT, count_cell),
-                                   ('Languages', LANGUAGES, None), ('Forms', FORMS, None)]:
+        # the headwords, left
+        self.index = Gtk.ListStore(str, str, object)
+        self.index_view = Gtk.TreeView(model=self.index, headers_visible=False)
+        self.index_view.set_search_column(0)
+        for i, (ellipsize, expand) in enumerate([(False, False), (True, True)]):
             renderer = Gtk.CellRendererText()
-            column = Gtk.TreeViewColumn(title, renderer, text=index)
-            column.set_resizable(True)
-            if func is not None:
-                column.set_cell_data_func(renderer, func)
-            if index == COUNT:
-                renderer.set_alignment(1.0, 0.5)
-            if index == FORMS:
+            if ellipsize:
                 renderer.set_property('ellipsize', Pango.EllipsizeMode.END)
-                column.set_expand(True)
-            self.view.append_column(column)
+                renderer.set_property('foreground', GREY)
+            column = Gtk.TreeViewColumn('', renderer, text=i)
+            column.set_expand(expand)
+            self.index_view.append_column(column)
+        self.index_view.get_selection().connect('changed', self._on_index_selected)
+        index_pane = Pane(vexpand=True)
+        index_pane.set_size_request(260, -1)
+        index_pane.add(self.index_view)
 
-    # -- filling ------------------------------------------------------------
+        # the entries, right
+        self.text = Gtk.TextView(editable=False, cursor_visible=False,
+                                 wrap_mode=Gtk.WrapMode.WORD, left_margin=16,
+                                 right_margin=16, top_margin=8, bottom_margin=16)
+        self.buffer = self.text.get_buffer()
+        self._tags()
+        self.text.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+        self.text.connect('button-release-event', self._on_click)
+        self.text.connect('motion-notify-event', self._on_motion)
+        text_pane = Pane(vexpand=True, hexpand=True)
+        text_pane.add(self.text)
 
-    def clear(self, message):
-        self.families = None
-        self.store.clear()
-        self.summary.set_text(message)
-        self.count.set_text('')
+        paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        paned.pack1(index_pane, False, False)
+        paned.pack2(text_pane, True, False)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.pack_start(bar, False, False, 0)
+        box.pack_start(paned, True, True, 0)
+        self.add(box)
 
-    def populate(self, families, morph):
-        """Show families ({level: [Family]}, see morphology.families) made
-        with the morphology morph; None: the run had no morphology."""
+        self.search.connect('search-changed', lambda _: self._schedule_fill())
+        self.only_worth.connect('toggled', lambda _: self._fill())
+        self.set_result(None, None)
+
+    def _tags(self):
+        link = link_color(self.text)
+        b = self.buffer
+        b.create_tag('head', weight=Pango.Weight.BOLD, scale=1.2, pixels_above_lines=18)
+        b.create_tag('subhead', weight=Pango.Weight.BOLD, left_margin=40, pixels_above_lines=6)
+        b.create_tag('meaning', style=Pango.Style.ITALIC, weight=Pango.Weight.NORMAL)
+        b.create_tag('info', foreground=GREY, scale=0.9, pixels_below_lines=2)
+        b.create_tag('grey', foreground=GREY)
+        b.create_tag('function', foreground=GREY, style=Pango.Style.ITALIC)
+        b.create_tag('form')     # not italic: fonts lack the italic of ʹ and the like
+        b.create_tag('link', foreground=link, underline=Pango.Underline.SINGLE)
+        # a set's line, its reflexes wrapped under it (a hanging indent)
+        for depth in (1, 2):
+            b.create_tag(f'line{depth}', left_margin=16 + 24 * depth + 20, indent=-20,
+                         pixels_above_lines=2)
+        b.create_tag('message', foreground=GREY, pixels_above_lines=12)
+
+    # -- what is shown -----------------------------------------------------
+
+    def set_result(self, families, morph, languages=(), message=None):
+        """Show the families of a run ({level: [Family]}, made with the
+        morphology morph), their reflexes in the order of languages; None:
+        no run (message says why, by default NO_RUN)."""
+        self.families, self.morph = families, morph
+        self.languages = list(languages)
+        self._entries = {}
+        self._filled_for = None
+        for button in self.level_buttons.get_children():
+            self.level_buttons.remove(button)
+        self._level_buttons = {}
+        levels = list(reversed(list(families or ())))      # the coarsest first
+        if self.level not in levels:
+            self.level = levels[0] if levels else None
+        group = None
+        for level in levels:
+            button = Gtk.RadioButton(label=level_title(level), group=group, draw_indicator=False)
+            button.set_active(level == self.level)
+            button.connect('toggled', lambda b, level=level: b.get_active() and self.set_level(level))
+            group = group or button
+            self._level_buttons[level] = button
+            self.level_buttons.pack_start(button, False, False, 0)
+            button.show()
         if families is None:
-            self.clear(NO_MORPHOLOGY)
+            self._message(message or NO_RUN)
+        elif not levels:
+            self._message(NO_FAMILIES)
+        else:
+            self._fill()
+
+    def set_level(self, level):
+        if level == self.level or level not in (self.families or {}):
             return
-        self.families = families
-        self.store.clear()
-        for family in morphology.top_families(families):
-            self._add_family(None, family, morph)
-        notes = morphology.summary(families)
-        self.summary.set_text('; '.join(notes) if notes else
-                              'The morph canon keeps every slot at every level: '
-                              'there are no families above the word.')
-        self._refilter()
+        self.level = level
+        button = self._level_buttons.get(level)
+        if button is not None and not button.get_active():
+            button.set_active(True)
+        self._fill()
 
-    def _add_family(self, parent, family, morph):
-        alternatives = ', '.join(f'*{a}' for a in family.alternatives)
-        haystack = fold(' '.join([family.display] + family.alternatives
-                                 + [f'{f.glyphs} {f.gloss or ""}' for f in family.attested]))
-        tip = (f'Also {GLib.markup_escape_text(alternatives)}: other analyses with '
-               f'these reflexes' if alternatives else None)
-        row = self.store.append(parent, [
-            f'*{family.display}', family.level, len(family.attested),
-            languages_text(family.attested), family_note(family), family, FAMILY,
-            tip, morphology.worth_showing(family), haystack])
-        for child in morphology.subfamilies(family):
-            self._add_family(row, child, morph)
-        for attested, proto_forms in morphology.word_sets(family):
-            self.store.append(row, [
-                morphology.reconstructions_text(proto_forms), 'set', len(attested),
-                languages_text(attested), forms_text(attested), proto_forms[0], SET,
-                'Click to show this set in the Sets pane', True, ''])
-        for form, recon in morphology.joined_reflexes(family, morph):
-            self.store.append(row, [
-                f'+ {form.language} {form.glyphs}', '', 0, form.language,
-                f'*{recon}   (in nothing below)', form, REFLEX,
-                GLib.markup_escape_text(f'{form.gloss or ""}: in this family, in no set '
-                                        f'or family below it'), True, ''])
+    def show_family(self, family):
+        """Show family's entry, at its level, whatever hid it."""
+        if self.families is None or family.level not in self.families:
+            return False
+        self.set_level(family.level)
+        if not self._shown(family):
+            self.search.set_text('')
+            if not self._shown(family):
+                self.only_worth.set_active(False)
+            self._fill()
+        self._scroll_to(family)
+        for row in self.index:
+            if row[2] is family:
+                self._filling = True
+                self.index_view.get_selection().select_iter(row.iter)
+                self.index_view.scroll_to_cell(row.path, None, True, 0.3, 0)
+                self._filling = False
+                break
+        return True
 
-    # -- filtering ----------------------------------------------------------
+    def _entry(self, family):
+        entry = self._entries.get(id(family))
+        if entry is None:
+            entry = self._entries[id(family)] = Entry(family)
+        return entry
 
-    def _visible(self, model, iter_, data=None):
-        if model.iter_parent(iter_) is not None:   # all that a family shown holds
-            return True
-        if self.only_worth.get_active() and not model[iter_][WORTH]:
+    def _shown(self, family):
+        if self.only_worth.get_active() and not morphology.worth_showing(family):
             return False
         text = fold(self.search.get_text()).strip()
-        return not text or text in model[iter_][HAYSTACK]
+        return not text or text in self._entry(family).haystack
 
-    def _refilter(self):
-        self.filter.refilter()
-        if self.families is None:
-            return
-        shown = self.filter.iter_n_children(None)
-        self.count.set_text(f'{shown} / {self.store.iter_n_children(None)}')
+    def _schedule_fill(self):
+        if self._refill_id:
+            GLib.source_remove(self._refill_id)
 
-    # -- clicks -------------------------------------------------------------
-
-    def _row_at(self, event):
-        found = self.view.get_path_at_pos(int(event.x), int(event.y))
-        if found is None:
-            return None, None
-        path, column, _x, _y = found
-        return self.filter[path], column
-
-    def _on_button_press(self, view, event):
-        if event.type != Gdk.EventType.BUTTON_PRESS or event.button != 1:
+        def fill():
+            self._refill_id = None
+            self._fill()
             return False
-        row, column = self._row_at(event)
-        if row is not None and row[KIND] == SET and column.get_title() == 'Family':
-            self.on_set_clicked(row[OBJECT])
+        self._refill_id = GLib.timeout_add(150, fill)
+
+    def _message(self, text):
+        self._clear()
+        self.buffer.insert_with_tags_by_name(self.buffer.get_end_iter(), text, 'message')
+        self.count.set_text('')
+
+    def _clear(self):
+        self._filled_for = None
+        for mark in self._marks.values():
+            self.buffer.delete_mark(mark)
+        self._marks, self._links = {}, []
+        self.buffer.set_text('')
+        self._filling = True
+        self.index.clear()
+        self._filling = False
+
+    def _fill(self):
+        if self._refill_id:
+            GLib.source_remove(self._refill_id)
+            self._refill_id = None
+        if not self.families or self.level is None:
+            return
+        chosen_by = (self.level, fold(self.search.get_text()).strip(), self.only_worth.get_active())
+        if chosen_by == self._filled_for:
+            return
+        self._clear()
+        self._filled_for = chosen_by
+        all_families = self.families[self.level]
+        shown = [f for f in all_families if self._shown(f)]
+        self._filling = True
+        for family in shown:
+            self.index.append([f'*{family.display}',
+                               morphology.meaning_text(self._entry(family).meanings, 2), family])
+        self._filling = False
+        for family in shown:
+            self._write_entry(family)
+        if not shown:
+            self.buffer.insert_with_tags_by_name(
+                self.buffer.get_end_iter(), 'No family is shown: clear the search, or show '
+                'those that hold only one set too.', 'message')
+        self.count.set_text(f'{len(shown)} / {len(all_families)}')
+
+    # -- an entry ----------------------------------------------------------
+
+    def _put(self, text, *tags):
+        self.buffer.insert_with_tags_by_name(self.buffer.get_end_iter(), text, *tags)
+
+    def _write_entry(self, family):
+        entry = self._entry(family)
+        if self.buffer.get_char_count():
+            self._put('\n')
+        self._marks[id(family)] = self.buffer.create_mark(None, self.buffer.get_end_iter(), True)
+        self._put(f'*{family.display}', 'head')
+        if entry.meanings:
+            self._put(f'   ‘{morphology.meaning_text(entry.meanings)}’', 'head', 'meaning')
+        languages = {f.language for f in family.attested}
+        info = [family.level, f'{plural(len(family.attested), "reflex", "reflexes")} in '
+                              f'{plural(len(languages), "language")}']
+        if family.mel is not None and getattr(family.mel, 'id', None):
+            info.append(f'MEL {family.mel.id}')
+        if entry.differ:
+            info.append('meanings differ')
+        if family.alternatives:
+            info.append('also ' + ', '.join(f'*{a}' for a in family.alternatives[:3])
+                        + (', …' if len(family.alternatives) > 3 else ''))
+        self._put('\n' + ' · '.join(info), 'info')
+        subfamilies = morphology.subfamilies(family)
+        if len(subfamilies) == 1 and subfamilies[0].display == family.display:
+            # a root that is its one stem: the stem's sets are the root's
+            self._sets(subfamilies[0], entry, 1, loose=morphology.joined_reflexes(
+                family, self.morph, morphology.in_no_set(family)))
+            return
+        for child in subfamilies:
+            child_entry = self._entry(child)
+            self._put(f'\n*{child.display}', 'subhead')
+            if child_entry.meanings and child_entry.meanings != entry.meanings:
+                self._put(f'   ‘{morphology.meaning_text(child_entry.meanings, 2)}’',
+                          'subhead', 'meaning')
+            self._sets(child, child_entry, 2)
+        self._sets(family, entry, 1, own_only=bool(subfamilies))
+
+    def _sets(self, family, entry, depth, own_only=False, loose=None):
+        """family's sets, then its reflexes in none of them (loose: those,
+        from morphology.joined_reflexes); own_only: no sets, and only the
+        reflexes no family below it has (a root's, beside its stems)."""
+        line = f'line{depth}'
+        if not own_only:
+            sets = [(morphology.set_shown(family, proto_forms, self.morph), attested,
+                     len(proto_forms))
+                    for attested, proto_forms in morphology.word_sets(family)]
+            for shown, attested, n in sorted(sets, key=lambda s: (s[0][0][0], s[2])):
+                self._put('\n', line)
+                # each analysis of the set's reconstructions, a link to it
+                for i, (display, _functions, proto_form) in enumerate(shown[:3]):
+                    if i:
+                        self._put(' ~ ', line, 'grey')
+                    start = self.buffer.get_char_count()
+                    self._put(f'*{display}', line, 'link')
+                    self._links.append((start, self.buffer.get_char_count(), proto_form))
+                if len(shown) > 3:
+                    self._put(' ~ …', line, 'grey')
+                if shown[0][1]:
+                    self._put('  ' + ', '.join(shown[0][1]), line, 'function')
+                if n > 1:
+                    self._put(f' ({n} reconstructions)', line, 'grey')
+                self._put('   ', line)
+                self._reflexes(sorted(attested, key=self._order), entry, line)
+        if loose is None:
+            loose = morphology.joined_reflexes(family, self.morph)
+        if loose:
+            self._put('\n+ in no set: ', line, 'grey')
+            for i, (form, recon) in enumerate(loose):
+                if i:
+                    self._put(', ', line)
+                self._reflexes([form], entry, line)
+                if recon:
+                    self._put(f' (*{recon})', line, 'grey')
+
+    def _reflexes(self, forms, entry, line):
+        for i, form in enumerate(forms):
+            if i:
+                self._put(', ', line)
+            self._put(f'{form.language} ', line, 'grey')
+            self._put(form.glyphs, line, 'form')
+            gloss = (form.gloss or '').strip()
+            if gloss and gloss not in entry.same:
+                self._put(f' ‘{gloss}’', line)
+
+    def _order(self, form):
+        lg = form.language
+        return (self.languages.index(lg) if lg in self.languages else len(self.languages),
+                lg, form.glyphs)
+
+    # -- moving about ------------------------------------------------------
+
+    def _scroll_to(self, family):
+        mark = self._marks.get(id(family))
+        if mark is not None:
+            self.text.scroll_to_mark(mark, 0.0, True, 0.0, 0.0)
+
+    def _on_index_selected(self, selection):
+        if self._filling:
+            return
+        model, it = selection.get_selected()
+        if it is not None:
+            self._scroll_to(model[it][2])
+
+    def _link_at(self, x, y):
+        bx, by = self.text.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, int(x), int(y))
+        found = self.text.get_iter_at_location(bx, by)
+        it = found[1] if isinstance(found, tuple) else found
+        if isinstance(found, tuple) and not found[0]:
+            return None
+        offset = it.get_offset()
+        i = bisect.bisect_right(self._links, (offset, float('inf'))) - 1
+        if i >= 0 and self._links[i][0] <= offset < self._links[i][1]:
+            return self._links[i][2]
+        return None
+
+    def _on_click(self, view, event):
+        if event.button != 1 or self.buffer.get_has_selection():
+            return False
+        proto_form = self._link_at(event.x, event.y)
+        if proto_form is not None:
+            self.show_set(proto_form)
             return True
         return False
 
     def _on_motion(self, view, event):
-        row, column = self._row_at(event)
-        window = view.get_window()
+        window = view.get_window(Gtk.TextWindowType.TEXT)
         if window is not None:
-            hand = row is not None and row[KIND] == SET and column.get_title() == 'Family'
+            hand = self._link_at(event.x, event.y) is not None
             window.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND2) if hand else None)
         return False
-
-    def _on_row_activated(self, view, path, column):
-        row = self.filter[path]
-        if row[KIND] == SET:
-            self.on_set_clicked(row[OBJECT])
-        elif view.row_expanded(path):
-            view.collapse_row(path)
-        else:
-            view.expand_row(path, False)

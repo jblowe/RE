@@ -600,27 +600,9 @@ def in_no_set(family):
 
 
 def worth_showing(family):
-    """Whether family, or a family below it, is interesting."""
-    return interesting(family) or any(worth_showing(c) for c in subfamilies(family))
-
-
-def top_families(result):
-    """The tops of the tree of families: those of the coarsest level, and
-    those of a lower level that are in none of them, by their keys."""
-    top, reached = [], set()
-
-    def reach(family):
-        if id(family) not in reached:
-            reached.add(id(family))
-            for child in subfamilies(family):
-                reach(child)
-
-    for fams in reversed(list(result.values())):
-        for family in fams:
-            if id(family) not in reached:
-                top.append(family)
-                reach(family)
-    return sorted(top, key=lambda f: (f.display, len(f.attested)))
+    """Whether family holds more than one set (see family_sets), or
+    reflexes in none of them."""
+    return len(family_sets(family)) > 1 or bool(in_no_set(family))
 
 
 def reconstructions_text(proto_forms, most=3):

@@ -1,6 +1,6 @@
 """REgtk's Morphology sheet (in the table editor), the families in its Sets
-pane and Families pane (gtk_families), and what a run in REgtk does with a
-morphology."""
+pane and Word Families window (gtk_families), and what a run in REgtk does
+with a morphology."""
 
 import pickle
 
@@ -14,7 +14,7 @@ from gi.repository import Gtk
 import morphology
 import RE
 import REgtk
-from gtk_families import FamiliesWidget, NO_MORPHOLOGY, NO_RUN, KIND, OBJECT, TEXT, SET, REFLEX
+from gtk_families import FamiliesWindow, NO_MORPHOLOGY, NO_RUN
 from utils import nfc
 from .test_morphology import XML, LANGUAGES, a_morphology, describe, parameters
 
@@ -175,7 +175,7 @@ def test_a_run_without_a_morphology_makes_none():
 
 # ── families in the Sets pane ───────────────────────────────────────────────────
 
-def sets_rows(model, parent=None, depth=0):
+def rows(model, parent=None, depth=0):
     """(depth, text, note) of each row of model, sets and families and
     what they hold, but not the forms of a set in a family."""
     found = []
@@ -183,7 +183,7 @@ def sets_rows(model, parent=None, depth=0):
     while it is not None:
         found.append((depth, model[it][0], model[it][7]))
         if depth < 1:
-            found += sets_rows(model, it, depth + 1)
+            found += rows(model, it, depth + 1)
         it = model.iter_next(it)
     return found
 
@@ -202,7 +202,7 @@ def test_the_sets_pane_offers_the_levels_of_a_run_that_made_families():
     pane = sets_pane(result)
     assert pane.level_box.get_visible()
     assert [b.get_label() for b in pane.level_buttons.get_children()] == ['Sets', 'Stems', 'Roots']
-    assert pane.mode == REgtk.WORD and {text for _, text, _ in sets_rows(pane.sorted)} >= {'*kuku'}
+    assert pane.mode == REgtk.WORD and {text for _, text, _ in rows(pane.sorted)} >= {'*kuku'}
 
 
 def test_at_a_level_the_pane_shows_families_holding_their_sets():
@@ -210,7 +210,7 @@ def test_at_a_level_the_pane_shows_families_holding_their_sets():
     pane.set_mode('stem')
     assert pane.text_column.get_title() == 'Stem families'
     assert pane.mel_column.get_title() == 'Meaning'
-    shown = sets_rows(pane.sorted)
+    shown = rows(pane.sorted)
     family = shown.index((0, '*tapa-', '+2 in no set'))
     # tapati and tapapa are in no set: the family joins them
     held = [text for depth, text, _ in shown[family + 1:family + 3]]
@@ -218,7 +218,7 @@ def test_at_a_level_the_pane_shows_families_holding_their_sets():
     # kuku is one set and no more: not shown at first
     assert not any(text == '*kuku' for _, text, _ in shown)
     pane.only_worth.set_active(False)
-    shown = sets_rows(pane.sorted)
+    shown = rows(pane.sorted)
     assert (1, '*kuku', '') in shown[shown.index((0, '*kuku', '')):]
     # the family's meaning: its reflexes' glosses, the commonest first
     meaning = {row[0]: row[3] for row in pane.store}
@@ -248,7 +248,7 @@ def test_another_run_keeps_the_level_shown():
     assert pane.mode == REgtk.WORD and not pane.level_box.get_visible()
 
 
-def test_a_family_double_clicked_is_passed_on():
+def test_a_family_double_clicked_is_shown_in_word_families():
     activated = []
     result = run(ENTRIES)
     pane = REgtk.SetsWidget(on_family_activated=activated.append)
@@ -258,69 +258,50 @@ def test_a_family_double_clicked_is_passed_on():
     assert len(activated) == 1 and isinstance(activated[0], morphology.Family)
 
 
-# ── the Families pane ───────────────────────────────────────────────────────────
+# ── the Word Families window ────────────────────────────────────────────────────
 
-def rows(model, parent=None, depth=0):
-    """(depth, text, kind) of each row of model, depth first."""
-    found = []
-    it = model.iter_children(parent)
-    while it is not None:
-        found.append((depth, model[it][TEXT], model[it][KIND]))
-        found += rows(model, it, depth + 1)
-        it = model.iter_next(it)
-    return found
+def text_of(window):
+    b = window.buffer
+    return b.get_text(b.get_start_iter(), b.get_end_iter(), False)
 
 
-def test_the_pane_shows_root_families_holding_stem_families_and_sets():
+def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     result = run(ENTRIES)
-    pane = FamiliesWidget()
-    pane.populate(result.statistics.families, result.statistics.morphology)
-    shown = rows(pane.filter)
-    root = shown.index((0, '*tapa-', 'family'))
-    below = shown[root + 1:root + 1 + 4]
-    assert (1, '*tapa-', 'family') in below and (1, '*tapa-ka-', 'family') in below
-    # the stem families' members are not in a word set: they are joined
-    assert any(kind == REFLEX and text == '+ x tapati' for _, text, kind in shown)
-    # kuku is a word set and no more: not listed at first
-    assert not any(text == '*kuku' for _, text, _ in shown)
-    pane.only_worth.set_active(False)
-    shown = rows(pane.filter)
-    assert (0, '*kuku', 'family') in shown
-    assert any(kind == SET and text == '*kuku' for _, text, kind in shown)
+    window = FamiliesWindow(None)
+    window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
+    assert window.level == 'root'
+    text = text_of(window)
+    assert '*tapa-' in text and '+ in no set: x tapati' in text and '*kuku' not in text
+    window.only_worth.set_active(False)
+    text = text_of(window)
+    assert '*kuku' in text and 'x kuku, y kuku' in text
+    # the gloss of a reflex is not repeated where it is the entry's meaning
+    assert 'kuku ‘cuckoo’' not in text
+    assert all(proto_form in result.forms for _, _, proto_form in window._links)
 
 
-def test_the_search_finds_a_family_by_a_form_or_gloss():
+def test_word_families_finds_a_family_by_a_gloss():
     result = run(ENTRIES)
-    pane = FamiliesWidget()
-    pane.populate(result.statistics.families, result.statistics.morphology)
-    pane.only_worth.set_active(False)
-    pane.search.set_text('cuckoo')
-    pane._refilter()
-    assert {text for depth, text, _ in rows(pane.filter) if depth == 0} == {'*kuku'}
+    window = FamiliesWindow(None)
+    window.set_result(result.statistics.families, result.statistics.morphology)
+    window.only_worth.set_active(False)
+    window.search.set_text('cuckoo')
+    window._fill()
+    assert [row[0] for row in window.index] == ['*kuku']
 
 
-def test_a_click_on_a_set_shows_it():
+def test_word_families_shows_a_family_whatever_hid_it():
     result = run(ENTRIES)
-    clicked = []
-    pane = FamiliesWidget(on_set_clicked=clicked.append)
-    pane.populate(result.statistics.families, result.statistics.morphology)
-    pane.only_worth.set_active(False)
-    model = pane.filter
-    found = []
-
-    def visit(model, path, it):
-        if model[it][KIND] == SET:
-            found.append(path.copy())
-        return False
-
-    model.foreach(visit)
-    pane._on_row_activated(pane.view, found[0], pane.view.get_column(0))
-    assert len(clicked) == 1 and clicked[0] in result.forms
+    window = FamiliesWindow(None)
+    window.set_result(result.statistics.families, result.statistics.morphology)
+    kuku = next(f for f in result.statistics.families['stem'] if f.display == 'kuku')
+    assert window.show_family(kuku)
+    assert window.level == 'stem' and not window.only_worth.get_active()
+    assert id(kuku) in window._marks
 
 
-def test_without_a_run_or_a_morphology_the_pane_says_so():
-    pane = FamiliesWidget()
-    assert pane.summary.get_text() == NO_RUN
-    pane.populate(None, None)
-    assert pane.summary.get_text() == NO_MORPHOLOGY
-    assert len(pane.store) == 0
+def test_without_a_run_or_a_morphology_word_families_says_so():
+    window = FamiliesWindow(None)
+    assert text_of(window) == NO_RUN
+    window.set_result(None, None, message=NO_MORPHOLOGY)
+    assert text_of(window) == NO_MORPHOLOGY and len(window.index) == 0

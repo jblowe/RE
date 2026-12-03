@@ -33,7 +33,7 @@ from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
-from gtk_families import FamiliesWidget
+from gtk_families import FamiliesWindow, NO_MORPHOLOGY
 import mel_edit
 
 class WrappedTextBuffer():
@@ -2416,6 +2416,7 @@ class REMenuBar(Gtk.MenuBar):
                 ("Show quick compare...", self.window.show_quick_compare, None),
                 ("Compare Tables…", self.window.show_compare_tables, None),
                 ("Overlapping Sets…", self.window.show_overlaps, None),
+                ("Word Families…", self.window.show_families, None),
                 ("Show sets indexed by lexicons...", self.window.show_lexicon_index, None),
                 ("—", None, None),
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
@@ -2686,6 +2687,8 @@ class REWindow(Gtk.Window):
         self.last_proto_lexicon = None
         self.overlaps_result = None   # the open project's last run, for Overlapping Sets
         self.overlaps_window = None
+        self.families_result = None   # (families, morphology) of the last run, for Word Families
+        self.families_window = None
         self.running = False   # a batch run is under way
         self.mel_document = None   # the project's MEL file, being edited
         self.mel_window = None
@@ -2787,9 +2790,6 @@ class REWindow(Gtk.Window):
         self.failed_parses_widget.populate(statistics.failed_parses)
         self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index)
         self.lexicon_index_widget.populate(proto_lexicon)
-        self.families_widget.populate(families, morph)
-        if families is not None:
-            self.families_widget.set_visible(True)
         if parameter_tree is not None:   # colour the tables by what the sets used
             self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None))
         compared = ''
@@ -2806,6 +2806,10 @@ class REWindow(Gtk.Window):
         self.overlaps_result = proto_lexicon
         if self.overlaps_window is not None:
             self.overlaps_window.set_result(proto_lexicon, self.lexicon_languages())
+        self.families_result = (families, morph)
+        if self.families_window is not None:
+            self.families_window.set_result(families, morph, self.lexicon_languages(),
+                                            message=NO_MORPHOLOGY)
         made_families = (' ' + ', '.join(f'{len(fams)} {level}' for level, fams in families.items())
                          + ' families.' if families else '')
         self._show_run_status(
@@ -2878,6 +2882,9 @@ class REWindow(Gtk.Window):
         self.overlaps_result = None       # the sets of another project's run
         if self.overlaps_window is not None:
             self.overlaps_window.set_result(None)
+        self.families_result = None
+        if self.families_window is not None:
+            self.families_window.set_result(None, None)
         self.status_bar.clear_dirty()
 
         # Right-click menu and Ctrl-E for every pane that shows forms
@@ -2899,7 +2906,9 @@ class REWindow(Gtk.Window):
         # Output widgets
         self.sets_widget = SetsWidget(on_id_clicked=self.parameters_widget.scroll_to,
                                       form_actions=self.form_actions,
-                                      on_mel_clicked=self.show_mel)
+                                      on_mel_clicked=self.show_mel,
+                                      on_family_activated=lambda family:
+                                          self.show_families(family=family))
         self.log_widget = LogWidget()
         self.isolates_widget = IsolatesWidget(self.form_actions)
         self.failed_parses_widget = FailedParsesWidget(self.form_actions)
@@ -2946,17 +2955,6 @@ class REWindow(Gtk.Window):
                                          "failed", "Failed Parses")
         self.statistics_stack.add_titled(self.correspondence_index_widget,
                                          "index", "Correspondence/Rule index")
-        # The families of a morphology (gtk_families): its tab is there when
-        # a table has a morphology, or a run made families.
-        self.families_widget = FamiliesWidget(
-            on_set_clicked=self.sets_widget.show_set,
-            attach=lambda view, column: self.form_actions.attach(view, object_row_key(column)))
-        self.statistics_stack.add_titled(self.families_widget, "families", "Families")
-        self.families_widget.show_all()
-        self.families_widget.set_no_show_all(True)
-        self.families_widget.set_visible(any(
-            getattr(parameters, 'morphology', None) is not None
-            for parameters in initial_parameter_tree.values()))
         # StackSwitcher to switch between views
         stack_switcher = Gtk.StackSwitcher()
         stack_switcher.set_stack(self.statistics_stack)
@@ -3099,6 +3097,20 @@ class REWindow(Gtk.Window):
             self.overlaps_window.set_result(self.overlaps_result, self.lexicon_languages())
         self.overlaps_window.show_all()
         self.overlaps_window.present()
+
+    def show_families(self, widget=None, family=None):
+        """View > Word Families...: see gtk_families. family: show its entry."""
+        if self.families_window is None:
+            self.families_window = FamiliesWindow(
+                self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form))
+            families, morph = self.families_result or (None, None)
+            self.families_window.set_result(
+                families, morph, self.lexicon_languages(),
+                message=None if self.families_result is None else NO_MORPHOLOGY)
+        self.families_window.show_all()
+        self.families_window.present()
+        if family is not None:
+            self.families_window.show_family(family)
 
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""
