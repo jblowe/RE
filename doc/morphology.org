@@ -285,6 +285,19 @@ the others regular: the run is the same, 925 sets, 308 stem families,
 310 roots, and *dati (bcs dati, cz dáti, ocs dati, pl dać, rus datʹ) is
 one set, *da-ti.
 
+An allomorph is a row of its own, in the same slot with the same
+function, and an id of its own. The engine knows nothing of allomorphy,
+and needs nothing: a gloss is the function, and a reconstruction's IDs
+say which allomorph it has. So SLAVIC's =tʹi-inf= (*tʹi# for cz -ci, pl
+-c, bcs -ći, sl -či, rus -čʹ, ocs -šti: the infinitive of velar stems,
+*tek-ti > *tetʹi) became INF.1, *tʹi, listing only pl -c and rus -čʹ.
+The sets are the same, 925, with *retʹi and *tetʹi ending in INF.1; but
+what is left of such a word for its root lacks the velar (*te-, not
+*tek-), and those roots join unrelated short ones: *te- 'flow' with ta,
+*tu- 'beat' with tu 'here', *že- 'burn' with žíti 'live'. So 311 stem
+families, 314 roots. The root *tek- would take morphophonology (a
+segment two morphs made, *k + *t > *tʹ), which is not built.
+
 The result is a reconstruction that knows its parts: a sequence of
 (slot, MID, proto-string), with the root among them.
 

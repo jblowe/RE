@@ -343,6 +343,21 @@ def test_an_analysis_keeps_a_listed_ending_as_its_morph():
     assert shown(m, cs) == ['tapa-ti'] and shown(m, cs, m.levels[1]) == ['tapa-']
 
 
+def test_an_allomorph_is_a_row_of_its_own_with_the_same_slot_and_function():
+    # as SLAVIC's INF *ti and INF.1 *tʹi: each lists its own reflexes, a
+    # reconstruction's IDs say which, and the gloss is the function either way
+    m = a_morphology(morphs=[Morph('INF', 'END', 'infinitive', 'ti', {'y': ['su']}),
+                             Morph('INF.1', 'END', 'infinitive', 'ki', {'y': ['so']})])
+    params = parameters(morph=m)
+    y = tokenizer(params, 'y')
+    assert y('tapasu') == {'t a p a INF'} and y('tapaso') == {'t a p a INF.1'}
+    assert tokenizer(params, 'x')('tapaki') == {'t a p a k i', 't a p a INF.1'}
+    inf, inf1 = RE.parsing_correspondences(params)[len(params.table.correspondences):]
+    cs = cs_of('tapa', params.table) + (inf1,)
+    assert [morphology.functions(a) for a in m.analyses(cs)] == [['infinitive']]
+    assert shown(m, cs) == ['tapa-ki']
+
+
 def test_a_listed_ending_has_the_syllable_types_of_its_segments():
     types = {'t': {'C'}, 'i': {'V', 'v'}, 'ti': {'CV'}}
     assert morphology._syllable_types('ti', types, [1, 2]) == {'CV', 'Cv'}
