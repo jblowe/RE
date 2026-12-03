@@ -1516,11 +1516,14 @@ class SetsWidget(Gtk.Box):
             'the set does: those are hidden')
         self.hide_single.connect('toggled', lambda _: (self.filter.refilter(),
                                                       self.update_result_count()))
+        self.nest = Gtk.CheckButton(label='Show stem families inside root families', active=True)
+        self.nest.connect('toggled', lambda _: self._refill_in_place())
         choices = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=10)
         choices.pack_start(Gtk.Label(label='Show', xalign=0), False, False, 0)
         choices.pack_start(self.level_buttons, False, False, 0)
         choices.pack_start(Gtk.Separator(), False, False, 0)
         choices.pack_start(self.hide_single, False, False, 0)
+        choices.pack_start(self.nest, False, False, 0)
         choices.show_all()
         self.level_label = Gtk.Label(label='Sets ▾')
         self.level_button = Gtk.MenuButton(popover=Gtk.Popover())
@@ -2055,6 +2058,15 @@ class SetsWidget(Gtk.Box):
             self.hide_single.set_tooltip_text(
                 f'A {self.mode} family that holds one {held}, and no reflex outside it, '
                 f'says no more than the {held} does: those are hidden')
+        # families inside families: at a level above the lowest
+        depth = self._depth(self.mode)
+        self.nest.set_sensitive(depth > 0)
+        below = list(self.families or ())[depth - 1] if depth > 0 else 'stem'
+        above = self.mode if depth > 0 else 'root'
+        self.nest.set_label(f'Show {below} families inside {above} families')
+        self.nest.set_tooltip_text(
+            f'Unticked, a {above} family holds its sets, as a {below} family does, '
+            f'and not the {below} families they are in')
         self.level_label.set_text(f'{self._mode_title(self.mode)} ▾')
         self.text_column.set_title('Reconstructions' if self.mode == WORD
                                    else self._mode_title(self.mode))
@@ -2073,6 +2085,13 @@ class SetsWidget(Gtk.Box):
                 self._family_row(family)
         self.update_result_count()
 
+    def _refill_in_place(self):
+        """The rows made again, the view kept where it was."""
+        place = self._place() if self.proto_lexicon is not None else None
+        self._fill()
+        if place:
+            self._restore_place(place)
+
     def _worth(self, family):
         """Whether family holds more than one thing of the level below (a
         set, or a family), or reflexes none of them has."""
@@ -2083,28 +2102,34 @@ class SetsWidget(Gtk.Box):
         or its sets, each as its analysis (*kortŭk-ĭjĭ), and the reflexes
         none of those has, each under the reconstruction it joins by as a
         set's are. A family that is its one family below (a root that is
-        its one stem) holds what that holds."""
+        its one stem) holds what that holds; with Show … inside unticked, a
+        family holds the sets of the families below it."""
         meanings, differ = morphology.family_meaning(family)
         self._differ[id(family)] = differ
         below = morphology.subfamilies(family)
-        held = morphology.groups(family)
-        what = ((f'{below[0].level} family', f'{below[0].level} families') if below
+        flat = bool(below) and not self.nest.get_active()
+        held = len(morphology.family_sets(family)) if flat else morphology.groups(family)
+        what = ((f'{below[0].level} family', f'{below[0].level} families') if below and not flat
                 else ('set', 'sets'))
         row = self.store.append(parent, [f'*{family.display}', '', len(family.attested),
                                          morphology.meaning_text(meanings), None, None,
                                          family, plural(held, *what) if held > 1 else ''])
         meaning = morphology.meaning_text(meanings)
-        if len(below) == 1 and below[0].display == family.display:
+        if flat:
+            self._family_contents(family, row, meaning, flat=True)
+        elif len(below) == 1 and below[0].display == family.display:
             self._family_contents(below[0], row, meaning)
             self._family_contents(family, row, meaning, own_only=True)
         else:
             self._family_contents(family, row, meaning)
 
-    def _family_contents(self, family, row, family_meaning, own_only=False):
+    def _family_contents(self, family, row, family_meaning, own_only=False, flat=False):
         """Under row, what family holds (see _family_row), but only the
-        reflexes it joins if own_only."""
-        below = [] if own_only else morphology.subfamilies(family)
-        sets = [] if below or own_only else morphology.word_sets(family)
+        reflexes it joins if own_only; flat: the sets of the families
+        below it, not them, and its reflexes in none of those."""
+        below = [] if own_only or flat else morphology.subfamilies(family)
+        sets = ([] if below or own_only else
+                morphology.family_sets(family) if flat else morphology.word_sets(family))
         for child in below:
             self._family_row(child, row)
         rows = []
@@ -2112,7 +2137,8 @@ class SetsWidget(Gtk.Box):
             shown = morphology.set_shown(family, proto_forms, self.morphology)
             rows.append((shown[0][0], len(proto_forms), 'set',
                          (shown, sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)))))
-        for attested, joined in morphology.joined_sets(family, self.morphology):
+        reflexes = morphology.in_no_set(family) if flat else None
+        for attested, joined in morphology.joined_sets(family, self.morphology, reflexes):
             rows.append((joined[0][0], len(joined), 'joined', (attested, joined)))
         for _, _, kind, item in sorted(rows, key=lambda r: (r[0], r[1], r[2])):
             if kind == 'joined':

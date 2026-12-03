@@ -333,6 +333,27 @@ def test_a_root_family_holds_its_stem_families():
     assert pane.sorted[pane.sorted.iter_parent(it)][6].level == 'root'
 
 
+def test_a_root_family_may_hold_its_sets_and_not_its_stem_families():
+    result = run(ENTRIES)
+    pane = sets_pane(result)
+    assert not pane.nest.get_sensitive()          # the sets: no families inside families
+    pane.set_mode('root')
+    assert pane.nest.get_sensitive() and pane.nest.get_active()
+    assert pane.nest.get_label() == 'Show stem families inside root families'
+    pane.nest.set_active(False)
+    shown = rows(pane.sorted)
+    root = shown.index((0, '*tapa-', ''))
+    # the reflexes its stem families join, under the reconstructions they join by
+    assert shown[root + 1:] == [(1, '*tapa-ka-pa', 'diminutive, nominative'),
+                                (1, '*tapa-ka-ti', 'diminutive, infinitive'),
+                                (1, '*tapa-pa', 'nominative'), (1, '*tapa-ti', 'infinitive')]
+    pane.hide_single.set_active(False)
+    shown = rows(pane.sorted)
+    assert shown[shown.index((0, '*kuku', '')) + 1] == (1, '*kuku', '')
+    pane.nest.set_active(True)
+    assert (1, '*tapa-ka-', '') in rows(pane.sorted)
+
+
 def test_show_set_finds_a_set_in_its_family_or_else_in_the_sets():
     result = run(ENTRIES)
     pane = sets_pane(result)

@@ -468,7 +468,9 @@ On the =morphology= branch:
   reflexes none of those has, each under the reconstruction it joins by,
   as a set's are; a root that is one stem holds the stem's sets. At
   first a family that holds one set, or one stem family, is hidden: in
-  SLAVIC, 218 of 308 stem families and 282 of 310 roots. View ▸ Word
+  SLAVIC, 218 of 308 stem families and 282 of 310 roots. Unticking
+  "Show stem families inside root families" has a root hold its sets
+  as a stem does, without the stems between. View ▸ Word
   Families… lays them out as an etymological dictionary does (Derksen's,
   say): an entry per family, a root's holding its stems, each set a line
   of its analysis and reflexes, a reflex's gloss only where it is not
