@@ -1751,7 +1751,7 @@
       <morph id="ADJ.LONG.Y" slot="END" function="definite adj., contracted">
          <proto>y</proto>
       </morph>
-      <morph id="NOM.SG.M" slot="END" function="nom. sg. masc., short adj.">
+      <morph id="NOM.SG.M" slot="END" function="nom. sg. masc./short adj.">
          <proto>ŭ</proto>
       </morph>
       <morph id="NOM.SG.F" slot="END" function="nom. sg. fem.">
