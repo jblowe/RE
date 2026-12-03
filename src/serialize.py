@@ -17,6 +17,14 @@ run_date = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
 
 
 def serialize_correspondence_file(filename, parameters):
+    root = correspondence_tree(parameters)
+    with open(filename, 'w', encoding='utf-8') as f:
+        f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
+
+
+def correspondence_tree(parameters):
+    """The <tableOfCorr> a .correspondences.xml of parameters (RE.Parameters)
+    holds: its syllable canon, correspondences, rules and exceptions."""
     root = ET.Element('tableOfCorr')
     ET.SubElement(root, 'createdat').text = run_date
     params = ET.SubElement(root, 'parameters')
@@ -84,9 +92,7 @@ def serialize_correspondence_file(filename, parameters):
         ET.SubElement(entry, 'analysis_value').text = quirk.value
         for note in list(quirk.notes):
             ET.SubElement(entry, 'note').text = note
-
-    with open(filename, 'w', encoding='utf-8') as f:
-        f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
+    return root
 
 
 def serialize_csv_correspondences(table, filename):

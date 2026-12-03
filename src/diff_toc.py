@@ -89,8 +89,9 @@ def _diff_parameters(old_p, new_p, count):
 
 
 # ── rules and quirks ──────────────────────────────────────────────────────────
+# (the fields compared: table_compare.compare_parts shows them in REgtk)
 
-_RULE_FIELDS = {
+RULE_FIELDS = {
     'num':       lambda r: attr(r, 'num'),
     'input':     lambda r: text(r.find('input')),
     'outcome':   lambda r: text(r.find('outcome')),
@@ -102,7 +103,7 @@ _RULE_FIELDS = {
 
 
 def _rule_key(r):
-    return tuple(_RULE_FIELDS[k](r) for k in
+    return tuple(RULE_FIELDS[k](r) for k in
                  ('input', 'outcome', 'contextL', 'contextR', 'languages'))
 
 
@@ -111,7 +112,7 @@ def _analysis(q):
     return slot + ('=' + val if val else '')
 
 
-_QUIRK_FIELDS = {
+QUIRK_FIELDS = {
     'id':          lambda q: attr(q, 'id'),
     'source_id':   lambda q: text(q.find('source_id')),
     'lg':          lambda q: text(q.find('lg')),
@@ -124,7 +125,7 @@ _QUIRK_FIELDS = {
 
 
 def _quirk_key(q):
-    return tuple(_QUIRK_FIELDS[k](q) for k in ('lg', 'lx', 'gl', 'alternative'))
+    return tuple(QUIRK_FIELDS[k](q) for k in ('lg', 'lx', 'gl', 'alternative'))
 
 
 # ── entry point ───────────────────────────────────────────────────────────────
@@ -155,10 +156,10 @@ def annotate(old_root, new_root):
                  subtree_tags=_SUB)
     diff_records(old_root, new, 'rule',
                  [_rule_key, lambda r: attr(r, 'num') or None],
-                 _RULE_FIELDS, count, 'rule')
+                 RULE_FIELDS, count, 'rule')
     diff_records(old_root, new, 'quirk',
                  [_quirk_key, lambda q: attr(q, 'id') or None],
-                 _QUIRK_FIELDS, count, 'quirk')
+                 QUIRK_FIELDS, count, 'quirk')
 
     cols = ET.Element('diff_dialects')
     for d in _dialects(new):

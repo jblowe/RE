@@ -2723,23 +2723,24 @@ class REWindow(Gtk.Window):
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""
         if getattr(self, 'compare_window', None) is None:
-            self.compare_window = CompareTablesWindow(self, self.open_tables, self.show_correspondence)
+            self.compare_window = CompareTablesWindow(self, self.open_parameters, self.show_correspondence)
         else:   # another project may be open now, or its tables edited
             self.compare_window.fill_sources()
             self.compare_window.refresh()
         self.compare_window.show_all()
         self.compare_window.present()
 
-    def open_tables(self):
-        """The open project's tables of correspondences, as edited (all their
-        rows, disabled ones too), by proto-language."""
-        tables = {}
+    def open_parameters(self):
+        """The open project's tables of correspondences and syllable canons
+        (RE.Parameters), as edited (all their rows, disabled ones too), by
+        proto-language."""
+        parameters = {}
         for page in getattr(self, 'parameters_widget', None) or []:
             try:
-                tables[page.proto_language_name] = page.parameters(serialize=True).table
+                parameters[page.proto_language_name] = page.parameters(serialize=True)
             except ValueError:   # a row cannot be read (see read_tables)
                 pass
-        return tables
+        return parameters
 
     def show_correspondence(self, proto_language, correspondence):
         """Show a row of the open project's table of proto_language."""

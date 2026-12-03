@@ -24,8 +24,12 @@ differently (NFD to match glyphs, NFC otherwise) compare as they read.
 
 compare() gives a Comparison: its rows (RowPair) in the left table's order,
 each row only in the right table after the row it follows there, and a
-summary; Comparison.write_csv writes it out. GTK-free: see gtk_compare.py
-for the window.
+summary; Comparison.write_csv writes it out.
+
+compare_parts() compares the rest of two tables -- rules, exceptions, sound
+classes, the syllable canon -- as the web interface's diff does (diff_toc),
+each value shown as a cell is (ValueDiff). GTK-free: see gtk_compare.py for
+the window.
 """
 import collections
 import contextlib
@@ -39,7 +43,9 @@ import regex
 
 import RE
 import diff_common
+import diff_toc
 import read
+import serialize
 import utils
 
 SAME, CHANGED, LEFT, RIGHT = 'same', 'changed', 'left', 'right'   # RowPair.status
@@ -117,8 +123,12 @@ def text_diff(a, b):
 def context_diff(left, right):
     """ValueDiff of two rows' contexts: the items of each side as variants,
     with ('sep', '_') between the sides."""
-    lc = left.context if left is not None else (None, None)
-    rc = right.context if right is not None else (None, None)
+    return contexts_diff(left.context if left is not None else (None, None),
+                         right.context if right is not None else (None, None))
+
+
+def contexts_diff(lc, rc):
+    """ValueDiff of two contexts ((items before or None, items after or None))."""
     texts = [RE.context_as_string(lc)], [RE.context_as_string(rc)]
     if lc == (None, None) and rc == (None, None):
         return ValueDiff(*texts, [])
@@ -325,9 +335,135 @@ def project_tables(project_dirs):
 def read_table(filename):
     """The TableOfCorrespondences in a file: a project's .correspondences.xml,
     or a CSV of correspondences (as File > Export writes them)."""
+    parameters = read_parameters(filename)
+    if parameters is not None:
+        return parameters.table
+    table = RE.TableOfCorrespondences([])
+    table.correspondences_from_csv(filename)
+    return table
+
+
+def read_parameters(filename):
+    """The RE.Parameters (table and syllable canon) of a .correspondences.xml,
+    or None for a CSV, which holds correspondences only."""
     if filename.lower().endswith(('.csv', '.tsv', '.txt')):
-        table = RE.TableOfCorrespondences([])
-        table.correspondences_from_csv(filename)
-        return table
+        return None
     with contextlib.redirect_stdout(io.StringIO()):   # notes about the proto-language
-        return read.read_correspondence_file(filename, 'P', None, None).table
+        return read.read_correspondence_file(filename, 'P', None, None)
+
+
+# -- the rest of the tables ---------------------------------------------------------
+
+_HEADERS = RE.TableOfCorrespondences([])
+PARTS = [('rules', 'Rules', _HEADERS.rule_header_row()),        # (part, title, columns), as
+         ('exceptions', 'Exceptions', _HEADERS.quirks_header_row()),   # REgtk's sheets have them
+         ('classes', 'Sound Classes', ['Class', 'Constituents']),
+         ('canon', 'Syllable Canon', ['Setting', 'Value'])]
+SETTINGS = {'canon': 'Syllable regex', 'spec': 'Supra-segmentals',
+            'context_match_type': 'Context match type'}
+
+
+class PartRow:
+    """A rule, an exception, a sound class or a setting of the syllable
+    canon of the left table and its match in the right: status (SAME,
+    CHANGED, LEFT or RIGHT) and a ValueDiff a column. A row in one table
+    only has its values on both sides of its ValueDiffs."""
+
+    def __init__(self, status, cells):
+        self.status, self.cells = status, cells
+
+
+def table_tree(parameters):
+    """The XML of a table (RE.Parameters) as serialize writes it, for
+    diff_toc. REgtk keeps no ID for an exception (it numbers them as it
+    writes them): its ID here is what identifies it in a table, its
+    language, form and gloss, so diff_toc matches an exception whose
+    alternative changed by it."""
+    root = serialize.correspondence_tree(parameters)
+    for quirk in root.iter('quirk'):
+        quirk.set('id', '\t'.join(quirk.findtext(tag) or '' for tag in ('lg', 'lx', 'gl')))
+    return root
+
+
+def compare_parts(left, right):
+    """The rest of two tables (RE.Parameters), compared by diff_toc as the
+    web interface compares them: {part: [PartRow]} (parts as PARTS names
+    them), in the right table's order with a row only in the left where it
+    was there. A row diff_toc marks changed only where the values read the
+    same (another Unicode normalization) is the same, as in compare."""
+    trees = []
+    for parameters in (left, right):
+        root = table_tree(parameters)
+        for corr in root.findall('corr'):          # compare compares them
+            root.remove(corr)
+        trees.append(root)
+    annotated, _ = diff_toc.annotate(*trees)
+    settings = list(annotated.find('parameters'))
+    return {'rules': [_part_row(e, _rule_values) for e in annotated.findall('rule')],
+            'exceptions': [_part_row(e, _exception_values) for e in annotated.findall('quirk')],
+            'classes': [_part_row(e, _class_values) for e in settings if e.tag == 'class'],
+            'canon': [_part_row(e, _setting_values) for e in settings if e.tag in SETTINGS]}
+
+
+def _items(text):
+    return [item.strip() for item in text.split(',')] if text else []
+
+
+def _field(element, name, side, fields):
+    """A field of element as the left ('old') or right table has it."""
+    if side == 'old' and element.get('diff_' + name):
+        return element.get('old_' + name)
+    return fields[name](element)
+
+
+def _rule_values(e, side):
+    field = lambda name: _field(e, name, side, diff_toc.RULE_FIELDS)
+    context = tuple(_items(field(name)) or None for name in ('contextL', 'contextR'))
+    return [field('num'), context, field('input'), _items(field('outcome')),
+            _items(field('languages')), field('stage')]
+
+
+def _exception_values(e, side):
+    return [_field(e, name, side, diff_toc.QUIRK_FIELDS) for name in ('lg', 'lx', 'gl', 'alternative', 'notes')]
+
+
+_VALUE = {'value': lambda e: e.get('value') or ''}
+
+
+def _class_values(e, side):
+    return [e.get('name') or '', _items(_field(e, 'value', side, _VALUE))]
+
+
+def _setting_values(e, side):
+    return [SETTINGS[e.tag], _field(e, 'value', side, _VALUE)]
+
+
+def _value_diff(left, right):
+    """ValueDiff of a value as text, items (a list) or a context (a tuple)."""
+    if isinstance(left, tuple):
+        return contexts_diff(left, right)
+    if isinstance(left, list):
+        return variants_diff(left, right)
+    return text_diff(left, right)
+
+
+def _part_row(element, values):
+    status = {'added': RIGHT, 'deleted': LEFT}.get(element.get('diff'))
+    if status is not None:
+        return PartRow(status, [_value_diff(v, v) for v in values(element, 'new')])
+    cells = [_value_diff(a, b) for a, b in zip(values(element, 'old'), values(element, 'new'))]
+    return PartRow(CHANGED if any(cell.changed for cell in cells) else SAME, cells)
+
+
+def parts_summary(parts, left_name, right_name):
+    """What differs in the rest of two tables, in a sentence."""
+    said = []
+    for part, title, _ in PARTS:
+        statuses = collections.Counter(row.status for row in parts[part])
+        bits = [f'{statuses[CHANGED]} differ' if statuses[CHANGED] else '',
+                f'{statuses[LEFT]} only in {left_name}' if statuses[LEFT] else '',
+                f'{statuses[RIGHT]} only in {right_name}' if statuses[RIGHT] else '']
+        if any(bits):
+            said.append(f'{title}: {", ".join(b for b in bits if b)}')
+    return ('; '.join(said) + '.') if said else 'Rules, exceptions, sound classes and syllable canon: the same.'
+
