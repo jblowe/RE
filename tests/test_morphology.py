@@ -324,6 +324,8 @@ def test_a_listed_ending_has_the_syllable_types_of_its_segments():
     assert morphology._syllable_types('tu', types, [1, 2]) == set()    # no u
     (listed,) = with_listed(y=['su']).listed_correspondences(table().correspondences)
     assert listed.syllable_types == ['CV'] and listed.context == (None, ['#'])
+    assert listed.pieces == ('t', 'i')
+    assert morphology._finest('ti', types, [1, 2]) == ('t', 'i')
 
 
 def test_the_same_listed_correspondences_for_the_same_table():
@@ -338,18 +340,78 @@ def test_the_same_listed_correspondences_for_the_same_table():
 
 def test_listed_reflexes_that_are_not_parsed_say_why():
     m = Morphology('PFX? ROOT SFX? END?',
-                   [Morph('O', 'PFX', '', 'o', {'y': ['ob']}),
-                    Morph('DIM', 'SFX', '', '', {'y': ['ka']}),
+                   [Morph('DIM', 'SFX', '', '', {'y': ['ka']}),
                     Morph('END.E', 'END', '', 'e', {'y': ['ej']}),
                     Morph('INF', 'END', '', 'ti', {'y': []})])
-    assert not m.can_end('PFX') and m.can_end('SFX') and m.can_end('END')
-    assert not Morphology('ROOT (SFX END)?').can_end('SFX')
     assert m.listed_correspondences(table().correspondences) == []
     assert m.listed_notes == [
-        'O: its slot PFX cannot end a word; its listed reflexes are not yet parsed',
         'DIM: an innovation; its listed reflexes are not yet parsed',
         'END.E: *e cannot be written with the proto-forms of the correspondences; '
         'its listed reflexes are not parsed']
+
+
+def test_only_a_morph_nothing_may_follow_is_matched_at_the_end_of_a_word_only():
+    m = Morphology('PFX* ROOT SFX* END?')
+    assert m.followed('PFX') and m.followed('ROOT') and m.followed('SFX')
+    assert not m.followed('END')
+    assert not Morphology('ROOT (SFX END)?').followed('END')
+    assert Morphology('ROOT (SFX END)?').followed('SFX')
+
+
+def affixes(**listed):
+    """PFX? ROOT SFX? END?: PFX *pa, SFX *ka, END *ti, each listing
+    listed[id]: {language: reflexes}, or reflexes in y."""
+    def reflexes(mid):
+        given = listed.get(mid, {})
+        return given if isinstance(given, dict) else {'y': given}
+    return Morphology('PFX? ROOT SFX? END?',
+                      [Morph('PA', 'PFX', '', 'pa', reflexes('PA')),
+                       Morph('DIM', 'SFX', '', 'ka', reflexes('DIM')),
+                       Morph('INF', 'END', '', 'ti', reflexes('INF'))],
+                      {'END': 'inflection'}, minimum={ROOT: 2})
+
+
+def test_a_prefix_s_listed_reflex_is_matched_where_the_canon_puts_a_prefix():
+    y = tokenizer(parameters(morph=affixes(PA=['su'])), 'y')
+    assert y('sutapa') == {'PA t a p a'}
+    # nor in the middle of a word nor at its end: no prefix goes there
+    assert y('tasupa') == set() and y('tapasu') == set()
+
+
+def test_a_suffix_s_listed_reflex_is_matched_inside_a_word_or_at_its_end():
+    y = tokenizer(parameters(morph=affixes(DIM=['si'])), 'y')
+    assert y('tapasiti') == {'t a p a DIM t i'}
+    assert y('tapasi') == {'t a p a DIM'}
+    assert y('sitapa') == set()                       # no suffix before the root
+
+
+def test_listed_affixes_may_follow_one_another():
+    y = tokenizer(parameters(morph=affixes(PA=['su'], DIM=['si'], INF=['so'])), 'y')
+    assert y('sutapasiso') == {'PA t a p a DIM INF'}
+    assert y('tapasosi') == set()                     # the ending before the suffix
+
+
+def test_a_form_whose_listed_morph_the_canon_cannot_place_says_so():
+    params = parameters(morph=affixes(DIM=['si']))
+    next_map, blocked = RE.next_correspondence_map(params)
+    tokenize = RE.make_tokenizer(params, lambda c: c.daughter_forms['y'], next_map, blocked)
+    statistics = RE.Statistics()
+    assert tokenize('sitapa', statistics) == set()
+    assert statistics._pending_failure_reasons == ['*katapa: the morph canon has no place for DIM']
+
+
+def test_a_listed_suffix_inside_a_word_joins_a_set():
+    entries = {'x': [('tapakati', 'to tap a little')], 'y': [('tapasiti', 'to tap a little')]}
+    words, _ = run(entries, affixes(DIM={'x': ['ka'], 'y': ['si']}))
+    assert [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
+            for w in words] == [('tapakati', ['x tapakati', 'y tapasiti'])]
+    # x listing none parses its *ka by the correspondences, which is not the
+    # listed morph: no word set, but they meet in a family
+    # at a level that keeps it, as its segments: *tapa-ka- either way
+    words, families = run(entries, affixes(DIM=['si']))
+    assert words == []
+    (stem,) = family_of(families, 'stem', 'y tapasiti')
+    assert stem.display == 'tapa-ka-' and members(stem) == ['x tapakati', 'y tapasiti']
 
 
 # ── families ────────────────────────────────────────────────────────────────────

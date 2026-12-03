@@ -1032,6 +1032,16 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     rule_map, token_lengths = partition_correspondences(
         correspondences,
         accessor)
+    # a morph's listed reflexes (morphology.Listed): a parse with one is kept
+    # only if the morph canon can place it where it fell
+    listed = frozenset(correspondences[len(parameters.table.correspondences):])
+    morphology = getattr(parameters, 'morphology', None) if listed else None
+
+    def placed(parse):
+        if not any(c in listed for c in parse):
+            return True
+        cs, breaks = without_morph_boundaries(parse)
+        return morphology.can_place(cs, breaks, supra_segmentals)
 
     @lru_cache(maxsize=None)
     def partial_regex_match(syllable_parse):
@@ -1334,7 +1344,11 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         + (f' after {left_ann}' if left_ann else ''))
 
         gen(0, [], parameters.table.initial_marker, None, '')
-        if not parses:
+        unplaced = set()
+        if listed and parses:
+            unplaced = {p for p in parses if not placed(p)}
+            parses -= unplaced
+        if not parses and not unplaced:
             # No parse: search again, this time recording the dead ends.
             track = True
             gen(0, [], parameters.table.initial_marker, None, '')
@@ -1367,7 +1381,16 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             return 7
 
         # Store failure reasons for project_back to pick up if this form failed.
-        if not parses:
+        if not parses and unplaced:
+            # every parse had a listed morph where the morph canon has no place
+            reasons = sorted({
+                f'*{correspondences_as_proto_form_string(p)}: the morph canon has no place for '
+                + ', '.join(dict.fromkeys(c.id for c in p if c in listed)) for p in unplaced})
+            extra = len(reasons) - _MAX_FAILURE_REASONS
+            reasons = reasons[:_MAX_FAILURE_REASONS] + ([f'… and {extra} more'] if extra > 0 else [])
+            statistics._pending_failure_reasons = reasons
+            statistics._pending_all_failure_reasons = None
+        elif not parses:
             if _fail_total[0] == 0:
                 # No dead-end was ever recorded: every parse path was pruned by
                 # the syllable canon before reaching any constituent check or
