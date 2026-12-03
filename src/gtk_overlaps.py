@@ -26,7 +26,7 @@ from gi.repository import Gtk, Gdk, GLib, Pango, PangoCairo
 
 import RE
 import overlaps
-from gtk_common import Pane, make_clickable_button, use_light_selection, wrapped_label
+from gtk_common import Pane, beside, make_clickable_button, use_light_selection, wrapped_label
 
 IN = '●'
 SHARED_GROUND = '#fdf1c7'     # a reflex in more than one of the sets shown
@@ -214,7 +214,8 @@ class OverlapsWindow(Gtk.Window):
     form_actions: the main window's FormActions (the form menu)."""
 
     def __init__(self, parent, show_set=None, form_actions=None):
-        super().__init__(title='Overlapping Sets', transient_for=parent, destroy_with_parent=True)
+        super().__init__(title='Overlapping Sets')
+        beside(self, parent)      # Show in the Sets pane brings it to the front
         use_light_selection()
         self.set_default_size(1300, 760)
         self.show_set, self.form_actions = show_set, form_actions
@@ -1217,7 +1218,7 @@ class OverlapsWindow(Gtk.Window):
 
     def _main(self, method):
         """The main window's show_mel or show_correspondence, or None."""
-        return getattr(self.get_transient_for(), method, None)
+        return getattr(self.main_window, method, None)
 
     def _mel_markup(self, index, links=True, shared=()):
         """'MEL m2089: ami, bear': the MEL a link to the MEL window (if links);

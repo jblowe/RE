@@ -27,7 +27,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 
 import morphology
-from gtk_common import Pane, link_color, plural
+from gtk_common import Pane, beside, link_color, plural
 
 NO_RUN = 'Run Batch All Upstream to make the sets of the dictionary.'
 WORD = morphology.WORD
@@ -107,7 +107,8 @@ class DictionaryWindow(Gtk.Window):
 
     def __init__(self, parent, show_set=lambda proto_form: None,
                  show_family=lambda family: None, form_actions=None):
-        super().__init__(title='Etymological Dictionary', transient_for=parent, destroy_with_parent=True)
+        super().__init__(title='Etymological Dictionary')
+        beside(self, parent)       # a link here brings the Sets pane to the front
         self.set_default_size(1150, 780)
         self.show_set, self.show_family_in_sets = show_set, show_family
         self.form_actions = form_actions

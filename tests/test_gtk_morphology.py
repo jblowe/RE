@@ -16,6 +16,7 @@ import morphology
 import RE
 import REgtk
 from gtk_dictionary import DictionaryWindow, NO_RUN, WORD
+from gtk_overlaps import OverlapsWindow
 from utils import nfc
 from .test_morphology import XML, LANGUAGES, a_morphology, describe, parameters
 
@@ -638,6 +639,22 @@ def test_a_run_fills_the_overlapping_sets_only_when_they_are_open():
     main.overlaps_result = None                  # another project, while it is open
     REgtk.REWindow._give_overlaps(main)
     assert given == [run_sets, None]
+
+
+@pytest.mark.parametrize('make', [DictionaryWindow, OverlapsWindow])
+def test_a_window_whose_links_show_sets_is_beside_the_main_window_not_above_it(make):
+    main = Gtk.Window()
+    window = make(main)
+    # transient for main, macOS would keep it above main, and a set clicked
+    # in it could not bring the Sets pane to the front
+    assert window.get_transient_for() is None and window.main_window is main
+    destroyed = []
+    window.connect('destroy', lambda _: destroyed.append(window))
+    main.destroy()
+    assert destroyed == [window]            # destroyed with the main window
+    main = Gtk.Window()
+    make(main).destroy()                    # closed for good first: main is let go
+    main.destroy()
 
 
 def test_without_a_morphology_the_dictionary_has_the_sets():

@@ -21,6 +21,17 @@ def make_clickable_button(label, action):
     button.connect('clicked', action)
     return button
 
+def beside(window, main):
+    """window a window of its own beside main (the main window), and
+    destroyed with it, as destroy_with_parent would. Not transient for it:
+    on macOS a transient window is kept above its parent, and a link in
+    window that shows something in main must bring main to the front."""
+    window.main_window = main
+    if main is not None:
+        handler = main.connect('destroy', lambda _: window.destroy())
+        window.connect('destroy', lambda _: main.disconnect(handler)
+                       if main.handler_is_connected(handler) else None)
+
 def make_labeled_entry(entry, label='Insert text here'):
     box = Gtk.Box()
     label = Gtk.Label(label=label)
