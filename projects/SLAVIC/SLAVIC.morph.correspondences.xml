@@ -1745,6 +1745,12 @@
       <modern dialecte="rus">
         <seg>yj</seg>
         <seg>ij</seg>
+        <seg>ój</seg>
+        <seg>oj</seg>
+      </modern>
+      <modern dialecte="ocs">
+        <seg>ii</seg>
+        <seg>yi</seg>
       </modern>
     </morph>
     <morph id="ADJ.LONG.Y" slot="END" function="definite adj., contracted">
