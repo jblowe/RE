@@ -84,6 +84,18 @@ def test_a_canon_must_have_a_root_and_the_slots_its_morphs_are_in():
         Morphology('ROOT END?', [Morph('A', 'THM', '', 'a', {})])
 
 
+def test_a_canon_that_is_no_regular_expression_says_so():
+    with pytest.raises(ValueError, match='cannot be read'):
+        Morphology('ROOT (END')
+
+
+def test_a_level_keeps_slots_of_the_canon():
+    with pytest.raises(ValueError, match='PFX'):
+        Morphology('ROOT END?', levels=[Level('base', ['PFX', 'ROOT'])])
+    with pytest.raises(ValueError, match='no name'):
+        Morphology('ROOT END?', levels=[Level('', ['ROOT'])])
+
+
 # ── levels ──────────────────────────────────────────────────────────────────────
 
 def test_by_default_word_stem_and_root():

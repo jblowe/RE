@@ -114,6 +114,17 @@ An exception has a form parsed as if it were another one: the <b>Alternative</b>
 • To make one, right-click a form in any pane (lexicons, sets, isolates, failed parses…) and choose <b>Make new/find existing exception</b>, or select it and press Ctrl-E (⌘E on a Mac). This opens the exception, ready for its Alternative.
 • A form parsed through its exception reads <tt>!! <i>form</i> (expected ‡<i>alternative</i>)</tt> in the Sets pane, and is marked <tt>‡</tt> in Isolates and Failed Parses.
 """),
+    ('morphology', 'Morphology', """<big><b>Morphology</b></big>
+
+A table may have a morphology (below the Exceptions): the morphs of the proto-language and the order they come in. Words are still reconstructed whole; each reconstruction is then analysed into morphs, and the run also makes sets of the reconstructions that share a stem or a root, its <b>families</b> (see the Families pane). A prototype: see <tt>doc/morphology.org</tt>.
+
+• <b>Morph canon</b>: the order of the slots, as a regular expression over their names, e.g. <tt>PFX? ROOT SFX* THM? END?</tt>. <tt>ROOT</tt> is what is left once the other slots are filled. With no morph canon the table has no morphology.
+• <b>Morphs</b>: <b>ID</b>, the <b>Slot</b> it goes in, its <b>Function</b>, and its proto-form (<b>*</b>). A reconstruction is analysed into the listed morphs whose proto-forms it has where the canon allows them, and one ROOT. Every analysis that fits is kept. The language columns (listed reflexes) and morphs with no proto-form (innovations) are saved, not yet used.
+• <b>Slots</b>: a slot of kind <tt>inflection</tt> is left out of the stem; <b>Fewest segments</b> of <tt>ROOT</tt> keeps a root from being a single segment. Pressing Enter in the morph canon lists its slots here.
+• <b>Levels</b>: by default word, stem (all but the inflection) and root (ROOT alone). List levels, each with the slots it keeps, to have others instead.
+• A form may mark its morph boundaries with <tt>-</tt> (<tt>krát-k-ý</tt>): an analysis must then have a boundary there.
+• Disabled morphs are saved, not used. The morphology is saved with the table, as its <tt>&lt;morphology&gt;</tt> section.
+"""),
     ('lexicons', 'Lexicons', """<big><b>Lexicons</b></big>
 
 • The lexicons pane has a tab per language. Double-click a form or gloss to edit it. Ctrl-N adds an entry, Ctrl-D duplicates the selected one.

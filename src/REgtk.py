@@ -4,6 +4,7 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 import RE
 import read
 import mel
+import morphology
 from utils import parse_spec_value, spec_for_storage, all_glosses, nfc, nfd
 import threading
 import time
@@ -925,6 +926,155 @@ class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
         if edit_alternative:
             self._focus_alternative(path)
 
+# The table's morphology (see morphology.py and doc/morphology.org): the
+# morph canon, which says in what order the slots come, the slots' kinds
+# and the fewest segments they may have, the levels above the word at
+# which families are made, and the morphs. It is saved with the table, as
+# its <morphology> section. With no morph canon the table has none.
+class MorphSheet(ExpandableSheet, DisableableRowsMixin):
+    HEADER = ['ID', 'Slot', 'Function', '*']
+
+    def __init__(self, morph, languages, status_bar):
+        morphs = morph.morphs if morph is not None else []
+        # a language a morph lists reflexes for, but no correspondence does
+        others = [language for m in morphs for language in m.reflexes if language not in languages]
+        self.names = list(languages) + list(dict.fromkeys(others))
+        store = Gtk.ListStore(*([str] * (len(self.HEADER) + len(self.names)) + [bool]))
+        for m in morphs:
+            store.append([m.id, m.slot, m.function, m.proto]
+                         + [', '.join(m.reflexes.get(language, [])) for language in self.names]
+                         + [True])
+        super().__init__(self.HEADER + self.names, store, 'Morphs',
+                         lambda: status_bar.add_dirty('morphology'))
+        self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
+        self.setup_duplicate_rows()
+        tips = {'Slot': 'The slot of the morph canon the morph goes in',
+                '*': 'The proto-form of the morph; none for an innovation'}
+        for column in self.sheet.view.get_columns():
+            if column.get_title() in tips:
+                column.get_button().set_tooltip_text(tips[column.get_title()])
+            elif column.get_title() in self.names:
+                column.get_button().set_tooltip_text(
+                    'Listed reflexes, where they are not regular (comma-separated); '
+                    'read and saved, not yet used in parsing')
+        self.set_expanded(True)
+
+    def morphs(self, serialize=False, norm=None):
+        norm = norm or (lambda text: text)
+        found = []
+        for row in self.store:
+            if not (serialize or row[self.enabled_index]):
+                continue
+            values = [(row[i] or '').strip() for i in range(self.enabled_index)]
+            if not any(values):     # a row added and left blank
+                continue
+            mid, slot, function, proto = values[:4]
+            if not slot:
+                raise ValueError(f'The morph {mid or "*" + proto} has no slot.')
+            reflexes = {language: [norm(x.strip()) for x in cell.split(',') if x.strip()]
+                        for language, cell in zip(self.names, values[4:]) if cell}
+            found.append(morphology.Morph(mid, slot, function, norm(proto), reflexes))
+        return found
+
+
+class SlotSheet(ExpandableSheet):
+    def __init__(self, morph, status_bar):
+        store = Gtk.ListStore(str, str, str)
+        for slot in (morph.slots if morph is not None else []):
+            store.append([slot, morph.kinds.get(slot, ''),
+                          str(morph.minimum[slot]) if slot in morph.minimum else ''])
+        super().__init__(['Slot', 'Kind', 'Fewest segments'], store, 'Slots',
+                         lambda: status_bar.add_dirty('morphology'))
+        tips = {'Kind': 'inflection: left out of the stem',
+                'Fewest segments': 'The fewest correspondences the slot may have; '
+                                   'used for ROOT, which is what is left'}
+        for column in self.sheet.view.get_columns():
+            if column.get_title() in tips:
+                column.get_button().set_tooltip_text(tips[column.get_title()])
+
+    def add_slots(self, slots):
+        """Add a row for each of slots not listed yet."""
+        listed = {(row[0] or '').strip() for row in self.store}
+        for slot in slots:
+            if slot not in listed:
+                self.store.append([slot, '', ''])
+
+    def settings(self):
+        """(kinds, minimum): slot -> kind, slot -> fewest segments."""
+        kinds, minimum = {}, {}
+        for row in self.store:
+            slot, kind, fewest = ((row[i] or '').strip() for i in range(3))
+            if not slot:
+                continue
+            if kind:
+                kinds[slot] = kind
+            if fewest:
+                if not fewest.isdigit():
+                    raise ValueError(f'The fewest segments of the slot {slot} is not a '
+                                     f'number: {fewest}')
+                minimum[slot] = int(fewest)
+        return kinds, minimum
+
+
+class LevelSheet(ExpandableSheet):
+    def __init__(self, morph, status_bar):
+        store = Gtk.ListStore(str, str)
+        for level in (morph.declared_levels if morph is not None else []):
+            store.append([level.name, ' '.join(s for s in morph.slots if s in level.slots)])
+        super().__init__(['Level', 'Slots'], store,
+                         'Levels (none listed: word, stem and root)',
+                         lambda: status_bar.add_dirty('morphology'))
+        self.sheet.view.get_columns()[1].get_button().set_tooltip_text(
+            'The slots the level keeps, separated by spaces')
+
+    def levels(self):
+        return [morphology.Level((row[0] or '').strip(), (row[1] or '').split())
+                for row in self.store if (row[0] or '').strip() or (row[1] or '').strip()]
+
+
+class MorphologyWidget(Gtk.Expander):
+    def __init__(self, morph, languages, status_bar):
+        super().__init__(label='Morphology')
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(box)
+        self.canon_entry = Entry(morph.canon if morph is not None else '', status_bar)
+        self.canon_entry.set_placeholder_text('e.g. PFX? ROOT SFX* END?   (none: no morphology)')
+        self.canon_entry.set_tooltip_text(
+            'In what order the slots come, as the syllable canon says for sounds; '
+            'ROOT is what is left once the other slots are filled')
+        box.add(make_labeled_entry(self.canon_entry, 'Morph canon:'))
+        self.morph_sheet = MorphSheet(morph, languages, status_bar)
+        self.slot_sheet = SlotSheet(morph, status_bar)
+        self.level_sheet = LevelSheet(morph, status_bar)
+        box.add(self.morph_sheet)
+        box.add(self.slot_sheet)
+        box.add(self.level_sheet)
+        # the slots of a canon typed in are listed, to give them a kind
+        self.canon_entry.connect('activate', lambda _: self._list_slots())
+        self.canon_entry.connect('focus-out-event', lambda *_: self._list_slots())
+
+    def _list_slots(self):
+        self.slot_sheet.add_slots(morphology.canon_slots(self.canon_entry.get_text()))
+        return False
+
+    def morphology(self, serialize=False, norm=None):
+        """The morphology of the sheets, or None if there is no morph
+        canon; a ValueError says what cannot be read."""
+        canon = self.canon_entry.get_text().strip()
+        morphs = self.morph_sheet.morphs(serialize, norm)
+        if not canon:
+            if morphs:
+                raise ValueError('The morphs need a morph canon, to say in what order '
+                                 'they come: e.g. PFX? ROOT SFX* END?')
+            return None
+        kinds, minimum = self.slot_sheet.settings()
+        unknown = sorted((set(kinds) | set(minimum)) - set(morphology.canon_slots(canon)))
+        if unknown:
+            raise ValueError(f'The morph canon "{canon}" has no slot {", ".join(unknown)}, '
+                             f'which the Slots list.')
+        return morphology.Morphology(canon, morphs, kinds, self.level_sheet.levels(), minimum)
+
+
 class ParameterWidget(Gtk.Box):
     def __init__(self, parameters, status_bar):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -939,12 +1089,13 @@ class ParameterWidget(Gtk.Box):
         self.proto_language_name = parameters.proto_language_name
         self.mels = parameters.mels
         self.fuzzy = parameters.fuzzy
-        # not editable here yet: kept as it was read, so saving keeps it
-        self.morphology = getattr(parameters, 'morphology', None)
+        self.morphology_widget = MorphologyWidget(getattr(parameters, 'morphology', None),
+                                                  self.correspondence_sheet.names, status_bar)
         self.add(self.canon_widget)
         self.add(self.correspondence_sheet)
         self.add(self.rule_sheet)
         self.add(self.quirks_sheet)
+        self.add(self.morphology_widget)
 
     def parameters(self, serialize=False):
         """The parameters of the tables, with what was typed in them
@@ -962,7 +1113,7 @@ class ParameterWidget(Gtk.Box):
             self.proto_language_name,
             self.mels,
             self.fuzzy,
-            self.morphology)
+            self.morphology_widget.morphology(serialize=serialize, norm=norm))
 
     def show_usage(self, parameters, toc_usage):
         """Colour the correspondences by how often the cognate sets of a run

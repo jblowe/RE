@@ -83,8 +83,18 @@ class Morphology:
         if unknown:
             raise ValueError(f'Morphs in slots the morph canon "{canon}" does not '
                              f'have: {", ".join(unknown)}.')
+        for level in self.declared_levels:
+            if not level.name:
+                raise ValueError('A level of the morph canon has no name.')
+            unknown = sorted(level.slots - set(self.slots))
+            if unknown:
+                raise ValueError(f'The level {level.name} has slots the morph canon '
+                                 f'"{canon}" does not have: {", ".join(unknown)}.')
         self._letter = {slot: chr(0xE000 + i) for i, slot in enumerate(self.slots)}
-        self._regex = regex.compile(canon_pattern(canon, self._letter))
+        try:
+            self._regex = regex.compile(canon_pattern(canon, self._letter))
+        except regex.error as e:
+            raise ValueError(f'The morph canon "{canon}" cannot be read: {e}.') from None
         self._fit_cache = {}
         self._by_proto = collections.defaultdict(list)      # proto -> [Morph]
         for m in self.morphs:
