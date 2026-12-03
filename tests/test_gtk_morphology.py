@@ -54,6 +54,19 @@ def test_a_language_only_a_morph_lists_gets_a_column():
     assert w.morph_sheet.names == ['cz', 'rus']
 
 
+def test_a_listed_ending_in_the_ids_shows_its_morph():
+    params = parameters(morph=a_morphology(morphs=[
+        morphology.Morph('NOM', 'END', '', 'pa', {}),
+        morphology.Morph('INF', 'END', '', 'ti', {'y': ['su']})]))
+    (listed,) = RE.parsing_correspondences(params)[len(params.table.correspondences):]
+    page = REgtk.ParameterWidget(params, StatusBar())
+    page.scroll_to(listed)
+    sheet = page.morphology_widget.morph_sheet
+    assert page.morphology_widget.get_expanded() and sheet.get_expanded()
+    path, _ = sheet.sheet.view.get_cursor()
+    assert sheet.store[path][0] == 'INF'
+
+
 def test_no_slots_no_morphology():
     assert widget().morphology() is None
 

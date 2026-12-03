@@ -967,8 +967,8 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
                 column.get_button().set_tooltip_text(tips[column.get_title()])
             elif column.get_title() in self.names:
                 column.get_button().set_tooltip_text(
-                    'Listed reflexes, where they are not regular (comma-separated); '
-                    'read and saved, not yet used in parsing')
+                    'Listed reflexes, where they are not regular (comma-separated): '
+                    'an ending\'s are matched whole at the end of a word')
         self.set_expanded(True)
 
     def _set_slot(self, cell, path, slot):
@@ -1406,7 +1406,11 @@ class ParameterWidget(Gtk.Box):
         return len(rows)
 
     def scroll_to(self, obj):
-        if isinstance(obj, RE.Correspondence):
+        if isinstance(obj, morphology.Listed):         # an ending's listed reflexes: its morph
+            self.morphology_widget.set_expanded(True)
+            self.morphology_widget.morph_sheet.scroll_to_row_matching(
+                lambda row: row[0] == obj.morph.id)
+        elif isinstance(obj, RE.Correspondence):
             self.correspondence_sheet.scroll_to_correspondence(obj)
         elif isinstance(obj, RE.Rule):
             self.rule_sheet.scroll_to_rule(obj)
