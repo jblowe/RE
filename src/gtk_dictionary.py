@@ -1,19 +1,23 @@
-"""View > Etymological Dictionary… in REgtk: the families a run makes above the word
-when the root's table has a morphology (see morphology.families), laid out
-as an etymological dictionary lays out its entries.
+"""View > Etymological Dictionary… in REgtk: the sets of a run, and the
+families it makes above the word when the root's table has a morphology
+(see morphology.families), laid out as an etymological dictionary lays
+out its entries: the Sets pane's, to read rather than to work in (the
+ids and MELs are there, a click away).
 
-An entry is a family: its key and meaning, then the sets it holds, each by
-its analysis (*kortŭk-ĭjĭ) and the functions of its morphs, with its
-reflexes; a reflex's gloss is given where it is not the entry's meaning.
-A root family's entry holds its stem families. A key, or a set, that has
-other reconstructions shows the first, and a … that unfolds the others
-(« folds them again): which comes first is arbitrary. How many reflexes
-and languages a family has is beside its key when Counts is ticked. A
-click on a set, or on a family's key, shows it in the Sets pane; a
-right-click on a reflex gives the form menu.
+An entry is a set (Sets): its reconstruction and meaning, then its
+reflexes; or a family (Stems, Roots): its key and meaning, then the sets
+it holds, each by its analysis (*kortŭk-ĭjĭ) and the functions of its
+morphs, with its reflexes. A reflex's gloss is given where it is not the
+entry's meaning. A root family's entry holds its stem families. A key,
+or a set, that has other reconstructions shows the first, and a … that
+unfolds the others (« folds them again): which comes first is arbitrary.
+How many reflexes and languages an entry has is beside its key when
+Counts is ticked. A click on a set, or on a family's key, shows it in
+the Sets pane; a right-click on a reflex gives the form menu.
 
 The Sets pane shows the families too (Show: Sets | Stems | Roots); a
-family double-clicked there is shown here."""
+family double-clicked there, or a set's or a family's "Read its
+dictionary entry", is shown here."""
 
 import bisect
 import unicodedata
@@ -25,11 +29,8 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 import morphology
 from gtk_common import Pane, link_color, plural
 
-NO_RUN = 'Run Batch All Upstream to make the families of the morphology.'
-NO_MORPHOLOGY = ('The last run’s table has no morphology. Give it a morph canon '
-                 '(Morphology, below the Exceptions) to make families.')
-NO_FAMILIES = ('The morph canon keeps every slot at every level: there are no '
-               'families above the word.')
+NO_RUN = 'Run Batch All Upstream to make the sets of the dictionary.'
+WORD = morphology.WORD
 GREY = '#767676'
 
 
@@ -38,7 +39,25 @@ def fold(text):
 
 
 def level_title(level):
-    return f'{level.capitalize()}s'
+    return 'Sets' if level == WORD else f'{level.capitalize()}s'
+
+
+class WordSet:
+    """A set of the run as the dictionary has it: its reconstructions
+    (proto-forms with its reflexes, attested), each spelling once, the
+    shortest first and shown; its MEL."""
+    level = WORD
+
+    def __init__(self, attested, proto_forms):
+        spelled = {}
+        for proto_form in sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)):
+            spelled.setdefault(proto_form.glyphs, proto_form)
+        self.proto_forms = list(spelled.values())
+        self.display = self.proto_forms[0].glyphs
+        self.alternatives = [pf.glyphs for pf in self.proto_forms[1:]]
+        self.attested = attested
+        self.mel = next((pf.mel for pf in self.proto_forms
+                         if getattr(pf, 'mel', None) is not None and pf.mel.glosses), None)
 
 
 class Entry:
@@ -103,12 +122,13 @@ class DictionaryWindow(Gtk.Window):
         self.level_buttons = Gtk.Box()
         self.level_buttons.get_style_context().add_class('linked')
         bar.pack_start(self.level_buttons, False, False, 0)
-        self.search = Gtk.SearchEntry(placeholder_text='Family, form or gloss', width_chars=24)
+        self.search = Gtk.SearchEntry(placeholder_text='Reconstruction, form or gloss', width_chars=26)
         bar.pack_start(self.search, False, False, 0)
         self.hide_single = Gtk.CheckButton(label='Hide families that are only one set', active=True)
         self.hide_single.set_tooltip_text(
             'A family that holds one set, and no reflex outside it, says no more than '
             'the set does: those are hidden')
+        self.hide_single.set_no_show_all(True)       # shown among families only
         bar.pack_start(self.hide_single, False, False, 0)
         self.show_counts = Gtk.CheckButton(label='Counts')
         self.show_counts.set_tooltip_text(
@@ -196,18 +216,24 @@ class DictionaryWindow(Gtk.Window):
 
     # -- what is shown -----------------------------------------------------
 
-    def set_result(self, families, morph, languages=(), message=None):
-        """Show the families of a run ({level: [Family]}, made with the
-        morphology morph), their reflexes in the order of languages; None:
-        no run (message says why, by default NO_RUN)."""
+    def set_result(self, families, morph, languages=(), message=None, sets=None):
+        """Show the sets of a run (sets: its proto-forms) and its families
+        ({level: [Family]}, made with the morphology morph, or None), their
+        reflexes in the order of languages; neither: no run (message says
+        why, by default NO_RUN)."""
         self.families, self.morph = families, morph
+        self.sets = None if sets is None else sorted(
+            (WordSet(attested, proto_forms) for attested, proto_forms in morphology.by_set(sets)),
+            key=lambda word_set: morphology.sort_key(word_set.display))
         self.languages = list(languages)
         self._entries = {}
         self._filled_for = None
         for button in self.level_buttons.get_children():
             self.level_buttons.remove(button)
         self._level_buttons = {}
-        levels = list(reversed(list(families or ())))      # the coarsest first
+        # the coarsest first, the sets last
+        levels = list(reversed(list(families or ()))) + ([WORD] if self.sets is not None else [])
+        self._levels = levels
         if self.level not in levels:
             self.level = levels[0] if levels else None
         group = None
@@ -220,15 +246,17 @@ class DictionaryWindow(Gtk.Window):
             self.level_buttons.pack_start(button, False, False, 0)
             button.show()
         self._sync_hide()
-        if families is None:
+        if not levels:
             self._message(message or NO_RUN)
-        elif not levels:
-            self._message(NO_FAMILIES)
         else:
             self._fill()
 
+    def _all(self, level):
+        """The entries of a level: its families, or the sets."""
+        return self.sets if level == WORD else self.families[level]
+
     def set_level(self, level):
-        if level == self.level or level not in (self.families or {}):
+        if level == self.level or level not in self._levels:
             return
         self.level = level
         self._sync_hide()
@@ -237,9 +265,15 @@ class DictionaryWindow(Gtk.Window):
             button.set_active(True)
         self._fill()
 
-    def show_family(self, family):
-        """Show family's entry, at its level, whatever hid it."""
-        if self.families is None or family.level not in self.families:
+    def show_entry(self, shown):
+        """Show the entry of a family, or of the set of a proto-form, at its
+        level, whatever hid it."""
+        if isinstance(shown, morphology.Family):
+            family = shown
+        else:
+            family = next((word_set for word_set in self.sets or ()
+                           if word_set.attested == shown.attested_support), None)
+        if family is None or family.level not in self._levels:
             return False
         self.set_level(family.level)
         if not self._shown(family):
@@ -265,8 +299,10 @@ class DictionaryWindow(Gtk.Window):
 
     def _sync_hide(self):
         """The hide option says what it hides at the level shown: a stem
-        family that is one set, a root family that is one stem family."""
+        family that is one set, a root family that is one stem family;
+        among the sets, it is not there: no set is hidden."""
         levels = list(self.families or ())
+        self.hide_single.set_visible(self.level != WORD)
         if self.level in levels:
             i = levels.index(self.level)
             held = 'set' if i == 0 else f'{levels[i - 1]} family'
@@ -276,7 +312,8 @@ class DictionaryWindow(Gtk.Window):
                 f'says no more than the {held} does: those are hidden')
 
     def _shown(self, family):
-        if self.hide_single.get_active() and not morphology.interesting(family):
+        if (isinstance(family, morphology.Family) and self.hide_single.get_active()
+                and not morphology.interesting(family)):
             return False
         text = fold(self.search.get_text()).strip()
         return not text or text in self._entry(family).haystack
@@ -312,14 +349,14 @@ class DictionaryWindow(Gtk.Window):
 
     def _fill(self):
         self._cancel_fill()
-        if not self.families or self.level is None:
+        if self.level is None:
             return
         chosen_by = (self.level, fold(self.search.get_text()).strip(), self.hide_single.get_active())
         if chosen_by == self._filled_for:
             return
         self._clear()
         self._filled_for = chosen_by
-        all_families = self.families[self.level]
+        all_families = self._all(self.level)
         shown = [f for f in all_families if self._shown(f)]
         self._filling = True
         for family in shown:
@@ -330,8 +367,9 @@ class DictionaryWindow(Gtk.Window):
             self._write_entry(family)
         if not shown:
             self.buffer.insert_with_tags_by_name(
-                self.buffer.get_end_iter(), 'No family is shown: clear the search, or untick '
-                'the Hide box.', 'message')
+                self.buffer.get_end_iter(),
+                'No set is shown: clear the search.' if self.level == WORD else
+                'No family is shown: clear the search, or untick the Hide box.', 'message')
         self.count.set_text(f'{len(shown)} / {len(all_families)}')
 
     # -- an entry ----------------------------------------------------------
@@ -371,8 +409,9 @@ class DictionaryWindow(Gtk.Window):
         if target is None:
             self._put(text, *tags)
         else:
-            self._link(text, target, *tags, 'headword' if isinstance(target, morphology.Family)
-                       else 'link')
+            # a key is a link as a headword is, not underlined
+            heading = isinstance(target, morphology.Family) or {'head', 'subhead'} & set(tags)
+            self._link(text, target, *tags, 'headword' if heading else 'link')
 
     def _control(self, text, fold, *tags):
         start = self.buffer.get_char_count()
@@ -380,13 +419,18 @@ class DictionaryWindow(Gtk.Window):
         self._folds.append((start, self.buffer.get_char_count(), fold))
 
     def _key(self, family, entry, tags, meanings):
-        """A family's key, its other reconstructions folded, its meaning,
-        and its counts (shown when Counts is ticked)."""
-        others = [(morphology.key_text(a), None) for a in family.alternatives]
-        self._fold((morphology.key_text(family.display), family), others, tags, ('alternative',))
+        """A family's key, or a set's reconstruction, the others folded (a
+        set's each a link to it), its meaning, and its counts (shown when
+        Counts is ticked)."""
+        if isinstance(family, WordSet):
+            first, *others = [(f'*{pf.glyphs}', pf) for pf in family.proto_forms]
+        else:
+            first = (morphology.key_text(family.display), family)
+            others = [(morphology.key_text(a), None) for a in family.alternatives]
+        self._fold(first, others, tags, ('alternative',))
         if meanings:
             self._put(f'   ‘{meanings}’', *tags, 'meaning')
-        if entry.differ:
+        if entry.differ and isinstance(family, morphology.Family):   # a family of look-alikes
             self._put('  meanings differ', *tags, 'note')
         languages = {f.language for f in family.attested}
         counts = [f'{plural(len(family.attested), "reflex", "reflexes")} in '
@@ -401,6 +445,10 @@ class DictionaryWindow(Gtk.Window):
             self._put('\n')
         self._marks[id(family)] = self.buffer.create_mark(None, self.buffer.get_end_iter(), True)
         self._key(family, entry, ('head',), morphology.meaning_text(entry.meanings))
+        if isinstance(family, WordSet):     # a set: its reflexes
+            self._put('\n', 'line1')
+            self._reflexes(sorted(family.attested, key=self._order), entry, 'line1')
+            return
         subfamilies = morphology.subfamilies(family)
         if morphology.one_below(family) is not None:
             # a root that is its one stem: the stem's sets are the root's

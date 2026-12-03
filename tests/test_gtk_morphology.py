@@ -14,7 +14,7 @@ from gi.repository import Gtk
 import morphology
 import RE
 import REgtk
-from gtk_dictionary import DictionaryWindow, NO_MORPHOLOGY, NO_RUN
+from gtk_dictionary import DictionaryWindow, NO_RUN, WORD
 from utils import nfc
 from .test_morphology import XML, LANGUAGES, a_morphology, describe, parameters
 
@@ -377,10 +377,10 @@ def test_another_run_keeps_the_level_shown():
     assert pane.mode == REgtk.WORD and not pane.level_button.get_visible()
 
 
-def test_a_family_double_clicked_is_shown_in_word_families():
+def test_a_family_double_clicked_is_shown_in_the_dictionary():
     activated = []
     result = run(ENTRIES)
-    pane = REgtk.SetsWidget(on_family_activated=activated.append)
+    pane = REgtk.SetsWidget(on_entry_activated=activated.append)
     pane.populate(result, result.statistics.families, result.statistics.morphology)
     pane.set_mode('stem')
     pane.view.row_activated(Gtk.TreePath.new_first(), pane.text_column)
@@ -395,7 +395,7 @@ def labels(menu):
 def test_a_family_s_menu_goes_to_its_entry_and_the_families_above_and_below():
     result = run(ENTRIES)
     activated = []
-    pane = REgtk.SetsWidget(on_family_activated=activated.append)
+    pane = REgtk.SetsWidget(on_entry_activated=activated.append)
     pane.populate(result, result.statistics.families, result.statistics.morphology)
     pane.set_mode('stem')
     stem = next(f for f in pane.families['stem'] if f.display == 'tapa-')
@@ -512,13 +512,48 @@ def test_word_families_shows_a_family_whatever_hid_it():
     window = DictionaryWindow(None)
     window.set_result(result.statistics.families, result.statistics.morphology)
     kuku = next(f for f in result.statistics.families['stem'] if f.display == 'kuku')
-    assert window.show_family(kuku)
+    assert window.show_entry(kuku)
     assert window.level == 'stem' and not window.hide_single.get_active()
     assert id(kuku) in window._marks
 
 
-def test_without_a_run_or_a_morphology_word_families_says_so():
+def test_the_dictionary_has_an_entry_for_each_set():
+    result = run(ENTRIES)
     window = DictionaryWindow(None)
-    assert text_of(window) == NO_RUN
-    window.set_result(None, None, message=NO_MORPHOLOGY)
-    assert text_of(window) == NO_MORPHOLOGY and len(window.index) == 0
+    window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'],
+                      sets=result.forms)
+    # the sets after the families, the coarsest first
+    assert [b.get_label() for b in window.level_buttons.get_children()] == ['Roots', 'Stems', 'Sets']
+    window.set_level(WORD)
+    assert not window.hide_single.get_visible()         # no set is hidden
+    assert window.count.get_text() == f'{len(result.forms)} / {len(result.forms)}'
+    # a set's reconstruction, its meaning, and its reflexes below them
+    assert '*kuku   ‘cuckoo’\nx kuku, y kuku' in text_of(window)
+    kuku = next(pf for pf in result.forms if pf.glyphs == 'kuku')
+    assert (kuku, '*kuku') in [(target, text_of_span(window, start, end))
+                               for start, end, target in window._links]
+    # the Sets pane's set menu reads its entry here
+    activated = []
+    pane = REgtk.SetsWidget(on_entry_activated=activated.append)
+    pane.populate(result)
+    title, items = pane._row_items(pane.sorted, pane.sorted.get_iter(pane._find(lambda o: o is kuku)))
+    assert title == 'Set *kuku' and [label for label, _ in items] == ['Read its dictionary entry']
+    dict(items)['Read its dictionary entry']()
+    window.set_level('root')
+    assert window.hide_single.get_visible()             # among families, it is back
+    assert activated == [kuku] and window.show_entry(kuku) and window.level == WORD
+
+
+def text_of_span(window, start, end):
+    b = window.buffer
+    return b.get_text(b.get_iter_at_offset(start), b.get_iter_at_offset(end), False)
+
+
+def test_without_a_morphology_the_dictionary_has_the_sets():
+    window = DictionaryWindow(None)
+    assert text_of(window) == NO_RUN and len(window.index) == 0
+    result = run(ENTRIES)
+    window.set_result(None, None, ['x', 'y'], sets=result.forms)
+    assert [b.get_label() for b in window.level_buttons.get_children()] == ['Sets']
+    assert window.level == WORD and [row[0] for row in window.index] == sorted(
+        f'*{pf.glyphs}' for pf in result.forms)

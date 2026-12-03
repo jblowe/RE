@@ -33,7 +33,7 @@ from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
-from gtk_dictionary import DictionaryWindow, NO_MORPHOLOGY
+from gtk_dictionary import DictionaryWindow
 import mel_edit
 
 class WrappedTextBuffer():
@@ -1479,8 +1479,9 @@ class SetsWidget(Gtk.Box):
     """The sets of a run, or with a run's families (morphology.families),
     the families of a level above the word, each holding its sets.
 
-    on_mel_clicked(mel): a click on a set's MEL; on_family_activated(family):
-    a family's row double-clicked."""
+    on_mel_clicked(mel): a click on a set's MEL; on_entry_activated(family
+    or set): a family's row double-clicked, or a set's or a family's "Read
+    its dictionary entry"."""
     # The store's columns: the text of the first column; the correspondence
     # ids; the number of attestations; the MEL or meaning; the
     # correspondences (or rules) the ids are of; the language; the form,
@@ -1489,7 +1490,7 @@ class SetsWidget(Gtk.Box):
                  on_id_clicked=lambda l, id: None,
                  form_actions=None,
                  on_mel_clicked=None,
-                 on_family_activated=None):
+                 on_entry_activated=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
 
@@ -1717,8 +1718,8 @@ class SetsWidget(Gtk.Box):
 
         def on_row_activated(view, path, column):
             family = view.get_model()[path][6]
-            if isinstance(family, morphology.Family) and on_family_activated:
-                on_family_activated(family)
+            if isinstance(family, morphology.Family) and on_entry_activated:
+                on_entry_activated(family)
 
         view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
         view.connect("button-press-event", on_button_press)
@@ -1727,7 +1728,7 @@ class SetsWidget(Gtk.Box):
         if form_actions:
             form_actions.attach(view, object_row_key(6), sets_widget=self,
                                 row_items=self._row_items)
-        self.on_family_activated = on_family_activated
+        self.on_entry_activated = on_entry_activated
 
     def _find(self, wanted):
         """The view's path of the first row whose object wanted(object) is
@@ -1917,9 +1918,9 @@ class SetsWidget(Gtk.Box):
         obj = model.get_value(iter_, 6)
         if isinstance(obj, morphology.Family):
             items = []
-            if self.on_family_activated:
+            if self.on_entry_activated:
                 items.append(('Read its dictionary entry',
-                              lambda: self.on_family_activated(obj)))
+                              lambda: self.on_entry_activated(obj)))
             for other in self._above[id(obj)]:
                 items.append((f'Show its {other.level} family {morphology.key_text(other.display)}',
                               lambda other=other: self.show_family(other, obj)))
@@ -1927,9 +1928,11 @@ class SetsWidget(Gtk.Box):
                 items.append((f'Show its {child.level} family {morphology.key_text(child.display)}',
                               lambda child=child: self.show_family(child)))
             return (f'{obj.level.capitalize()} family {morphology.key_text(obj.display)}', items)
-        if isinstance(obj, RE.ProtoForm) and self.families:
+        if isinstance(obj, RE.ProtoForm):
             items = []
-            if self.mode != WORD:
+            if self.on_entry_activated:
+                items.append(('Read its dictionary entry', lambda: self.on_entry_activated(obj)))
+            if self.families and self.mode != WORD:
                 items.append(('Show it among the Sets', lambda: (self.set_mode(WORD),
                                                                  self.show_set(obj))))
             for family in self._families_of[id(obj)]:
@@ -3170,7 +3173,7 @@ class REWindow(Gtk.Window):
         self.last_proto_lexicon = None
         self.overlaps_result = None   # the open project's last run, for Overlapping Sets
         self.overlaps_window = None
-        self.dictionary_result = None   # (families, morphology) of the last run, for the Etymological Dictionary
+        self.dictionary_result = None   # (families, morphology, sets) of the last run, for the Etymological Dictionary
         self.dictionary_window = None
         self.running = False   # a batch run is under way
         self.mel_document = None   # the project's MEL file, being edited
@@ -3289,10 +3292,10 @@ class REWindow(Gtk.Window):
         self.overlaps_result = proto_lexicon
         if self.overlaps_window is not None:
             self.overlaps_window.set_result(proto_lexicon, self.lexicon_languages())
-        self.dictionary_result = (families, morph)
+        self.dictionary_result = (families, morph, proto_lexicon.forms)
         if self.dictionary_window is not None:
             self.dictionary_window.set_result(families, morph, self.lexicon_languages(),
-                                            message=NO_MORPHOLOGY)
+                                              sets=proto_lexicon.forms)
         made_families = (' ' + ', '.join(f'{len(fams)} {level}' for level, fams in families.items())
                          + ' families.' if families else '')
         self._show_run_status(
@@ -3390,8 +3393,8 @@ class REWindow(Gtk.Window):
         self.sets_widget = SetsWidget(on_id_clicked=self.parameters_widget.scroll_to,
                                       form_actions=self.form_actions,
                                       on_mel_clicked=self.show_mel,
-                                      on_family_activated=lambda family:
-                                          self.show_dictionary(family=family))
+                                      on_entry_activated=lambda entry:
+                                          self.show_dictionary(entry=entry))
         self.log_widget = LogWidget()
         self.isolates_widget = IsolatesWidget(self.form_actions)
         self.failed_parses_widget = FailedParsesWidget(self.form_actions)
@@ -3581,23 +3584,22 @@ class REWindow(Gtk.Window):
         self.overlaps_window.show_all()
         self.overlaps_window.present()
 
-    def show_dictionary(self, widget=None, family=None):
-        """View > Etymological Dictionary...: see gtk_dictionary. family: show its entry."""
+    def show_dictionary(self, widget=None, entry=None):
+        """View > Etymological Dictionary...: see gtk_dictionary. entry: a
+        family, or a set's proto-form: show its entry."""
         if self.dictionary_window is None:
             self.dictionary_window = DictionaryWindow(
                 self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form),
                 show_family=lambda family: self.sets_widget.show_family(family),
                 form_actions=self.form_actions)
             self.dictionary_window.connect('destroy', lambda w: setattr(self, 'dictionary_window', None)
-                                         if self.dictionary_window is w else None)
-            families, morph = self.dictionary_result or (None, None)
-            self.dictionary_window.set_result(
-                families, morph, self.lexicon_languages(),
-                message=None if self.dictionary_result is None else NO_MORPHOLOGY)
+                                           if self.dictionary_window is w else None)
+            families, morph, sets = self.dictionary_result or (None, None, None)
+            self.dictionary_window.set_result(families, morph, self.lexicon_languages(), sets=sets)
         self.dictionary_window.show_all()
         self.dictionary_window.present()
-        if family is not None:
-            self.dictionary_window.show_family(family)
+        if entry is not None:
+            self.dictionary_window.show_entry(entry)
 
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""

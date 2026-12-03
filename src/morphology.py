@@ -645,7 +645,7 @@ def one_below(family):
 def word_sets(family):
     """[(attested support, [proto-forms])] of the word sets family holds,
     a set's several reconstructions together."""
-    return _by_set(c for c in family.children if not isinstance(c, Family))
+    return by_set(c for c in family.children if not isinstance(c, Family))
 
 
 def joined_reconstructions(family, morphology, reflexes=None):
@@ -704,7 +704,7 @@ def family_sets(family):
                 seen.add(id(c))
                 found.append(c)
     gather(family)
-    return _by_set(found)
+    return by_set(found)
 
 
 def _gloss_counts(forms):
@@ -837,7 +837,7 @@ def _forms_text(forms):
                      sorted(forms, key=lambda f: (f.language, f.glyphs)))
 
 
-def _by_set(proto_forms):
+def by_set(proto_forms):
     """[(attested support, [proto-forms])]: a set's reconstructions together."""
     together = collections.defaultdict(list)
     for pf in proto_forms:
