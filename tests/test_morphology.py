@@ -289,14 +289,27 @@ def test_an_ending_s_listed_reflex_is_matched_whole_at_the_end_of_a_word():
     y = tokenizer(params, 'y')
     assert y('tapasu') == {'t a p a INF'}
     assert y('tasupa') == set() and y('sutapa') == set()     # only at the end
-    # x lists none: its ending is parsed by the sound correspondences
-    assert tokenizer(params, 'x')('tapati') == {'t a p a t i'}
+    # x lists none: its ending is parsed by the sound correspondences, and
+    # that parse is the morph too, as its reflexes are the regular ones
+    assert tokenizer(params, 'x')('tapati') == {'t a p a t i', 't a p a INF'}
     assert tokenizer(params, 'x')('tapasu') == set()
 
 
+def test_a_blank_cell_s_regular_parse_is_the_morph_only_where_the_morph_may_go():
+    x = tokenizer(parameters(morph=with_listed(y=['su'])), 'x')
+    assert x('tatipa') == {'t a t i p a'}                 # an ending: at the end only
+    x = tokenizer(parameters(morph=affixes(DIM=['si'])), 'x')
+    assert x('katapa') == {'k a t a p a'}                 # no suffix before the root
+    assert x('tapakati') == {'t a p a k a t i', 't a p a DIM t i'}
+    # a filled cell lists the language's reflexes: a regular parse is not the morph
+    x = tokenizer(parameters(morph=with_listed(x=['pu'], y=['su'])), 'x')
+    assert x('tapati') == {'t a p a t i'} and x('tapapu') == {'t a p a p u', 't a p a INF'}
+
+
 def test_an_ending_s_listed_reflex_joins_a_set_and_its_family():
+    # x's cell is blank: its tapati is regular, and in the set with y's tapasu
     entries = {'x': [('tapati', 'to tap')], 'y': [('tapasu', 'to tap'), ('tapapa', 'a tap')]}
-    words, families = run(entries, with_listed(x=['ti'], y=['su']))
+    words, families = run(entries, with_listed(y=['su']))
     assert [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
             for w in words] == [('tapati', ['x tapati', 'y tapasu'])]
     (family,) = family_of(families, 'stem', 'y tapasu')
@@ -405,11 +418,10 @@ def test_a_listed_suffix_inside_a_word_joins_a_set():
     words, _ = run(entries, affixes(DIM={'x': ['ka'], 'y': ['si']}))
     assert [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
             for w in words] == [('tapakati', ['x tapakati', 'y tapasiti'])]
-    # x listing none parses its *ka by the correspondences, which is not the
-    # listed morph: no word set, but they meet in a family
-    # at a level that keeps it, as its segments: *tapa-ka- either way
+    # x's cell blank: its regular *ka is the morph too, one set either way
     words, families = run(entries, affixes(DIM=['si']))
-    assert words == []
+    assert [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
+            for w in words] == [('tapakati', ['x tapakati', 'y tapasiti'])]
     (stem,) = family_of(families, 'stem', 'y tapasiti')
     assert stem.display == 'tapa-ka-' and members(stem) == ['x tapakati', 'y tapasiti']
 

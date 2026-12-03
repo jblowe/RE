@@ -1043,6 +1043,75 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         cs, breaks = without_morph_boundaries(parse)
         return morphology.can_place(cs, breaks, supra_segmentals)
 
+    # a listed morph whose cell is blank in this language: its reflexes are
+    # the regular ones, so the correspondences that spell its proto-form are
+    # it too (regular_as_listed), and the reconstruction meets the listed one
+    blank = collections.defaultdict(list)       # proto-form -> [Listed]
+    for c in listed:
+        if not accessor(c):
+            blank[c.proto_form].append(c)
+    longest_blank = max((len(proto) for proto in blank), default=0)
+    MAX_VARIANTS = 16
+
+    def neighbour(parse, i, step):
+        """The correspondence a context at place i sees, looking back (step
+        -1) or on (+1): past morph boundaries and suprasegmentals; the start
+        (initial_marker) or end (None) of a word at its edge."""
+        i += step
+        while 0 <= i < len(parse):
+            c = parse[i]
+            if isinstance(c, Boundary):
+                if c.kind != 'morph':
+                    break
+            elif c.proto_form not in supra:
+                return c
+            i += step
+        return parameters.table.initial_marker if step < 0 else None
+
+    def regular_as_listed(parse):
+        """parse, each run of its correspondences that spells the proto-form
+        of a listed morph blank here, where the morph may go, as that morph:
+        every way of doing so, but parse itself."""
+        n = len(parse)
+        spans = collections.defaultdict(list)   # i -> [(j, Listed)]
+        for i in range(n):
+            if isinstance(parse[i], Boundary) or not parse[i].proto_form:
+                continue
+            text = ''
+            for j in range(i, n):
+                c = parse[j]
+                if isinstance(c, Boundary):
+                    break
+                text += c.proto_form
+                if len(text) > longest_blank:
+                    break
+                if not c.proto_form:
+                    continue
+                for morph in blank.get(text, ()):
+                    after = neighbour(parse, j, 1)
+                    if after is None:
+                        fits = morph.context[1] is None or '#' in morph.expanded_context[1]
+                    else:
+                        fits = morph not in word_final_only and after in next_map.get(morph, ())
+                    if fits and morph in next_map.get(neighbour(parse, i, -1), ()):
+                        spans[i].append((j + 1, morph))
+        if not spans:
+            return []
+        variants = []
+
+        def build(i, made, changed):
+            if len(variants) >= MAX_VARIANTS:
+                return
+            if i == n:
+                if changed:
+                    variants.append(tuple(made))
+                return
+            for (j, morph) in spans.get(i, ()):
+                build(j, made + [morph], True)
+            build(i + 1, made + [parse[i]], changed)
+        build(0, [], False)
+        return variants
+
     @lru_cache(maxsize=None)
     def partial_regex_match(syllable_parse):
         return regex.fullmatch(syllable_parse, partial=True)
@@ -1344,6 +1413,8 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         + (f' after {left_ann}' if left_ann else ''))
 
         gen(0, [], parameters.table.initial_marker, None, '')
+        if blank and parses:
+            parses.update([v for p in list(parses) for v in regular_as_listed(p)])
         unplaced = set()
         if listed and parses:
             unplaced = {p for p in parses if not placed(p)}
