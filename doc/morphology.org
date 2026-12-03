@@ -463,18 +463,18 @@ On the =morphology= branch:
   THM). A family has its meaning (its MEL's glosses, or its reflexes'
   commonest first, "meanings differ" when no two share one) and holds
   its stem families (*stop-: *stop-, *stop-adl-) or its sets, each set
-  as its analysis (*kortŭk-ĭjĭ) with its morphs' functions, then the
-  reflexes none of those has, each as the reconstruction it joins by; a
-  root that is one stem holds the stem's sets. At first a family that
-  holds one set, or one stem family, is hidden: in SLAVIC, 218 of 308
-  stem families and 282 of 310 roots. View ▸ Word Families… lays them
-  out as an etymological dictionary does (Derksen's, say): an entry per
-  family, a root's holding its stems, each set a line of its analysis
-  and reflexes, a reflex's gloss only where it is not the entry's
-  meaning; a set, or a family's key, is a link to it in the Sets pane,
-  and a family double-clicked there opens its entry. A family's
-  right-click menu there goes to its entry and the families above and
-  below it, a set's to its families.
+  as its analysis (*kortŭk-ĭjĭ) with its morphs' functions, and the
+  reflexes none of those has, each under the reconstruction it joins by,
+  as a set's are; a root that is one stem holds the stem's sets. At
+  first a family that holds one set, or one stem family, is hidden: in
+  SLAVIC, 218 of 308 stem families and 282 of 310 roots. View ▸ Word
+  Families… lays them out as an etymological dictionary does (Derksen's,
+  say): an entry per family, a root's holding its stems, each set a line
+  of its analysis and reflexes, a reflex's gloss only where it is not
+  the entry's meaning; a set, or a family's key, is a link to it in the
+  Sets pane, and a family double-clicked there opens its entry. A
+  family's right-click menu there goes to its entry and the families
+  above and below it, a set's to its families.
 
 ** SLAVIC with a morphology
 

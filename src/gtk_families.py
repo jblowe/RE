@@ -315,7 +315,7 @@ class FamiliesWindow(Gtk.Window):
         subfamilies = morphology.subfamilies(family)
         if len(subfamilies) == 1 and subfamilies[0].display == family.display:
             # a root that is its one stem: the stem's sets are the root's
-            self._sets(subfamilies[0], entry, 1, loose=morphology.joined_reflexes(
+            self._sets(subfamilies[0], entry, 1, joined=morphology.joined_sets(
                 family, self.morph, morphology.in_no_set(family)))
             return
         for child in subfamilies:
@@ -328,40 +328,53 @@ class FamiliesWindow(Gtk.Window):
             self._sets(child, child_entry, 2)
         self._sets(family, entry, 1, own_only=bool(subfamilies))
 
-    def _sets(self, family, entry, depth, own_only=False, loose=None):
-        """family's sets, then its reflexes in none of them (loose: those,
-        from morphology.joined_reflexes); own_only: no sets, and only the
-        reflexes no family below it has (a root's, beside its stems)."""
+    def _sets(self, family, entry, depth, own_only=False, joined=None):
+        """family's sets, and the reconstructions it joins reflexes in none
+        of them by (joined: those, from morphology.joined_sets), a line each
+        as a set's, in the order of their analyses; own_only: no sets, and
+        only the reflexes no family below it has (a root's, beside its
+        stems)."""
         line = f'line{depth}'
+        lines = []
         if not own_only:
-            sets = [(morphology.set_shown(family, proto_forms, self.morph), attested,
-                     len(proto_forms))
-                    for attested, proto_forms in morphology.word_sets(family)]
-            for shown, attested, n in sorted(sets, key=lambda s: (s[0][0][0], s[2])):
-                self._put('\n', line)
-                # each analysis of the set's reconstructions, a link to it
-                for i, (display, _functions, proto_form) in enumerate(shown[:3]):
-                    if i:
-                        self._put(' ~ ', line, 'grey')
-                    self._link(f'*{display}', proto_form, line, 'link')
-                if len(shown) > 3:
+            for attested, proto_forms in morphology.word_sets(family):
+                shown = morphology.set_shown(family, proto_forms, self.morph)
+                lines.append((shown[0][0], len(proto_forms), 'set', (shown, attested)))
+        if joined is None:
+            joined = morphology.joined_sets(family, self.morph)
+        for attested, reconstructions in joined:
+            lines.append((reconstructions[0][0], len(reconstructions), 'joined',
+                          (attested, reconstructions)))
+        for display, n, kind, item in sorted(lines, key=lambda l: (l[0], l[1], l[2])):
+            self._put('\n', line)
+            if kind == 'joined':
+                # reconstructions in no set: as a set's are, but not links
+                attested, reconstructions = item
+                displays = list(dict.fromkeys(f'*{r[0]}' for r in reconstructions))
+                self._put(' ~ '.join(displays[:3]), line)
+                if len(displays) > 3:
                     self._put(' ~ …', line, 'grey')
-                if shown[0][1]:
-                    self._put('  ' + ', '.join(shown[0][1]), line, 'function')
+                if reconstructions[0][1]:
+                    self._put('  ' + ', '.join(reconstructions[0][1]), line, 'function')
                 if n > 1:
                     self._put(f' ({n} reconstructions)', line, 'grey')
                 self._put('   ', line)
                 self._reflexes(sorted(attested, key=self._order), entry, line)
-        if loose is None:
-            loose = morphology.joined_reflexes(family, self.morph)
-        if loose:
-            self._put('\n+ also: ', line, 'grey')
-            for i, (form, recon) in enumerate(loose):
+                continue
+            shown, attested = item
+            # each analysis of the set's reconstructions, a link to it
+            for i, (shown_display, _functions, proto_form) in enumerate(shown[:3]):
                 if i:
-                    self._put(', ', line)
-                self._reflexes(morphology.attested_of(form), entry, line)
-                if recon:
-                    self._put(f' (as *{recon})', line, 'grey')
+                    self._put(' ~ ', line, 'grey')
+                self._link(f'*{shown_display}', proto_form, line, 'link')
+            if len(shown) > 3:
+                self._put(' ~ …', line, 'grey')
+            if shown[0][1]:
+                self._put('  ' + ', '.join(shown[0][1]), line, 'function')
+            if n > 1:
+                self._put(f' ({n} reconstructions)', line, 'grey')
+            self._put('   ', line)
+            self._reflexes(sorted(attested, key=self._order), entry, line)
 
     def _reflexes(self, forms, entry, line):
         for i, form in enumerate(forms):

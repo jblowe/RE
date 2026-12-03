@@ -2105,41 +2105,45 @@ class SetsWidget(Gtk.Box):
 
     def _family_row(self, family, parent=None):
         """A family, then what it holds: the families of the level below,
-        or its sets, each as its analysis (*kortŭk-ĭjĭ); then the reflexes
-        none of those has (+), each as the reconstruction it joins by. A
-        family that is its one family below (a root that is its one stem)
-        holds what that holds."""
+        or its sets, each as its analysis (*kortŭk-ĭjĭ), and the reflexes
+        none of those has, each under the reconstruction it joins by as a
+        set's are. A family that is its one family below (a root that is
+        its one stem) holds what that holds."""
         meanings, differ = morphology.family_meaning(family)
         self._differ[id(family)] = differ
-        row = self.store.append(parent, [f'*{family.display}', '', len(family.attested),
-                                         morphology.meaning_text(meanings), None, None,
-                                         family, ''])
         below = morphology.subfamilies(family)
-        folded = len(below) == 1 and below[0].display == family.display
-        added = (self._family_contents(below[0], row, morphology.meaning_text(meanings))
-                 if folded else 0)
-        added += self._family_contents(family, row, morphology.meaning_text(meanings),
-                                       own_only=folded)
         held = morphology.groups(family)
         what = ((f'{below[0].level} family', f'{below[0].level} families') if below
                 else ('set', 'sets'))
-        self.store.set_value(row, 7, ', '.join(
-            ([plural(held, *what)] if held > 1 else [])
-            + ([f'+{plural(added, "reflex", "reflexes")}'] if added else [])))
+        row = self.store.append(parent, [f'*{family.display}', '', len(family.attested),
+                                         morphology.meaning_text(meanings), None, None,
+                                         family, plural(held, *what) if held > 1 else ''])
+        meaning = morphology.meaning_text(meanings)
+        if len(below) == 1 and below[0].display == family.display:
+            self._family_contents(below[0], row, meaning)
+            self._family_contents(family, row, meaning, own_only=True)
+        else:
+            self._family_contents(family, row, meaning)
 
     def _family_contents(self, family, row, family_meaning, own_only=False):
-        """Under row, what family holds (see _family_row), but only its own
-        reflexes if own_only; how many reflexes (+) it put there."""
+        """Under row, what family holds (see _family_row), but only the
+        reflexes it joins if own_only."""
         below = [] if own_only else morphology.subfamilies(family)
         sets = [] if below or own_only else morphology.word_sets(family)
-        loose = morphology.joined_reflexes(family, self.morphology)
         for child in below:
             self._family_row(child, row)
         rows = []
         for attested, proto_forms in sets:
             shown = morphology.set_shown(family, proto_forms, self.morphology)
-            rows.append((shown, sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs))))
-        for shown, proto_forms in sorted(rows, key=lambda r: (r[0][0][0], len(r[1]))):
+            rows.append((shown[0][0], len(proto_forms), 'set',
+                         (shown, sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)))))
+        for attested, joined in morphology.joined_sets(family, self.morphology):
+            rows.append((joined[0][0], len(joined), 'joined', (attested, joined)))
+        for _, _, kind, item in sorted(rows, key=lambda r: (r[0], r[1], r[2])):
+            if kind == 'joined':
+                self._joined_set_row(row, *item, family_meaning=family_meaning)
+                continue
+            shown, proto_forms = item
             first = shown[0][2]
             # a set's meaning, where it is not the family's
             mel = (mel_text(first.mel) if _has_mel(first) else
@@ -2161,16 +2165,34 @@ class SetsWidget(Gtk.Box):
                 self._form_row(set_row, proto_form, None,
                                text=f'*{self.morphology.display(*how) if how else proto_form.glyphs}',
                                mel='', note=', '.join(morphology.functions(how[1])) if how else '')
-        for form, recon in loose:
-            # the attested form, as the reconstruction it joins by; one the
-            # rules changed says from what, and has the rules below it
-            note = f'as *{recon}' if recon else ''
-            if isinstance(form, RE.Stage0Form):
-                self._form_row(row, form, form.language, text=f'+ {form.modern}',
-                               note=f'< *{form.glyphs} by rule' + (f' · {note}' if note else ''))
-            else:
-                self._form_row(row, form, form.language, text=f'+ {form}', note=note)
-        return len(loose)
+
+    def _joined_set_row(self, parent, attested, joined, family_meaning=''):
+        """The reconstructions a family joins reflexes by, in no set: shown
+        as a set of them is, several reconstructions each below one row."""
+        mel = morphology.meaning_text(morphology.glosses(attested))
+        mel = '' if mel == family_meaning else mel
+        if len(joined) == 1:
+            self._joined_row(parent, *joined[0], mel=mel)
+            return
+        displays = list(dict.fromkeys(f'*{display}' for display, _, _, _ in joined))
+        note = ', '.join(joined[0][1])
+        row = self.store.append(parent, [
+            ' ~ '.join(displays[:2]) + (' ~ …' if len(displays) > 2 else ''), '',
+            len(attested), mel, None, getattr(self.proto_lexicon, 'language', None), None,
+            (note + ' · ' if note else '') + f'{len(joined)} reconstructions'])
+        for one in joined:
+            self._joined_row(row, *one, mel='')
+
+    def _joined_row(self, parent, display, functions, cs, forms, mel=''):
+        """A reconstruction a family joins reflexes by: shown as a set's is,
+        its reflexes below it."""
+        language = getattr(self.proto_lexicon, 'language', None)
+        attested = frozenset().union(*(form.attested_support for form in forms))
+        row = self.store.append(parent, [
+            f'*{display}', ' '.join(RE.correspondences_as_ids(cs).split()) if cs else '',
+            len(attested), mel, cs, language, None, ', '.join(functions)])
+        for form in forms:
+            self._form_row(row, form, language)
 
     def _form_row(self, parent, form, parent_language, text=None, mel=None, note=''):
         if isinstance(form, RE.ProtoForm):

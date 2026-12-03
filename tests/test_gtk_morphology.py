@@ -262,15 +262,16 @@ def test_a_run_without_a_morphology_makes_none():
 
 # ── families in the Sets pane ───────────────────────────────────────────────────
 
-def rows(model, parent=None, depth=0):
+def rows(model, parent=None, depth=0, deepest=1):
     """(depth, text, note) of each row of model, sets and families and
-    what they hold, but not the forms of a set in a family."""
+    what they hold, but (unless deepest is more) not the forms of a set in
+    a family."""
     found = []
     it = model.iter_children(parent)
     while it is not None:
         found.append((depth, model[it][0], model[it][7]))
-        if depth < 1:
-            found += rows(model, it, depth + 1)
+        if depth < deepest:
+            found += rows(model, it, depth + 1, deepest)
         it = model.iter_next(it)
     return found
 
@@ -304,12 +305,14 @@ def test_at_a_level_the_pane_shows_families_holding_their_sets():
     assert pane.text_column.get_title() == 'Stem families'
     assert pane.mel_column.get_title() == 'Meaning'
     shown = rows(pane.sorted)
-    family = shown.index((0, '*tapa-', '+2 reflexes'))
-    # tapati and tapapa are in no set: the family joins them, each as the
-    # reconstruction it joins by
-    held = shown[family + 1:family + 3]
-    assert held == [(1, '+ x tapati\tto tap\tx.0', 'as *tapa-ti'),
-                    (1, '+ y tapapa\ta tap\ty.0', 'as *tapa-pa')]
+    family = shown.index((0, '*tapa-', ''))
+    # tapati and tapapa are in no set: the family joins them, each under the
+    # reconstruction it joins by, as a set's reflexes are
+    assert shown[family + 1:family + 3] == [(1, '*tapa-pa', 'nominative'),
+                                            (1, '*tapa-ti', 'infinitive')]
+    every = rows(pane.sorted, deepest=2)
+    joined = every.index((1, '*tapa-ti', 'infinitive'))
+    assert every[joined + 1] == (2, 'x tapati\tto tap\tx.0', '')
     assert pane.hide_single.get_label() == 'Hide stem families that are only one set'
     # kuku is one set and no more: not shown at first
     assert not any(text == '*kuku' for _, text, _ in shown)
@@ -328,7 +331,7 @@ def test_a_root_family_holds_its_stem_families():
     assert pane.hide_single.get_label() == 'Hide root families that are only one stem family'
     shown = rows(pane.sorted)
     root = shown.index((0, '*tapa-', '2 stem families'))
-    assert shown[root + 1:root + 3] == [(1, '*tapa-', '+2 reflexes'), (1, '*tapa-ka-', '+2 reflexes')]
+    assert shown[root + 1:root + 3] == [(1, '*tapa-', ''), (1, '*tapa-ka-', '')]
     # *kuku is one stem family: hidden, and when shown, it holds the stem's set
     assert not any(text == '*kuku' for _, text, _ in shown)
     pane.hide_single.set_active(False)
@@ -437,7 +440,8 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
     assert window.level == 'root'
     text = text_of(window)
-    assert '*tapa-' in text and '+ also: x tapati' in text and '*kuku' not in text
+    # a reflex in no set has a line as a set does, under its reconstruction
+    assert '*tapa-' in text and '*tapa-ti  infinitive   x tapati' in text and '*kuku' not in text
     window.hide_single.set_active(False)
     text = text_of(window)
     assert '*kuku' in text and 'x kuku, y kuku' in text

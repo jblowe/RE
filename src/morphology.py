@@ -584,6 +584,35 @@ def word_sets(family):
     return _by_set(c for c in family.children if not isinstance(c, Family))
 
 
+def joined_reconstructions(family, morphology, reflexes=None):
+    """[(display, functions, correspondences, [supporting forms])] of the
+    reflexes family joins (see joined_reflexes): by the analysed
+    reconstruction each joins by, as a set of them would be shown, in the
+    order of their displays."""
+    reflexes = family.joined if reflexes is None else reflexes
+    found = {}
+    for form in family.support:
+        if form.attested_support & reflexes:
+            how = family.how.get(form)
+            key = (morphology.display(*how), how[0]) if how else (form.glyphs, None)
+            if key not in found:
+                found[key] = (functions(how[1]) if how else [], [])
+            found[key][1].append(form)
+    return [(display, funcs, cs, sorted(forms, key=lambda f: (f.language, f.glyphs)))
+            for (display, cs), (funcs, forms) in sorted(found.items(), key=lambda kv: kv[0][0])]
+
+
+def joined_sets(family, morphology, reflexes=None):
+    """[(attested forms, [joined reconstruction])] of the reflexes family
+    joins (see joined_reconstructions), a set's several reconstructions
+    together, as a set of them would be."""
+    found = {}
+    for joined in joined_reconstructions(family, morphology, reflexes):
+        attested = frozenset().union(*(form.attested_support for form in joined[3]))
+        found.setdefault(attested, []).append(joined)
+    return sorted(found.items(), key=lambda item: item[1][0][0])
+
+
 def joined_reflexes(family, morphology, reflexes=None):
     """[(supporting form, the analysed reconstruction that put it in the
     family)] of the reflexes family joins: those in nothing below it, or
