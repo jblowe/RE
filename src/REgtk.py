@@ -3173,6 +3173,7 @@ class REWindow(Gtk.Window):
         self.last_proto_lexicon = None
         self.overlaps_result = None   # the open project's last run, for Overlapping Sets
         self.overlaps_window = None
+        self._overlaps_given = None   # the run the Overlapping Sets show (see _give_overlaps)
         self.dictionary_result = None   # (families, morphology, sets) of the last run, for the Etymological Dictionary
         self.dictionary_window = None
         self._dictionary_given = None   # the result the dictionary shows (see _give_dictionary)
@@ -3291,8 +3292,7 @@ class REWindow(Gtk.Window):
                         f'{len(sets_lost.forms)} lost</a>.')
         self.last_proto_lexicon = proto_lexicon
         self.overlaps_result = proto_lexicon
-        if self.overlaps_window is not None:
-            self.overlaps_window.set_result(proto_lexicon, self.lexicon_languages())
+        self._give_overlaps()
         self.dictionary_result = (families, morph, proto_lexicon.forms)
         self._give_dictionary()
         made_families = (' ' + ', '.join(f'{len(fams)} {level}' for level, fams in families.items())
@@ -3365,8 +3365,7 @@ class REWindow(Gtk.Window):
             self.mel_window.destroy()
             self.mel_window = None
         self.overlaps_result = None       # the sets of another project's run
-        if self.overlaps_window is not None:
-            self.overlaps_window.set_result(None)
+        self._give_overlaps()
         self.dictionary_result = None
         self._give_dictionary()
         self.status_bar.clear_dirty()
@@ -3578,9 +3577,22 @@ class REWindow(Gtk.Window):
             self.overlaps_window = OverlapsWindow(
                 self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form),
                 form_actions=self.form_actions)
-            self.overlaps_window.set_result(self.overlaps_result, self.lexicon_languages())
+            self._overlaps_given = None         # it shows no run yet
         self.overlaps_window.show_all()
+        self._give_overlaps()
         self.overlaps_window.present()
+
+    def _give_overlaps(self):
+        """The Overlapping Sets given the last run's sets, if the window is
+        open and does not have them. Closed, it is only hidden, and a run
+        does not fill it again: it is given them when it is shown, and keeps
+        what it showed then (see OverlapsWindow._kept)."""
+        window = self.overlaps_window
+        if (window is None or not window.get_visible()
+                or self._overlaps_given is self.overlaps_result):
+            return
+        self._overlaps_given = self.overlaps_result
+        window.set_result(self.overlaps_result, self.lexicon_languages())
 
     def show_dictionary(self, widget=None, entry=None):
         """View > Etymological Dictionary...: see gtk_dictionary. entry: a

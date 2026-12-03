@@ -615,6 +615,31 @@ def test_a_run_fills_the_dictionary_only_when_it_is_open():
     assert given == [['a set']]
 
 
+def test_a_run_fills_the_overlapping_sets_only_when_they_are_open():
+    given = []
+
+    class Overlaps:
+        visible = False
+
+        def get_visible(self):
+            return self.visible
+
+        def set_result(self, proto_lexicon, languages=()):
+            given.append(proto_lexicon)
+    run_sets = object()
+    main = types.SimpleNamespace(overlaps_window=Overlaps(), _overlaps_given=None,
+                                 overlaps_result=run_sets, lexicon_languages=lambda: [])
+    REgtk.REWindow._give_overlaps(main)
+    assert given == []                  # closed (hidden): a run does not fill it
+    main.overlaps_window.visible = True
+    REgtk.REWindow._give_overlaps(main)          # shown: filled, and only once
+    REgtk.REWindow._give_overlaps(main)
+    assert given == [run_sets]
+    main.overlaps_result = None                  # another project, while it is open
+    REgtk.REWindow._give_overlaps(main)
+    assert given == [run_sets, None]
+
+
 def test_without_a_morphology_the_dictionary_has_the_sets():
     window = DictionaryWindow(None)
     assert text_of(window) == NO_RUN and len(window.index) == 0
