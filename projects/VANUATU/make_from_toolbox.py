@@ -7,7 +7,9 @@ this to run the project; use it only to regenerate them.
 Reads : AlexF_NorthVan-reconstructions_01.txt  (SIL Toolbox format)
         *.correspondences.csv                  (the tables of correspondences)
 Writes: <lg>.data.xml                  one lexicon per language
-        *.correspondences.xml          one per .correspondences.csv
+        *.correspondences.xml          one per .correspondences.csv, each with
+                                       <protolanguage>PNV</protolanguage>
+                                       (Proto-North-Vanuatu)
         VANUATU.toolbox.mel.xml        the MEL as the Toolbox file gives it, for
                                        comparison; RE uses the hand-edited
                                        VANUATU.hand.mel.xml, which is NOT touched
@@ -156,6 +158,31 @@ def read_vanuatu_csv(filename):
                     sound_classes[type].append(c.proto_form)
     return table, sound_classes
 
+# The proto-language of these reconstructions: Proto-North-Vanuatu.
+PROTOLANGUAGE = 'PNV'
+
+
+def add_protolanguage(filename, name=PROTOLANGUAGE):
+    """Put <protolanguage>name</protolanguage> after <createdat> in a ToC file
+    (RE reads the proto-language's name from there).  The serializer does not
+    write it, so it is added here."""
+    from lxml import etree as LET
+    tree = LET.parse(filename, LET.XMLParser(remove_blank_text=True))
+    root = tree.getroot()
+    for old in root.findall('protolanguage'):
+        root.remove(old)
+    element = LET.Element('protolanguage')
+    element.text = name
+    createdat = root.find('createdat')
+    if createdat is not None:
+        createdat.addnext(element)
+    else:
+        root.insert(0, element)
+    # same layout as the serializer's: no XML declaration, 2-space indent
+    with open(filename, 'w', encoding='utf-8') as f:
+        f.write(LET.tostring(root, pretty_print=True, encoding='unicode'))
+
+
 for corr_file in correspondence_filenames:
     correspondence_filename = os.path.join(base_dir, corr_file)
     table, sound_classes = read_vanuatu_csv(correspondence_filename)
@@ -163,10 +190,11 @@ for corr_file in correspondence_filenames:
     if 'standard' in corr_file: canon = '(c?v)?(C?Vc?w)+'
     elif 'experimental' in corr_file: canon = '(c?vc?)?(C?Vc?)+'
     else: canon = '(c?v)?(C?Vc?w)+'
+    toc_filename = os.path.join(base_dir, corr_file.replace('.csv', '.xml'))
     RE.Parameters(table,
                   RE.SyllableCanon(sound_classes, canon, [], 'glyphs'),
-                  'pnv', None, None).serialize(
-                      os.path.join(base_dir, corr_file.replace('.csv','.xml')))
+                  PROTOLANGUAGE, None, None).serialize(toc_filename)
+    add_protolanguage(toc_filename)
     print(f'made correspondence xml from {corr_file}')
 
 def xml_name(x):

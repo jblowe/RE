@@ -1,6 +1,6 @@
 # VANUATU
 
-Seventeen languages of northern Vanuatu, with reconstructions to Proto North Vanuatu (`pnv`). The
+Seventeen languages of northern Vanuatu, with reconstructions to Proto-North-Vanuatu, called `PNV` in RE. The
 data and the tables of correspondences are the work of Alex François; the lexical data are in SIL
 Toolbox format.
 
@@ -49,7 +49,10 @@ correspondences.
 | `VANUATU.experimental.correspondences.*` | 31 | a smaller, experimental table, with a different syllable canon |
 
 Each has a `.csv` (the source, one row per correspondence) and a `.xml` (what RE reads). There is
-also an `.xlsx` of the experimental table.
+also an `.xlsx` of the experimental table. Every `.xml` names its proto-language,
+`<protolanguage>PNV</protolanguage>` (Proto-North-Vanuatu), which is what RE labels the
+reconstructed forms and the run with. (In the Toolbox file the same proto-language's forms are
+the `\pnv` field.)
 
 A row of the CSV is: id, proto-segment, context in the etymon (`left_right`, e.g. `ˈ_V(C)V`),
 position in the new syllable (onset or coda; informational, RE does not use it), the segment
@@ -100,7 +103,8 @@ The script puts the repository's `src/` on the Python path and runs `make_from_t
 does two things.
 
 **1. CSV to correspondences.** Each `*.correspondences.csv` is read and written as
-`*.correspondences.xml` (rules above).
+`*.correspondences.xml` (rules above), with `<protolanguage>PNV</protolanguage>` added after
+`<createdat>`.
 
 **2. Toolbox to lexicons.** The Toolbox file is read record by record, and for each language field
 that has a value, an entry `<entry id=N>` with `<hw>` (the form) and `<gl>` (the gloss) goes into
