@@ -1,4 +1,4 @@
-"""REwww/diff_mel.py – annotate a MEL file (<semantics><mel id><gl>…</gl></mel>)
+"""src/diff_mel.py – annotate a MEL file (<semantics><mel id><gl>…</gl></mel>)
 with its differences. Rendered by mel2html.xsl.
 
 MELs are matched by their exact set of glosses (so a renumbered MEL is not a

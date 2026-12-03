@@ -1,4 +1,4 @@
-"""REwww/diff_sets.py – annotate a cognate-sets file (<reconstruction> with
+"""src/diff_sets.py – annotate a cognate-sets file (<reconstruction> with
 <sets>, <isolates>, <failures>) with its differences. Rendered by sets2tabular.xsl (and
 sets-isolates-failures.xsl).
 

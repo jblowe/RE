@@ -1,4 +1,4 @@
-"""REwww/diff_toc.py – annotate a table of correspondences with its differences.
+"""src/diff_toc.py – annotate a table of correspondences with its differences.
 
 annotate(old_root, new_root) returns (a copy of new_root annotated as described
 in diff_common.py, a summary of counts). Rendered by toc2html-view.xsl.

@@ -1,5 +1,5 @@
 """Tests for the Browse pane's diff against an earlier commit
-(REwww/diff_toc.py, REwww/browse_diff.py)."""
+(src/diff_toc.py, REwww/browse_diff.py)."""
 
 import os
 import shutil

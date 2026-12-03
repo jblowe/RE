@@ -1,4 +1,4 @@
-"""REwww/diff_common.py – helpers shared by the per-type differs (diff_*.py).
+"""src/diff_common.py – helpers shared by the per-type differs (diff_*.py).
 
 A differ takes the old and new root elements of an XML file and returns a copy
 of the new tree annotated with attributes that a stylesheet renders:
