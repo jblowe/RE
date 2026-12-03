@@ -448,6 +448,23 @@ def test_word_families_has_an_entry_for_each_family_that_groups_or_joins():
     assert {f'{f.language} {f.glyphs}' for _, _, f in window._reflexes_at} >= {'x kuku', 'y kuku'}
 
 
+def test_word_families_folds_a_key_s_other_reconstructions_behind_an_ellipsis():
+    result = run(ENTRIES)
+    kuku = next(f for f in result.statistics.families['root'] if f.display == 'kuku')
+    kuku.alternatives = ['kukku', 'kokku']
+    window = FamiliesWindow(None)
+    window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
+    window.hide_single.set_active(False)
+    # the first is shown, and a … for the others: which is first is arbitrary
+    assert '*kuku ~ …   ‘cuckoo’' in text_of(window) and '*kukku' not in text_of(window)
+    fold = window._folds[0][2]
+    assert fold.note == '2 other reconstructions: click to show'
+    fold.toggle()
+    assert '*kuku ~ *kukku ~ *kokku «   ‘cuckoo’' in text_of(window)
+    fold.toggle()
+    assert '*kukku' not in text_of(window)
+
+
 def test_word_families_finds_a_family_by_a_gloss():
     result = run(ENTRIES)
     window = FamiliesWindow(None)

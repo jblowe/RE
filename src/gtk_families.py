@@ -5,8 +5,9 @@ as an etymological dictionary lays out its entries.
 An entry is a family: its key and meaning, then the sets it holds, each by
 its analysis (*kortŭk-ĭjĭ) and the functions of its morphs, with its
 reflexes; a reflex's gloss is given where it is not the entry's meaning.
-A root family's entry holds its stem families. + marks the reflexes of a
-family in none of its sets. A click on a set, or on a family's key, shows it in the Sets pane; a
+A root family's entry holds its stem families. A key, or a set, that has
+other reconstructions shows the first, and a … that unfolds the others
+(« folds them again): which comes first is arbitrary. A click on a set, or on a family's key, shows it in the Sets pane; a
 right-click on a reflex gives the form menu.
 
 The Sets pane shows the families too (Show: Sets | Stems | Roots); a
@@ -55,6 +56,22 @@ class Entry:
             + [f'{f.glyphs} {f.gloss or ""}' for f in family.attested]))
 
 
+class Fold:
+    """A … that unfolds what it stands for, and the « that folds it again:
+    closed, the tag of the …; opened, of what it stands for and the «."""
+    def __init__(self, closed, opened, note):
+        self.closed, self.opened, self.note = closed, opened, note
+
+    @property
+    def open(self):
+        return not self.opened.get_property('invisible')
+
+    def toggle(self):
+        unfold = not self.open
+        self.opened.set_property('invisible', not unfold)
+        self.closed.set_property('invisible', unfold)
+
+
 class FamiliesWindow(Gtk.Window):
     """show_set(proto_form), show_family(family): show a set, or a family,
     in the main window's Sets pane; form_actions: the main window's
@@ -74,6 +91,8 @@ class FamiliesWindow(Gtk.Window):
         self._marks = {}           # id(family) -> the mark where its entry starts
         self._links = []           # (start offset, end offset, set or family) of each link
         self._reflexes_at = []     # (start offset, end offset, attested form) of each reflex
+        self._folds = []           # (start offset, end offset, Fold) of each … and «
+        self._fold_tags = []       # the tags of the folds, removed with the text
         self._refill_id = None
         self._filling = False
         self._filled_for = None    # what the entries shown were chosen by
@@ -120,6 +139,8 @@ class FamiliesWindow(Gtk.Window):
         self.text.connect('button-press-event', self._on_press)
         self.text.connect('button-release-event', self._on_click)
         self.text.connect('motion-notify-event', self._on_motion)
+        self.text.set_has_tooltip(True)
+        self.text.connect('query-tooltip', self._on_query_tooltip)
         text_pane = Pane(vexpand=True, hexpand=True)
         text_pane.add(self.text)
 
@@ -149,7 +170,9 @@ class FamiliesWindow(Gtk.Window):
         b.create_tag('head', weight=Pango.Weight.BOLD, scale=1.2, pixels_above_lines=18)
         b.create_tag('subhead', weight=Pango.Weight.BOLD, left_margin=40, pixels_above_lines=6)
         b.create_tag('meaning', style=Pango.Style.ITALIC, weight=Pango.Weight.NORMAL)
+        b.create_tag('alternative', weight=Pango.Weight.NORMAL)   # another reconstruction of a key
         b.create_tag('info', foreground=GREY, scale=0.9, pixels_below_lines=2)
+        b.create_tag('fold', foreground=link, weight=Pango.Weight.NORMAL)   # … and «
         b.create_tag('grey', foreground=GREY)
         b.create_tag('function', foreground=GREY, style=Pango.Style.ITALIC)
         b.create_tag('form')     # not italic: fonts lack the italic of ʹ and the like
@@ -267,8 +290,12 @@ class FamiliesWindow(Gtk.Window):
         self._filled_for = None
         for mark in self._marks.values():
             self.buffer.delete_mark(mark)
-        self._marks, self._links, self._reflexes_at = {}, [], []
+        self._marks, self._links, self._reflexes_at, self._folds = {}, [], [], []
         self.buffer.set_text('')
+        table = self.buffer.get_tag_table()
+        for tag in self._fold_tags:
+            table.remove(tag)
+        self._fold_tags = []
         self._filling = True
         self.index.clear()
         self._filling = False
@@ -307,14 +334,54 @@ class FamiliesWindow(Gtk.Window):
         self._put(text, *tags)
         self._links.append((start, self.buffer.get_char_count(), target))
 
+    def _fold(self, first, rest, tags, rest_tags=()):
+        """first reconstruction, then ' ~ ' and a … that unfolds the rest («
+        folds them again): each of first and rest (text, target), a link to
+        target if it has one; tags: the tags of the line, rest_tags: the
+        rest's too."""
+        self._alternative(first, tags)
+        if not rest:
+            return
+        self._put(' ~ ', *tags, 'grey')
+        n = len(self._fold_tags)
+        closed = self.buffer.create_tag(f'fold{n}')                    # the …
+        opened = self.buffer.create_tag(f'fold{n + 1}', invisible=True)  # the rest and «
+        self._fold_tags += [closed, opened]
+        fold = Fold(closed, opened, f'{plural(len(rest), "other reconstruction")}: click to show')
+        self._control('…', fold, *tags, closed.get_property('name'))
+        for i, item in enumerate(rest):
+            if i:
+                self._put(' ~ ', *tags, 'grey', opened.get_property('name'))
+            self._alternative(item, (*tags, *rest_tags, opened.get_property('name')))
+        self._put(' ', *tags, opened.get_property('name'))
+        self._control('«', fold, *tags, opened.get_property('name'))
+
+    def _alternative(self, item, tags):
+        text, target = item
+        if target is None:
+            self._put(text, *tags)
+        else:
+            self._link(text, target, *tags, 'headword' if isinstance(target, morphology.Family)
+                       else 'link')
+
+    def _control(self, text, fold, *tags):
+        start = self.buffer.get_char_count()
+        self._put(text, *tags, 'fold')
+        self._folds.append((start, self.buffer.get_char_count(), fold))
+
+    def _key(self, family, tags, meanings):
+        """A family's key, its other reconstructions folded, and its meaning."""
+        others = [(f'*{a}', None) for a in family.alternatives]
+        self._fold((f'*{family.display}', family), others, tags, ('alternative',))
+        if meanings:
+            self._put(f'   ‘{meanings}’', *tags, 'meaning')
+
     def _write_entry(self, family):
         entry = self._entry(family)
         if self.buffer.get_char_count():
             self._put('\n')
         self._marks[id(family)] = self.buffer.create_mark(None, self.buffer.get_end_iter(), True)
-        self._link(f'*{family.display}', family, 'head', 'headword')
-        if entry.meanings:
-            self._put(f'   ‘{morphology.meaning_text(entry.meanings)}’', 'head', 'meaning')
+        self._key(family, ('head',), morphology.meaning_text(entry.meanings))
         languages = {f.language for f in family.attested}
         info = [family.level, f'{plural(len(family.attested), "reflex", "reflexes")} in '
                               f'{plural(len(languages), "language")}']
@@ -322,9 +389,6 @@ class FamiliesWindow(Gtk.Window):
             info.append(f'MEL {family.mel.id}')
         if entry.differ:
             info.append('meanings differ')
-        if family.alternatives:
-            info.append('also ' + ', '.join(f'*{a}' for a in family.alternatives[:3])
-                        + (', …' if len(family.alternatives) > 3 else ''))
         self._put('\n' + ' · '.join(info), 'info')
         subfamilies = morphology.subfamilies(family)
         if len(subfamilies) == 1 and subfamilies[0].display == family.display:
@@ -335,10 +399,9 @@ class FamiliesWindow(Gtk.Window):
         for child in subfamilies:
             child_entry = self._entry(child)
             self._put('\n', 'subhead')
-            self._link(f'*{child.display}', child, 'subhead', 'headword')
-            if child_entry.meanings and child_entry.meanings != entry.meanings:
-                self._put(f'   ‘{morphology.meaning_text(child_entry.meanings, 2)}’',
-                          'subhead', 'meaning')
+            meanings = (morphology.meaning_text(child_entry.meanings, 2)
+                        if child_entry.meanings and child_entry.meanings != entry.meanings else '')
+            self._key(child, ('subhead',), meanings)
             self._sets(child, child_entry, 2)
         self._sets(family, entry, 1, own_only=bool(subfamilies))
 
@@ -364,29 +427,17 @@ class FamiliesWindow(Gtk.Window):
             if kind == 'joined':
                 # reconstructions in no set: as a set's are, but not links
                 attested, reconstructions = item
-                displays = list(dict.fromkeys(f'*{r[0]}' for r in reconstructions))
-                self._put(' ~ '.join(displays[:3]), line)
-                if len(displays) > 3:
-                    self._put(' ~ …', line, 'grey')
-                if reconstructions[0][1]:
-                    self._put('  ' + ', '.join(reconstructions[0][1]), line, 'function')
-                if n > 1:
-                    self._put(f' ({n} reconstructions)', line, 'grey')
-                self._put('   ', line)
-                self._reflexes(sorted(attested, key=self._order), entry, line)
-                continue
-            shown, attested = item
-            # each analysis of the set's reconstructions, a link to it
-            for i, (shown_display, _functions, proto_form) in enumerate(shown[:3]):
-                if i:
-                    self._put(' ~ ', line, 'grey')
-                self._link(f'*{shown_display}', proto_form, line, 'link')
-            if len(shown) > 3:
-                self._put(' ~ …', line, 'grey')
-            if shown[0][1]:
-                self._put('  ' + ', '.join(shown[0][1]), line, 'function')
-            if n > 1:
-                self._put(f' ({n} reconstructions)', line, 'grey')
+                shown = [(f'*{display}', None) for display in
+                         dict.fromkeys(r[0] for r in reconstructions)]
+                functions = reconstructions[0][1]
+            else:
+                # each analysis of the set's reconstructions, a link to it
+                shown, attested = item
+                functions = shown[0][1]
+                shown = [(f'*{display}', proto_form) for display, _, proto_form in shown]
+            self._fold(shown[0], shown[1:], (line,))
+            if functions:
+                self._put('  ' + ', '.join(functions), line, 'function')
             self._put('   ', line)
             self._reflexes(sorted(attested, key=self._order), entry, line)
 
@@ -441,6 +492,10 @@ class FamiliesWindow(Gtk.Window):
     def _on_click(self, view, event):
         if event.button != 1 or self.buffer.get_has_selection():
             return False
+        fold = self._at(self._folds, event.x, event.y)
+        if fold is not None:
+            fold.toggle()
+            return True
         target = self._link_at(event.x, event.y)
         if isinstance(target, morphology.Family):
             self.show_family_in_sets(target)
@@ -449,6 +504,13 @@ class FamiliesWindow(Gtk.Window):
             self.show_set(target)
             return True
         return False
+
+    def _on_query_tooltip(self, view, x, y, _keyboard, tooltip):
+        fold = self._at(self._folds, x, y)
+        if fold is None:
+            return False
+        tooltip.set_text('Fold them away' if fold.open else fold.note)
+        return True
 
     def _on_press(self, view, event):
         """A right-click on a reflex: the form menu."""
@@ -466,6 +528,7 @@ class FamiliesWindow(Gtk.Window):
     def _on_motion(self, view, event):
         window = view.get_window(Gtk.TextWindowType.TEXT)
         if window is not None:
-            hand = self._link_at(event.x, event.y) is not None
+            hand = (self._link_at(event.x, event.y) is not None
+                    or self._at(self._folds, event.x, event.y) is not None)
             window.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND2) if hand else None)
         return False
