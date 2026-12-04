@@ -7,7 +7,11 @@ without a [tables] entry (see presets).
 
 A table's languages are those its correspondences name, so a table may
 have no column for a daughter of its proto-language: add_missing_columns
-gives it one, to type its reflexes in."""
+gives it one, to type its reflexes in. A daughter that is itself a
+proto-language (a subgroup split off) starts with each correspondence's
+proto-form as its reflex, as if it kept the segments of the stage above
+unchanged, so its sets reach the top at once; edit where it differs (as
+ROMANCE's PWR table has PIR ˈ for *ˈ, or ∅)."""
 import datetime
 import os
 import re
@@ -46,14 +50,20 @@ def read_table(project_path, project_code, name):
     return read.read_correspondence_file(filename, name, None, None)
 
 
+def unchanged(correspondence):
+    """The reflex of a proto-language that kept correspondence's proto-form."""
+    return [correspondence.proto_form] if correspondence.proto_form else ''
+
+
 def make_table(project_path, project_code, proto, daughters, source=None, beside=None,
-               today=None):
+               protos=(), today=None):
     """Write a new table for proto (a proto-language) with a column for
     each of daughters, and return its name (see free_name). With source (a
     table name), a copy of that table: its correspondences, rules and
     exceptions, cut down to the daughters (a daughter it has no column for
-    gets an empty one), and its syllable canon, sound classes and
-    morphology. Without, an empty table, with the syllable canon and sound
+    gets an empty one, or, if it is one of protos, the proto-language
+    daughters, the proto-forms: see unchanged), and its syllable canon,
+    sound classes and morphology. Without, an empty table, with the syllable canon and sound
     classes of the table beside (a name: the table of the stage above,
     say), or a placeholder canon with none."""
     daughters = list(daughters)
@@ -62,8 +72,10 @@ def make_table(project_path, project_code, proto, daughters, source=None, beside
     if source:
         copied = read_table(project_path, project_code, source)
         table = RE.TableOfCorrespondences(daughters)
+        have = copied.table.daughter_languages
         for c in copied.table.correspondences:
-            c.daughter_forms = {d: c.daughter_forms.get(d, '') for d in daughters}
+            c.daughter_forms = {d: c.daughter_forms.get(d, '') if d in have or d not in protos
+                                else unchanged(c) for d in daughters}
             table.add_correspondence(c)
         for rule in copied.table.rules:
             rule.languages = [lg for lg in rule.languages if lg in daughters]
@@ -100,8 +112,10 @@ def add_missing_columns(parameter_tree, upstream, project_path, project_code, ta
     into a stage of its own, say). table_files: {proto-language: its
     table's filename, in project_path}. A copy takes such a daughter's
     reflexes from the table it was copied from, by correspondence ID, where
-    that table has them. Returns whether any were taken so: the tables
-    then differ from their files."""
+    that table has them; else a daughter that is a proto-language takes
+    the proto-forms (see unchanged), and a language none. Returns whether
+    any reflexes were filled in so: the tables then differ from their
+    files."""
     in_tree = len(parameter_tree) > 1
     taken = False
     for proto, parameters in parameter_tree.items():
@@ -122,10 +136,16 @@ def add_missing_columns(parameter_tree, upstream, project_path, project_code, ta
                 source_table = None
             if source_table is not None:
                 found = {c.id: c.daughter_forms for c in source_table.correspondences}
+        source_has = {d for forms in found.values() for d in forms}
         table.daughter_languages = list(table.daughter_languages) + missing
         for c in table.correspondences:
             for d in missing:
-                forms = found.get(c.id, {}).get(d, '')
+                if d in source_has:
+                    forms = found.get(c.id, {}).get(d, '')
+                elif d in upstream:     # a proto-language
+                    forms = unchanged(c)
+                else:
+                    forms = ''
                 c.daughter_forms[d] = forms
                 taken = taken or any(forms)
     return taken

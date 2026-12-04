@@ -609,9 +609,11 @@ class RunSetupEditor(Gtk.Box):
         beside = (self._table_name(self.store[parent][self.VALUE]) if parent is not None
                   else None) or self._table_name(row[self.VALUE]) or self._recon
         try:
-            name = proto_tables.make_table(self.project_path, self.project_code, row[self.NAME],
-                                           [child[self.NAME] for child in row.iterchildren()],
-                                           source=source, beside=None if source else beside)
+            name = proto_tables.make_table(
+                self.project_path, self.project_code, row[self.NAME],
+                [child[self.NAME] for child in row.iterchildren()], source=source,
+                beside=None if source else beside,
+                protos=[child[self.NAME] for child in row.iterchildren() if child[self.PROTO]])
         except Exception as e:
             parent_window = self.get_toplevel()
             show_message(parent_window if parent_window.is_toplevel() else None,

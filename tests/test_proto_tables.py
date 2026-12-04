@@ -72,6 +72,10 @@ def test_a_copy_has_the_columns_of_its_daughters_and_says_what_it_copies(rich):
     # and stays one when it is saved
     serialize.serialize_correspondence_file(filename, made)
     assert proto_tables.copied_from(filename) == 'S'
+    # a proto-language daughter it has no column for starts as the proto-forms
+    name = proto_tables.make_table(str(rich), 'P', 'Top', ['Q', 'b'], source='S', protos=['Q'])
+    assert forms(read_made(rich, name)) == {'1': {'Q': ['p'], 'b': ['f']},
+                                            '2': {'Q': ['a'], 'b': ['e']}}
 
 
 def test_a_table_is_named_after_its_proto_language(rich):
@@ -91,7 +95,9 @@ def test_a_daughter_gets_a_column_in_a_tree(rich):
     assert proto_tables.add_missing_columns(parameters, {'X': ['Y', 'c'], 'Y': ['a', 'b']},
                                             str(rich), 'P', files)
     assert parameters['X'].table.daughter_languages == ['a', 'b', 'Y', 'c']
+    # the language c has none; the proto-language Y starts as the proto-forms
     assert forms(parameters['X'])['1']['c'] == ''
+    assert [forms(parameters['X'])[i]['Y'] for i in '12'] == [['p'], ['a']]
     # b's reflexes are taken from S, where Y was copied from
     assert parameters['Y'].table.daughter_languages == ['a', 'b']
     assert forms(parameters['Y'])['1'] == {'a': ['p'], 'b': ['f']}
@@ -229,6 +235,7 @@ def test_a_language_moved_into_a_copy_takes_its_column_from_the_source(window, r
     assert pages['Y'].correspondence_sheet.names == ['a', 'b']
     assert forms(pages['Y'].parameters())['1'] == {'a': ['p'], 'b': ['f']}
     assert pages['X'].correspondence_sheet.names == ['a', 'b', 'Y']
+    assert forms(pages['X'].parameters())['1']['Y'] == ['p']     # Y kept *p, at first
     assert 'correspondences' in window.status_bar.dirtied       # b's reflexes: to save
     assert window.tables_in_use('P') == {'P.S.correspondences.xml', 'P.Y.correspondences.xml'}
     assert window.tables_in_use('Q') == set()
