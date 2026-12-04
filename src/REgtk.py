@@ -3591,16 +3591,8 @@ class REWindow(Gtk.Window):
             return
 
         project = selection['project']
-        self.project = project
-        self.selection = selection
         # Persist the chosen settings so they are pre-filled next time
-        save_project_ui_settings(project,
-                                 recon=selection['recon'],
-                                 mel=selection['mel'],
-                                 fuzzy=selection['fuzzy'],
-                                 upstream=selection['upstream'],
-                                 preset=selection.get('preset'),
-                                 setup=selection.get('setup'))
+        self.remember_selection(selection)
         settings = read.read_settings(projects.projects[project], project,
                                            selection['recon'],
                                            mel_token=selection['mel'],
@@ -3608,19 +3600,35 @@ class REWindow(Gtk.Window):
                                            upstream=selection['upstream'],
                                            preset=selection.get('preset'),
                                            setup=selection.get('setup'))
+        # the project open is this one only once it can be read
+        self.project = project
+        self.selection = selection
         # dummy an arg object for load hooks. FIXME
         dummy.mel = selection['mel']
         dummy.fuzzy = selection['fuzzy']
         dummy.recon = selection['recon']
         load_hooks.load_hook(projects.projects[project])
         self.open_from_settings(settings)
-        self.status_bar.set_project_context(project,
-                                             selection['recon'],
-                                             selection['mel'],
-                                             selection['fuzzy'],
-                                             selection['upstream'],
-                                             setup_label(selection.get('preset'),
-                                                         selection.get('setup') is not None))
+        self.show_selection()
+
+    def remember_selection(self, selection=None):
+        """Keep the project's choices (selection, or those of the project
+        open) for the project list to offer next time."""
+        selection = selection or self.selection
+        save_project_ui_settings(selection['project'], recon=selection['recon'],
+                                 mel=selection['mel'], fuzzy=selection['fuzzy'],
+                                 upstream=selection['upstream'],
+                                 preset=selection.get('preset'),
+                                 setup=selection.get('setup'))
+
+    def show_selection(self):
+        """Name the project's choices in the status bar."""
+        selection = self.selection
+        self.status_bar.set_project_context(selection['project'], selection['recon'],
+                                            selection['mel'], selection['fuzzy'],
+                                            selection['upstream'],
+                                            setup_label(selection.get('preset'),
+                                                        selection.get('setup') is not None))
 
     def create_checkpoint(self, widget):
         checkpoint_path = choose_file(self, 'Create Checkpoint', Gtk.FileChooserAction.SAVE,
@@ -3803,16 +3811,8 @@ class REWindow(Gtk.Window):
         selection = getattr(self, 'selection', None)
         if selection and selection.get('project') == self.project:
             selection['mel'] = os.path.basename(filename)[len(self.project) + 1:-len('.mel.xml')]
-            save_project_ui_settings(self.project, recon=selection['recon'],
-                                     mel=selection['mel'], fuzzy=selection['fuzzy'],
-                                     upstream=selection['upstream'],
-                                     preset=selection.get('preset'),
-                                     setup=selection.get('setup'))
-            self.status_bar.set_project_context(self.project, selection['recon'],
-                                                selection['mel'], selection['fuzzy'],
-                                                selection['upstream'],
-                                                setup_label(selection.get('preset'),
-                                                            selection.get('setup') is not None))
+            self.remember_selection()
+            self.show_selection()
         return True
 
     def show_mels(self, widget=None):
