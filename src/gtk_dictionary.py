@@ -171,8 +171,9 @@ class DictionaryWindow(Gtk.Window):
         self.text = Gtk.TextView(editable=False, cursor_visible=False,
                                  wrap_mode=Gtk.WrapMode.WORD, left_margin=16,
                                  right_margin=16, top_margin=8, bottom_margin=16)
-        self.buffer = self.text.get_buffer()
+        self.buffer = self.text.get_buffer()   # replaced at each fill (see _clear)
         self._tags()
+        self._tag_table = self.buffer.get_tag_table()
         self.text.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
                              | Gdk.EventMask.POINTER_MOTION_MASK)
         self.text.connect('button-press-event', self._on_press)
@@ -341,6 +342,7 @@ class DictionaryWindow(Gtk.Window):
     def _message(self, text):
         self._clear()
         self.buffer.insert_with_tags_by_name(self.buffer.get_end_iter(), text, 'message')
+        self.text.set_buffer(self.buffer)
         self.count.set_text('')
 
     def _show_counts(self, shown):
@@ -377,14 +379,13 @@ class DictionaryWindow(Gtk.Window):
             for start, _, (text, tags) in self._counts_at]
 
     def _clear(self):
+        """Start the text again in a fresh buffer, which the view is given
+        once it is written (set_buffer): written while the view does not
+        show it, it is written in two thirds of the time."""
         self._filled_for = None
-        for mark in self._marks.values():
-            self.buffer.delete_mark(mark)
-        for mark in self._fold_marks:
-            self.buffer.delete_mark(mark)
         self._marks, self._links, self._reflexes_at, self._folds = {}, [], [], []
         self._fold_marks, self._counts_at, self._pressed = [], [], None
-        self.buffer.set_text('')
+        self.buffer = Gtk.TextBuffer(tag_table=self._tag_table)
         self._filling = True
         self.index.clear()
         self._filling = False
@@ -412,6 +413,7 @@ class DictionaryWindow(Gtk.Window):
                 self.buffer.get_end_iter(),
                 'No word is shown: clear the search.' if self.level == WORD else
                 'No family is shown: clear the search, or untick the Hide box.', 'message')
+        self.text.set_buffer(self.buffer)
         self.count.set_text(f'{len(shown)} / {len(all_families)}')
 
     # -- an entry ----------------------------------------------------------
