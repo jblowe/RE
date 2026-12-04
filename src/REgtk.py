@@ -44,8 +44,10 @@ class WrappedTextBuffer():
     def __init__(self, buffer):
         self.buffer = buffer
     def write(self, string):
-        GLib.idle_add(lambda string: self.buffer.insert(self.buffer.get_end_iter(),
-                                                   string, len(string)),
+        # no length: GTK takes one in bytes, and len(string) counts characters,
+        # which cut text with a letter beyond ASCII short, or in the middle of a
+        # letter, which GTK refused (not UTF-8), the whole line lost
+        GLib.idle_add(lambda string: self.buffer.insert(self.buffer.get_end_iter(), string),
                       string,
                       priority=GLib.PRIORITY_DEFAULT)
     def flush(self):
