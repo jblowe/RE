@@ -2440,7 +2440,10 @@ def compare_proto_lexicons(lexicon1, lexicon2, languages):
 # grovelling over the singleton sets. This process can be done
 # post-subset-filtering since non-isolates do not get lost during
 # filtering.
-def extract_isolates(lexicon):
+def extract_isolates(lexicon, limit=None):
+    """{isolate (a form in no set): [its reconstructions as ProtoForms]};
+    with limit, at most that many of each, for a display that shows no
+    more: a big run's isolates have hundreds of thousands."""
     non_isolate_forms = set()
     for proto_form in lexicon.forms:
         non_isolate_forms |= proto_form.attested_support
@@ -2453,6 +2456,8 @@ def extract_isolates(lexicon):
         for form in attested_support:
             if form not in non_isolate_forms:
                 effective_form = fuzzied_by_actual.get(form, form)
+                if limit is not None and len(isolates[effective_form]) >= limit:
+                    continue
                 isolates[effective_form].append(ProtoForm(lexicon.language,
                                                           correspondences,
                                                           supporting_forms,

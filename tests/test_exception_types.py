@@ -146,3 +146,15 @@ def test_a_run_keeps_the_singletons_of_its_isolates_only():
             for cs, _, attested, _ in statistics.singleton_support]
     assert all(forms == {'pata'} for _, forms in kept)
     assert sorted(proto for proto, _ in kept) == ['pata', 'patu', 'puta', 'putu']
+
+
+def test_a_display_may_take_only_the_first_reconstructions_of_each_isolate():
+    a, b, c, d = (RE.Correspondence(x, (None, None), ['V'], x, {'x': [x]}) for x in 'abcd')
+    statistics = types.SimpleNamespace(singleton_support=[
+        ((cs,), frozenset([form]), frozenset([form]), None)
+        for cs, form in [(a, 'pata'), (b, 'pata'), (c, 'pata'), (d, 'kapa')]])
+    lexicon = types.SimpleNamespace(forms=[], statistics=statistics, language='P')
+    assert {f: [p.glyphs for p in ps] for f, ps in RE.extract_isolates(lexicon).items()} == \
+        {'pata': ['a', 'b', 'c'], 'kapa': ['d']}
+    assert {f: [p.glyphs for p in ps] for f, ps in RE.extract_isolates(lexicon, 2).items()} == \
+        {'pata': ['a', 'b'], 'kapa': ['d']}

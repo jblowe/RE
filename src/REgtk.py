@@ -2334,6 +2334,7 @@ class LogWidget(Pane):
 class IsolatesWidget(Gtk.Box):
     # Columns: language, form, gloss, and the isolate form itself (object),
     # which the rows of its reconstructions carry too.
+    SHOWN = 11      # the reconstructions shown of an isolate; more are a '...'
     def __init__(self, form_actions=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
@@ -2396,7 +2397,7 @@ class IsolatesWidget(Gtk.Box):
                                                       form])
             for i, recon in enumerate(recons):
                 # truncate if there are too many reconstructions
-                if i > 10:
+                if i >= self.SHOWN:
                     self.store.append(parent=row, row=['...', '', '', form])
                     break
                 store_row(row, recon, form)
@@ -3331,15 +3332,23 @@ class REWindow(Gtk.Window):
             # the families of the root's morphology, if it has one
             RE.add_families(proto_lexicon, parameter_tree.get(self.settings.upstream_target),
                             associated_mels_table, True)
+            # The isolates as their pane shows them; then every reconstruction
+            # of every form (keys) and of every isolate (singleton_support) can
+            # go, read by nothing here once the families and the isolates are
+            # made, while the run is kept (to compare the next with): they are
+            # most of a big run (BIG SLAVIC: 450 MB of its 480).
+            isolates = RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1)
+            proto_lexicon.statistics.keys = None
+            proto_lexicon.statistics.singleton_support = None
         except Exception:
             GLib.idle_add(self._run_failed, sys.exc_info(), loads)
             return
         finally:
             sys.stdout = out
         GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads,
-                      parameter_tree)
+                      parameter_tree, isolates)
 
-    def _run_done(self, proto_lexicon, seconds, loads, parameter_tree=None):
+    def _run_done(self, proto_lexicon, seconds, loads, parameter_tree=None, isolates=None):
         self.running = False
         if loads != self.loads:   # another project was opened during the run
             self._show_run_status('')
@@ -3348,7 +3357,8 @@ class REWindow(Gtk.Window):
         families = getattr(statistics, 'families', None)
         morph = getattr(statistics, 'morphology', None)
         self.sets_widget.populate(proto_lexicon, families, morph)
-        self.isolates_widget.populate(RE.extract_isolates(proto_lexicon))
+        self.isolates_widget.populate(isolates if isolates is not None
+                                      else RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1))
         self.failed_parses_widget.populate(statistics.failed_parses)
         self.table_index_widget.populate(statistics.correspondence_index, statistics.rule_index,
                                          getattr(statistics, 'morph_index', None),
