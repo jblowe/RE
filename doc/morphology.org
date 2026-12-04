@@ -742,6 +742,17 @@ fewer segments the root has.
 - =<suffix>= kept by the reader (TGTM). Kept, none of a sample of 75
   suffixed TGTM forms parses under C2023 (47 do without the suffix):
   TGTM needs a morphology of its suffixes first.
+- A morph read only where the form marks a boundary before it. A listed
+  reflex is matched wherever the form has it, with or without a marked
+  boundary, so a short affix splits roots: in the Hale 1973 TGTM lists the
+  genitive and additive *e (T -i, G, Th -e; Th -je) make T ¹pʰe-pa
+  "separate" *ᴬpʰ-e-pa, and Th ˥sje "cooked rice" *s-je, though Hale marks
+  every such suffix with "-". A slot minimum (=<slot name="ROOT" min="3"/>)
+  would keep them out only by losing the roots that are a tone and a rhyme
+  (T ²eː "thou", Th ²oŋ-lə "enter": 77 words there). Wanted: a switch on
+  the morph (=<morph marked="yes">=, say) so that its reflexes are matched
+  only after a marked boundary, inference being the fallback for the
+  others (Decisions, below).
 - A warning for a headword with a comma (sl /roža, cvet/).
 - A context that names which morphs meet at a boundary (a prefix's end,
   for rus ras-), not only that one is there.
