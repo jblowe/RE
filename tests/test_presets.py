@@ -164,6 +164,44 @@ def test_what_may_name_a_preset():
     assert presets.check_name('a.b') and presets.check_name('a b') and presets.check_name('../x')
 
 
+def test_a_setup_of_no_languages(project):
+    with pytest.raises(Exception, match='leaves every language out'):
+        read.read_settings(str(project), 'P', 'T', setup=presets.RunSetup([]))
+
+
+def tables(folder, *names):
+    """More tables of correspondences in the project."""
+    for name in names:
+        (folder / f'P.{name}.correspondences.xml').write_text(TABLE)
+
+
+def test_a_preset_with_a_table_and_a_tree(project):
+    tables(project, 'X', 'Y')
+    write(project, 'BAD', 'table = "Z"\n')
+    with pytest.raises(Exception, match='names the table Z'):
+        presets.read_preset(str(project), 'P', 'BAD')
+    write(project, 'BAD', '[tree]\nX = ["a", "z"]\n')
+    with pytest.raises(Exception, match='z has no lexicon'):
+        presets.read_preset(str(project), 'P', 'BAD')
+    write(project, 'BAD', '[tree]\nQ = ["a", "b"]\n')
+    with pytest.raises(Exception, match='Q has no table'):
+        presets.read_preset(str(project), 'P', 'BAD')
+    # the top need not come first, and [tables] gives a proto-language another table
+    write(project, 'TREE', '[tree]\nY = ["a"]\nQ = ["Y", "b"]\n\n[tables]\nQ = "X"\n')
+    setup = presets.read_preset(str(project), 'P', 'TREE')
+    assert list(setup.tree) == ['Q', 'Y']
+    settings = read.read_settings(str(project), 'P', None, preset='TREE')
+    assert {k: os.path.basename(v) for k, v in settings.proto_languages.items()} == \
+        {'Q': 'P.X.correspondences.xml', 'Y': 'P.Y.correspondences.xml'}
+    # written and read back
+    presets.write_preset(str(project), 'P', 'AGAIN', setup)
+    assert presets.read_preset(str(project), 'P', 'AGAIN') == setup
+    # a table given on the command line is used over the preset's
+    write(project, 'TT', 'table = "X"\n')
+    assert os.path.basename(next(iter(read.read_settings(str(project), 'P', 'Y', preset='TT')
+                                      .proto_languages.values()))) == 'P.Y.correspondences.xml'
+
+
 # ── the project chooser ─────────────────────────────────────────────────────────
 
 @pytest.fixture
@@ -237,11 +275,6 @@ def test_a_setup_saved_as_a_preset_is_chosen(chooser, project):
     editor.save()
     assert presets.read_preset(str(project), 'P', 'JUSTB') == presets.RunSetup(['a', 'b'])
     assert not editor.changed() and not editor.save_button.get_visible()
-
-
-def test_a_setup_of_no_languages(project):
-    with pytest.raises(Exception, match='leaves every language out'):
-        read.read_settings(str(project), 'P', 'T', setup=presets.RunSetup([]))
 
 
 def test_a_preset_remembered_that_is_gone_is_the_default_with_the_changes(chooser, project):

@@ -200,8 +200,16 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
 
     setup (a presets.RunSetup), or else the preset it names, says which
     languages to read, and from which lexicons; a language it does not give
-    a lexicon reads the one named after it. With an upstream, the setup
-    leaves languages out of the tree."""
+    a lexicon reads the one named after it. Its table is read if no
+    recon_token is given, and its tree if no upstream is; the setup leaves
+    languages out of the tree. upstream: text (PIWR: PWR, it, scn; ...), or
+    {proto-language: [daughters]}, the top first."""
+    if setup is None and preset:
+        setup = presets.read_preset(project_path, project_code, preset)
+    setup = setup or presets.DEFAULT
+    recon_token = recon_token or setup.table
+    if not upstream and setup.tree:
+        upstream = setup.tree
     languages = None
     # downstream = []
     proto_language = None
@@ -211,18 +219,26 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
     fuzzy_filenames = {}
     other = {}
     upstream_map = None
-    if upstream is not None:
-        upstream_map = parse_upstream(upstream)
+    if upstream:
+        upstream_map = dict(upstream) if isinstance(upstream, dict) else parse_upstream(upstream)
         proto_lang_keys = set(upstream_map.keys())
         languages = [lg for lgs in upstream_map.values() for lg in lgs if lg not in proto_lang_keys]
     # 1) correspondences
     recon_file = resolve_file(project_path, project_code, recon_token, '.correspondences.xml')
-    if recon_file is None and upstream is None:
+    if recon_file is None and upstream_map is None:
         raise Exception(f"Could not find correspondences file for -t/--recon '{recon_token}' in {project_path}")
     elif upstream_map is not None:
         proto_languages = {}
         for pl in upstream_map.keys():
-            pl_recon_file = resolve_file(project_path, project_code, pl, '.correspondences.xml')
+            if pl in setup.tables:
+                pl_recon_file = resolve_file(project_path, project_code, setup.tables[pl],
+                                             '.correspondences.xml')
+                if pl_recon_file is None:
+                    raise Exception(f"No table {setup.tables[pl]} for proto-language '{pl}' in "
+                                    f"{project_path}: expected {project_code}.{setup.tables[pl]}"
+                                    f".correspondences.xml")
+            else:
+                pl_recon_file = resolve_file(project_path, project_code, pl, '.correspondences.xml')
             if pl_recon_file is not None:
                 # Each proto-language has its own correspondences file — use it.
                 print(f'using {pl} correspondences: {pl_recon_file}')
@@ -248,9 +264,6 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
     upstream_target = next(iter(proto_languages))
 
     # 2) languages / attested lexicons
-    if setup is None and preset:
-        setup = presets.read_preset(project_path, project_code, preset)
-    setup = setup or presets.DEFAULT
     if languages is None:
         languages = list_attested_languages(project_path)
         if setup.languages is not None:

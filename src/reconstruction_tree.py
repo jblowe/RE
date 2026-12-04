@@ -1,5 +1,5 @@
-"""A reconstruction tree -- the 'upstream' setting -- as nodes, for REgtk's
-tree editor.
+"""A reconstruction tree -- the 'upstream' setting, or a preset's [tree] --
+as nodes, for the run setup editor (gtk_presets) and presets.
 
 The setting says which proto-language is reconstructed from which
 daughters, e.g. for ROMANCE
