@@ -56,14 +56,19 @@ _V,#      before a vowel, or word-final
 V_V       between vowels (V being a sound class)
 _i,e      before i or e: a side may list several items
 t,d,tʰ_   after t, d or tʰ
-$_#       the whole word</tt>
+$_#       the whole word
+_-        before a morph boundary
+k-_       after k and a morph boundary
+_-K       before a morph boundary and a member of K
+_=        before a clitic boundary</tt>
 
 • An item is a proto-segment or the name of a sound class (defined under <b>Syllable Canon ▸ Sound Classes</b>), which stands for each of its members.
 • Items are matched against the neighbouring proto-segments of the parse, not the daughter’s letters. With <b>Context match type</b> <tt>constituent</tt>, an item must be the whole neighbouring proto-segment; with <tt>glyphs</tt>, the proto-form before must end with it (or the one after must begin with it).
 • <b>Word-final position:</b> a row whose right context is given but does not include <tt>#</tt> cannot end a word. Write <tt>_V,#</tt>, not <tt>_V</tt>, if it can.
 • Segments listed as <b>Supra-segmentals</b> (stress, tone marks…) are looked past when the context after a segment is checked.
 • A <tt>/</tt> is ignored, so <tt>/ V_V</tt> works too.
-• Rules use the same notation, <tt>$</tt> and <tt>#</tt> included.
+• <b>Boundaries</b>: a form may mark <tt>-</tt> between morphs, <tt>=</tt> before a clitic and a space between words. Contexts look past a morph boundary, and <tt>$</tt> and <tt>#</tt> are the start and end of each word of a phrase. An item may name a boundary beside the segment: <tt>-</tt> alone is any morph boundary, <tt>-K</tt> after the <tt>_</tt> (or <tt>K-</tt> before it) a morph boundary with K beyond it, and <tt>=</tt> a clitic boundary (alone, in a row). Where the form marks no morph boundary, a table with a Morphology lets the morph analysis supply one: the reconstruction is made only if one of its analyses has a morph boundary there (rus <tt>sʺjestʹ</tt> as *sŭ-jesti, by a row for rus ʺ with <tt>_-</tt>). Without a Morphology, only the boundaries the form marks count. A row whose context names a boundary does not block another by Pāṇini’s principle.
+• Rules use the same notation, <tt>$</tt>, <tt>#</tt> and boundaries included.
 """),
     ('panini', 'Pāṇini’s Principle', """<big><b>Pāṇini’s principle</b></big>
 
@@ -99,7 +104,7 @@ Rules undo sound changes that happened in some daughters only, before their form
 • <b>Outcome</b>: what the language has now; <b>Input</b>: what it had before the change. Where a form has the outcome, it is read as the input.
 • <b>Languages</b>: the daughters the rule applies to (comma-separated).
 • <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest. A blank stage is stage 1.
-• <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…). It is matched against the form as the rule rebuilds it, so it uses the form’s own characters (a tone as it is written, e.g. <tt>⁴</tt>, not a proto-tone of the table). Each comma-separated item is a sound class or characters, not both: <tt>P</tt> or <tt>ba</tt>, but not <tt>Pa</tt>.
+• <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…). It is matched against the form as the rule rebuilds it, so it uses the form’s own characters (a tone as it is written, e.g. <tt>⁴</tt>, not a proto-tone of the table). Each comma-separated item is a sound class or characters, not both: <tt>P</tt> or <tt>ba</tt>, but not <tt>Pa</tt>; either may follow a boundary (<tt>_-P</tt>, <tt>_-ba</tt>: see Contexts and Markers). A morph boundary the rule needs and the form does not mark is put in the form it rebuilds, for the Morphology to find (rus <tt>z</tt> → <tt>s</tt> / <tt>_-p,-t,-k,…</tt> reads <tt>raspevátʹ</tt> as <tt>raz-pevátʹ</tt>).
 • A segment that was <b>lost</b>: write its Outcome as <tt>∅</tt> (or leave it blank). <tt>r</tt> → <tt>∅</tt> / <tt>b_aẽ</tt> puts the r back between b and aẽ. Likewise an Input of <tt>∅</tt> takes out a segment that was added.
 • With a fuzzy file, each form is tried both as it is and as fuzzied (whichever parses is kept), and the rules apply to both, so a context written for the form as it is in the lexicon works.
 

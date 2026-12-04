@@ -115,3 +115,64 @@ def test_the_morphology_supplies_a_morph_boundary_a_rule_names():
     # ROOT), so it is not made; *tasku is
     found = reconstructions('tasku', params)
     assert ('tasku', ()) in found and not any(proto == 'tazku' for proto, _ in found)
+
+
+# ── correspondences ─────────────────────────────────────────────────────────────
+
+Z_BEFORE_BOUNDARY = ('z-', '_-', 'C', 'z', 's')    # x s for *z before a morph boundary
+
+
+def test_a_correspondence_context_may_name_a_morph_boundary():
+    params = parameters([Z_BEFORE_BOUNDARY])
+    assert 'i z- - t a' in parses('is-ta', params)
+    assert not any('z-' in p for p in parses('ista', params))
+    # 'k-_': after k and a boundary, x a may be *u
+    params = parameters([('u-', 'k-_', 'V', 'u', 'a')])
+    assert 't a k - u-' in parses('tak-a', params)
+    assert not any('u-' in p for p in parses('taka', params))
+    assert not any('u-' in p for p in parses('tat-a', params))
+
+
+def test_a_class_past_the_boundary():
+    params = parameters([('z-K', '_-K', 'C', 'z', 's')])
+    assert 'i z-K - t a' in parses('is-ta', params)
+    assert not any('z-K' in p for p in parses('is-a', params))
+
+
+def test_the_morphology_supplies_a_morph_boundary_a_correspondence_names():
+    params = parameters([Z_BEFORE_BOUNDARY], morphology=a_morphology())
+    assert ('izta', (2,)) in reconstructions('ista', params)
+    found = reconstructions('tasku', params)
+    assert ('tasku', ()) in found and ('tazku', (3,)) not in found
+
+
+def test_a_morph_boundary_no_analysis_has_says_so():
+    # x h is only *z before a morph boundary, which *taz-ku cannot have
+    params = parameters([('z-', '_-', 'C', 'z', 'h')], morphology=a_morphology())
+    lexicon = RE.Lexicon(LANGUAGE, [RE.ModernForm(LANGUAGE, 'tahku', 'gloss', 'x.1')])
+    projections, statistics = RE.project_back([lexicon], params, RE.Statistics())
+    assert not projections
+    (failed,) = statistics.failed_parses
+    assert failed.failure_reasons == [
+        '*taz-ku: the morph canon has no place for a morph boundary where the form or a '
+        'context puts one']
+
+
+def test_a_correspondence_context_may_name_a_clitic_boundary():
+    params = parameters([('z=', '_=', 'C', 'z', 's'), ('g=', '=_', 'C', 'g', 'k')])
+    assert 'p a z= = k a' in parses('pas=ka', params)
+    assert not any('z=' in p for p in parses('pas ka', params) | parses('pas', params))
+    assert 'p a = g= a' in parses('pa=ka', params)
+    assert not any('g=' in p for p in parses('pa ka', params) | parses('kapa', params))
+
+
+def test_a_context_naming_a_boundary_blocks_nothing_by_paninis_principle():
+    # s-, more specific than s, would keep s from coming before a boundary
+    params = parameters([('s-', '_-', 'C', 's', 's'), ('-a', '-_', 'V', 'a', 'a')])
+    assert {'p a s - k a', 'p a s- - k a'} <= parses('pas-ka', params)
+    assert {'t a k - a', 't a k - -a'} <= parses('tak-a', params)
+
+
+def test_a_clitic_boundary_stands_alone_in_a_correspondence_s_context():
+    with pytest.raises(ValueError, match='stands alone'):
+        RE.next_correspondence_map(parameters([('z=k', '_=k', 'C', 'z', 's')]))
