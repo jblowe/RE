@@ -21,10 +21,16 @@ from utils import find_candidates
 from gtk_common import (Pane, Sheet, choose_file, commit_on_focus_out, make_clickable_button,
                         make_labeled_entry, plural, problem_markup, show_message,
                         wrapped_label, ALL_FILES)
+from gtk_presets import RunSetupEditor
 from gtk_reconstruction_tree import ReconstructionTreeDialog
+import presets
 
 # Per-project UI settings (recon/mel/fuzzy/preset/upstream), saved
-# next to projects.toml as re_settings.toml so they survive restarts.
+# next to projects.toml as re_settings.toml so they survive restarts. They
+# are the person's, not the project's: a preset is saved in the project, for
+# anyone who has it, but which one this person uses, and how they changed
+# it, is kept here (setup: the languages and lexicons, when they are not the
+# preset's).
 
 _SETTINGS_FILE = os.path.normpath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 're_settings.toml'))
@@ -44,9 +50,18 @@ def _save_ui_settings(data: dict) -> None:
         print(f'Could not save UI settings: {e}')
 
 def load_project_ui_settings(project: str) -> dict:
-    return _load_ui_settings().get(project, {})
+    """A project's last choices; 'setup', if there, a presets.RunSetup."""
+    saved = dict(_load_ui_settings().get(project, {}))
+    if isinstance(saved.get('setup'), dict):
+        saved['setup'] = presets.RunSetup.from_dict(saved['setup'])
+    else:
+        saved.pop('setup', None)
+    return saved
 
-def save_project_ui_settings(project: str, recon, mel, fuzzy, upstream, preset=None):
+def save_project_ui_settings(project: str, recon, mel, fuzzy, upstream, preset=None,
+                             setup=None):
+    """setup: the languages and lexicons chosen, a presets.RunSetup, when
+    they are not the preset's (None: the preset's)."""
     data = _load_ui_settings()
     # TOML doesn't support null; store None as empty string, restore on load
     data[project] = {
@@ -56,12 +71,14 @@ def save_project_ui_settings(project: str, recon, mel, fuzzy, upstream, preset=N
         'preset':   preset   or '',
         'upstream': upstream or '',
     }
+    if setup is not None:
+        data[project]['setup'] = setup.as_dict()
     _save_ui_settings(data)
 class ProjectManagerDialog(Gtk.Dialog):
     """Dialog to choose a project."""
     def __init__(self, parent):
         Gtk.Dialog.__init__(self, title="Select Project", parent=parent, flags=0)
-        self.set_default_size(600, 380)
+        self.set_default_size(640, 620)
 
         self.add_button(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL)
         self.add_button("Open", Gtk.ResponseType.OK)
@@ -105,14 +122,12 @@ class ProjectManagerDialog(Gtk.Dialog):
         self.fuzzy_combo = Gtk.ComboBoxText()
         controls.pack_start(make_labeled_entry(self.fuzzy_combo, 'fuzzy:'), False, False, 0)
 
-        # a preset (PROJECT.<name>.preset.toml) lists other lexicons to read
-        self.preset_combo = Gtk.ComboBoxText()
-        self.preset_combo.set_tooltip_text(
-            'N/A reads each language\'s own lexicon, LANG.data.xml; '
-            'a preset reads the lexicons it lists')
-        controls.pack_start(make_labeled_entry(self.preset_combo, 'preset:'), False, False, 0)
-
         vbox.pack_start(controls, False, False, 0)
+
+        # which languages a run reads, and from which lexicons: a preset
+        # (PROJECT.<name>.preset.toml), or the default, changed or not
+        self.setup_editor = RunSetupEditor()
+        vbox.pack_start(self.setup_editor, True, True, 0)
 
         # Upstream parameter (optional free-form string)
         self.upstream_entry = Gtk.Entry()
@@ -176,16 +191,10 @@ class ProjectManagerDialog(Gtk.Dialog):
         self.mel_combo.remove_all()
         self.recon_combo.remove_all()
         self.fuzzy_combo.remove_all()
-        self.preset_combo.remove_all()
         try:
             recons = find_candidates(projects.projects[project], 'correspondences.xml', project)
             mels = find_candidates(projects.projects[project], 'mel.xml', project)
             fuzzies = find_candidates(projects.projects[project], 'fuz.xml', project)
-            presets = find_candidates(projects.projects[project], 'preset.toml', project)
-            self.preset_combo.append_text('N/A')
-            for preset in presets:
-                self.preset_combo.append_text(preset)
-            self.preset_combo.set_active(0)                   # default N/A
             self.mel_combo.append_text('N/A')
             for mel in mels:
                 self.mel_combo.append_text(mel)
@@ -208,8 +217,8 @@ class ProjectManagerDialog(Gtk.Dialog):
                 self.mel_combo.set_active(mels.index(saved['mel']) + 1)
             if saved.get('fuzzy') and saved['fuzzy'] in fuzzies:
                 self.fuzzy_combo.set_active(fuzzies.index(saved['fuzzy']) + 1)
-            if saved.get('preset') and saved['preset'] in presets:
-                self.preset_combo.set_active(presets.index(saved['preset']) + 1)
+            self.setup_editor.load(projects.projects[project], project,
+                                   saved.get('preset') or None, saved.get('setup'))
             if saved.get('upstream'):
                 self.upstream_entry.set_text(saved['upstream'])
         except Exception as e:
@@ -232,7 +241,9 @@ class ProjectManagerDialog(Gtk.Dialog):
             'mel':      combo_value(self.mel_combo),
             'recon':    combo_value(self.recon_combo),
             'fuzzy':    combo_value(self.fuzzy_combo),
-            'preset':   combo_value(self.preset_combo),
+            'preset':   self.setup_editor.preset(),
+            # the languages and lexicons, if they are not the preset's
+            'setup':    self.setup_editor.setup() if self.setup_editor.changed() else None,
             'upstream': upstream_text if upstream_text else None,
         }
 

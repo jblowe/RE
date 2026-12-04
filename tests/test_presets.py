@@ -2,7 +2,8 @@
 run reads, and which lexicon of each where it is not the one named after
 the language, as SLAVIC's BIG preset reads cz.BIG.data.xml and the rest. A
 lexicon's language is the one it declares, so the tables serve every
-preset."""
+preset. The project chooser shows the languages to tick and the lexicons
+to choose, and remembers a person's choice."""
 import os
 
 import pytest
@@ -163,26 +164,93 @@ def test_what_may_name_a_preset():
     assert presets.check_name('a.b') and presets.check_name('a b') and presets.check_name('../x')
 
 
-def test_the_project_chooser_offers_the_presets_and_remembers_the_choice(
-        project, tmp_path, monkeypatch):
+# ── the project chooser ─────────────────────────────────────────────────────────
+
+@pytest.fixture
+def chooser(project, tmp_path, monkeypatch):
+    """A function making the project chooser, its settings in tmp_path."""
     gi = pytest.importorskip('gi')
     gi.require_version('Gtk', '3.0')
     import gtk_projects
     import projects
     monkeypatch.setattr(projects, 'projects', {'P': str(project)})
     monkeypatch.setattr(gtk_projects, '_SETTINGS_FILE', str(tmp_path / 're_settings.toml'))
+    made = []
+    def make():
+        made.append(gtk_projects.ProjectManagerDialog(None))
+        return made[-1]
+    yield make
+    for dialog in made:
+        dialog.destroy()
 
-    dialog = gtk_projects.ProjectManagerDialog(None)
-    assert [row[0] for row in dialog.preset_combo.get_model()] == ['N/A', 'BIG']
-    assert dialog.get_selected()['preset'] is None
-    dialog.preset_combo.set_active(1)
+
+def rows(editor):
+    return [(row[editor.RUN], row[editor.LANGUAGE], row[editor.LEXICON]) for row in editor.store]
+
+
+def test_the_chooser_shows_the_languages_as_the_preset_chosen_has_them(chooser):
+    editor = chooser().setup_editor
+    assert [row[0] for row in editor.preset_combo.get_model()] == ['Default', 'BIG']
+    assert rows(editor) == [(True, 'a', 'a.data.xml'), (True, 'b', 'b.data.xml')]
+    assert editor.preset() is None and not editor.changed()
+    editor.preset_combo.set_active(1)
+    assert rows(editor) == [(True, 'a', 'a.BIG.data.xml'), (True, 'b', 'b.BIG.data.xml')]
+    assert editor.preset() == 'BIG' and not editor.changed()
+    assert [r[0] for r in editor.store[0][editor.LEXICONS]] == ['a.data.xml', 'a.BIG.data.xml']
+
+
+def test_a_setup_changed_is_remembered_with_its_preset(chooser):
+    import gtk_projects
+    import gtk_presets
+    dialog = chooser()
+    editor = dialog.setup_editor
+    editor.preset_combo.set_active(1)
+    editor._on_toggled(None, '1')                   # untick b
+    assert editor.changed() and editor.changed_label.get_text() == 'changed'
     chosen = dialog.get_selected()
     assert chosen['preset'] == 'BIG'
-    dialog.destroy()
+    assert chosen['setup'] == presets.RunSetup(['a'], {'a': 'a.BIG.data.xml', 'b': 'b.BIG.data.xml'})
+    assert gtk_presets.setup_label(chosen['preset'], True) == 'BIG, changed'
+    gtk_projects.save_project_ui_settings('P', chosen['recon'], chosen['mel'], chosen['fuzzy'],
+                                          chosen['upstream'], preset=chosen['preset'],
+                                          setup=chosen['setup'])
+    again = chooser().setup_editor
+    assert again.preset() == 'BIG' and again.changed()
+    assert rows(again) == [(True, 'a', 'a.BIG.data.xml'), (False, 'b', 'b.BIG.data.xml')]
+    # a preset as it is is remembered by its name alone
+    gtk_projects.save_project_ui_settings('P', chosen['recon'], None, None, None, preset='BIG')
+    assert 'setup' not in gtk_projects.load_project_ui_settings('P')
+    assert not chooser().setup_editor.changed()
 
-    gtk_projects.save_project_ui_settings('P', chosen['recon'], chosen['mel'],
-                                          chosen['fuzzy'], chosen['upstream'],
-                                          preset=chosen['preset'])
-    dialog = gtk_projects.ProjectManagerDialog(None)
-    assert dialog.get_selected()['preset'] == 'BIG'
-    dialog.destroy()
+
+def test_a_setup_saved_as_a_preset_is_chosen(chooser, project):
+    editor = chooser().setup_editor
+    editor._on_toggled(None, '0')                   # untick a
+    assert editor.changed() and not editor.save_button.get_visible()   # Default is not saved over
+    editor.save_as('JUSTB')
+    assert editor.preset() == 'JUSTB' and not editor.changed()
+    assert presets.read_preset(str(project), 'P', 'JUSTB') == presets.RunSetup(['b'])
+    assert [row[0] for row in editor.preset_combo.get_model()] == ['Default', 'BIG', 'JUSTB']
+    # and saved over, once changed: all of them now, so it lists them
+    editor._on_toggled(None, '0')
+    assert editor.save_button.get_visible() and editor.save_button.get_label() == 'Save to JUSTB'
+    editor.save()
+    assert presets.read_preset(str(project), 'P', 'JUSTB') == presets.RunSetup(['a', 'b'])
+    assert not editor.changed() and not editor.save_button.get_visible()
+
+
+def test_a_setup_of_no_languages(project):
+    with pytest.raises(Exception, match='leaves every language out'):
+        read.read_settings(str(project), 'P', 'T', setup=presets.RunSetup([]))
+
+
+def test_a_preset_remembered_that_is_gone_is_the_default_with_the_changes(chooser, project):
+    import gtk_projects
+    presets.write_preset(str(project), 'P', 'GONE', presets.RunSetup(['a']))
+    gtk_projects.save_project_ui_settings('P', None, None, None, None, preset='GONE',
+                                          setup=presets.RunSetup(['b']))
+    os.remove(project / 'P.GONE.preset.toml')
+    dialog = chooser()
+    assert dialog.setup_editor.preset() is None
+    assert rows(dialog.setup_editor) == [(False, 'a', 'a.data.xml'), (True, 'b', 'b.data.xml')]
+    assert dialog.get_selected()['setup'] == presets.RunSetup(['b'])

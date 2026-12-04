@@ -30,6 +30,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
+from gtk_presets import setup_label
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
@@ -3120,8 +3121,8 @@ class StatusBar(Gtk.Box):
         def fmt(val):
             return val if val else '—'
         text = f'project: {fmt(project)}    ToC: {fmt(recon)}    MEL: {fmt(mel)}    Fuzzy: {fmt(fuzzy)}'
-        if preset:
-            text += f'    preset: {preset}'
+        if preset:      # how the setup is named (gtk_presets.setup_label)
+            text += f'    languages: {preset}'
         if upstream:
             text += f'    upstream: {upstream}'
         self.project_label.set_text(text)
@@ -3598,13 +3599,15 @@ class REWindow(Gtk.Window):
                                  mel=selection['mel'],
                                  fuzzy=selection['fuzzy'],
                                  upstream=selection['upstream'],
-                                 preset=selection.get('preset'))
+                                 preset=selection.get('preset'),
+                                 setup=selection.get('setup'))
         settings = read.read_settings(projects.projects[project], project,
                                            selection['recon'],
                                            mel_token=selection['mel'],
                                            fuzzy_token=selection['fuzzy'],
                                            upstream=selection['upstream'],
-                                           preset=selection.get('preset'))
+                                           preset=selection.get('preset'),
+                                           setup=selection.get('setup'))
         # dummy an arg object for load hooks. FIXME
         dummy.mel = selection['mel']
         dummy.fuzzy = selection['fuzzy']
@@ -3616,7 +3619,8 @@ class REWindow(Gtk.Window):
                                              selection['mel'],
                                              selection['fuzzy'],
                                              selection['upstream'],
-                                             selection.get('preset'))
+                                             setup_label(selection.get('preset'),
+                                                         selection.get('setup') is not None))
 
     def create_checkpoint(self, widget):
         checkpoint_path = choose_file(self, 'Create Checkpoint', Gtk.FileChooserAction.SAVE,
@@ -3802,10 +3806,13 @@ class REWindow(Gtk.Window):
             save_project_ui_settings(self.project, recon=selection['recon'],
                                      mel=selection['mel'], fuzzy=selection['fuzzy'],
                                      upstream=selection['upstream'],
-                                     preset=selection.get('preset'))
+                                     preset=selection.get('preset'),
+                                     setup=selection.get('setup'))
             self.status_bar.set_project_context(self.project, selection['recon'],
                                                 selection['mel'], selection['fuzzy'],
-                                                selection['upstream'], selection.get('preset'))
+                                                selection['upstream'],
+                                                setup_label(selection.get('preset'),
+                                                            selection.get('setup') is not None))
         return True
 
     def show_mels(self, widget=None):
