@@ -558,15 +558,15 @@ def test_a_run_s_statistics_index_the_morphs_of_its_sets():
 
 # ── families ────────────────────────────────────────────────────────────────────
 
-def run(entries, morph=None):
+def run(entries, morph=None, rows=()):
     """The word sets and the families of a project with lexicons
-    {language: [(form, gloss)]}."""
-    params = parameters(morph=morph)
+    {language: [(form, gloss)]} (and rows, as table has them)."""
+    params = parameters(rows, morph=morph)
     lexicons = [RE.Lexicon(lg, [RE.ModernForm(lg, f, g, f'{lg}.{i}')
                                 for i, (f, g) in enumerate(forms)])
                 for lg, forms in entries.items()]
     word_sets, statistics = RE.batch_upstream(lexicons, params, False, True, None)
-    words = [types.SimpleNamespace(attested_support=s[2], glyphs=
+    words = [types.SimpleNamespace(attested_support=s[2], correspondences=s[0], glyphs=
                                    RE.correspondences_as_proto_form_string(s[0]))
              for s in word_sets]
     return words, morphology.families(params.morphology, statistics, words, None, False)
@@ -659,6 +659,19 @@ def test_a_root_family_takes_a_form_by_the_analysis_of_its_stem_family():
     assert root.children == [stem]
     assert [(slot, end - start) for (slot, _, start, end) in root.analysis[1]] == [
         ('ROOT', 4), ('END', 2)]
+
+
+def test_a_form_in_a_set_is_in_the_families_only_by_its_set_s_reconstruction():
+    # x k is *k or *q, y's only *k: x kapa, in the set *kapa with y kapa, is
+    # not also *qa-pa, in a stem family *qa- with y qati (as SLAVIC's bcs
+    # oblak, in *obolkŭ, was not to be *o-blak-ŭ beside rus óblako)
+    entries = {'x': [('kapa', 'a cloud')], 'y': [('kapa', 'a cloud'), ('qati', 'to cloud')]}
+    words, families = run(entries, rows=[('q', '', 'C', 'q', 'k', 'q')])
+    assert [(w.glyphs, members(types.SimpleNamespace(attested=w.attested_support)))
+            for w in words] == [('kapa', ['x kapa', 'y kapa'])]
+    assert family_of(families, 'stem', 'y qati') == []
+    (stem,) = family_of(families, 'stem', 'x kapa')
+    assert stem.display == 'ka-' and stem.children == words
 
 
 def test_a_word_set_is_a_child_of_its_stem_family():

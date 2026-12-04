@@ -900,12 +900,27 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     with_allomorphs = allomorphic(morphology)
     chosen = {name: frozenset(slots) for name, slots in level_drops(morphology).items()}
     breaks_of = statistics.morph_breaks
+    # A form in a word set is in the families above only by a reconstruction
+    # of a set it is in, not by one no set chose: SLAVIC's bcs oblak, in
+    # *obolkŭ, is not also *o-blak-ŭ, in a stem family with rus óblako.
+    readings = collections.defaultdict(set)    # attested form -> its sets' reconstructions
+    for word_set in word_sets:
+        cs = getattr(word_set, 'correspondences', None)
+        if cs is not None:
+            for attested in word_set.attested_support:
+                readings[attested].add(tuple(cs))
+
+    def chosen_by_its_sets(form, cs):
+        found = set().union(*(readings.get(a, ()) for a in form.attested_support))
+        return not found or cs in found
     # each reconstruction, with its supporting forms grouped by where they
     # mark morph boundaries (mostly nowhere)
     parses = []                      # (cs, breaks, way, forms)
     ways = {}                        # (shape, breaks) -> its number: the parses of a way are analysed once
     places = _Places(supra)
     for cs, support in statistics.keys.items():
+        if readings:
+            support = [form for form in support if chosen_by_its_sets(form, cs)]
         shape = tuple(map(places.__getitem__, cs))
         if not breaks_of:
             if support:

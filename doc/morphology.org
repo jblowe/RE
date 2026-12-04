@@ -735,6 +735,17 @@ above it, a short root and a listed ending are all it takes. Families
 need the same semantic control as sets (a MEL, or glosses), more so the
 fewer segments the root has.
 
+Most such pairs came of readings no set chose (2026-12-04): bcs, cz,
+ocs and sl oblak, in the set *obolkŭ, were also *o-blak-ŭ, in a stem
+family with rus óblako. A form in a word set now joins the families
+above only by a reconstruction of a set it is in. That took out *kos-,
+*-tetʹ- and 36 others (gora "mountain" with hráti "to play", sl ker
+"because" with kora "bark"): 289 stem families (313), 59 that group or
+join (97), 320 roots (341). Some real ones went too, where sets chose
+the readings the table forces: "black", bcs crn *čĭrnŭ against cz
+černý, pl czarny *čŭrnŭjĭ (pl ar is no reflex of *ĭr), and "narrow",
+*ǫzŭkŭ against *uzŭkŭjĭ.
+
 ** Not yet
 
 - =*= in contexts for the proto side, with the reading of older tables
