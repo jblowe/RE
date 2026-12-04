@@ -771,16 +771,16 @@ failures (2026-12-04):
 - Exceptions :: rus kogdá (*kŭgda, with ocs kŭgda) and óblako (a Church
   Slavonic loan, *obolko); cz čtyři, pl cztery, sl štiri (the first e of
   *četyr- lost); ocs aice and perie (the manuscripts' spelling).
-- Data :: sl roža, cvet; s, z; (po)duhati are two entries each; bcs
-  smijati se and the like lose se, as the BIG lexicons' IDS forms do;
-  rus -sja is a morph, REFL *sę, in a slot after END that the stem
-  leaves out (bojátʹsja with bcs bojati under *boj-a-).
+- Data :: sl roža, cvet; s, z; (po)duhati are two entries each. rus
+  -sja is a morph, REFL *sę, in a slot after END that the stem leaves
+  out. bcs smijati se and the like keep se: how a clitic written apart
+  is read is not yet decided (Not yet, below).
 
 F was not given *ĭr for pierś: a front row then blocks the plain
 consonant before *ĭr, and pl serce and cztery have a hard one. "Black"
 (*čĭrn-), "narrow" (*ǭz-ŭk-), "cloud" (*o-bolk-) and "other" (*in-) are
-families again. 1,032 sets (943), 1,120 forms in sets (1,071), 9
-failures (20), 305 stem families (289), 329 roots (320). Of the 9
+families again. 994 sets (943), 1,112 forms in sets (1,071), 9
+failures (20), 302 stem families (289), 328 roots (320). Of the 9
 left, ocs aice and perie are read by their exceptions; the others are
 loans (cz foukati, šňůra; rus frukt), a vowel after a prefix's vowel
 (rus po-igrátʹ, which the syllable canon has no place for), pl ze (*sŭ
@@ -805,6 +805,10 @@ but as *vjati, *smjati: their contracted *ěja is not in the table.
   the morph (=<morph marked="yes">=, say) so that its reflexes are matched
   only after a marked boundary, inference being the fallback for the
   others (Decisions, below).
+- Clitics. bcs /smijati se/ is read as two words, /se/ with every
+  reading a word of its own has (*se, *sę, *sě…), and joins nothing;
+  slavic_big_lexicons.py drops reflexive particles from the IDS and NEL
+  forms, which it should not.
 - A warning for a headword with a comma or parentheses (sl had /roža,
   cvet/ and /(po)duhati/ until 2026-12-04).
 - A context that names which morphs meet at a boundary (a prefix's end,
