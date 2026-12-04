@@ -2,6 +2,8 @@
 about it (morphology, borrowing, ...), kept in the table's XML and CSV and
 counted in the run's notes."""
 
+import types
+
 import lxml.etree as ET
 
 import RE
@@ -74,3 +76,48 @@ def test_note_counts_exceptions_by_type():
               quirk(form='mlha', type='metathesis'), quirk(form='déšť')]
     assert RE.exception_types_note(quirks) == \
         'exceptions by type: metathesis 1, morphology 2, untyped 1'
+
+
+# ── the table index ─────────────────────────────────────────────────────────────
+
+def a_run_with(*quirks):
+    """x tapa and y tapu, 'to tap', with p, t, a, u each themselves in both."""
+    table = RE.TableOfCorrespondences(['x', 'y'])
+    for segment in 'ptau':
+        table.add_correspondence(RE.Correspondence(
+            segment, (None, None), ['V' if segment in 'au' else 'C'], segment,
+            {'x': [segment], 'y': [segment]}))
+    for q in quirks:
+        table.add_quirk(q)
+    params = RE.Parameters(table, RE.SyllableCanon({'V': ['a', 'u']}, '(CV)+', [], 'constituent'),
+                           'P', None, None)
+    lexicons = [RE.Lexicon('x', [RE.ModernForm('x', 'tapa', 'to tap', 'x.0')]),
+                RE.Lexicon('y', [RE.ModernForm('y', 'tapu', 'to tap', 'y.0')])]
+    word_sets, statistics = RE.batch_upstream(lexicons, params, False, True, None)
+    forms = [RE.ProtoForm('P', cs, support, attested, mel)
+             for cs, support, attested, mel in word_sets]
+    RE.Lexicon('P', forms, statistics).finalize_statistics(params)
+    return statistics
+
+
+def test_the_table_index_has_the_sets_each_exception_brings_a_form_into():
+    tapu = quirk('y', 'tapu', 'to tap', 'tapa', type='analogy')
+    unused = quirk('x', 'tapi', 'to tap', 'tapa')
+    statistics = a_run_with(tapu, unused)
+    index = {q.form: sorted(f.glyphs for f in sets) for q, sets in statistics.exception_index.items()}
+    assert index == {'tapu': ['tapa'], 'tapi': []}
+    assert tapu.brief_summary() == 'Exception: y tapu (to tap) → ‡tapa (analogy)'
+    assert quirk(gloss='').brief_summary() == 'Exception: cz krátký → ‡krátek'
+
+
+def test_the_statistics_xml_counts_the_sets_of_each_exception(tmp_path):
+    statistics = a_run_with(quirk('y', 'tapu', 'to tap', 'tapa'))
+    statistics.language_stats = {}
+    out = tmp_path / 'stats.xml'
+    serialize.serialize_stats(statistics, types.SimpleNamespace(proto_languages={}),
+                              types.SimpleNamespace(run='r', only_with_mel=False), str(out))
+    exceptions = ET.parse(str(out)).getroot().find('exceptions')
+    (exception,) = exceptions.findall('exception')
+    assert exception.get('value') == 'Exception: y tapu (to tap) → ‡tapa'
+    assert exception.find('used_in_cognate_sets').get('value') == '1'
+    assert exceptions.find('exceptions_used').get('value') == '1'

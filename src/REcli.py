@@ -149,6 +149,9 @@ elif command_args.command == 'upstream':
     morph_index = getattr(B.statistics, 'morph_index', None)
     if morph_index:
         print(f'{sum(1 for forms in morph_index.values() if forms)} of {len(morph_index)} morphs used')
+    exception_index = getattr(B.statistics, 'exception_index', None)
+    if exception_index:
+        print(f'{sum(1 for forms in exception_index.values() if forms)} of {len(exception_index)} exceptions used')
     _isolates_dict = RE.extract_isolates(B)
     B.isolates_dict = _isolates_dict
     B.isolates = sorted(_isolates_dict.keys(), key=lambda x: x.language)

@@ -555,7 +555,7 @@ On the =morphology= branch:
   family's right-click menu there goes to its entry and the families
   above and below it, a set's to its entry and its families.
 
-- Morph index :: the Correspondence/Rule index has each morph too,
+- Morph index :: the Table index has each morph too,
   with the sets that have it in one of their analyses
   (=morphology.morph_index=, =Statistics.morph_index=); the run
   statistics XML has a =<morphs>= section, and REcli says how many morphs

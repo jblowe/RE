@@ -691,10 +691,17 @@ def test_without_a_morphology_the_dictionary_has_the_sets():
         f'*{pf.glyphs}' for pf in result.forms)
 
 
-def test_the_correspondence_rule_index_lists_the_morphs_and_their_sets():
+def test_the_table_index_lists_the_morphs_and_their_sets():
     m = a_morphology()
     inf = next(x for x in m.morphs if x.id == 'INF')
-    index = REgtk.CorrespondenceIndexWidget(lambda form: None, LANGUAGES)
+    index = REgtk.TableIndexWidget(lambda form: None, LANGUAGES)
     index.populate({}, {}, {inf: {'*tapati'}, m.morphs[0]: set()})
     rows = [(row[0], row[1]) for row in index.store]
     assert rows == [('Morph: INF: END *ti (infinitive)', 1), ('Morph: DIM: SFX *ka (diminutive)', 0)]
+
+
+def test_the_table_index_lists_the_exceptions_and_their_sets():
+    tapu = RE.Quirk('', '', 'y', 'tapu', 'to tap', 'tapa', '', '', [])
+    index = REgtk.TableIndexWidget(lambda form: None, LANGUAGES)
+    index.populate({}, {}, None, {tapu: {'*tapa'}})
+    assert [(row[0], row[1]) for row in index.store] == [('Exception: y tapu (to tap) → ‡tapa', 1)]

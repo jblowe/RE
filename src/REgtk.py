@@ -2541,11 +2541,13 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
         self.filter.refilter()
         self.update_visible_counts()
 
-    def populate(self, correspondence_index, rule_index, morph_index=None):
+    def populate(self, correspondence_index, rule_index, morph_index=None,
+                 exception_index=None):
         self.store.clear()
         for (thing, forms) in itertools.chain(correspondence_index.items(),
                                               rule_index.items(),
-                                              (morph_index or {}).items()):
+                                              (morph_index or {}).items(),
+                                              (exception_index or {}).items()):
             row = self.store.append(parent=None,
                                     row=[thing.brief_summary(),
                                          len(forms),
@@ -2554,9 +2556,11 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
                 self.store.append(parent=row, row=[str(form), None, form, None])
         self.update_visible_counts()
 
-class CorrespondenceIndexWidget(IndexWidget):
+class TableIndexWidget(IndexWidget):
+    """Each row of the table (correspondence, rule, morph, exception) with
+    the sets that use it."""
     def __init__(self, on_form_clicked, languages):
-        super().__init__(on_form_clicked, 'Correspondence/Rule/Morph', languages)
+        super().__init__(on_form_clicked, 'Table row', languages)
 
 class LexiconIndexWidget(IndexWidget):
     def __init__(self, on_form_clicked, language, form_actions=None):
@@ -3305,8 +3309,9 @@ class REWindow(Gtk.Window):
         self.sets_widget.populate(proto_lexicon, families, morph)
         self.isolates_widget.populate(RE.extract_isolates(proto_lexicon))
         self.failed_parses_widget.populate(statistics.failed_parses)
-        self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index,
-                                                  getattr(statistics, 'morph_index', None))
+        self.table_index_widget.populate(statistics.correspondence_index, statistics.rule_index,
+                                         getattr(statistics, 'morph_index', None),
+                                         getattr(statistics, 'exception_index', None))
         self.lexicon_index_widget.populate(proto_lexicon)
         if parameter_tree is not None:   # colour the tables by what the sets used
             self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None))
@@ -3426,7 +3431,7 @@ class REWindow(Gtk.Window):
         self.isolates_widget = IsolatesWidget(self.form_actions)
         self.failed_parses_widget = FailedParsesWidget(self.form_actions)
         languages = [lexicon.language for lexicon in attested_lexicons.values()]
-        self.correspondence_index_widget = CorrespondenceIndexWidget(
+        self.table_index_widget = TableIndexWidget(
             self.sets_widget.scroll_to_form,
             languages)
 
@@ -3466,8 +3471,8 @@ class REWindow(Gtk.Window):
                                          "isolates", "Isolates")
         self.statistics_stack.add_titled(self.failed_parses_widget,
                                          "failed", "Failed Parses")
-        self.statistics_stack.add_titled(self.correspondence_index_widget,
-                                         "index", "Correspondence/Rule index")
+        self.statistics_stack.add_titled(self.table_index_widget,
+                                         "index", "Table index")
         # StackSwitcher to switch between views
         stack_switcher = Gtk.StackSwitcher()
         stack_switcher.set_stack(self.statistics_stack)

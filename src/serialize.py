@@ -722,6 +722,18 @@ def serialize_stats(stats, settings, args, filename):
         pass
 
     try:
+        exception_index = getattr(stats, 'exception_index', None)
+        if exception_index:
+            exceptions_el = ET.SubElement(root, 'exceptions')
+            for (q, forms) in sorted(exception_index.items(), key=lambda u: len(u[1])):
+                exception_el = ET.SubElement(exceptions_el, 'exception', attrib={'value': q.brief_summary()})
+                ET.SubElement(exception_el, 'used_in_cognate_sets').set('value', str(len(forms)))
+            ET.SubElement(exceptions_el, 'exceptions_used').set(
+                'value', str(sum(1 for forms in exception_index.values() if forms)))
+    except Exception:
+        pass
+
+    try:
         quirk_usage = getattr(stats, 'quirk_usage', None)
         if quirk_usage:
             quirks_el = ET.SubElement(root, 'quirks')

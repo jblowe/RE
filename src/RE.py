@@ -148,6 +148,20 @@ class Lexicon:
                             rule_index[applied_rule].add(form)
         self.statistics.correspondence_index = correspondence_index
         self.statistics.rule_index = rule_index
+        # and of exceptions to the ProtoForms a form parsed as its
+        # exception's alternative supports
+        quirks = params.table.quirks
+        exception_index = {q: set() for q in quirks.values()}
+        for form in self.forms:
+            for support in form.supporting_forms:
+                if isinstance(support, Stage0Form):
+                    support = support.modern
+                if isinstance(support, QuirkyForm):
+                    actual = support.actual
+                    quirk = quirks.get((actual.language, actual.glyphs, actual.gloss))
+                    if quirk in exception_index:
+                        exception_index[quirk].add(form)
+        self.statistics.exception_index = exception_index
         # and of morphs to the ProtoForms that have them in an analysis
         morphs = getattr(params, 'morphology', None)
         self.statistics.morph_index = {}
@@ -241,6 +255,13 @@ class Quirk:
 
     def __repr__(self):
         return f'<Quirk({self.id}, {self.source_id}, {self.language}, {self.form}, {self.gloss}, {self.alternative}, {self.slot}, {self.value}, {" ".join(self.notes)}, {self.type})>'
+
+    def brief_summary(self):
+        """As the table index names it: 'Exception: pl skrzydło (wing) →
+        ‡krzydło (morphology)', the form expected after the ‡."""
+        gloss = f' ({self.gloss})' if self.gloss else ''
+        kind = f' ({self.type})' if self.type else ''
+        return f'Exception: {self.language} {self.form}{gloss} → ‡{self.alternative}{kind}'
 
     def as_row(self):
         return [self.language,
