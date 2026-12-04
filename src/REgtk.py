@@ -27,7 +27,7 @@ from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
-                        sort_indicators, CharacterPicker, WrappingRow, link_color,
+                        sort_indicators, CharacterPicker, WrappingRow, link_color, help_button,
                         link_markup, dim_markup, use_light_selection,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
@@ -2658,9 +2658,9 @@ def accel_str(label):
 # row_key(model, iter_) returns the (language, glyphs, gloss) of the lexicon
 # form behind that row, or None for a row with no attested form (a
 # reconstruction). The view then gets the same context menu on right-click,
-# on the Menu key or Shift-F10, the Ctrl-E (Cmd-E) shortcut, and a hint in
-# the status bar while the pointer is over it. The Form menu in the menu bar
-# acts on the row selected in the form pane that last had the focus.
+# on the Menu key or Shift-F10, and the Ctrl-E (Cmd-E) shortcut (the main
+# window's ? says so). The Form menu in the menu bar acts on the row selected
+# in the form pane that last had the focus.
 # ---------------------------------------------------------------------------
 
 MAKE_EXCEPTION_LABEL = 'Make new/find existing exception'
@@ -2672,9 +2672,20 @@ FORM_ITEMS = [(MAKE_EXCEPTION_LABEL, 'shortcut'), (SHOW_SETS_LABEL, None),
               (FIND_GLOSS_LABEL, None),
               (SHOW_MEL_LABEL, None), (NEW_MEL_LABEL, None)]   # the form menu
 FORM_SHORTCUT = accel_str('<Ctrl>e')
-FORM_HINT = ('Right-click a form for actions, or select it and press '
-             + ('⌘E' if sys.platform == 'darwin' else 'Ctrl+E')
-             + ' to make or find its exception')
+
+def shortcut(key):
+    """How a person presses Ctrl-key here (⌘E on a Mac, Ctrl+E elsewhere)."""
+    return ('⌘' if sys.platform == 'darwin' else 'Ctrl+') + key
+
+FORM_HINT = (f'Right-click a form in any pane for its actions, or select it and press '
+             f'{shortcut("E")} to make or find its exception.')
+MAIN_HELP = (f'<b>Forms</b>: {FORM_HINT}\n\n'
+             f'<b>Running</b>: Batch All Upstream ({shortcut("R")}) reconstructs the sets. '
+             'The button beside it says what a run reads (its preset, MEL and fuzzy file); '
+             'click it to change that, or the languages, table or tree.\n\n'
+             '<b>Contexts</b>: Hover the header of a Context column for how contexts '
+             'are written.\n\n'
+             'F1 opens the Help.')
 
 def attested_form(form):
     """The lexicon form behind a displayed form, or None for a reconstruction."""
@@ -2726,18 +2737,12 @@ class FormActions:
         filters; None means the main window's Sets pane. row_items(model,
         iter): what a row adds to the menu (see build_menu), or None."""
         view.row_items = row_items
-        view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK
-                        | Gdk.EventMask.ENTER_NOTIFY_MASK
-                        | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         target = (row_key, sets_widget)
         view.connect('button-press-event', self._on_button_press, target)
         view.connect('popup-menu', self._on_popup_menu, target)
         view.connect('key-press-event', self._on_key_press, target)
         view.connect('focus-in-event', self._on_focus_in, target)
-        view.connect('enter-notify-event',
-                     lambda v, e: self.window.status_bar.set_hint(FORM_HINT))
-        view.connect('leave-notify-event',
-                     lambda v, e: self.window.status_bar.set_hint(''))
 
     # -- the actions ------------------------------------------------------
 
@@ -3110,7 +3115,7 @@ class StatusBar(Gtk.Box):
         self.dirty_label.set_halign(Gtk.Align.END)
         self.pack_end(self.dirty_label, False, False, 0)
 
-        # Contextual hint (e.g. what right-click does over a form pane). It
+        # A message (what was imported, what the project open runs). It
         # ellipsizes, so it never widens the bar or pushes the dirty flag out.
         self.hint_label = Gtk.Label(label="")
         self.hint_label.set_halign(Gtk.Align.END)
@@ -3224,13 +3229,16 @@ class LexiconEditorWindow(Gtk.Window):
             scrolled.add(sheet)
             shared_notebook.append_page(scrolled, Gtk.Label(label=orig_page.language))
 
+        self.help_button = help_button(
+            f'Double-click a form or gloss to edit it. {shortcut("N")} adds an entry, '
+            f'{shortcut("D")} duplicates the selected one. Edits show in the main window '
+            'at once; File ▸ Save Project writes them.\n\n' + FORM_HINT, 'lexicons')
+        self.help_button.set_margin_start(4)
+        self.help_button.set_margin_end(4)
+        self.help_button.show_all()
+        shared_notebook.set_action_widget(self.help_button, Gtk.PackType.END)
         picker_row = Gtk.Box(margin=4)
         picker_row.pack_end(CharacterPicker(parent.project_characters), False, False, 0)
-        hint = Gtk.Label(label='Ctrl-N adds an entry, Ctrl-D duplicates the selected one'
-                         .replace('Ctrl-', '⌘' if sys.platform == 'darwin' else 'Ctrl-'),
-                         xalign=0)
-        hint.get_style_context().add_class('dim-label')
-        picker_row.pack_start(hint, True, True, 0)
         vbox.pack_start(picker_row, False, False, 0)
 
         self.show_all()
@@ -3532,6 +3540,8 @@ class REWindow(Gtk.Window):
         run_row.pack_start(self.run_setup_button, False, False, 0)
         run_row.pack_start(self.run_spinner, False, False, 0)
         run_row.pack_start(self.run_status, True, True, 0)
+        self.help_button = help_button(MAIN_HELP, 'start')
+        run_row.pack_end(self.help_button, False, False, 0)
 
         # -----------------------------
         # Stack-based statistics pane

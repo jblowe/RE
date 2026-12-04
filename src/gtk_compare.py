@@ -24,8 +24,8 @@ from gi.repository import Gtk, GLib
 
 import projects
 import table_compare as tc
-from gtk_common import (ALL_FILES, Pane, choose_file, make_clickable_button, show_message,
-                        use_light_selection, wrapped_label)
+from gtk_common import (ALL_FILES, Pane, choose_file, help_button, make_clickable_button,
+                        show_message, use_light_selection, wrapped_label)
 
 # What only the left table has in red letters, what only the right has in
 # dark green letters on a light green ground (green letters alone did not
@@ -189,18 +189,22 @@ class CompareTablesWindow(Gtk.Window):
             self.tabs[part].set_markup(tab_markup(title, None))
             self.pages.append_page(pane, self.tabs[part])
         self.pages.connect('switch-page', lambda _pages, _page, number: self._on_page(number))
-        hint = wrapped_label(
-            '<small>≠ changed: what the left table has and the right does not in '
+        # how to read the comparison: in a popover, not always taking room
+        self.help_button = help_button(
+            '≠ changed: what the left table has and the right does not in '
             f'{coloured("red", "left")}, what the right has and the left does not in '
             f'{coloured("green", "right")}. <span foreground="{ONLY[tc.LEFT][0]}">◀</span> only in '
             f'the left table, <span foreground="{ONLY[tc.RIGHT][0]}">▶</span> only in the right. '
-            f'{REPEATED} an ID its table uses more than once: its rows are paired by what they hold. '
-            'Double-click a correspondence of the open project’s table to show it there.</small>')
-        hint.get_style_context().add_class('dim-label')
+            f'{REPEATED} an ID its table uses more than once: its rows are paired by what they hold.\n\n'
+            'Double-click a correspondence of the open project’s table to show it there.',
+            tooltip='How to read the comparison')
+        top = Gtk.Box(spacing=8)
+        top.pack_start(sources, False, False, 0)
+        top.pack_end(self.help_button, False, False, 0)
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
-        for widget, expand in ((sources, False), (options, False), (self.summary, False),
-                               (self.pages, True), (hint, False)):
+        for widget, expand in ((top, False), (options, False), (self.summary, False),
+                               (self.pages, True)):
             box.pack_start(widget, expand, expand, 0)
         self.add(box)
 

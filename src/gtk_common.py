@@ -379,6 +379,47 @@ def wrapped_label(markup=''):
     label.set_markup(markup)
     return label
 
+def help_button(markup, topic=None, tooltip='How to use this window'):
+    """A '?' button that pops up markup beside it: help that takes no room
+    until it is asked for. topic: a topic of the Help window (see
+    gtk_help.HELP_TOPICS) that the text links to, to read more."""
+    button = Gtk.MenuButton(label='?')
+    button.set_tooltip_text(tooltip)
+    button.set_valign(Gtk.Align.CENTER)
+    button.get_style_context().add_class('circular')    # small and round, not a whole button
+    if topic:
+        markup += '\n\n<a href="help">More in the Help…</a>'
+    text = wrapped_label(markup)
+    text.set_max_width_chars(60)
+    text.set_margin_start(12)
+    text.set_margin_end(12)
+    text.set_margin_top(10)
+    text.set_margin_bottom(10)
+    text.show()
+    popover = Gtk.Popover()
+    popover.add(text)
+    button.set_popover(popover)
+    def open_topic(_label, _uri):
+        popover.popdown()
+        show_help_topic(button, topic)
+        return True
+    if topic:
+        text.connect('activate-link', open_topic)
+    button.text = text      # (for tests)
+    return button
+
+def show_help_topic(widget, topic):
+    """Open topic in the Help window of the main window widget is in, or
+    beside (a window of the main window's has it as main_window, or is
+    transient for it); False if there is none."""
+    window = widget.get_toplevel()
+    while isinstance(window, Gtk.Window) and not hasattr(window, 'show_help'):
+        window = getattr(window, 'main_window', None) or window.get_transient_for()
+    if not isinstance(window, Gtk.Window):     # (a widget in no window is its own top)
+        return False
+    window.show_help(None, topic)
+    return True
+
 def problem_markup(problem):
     if not problem:
         return ''

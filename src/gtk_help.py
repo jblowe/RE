@@ -26,6 +26,7 @@ A project is a folder holding one lexicon per language (<tt>PROJECT.<i>lang</i>.
 • <b>Batch All Upstream</b> (<b>Run ▸ Batch All Upstream</b>, Ctrl-R) reconstructs: every form of every lexicon is parsed into correspondences, and forms whose parses give the same proto-form make a set. While it runs, the button is greyed out; when it is done, the line beside it says when, how many sets it made, and how many sets were gained and lost since the previous run (click that to compare).
 • Change the tables, run again, and compare: <b>Run ▸ Compare with Previous Run…</b> lists the sets lost and gained since the previous run (also after changing the languages, MEL or fuzzy file).
 • <b>File ▸ Save Project</b> (Ctrl-S) writes the tables and lexicons back to the project. <b>Checkpoints</b> keep the whole state in one file, to go back to later (a checkpoint made by another version of the program cannot be loaded).
+• The <b>?</b> button at the end of the run row (and at the top of the MEL, lexicon, Compare Tables and Overlapping Sets windows) sums up how to use the window, with a link to its topic here.
 """),
     ('correspondences', 'Correspondences', """<big><b>The table of correspondences</b></big>
 

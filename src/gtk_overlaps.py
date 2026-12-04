@@ -26,7 +26,8 @@ from gi.repository import Gtk, Gdk, GLib, Pango, PangoCairo
 
 import RE
 import overlaps
-from gtk_common import Pane, beside, make_clickable_button, use_light_selection, wrapped_label
+from gtk_common import (Pane, beside, help_button, make_clickable_button, use_light_selection,
+                        wrapped_label)
 
 IN = '●'
 SHARED_GROUND = '#fdf1c7'     # a reflex in more than one of the sets shown
@@ -331,21 +332,8 @@ class OverlapsWindow(Gtk.Window):
         tools.pack_start(self.only_shared, False, False, 0)
         tools.pack_start(self.venn_glosses, False, False, 0)
         # how to read the window: in a popover, not always taking room
-        help_button = Gtk.MenuButton()
-        help_button.set_label('?')
-        help_button.set_tooltip_text('How to read this window')
-        help_text = wrapped_label(HELP)
-        help_text.set_max_width_chars(60)
-        help_text.set_margin_start(12)
-        help_text.set_margin_end(12)
-        help_text.set_margin_top(10)
-        help_text.set_margin_bottom(10)
-        help_text.show()
-        help_popover = Gtk.Popover()
-        help_popover.add(help_text)
-        help_button.set_popover(help_popover)
-        tools.pack_end(help_button, False, False, 0)
-        self.help_button = help_button
+        self.help_button = help_button(HELP, 'results', 'How to read this window')
+        tools.pack_end(self.help_button, False, False, 0)
         self.table_pane = Pane(vexpand=True, hexpand=True)
         self.details = wrapped_label()
         self.details.set_selectable(True)
