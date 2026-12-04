@@ -4,11 +4,13 @@ it, over the project's languages; a run in stages has a proto-language for
 each stage, each with its table, holding its daughters (ROMANCE: PIWR over
 PWR, it and scn; PWR over PIR and fr; PIR over es, pt and oldpt). Each
 language has a box to tick (or not, to leave it out) and a menu of its
-lexicons. Select languages and click New Proto-language to reconstruct
-them in a stage of their own; drag rows to move them. A proto-language
-with no table yet can have a new one made for it, empty or a copy of
-another (see proto_tables), from its menu of tables or the buttons beside
-the problem it is; removing it then offers to delete that table.
+lexicons. Select languages and click Split Off… to reconstruct them as a
+subgroup, a stage of their own, by default with copies of the table above
+for it and for that stage (see split_off); drag rows to move them. A
+proto-language with no table yet can have a new one made for it, empty or
+a copy of another (see proto_tables), from its menu of tables or the
+buttons beside the problem it is; removing it then offers to delete that
+table, or to undo the split.
 
 A menu of the project's presets is above the tree; a setup changed from
 its preset can be saved as a preset, or used as it is. The project chooser
@@ -24,12 +26,15 @@ from gi.repository import Gdk, GLib, Gtk, Pango
 import presets
 import proto_tables
 import reconstruction_tree
-from gtk_common import Pane, make_clickable_button, problem_markup, show_message
+from gtk_common import Pane, make_clickable_button, problem_markup, show_message, wrapped_label
 
 NONE = 'None'      # the menus' name for none: no preset, no MEL file, no fuzzy file
 NEW_TABLE = 'New empty table'       # in a proto-language's menu of tables, below them
 COPY_OF = 'Copy of '                # + a table's name
 MADE = {}           # the tables made in this session: their paths -> modification time then
+SPLITS = {}         # a copy made for the stage above a subgroup split off, its path ->
+                    # (the subgroup, the filename of the table the stage had before)
+COPIES, SUBGROUP_ONLY, NO_TABLES = 'copies', 'subgroup', 'none'     # see split_off
 _DRAG = [Gtk.TargetEntry.new('RE-RUN-SETUP-ROWS', Gtk.TargetFlags.SAME_WIDGET, 0)]
 
 
@@ -105,9 +110,9 @@ class RunSetupEditor(Gtk.Box):
         self.view.append_column(column)
         self.view.set_tooltip_text(
             'Untick a language to leave it out of the run; click a lexicon or table to '
-            'choose another. Select languages and click New Proto-language to reconstruct '
-            'them in a stage of their own; drag rows to move them; double-click a '
-            'proto-language of a tree to rename it')
+            'choose another. Select languages and click Split Off… to reconstruct them as a '
+            'subgroup; drag rows to move them; double-click a proto-language of a tree to '
+            'rename it')
         self.view.enable_model_drag_source(Gdk.ModifierType.BUTTON1_MASK, _DRAG,
                                            Gdk.DragAction.MOVE)
         self.view.enable_model_drag_dest(_DRAG, Gdk.DragAction.MOVE)
@@ -119,11 +124,10 @@ class RunSetupEditor(Gtk.Box):
         self.pack_start(pane, True, True, 0)
 
         buttons = Gtk.Box(spacing=6)
+        # with languages selected, Split Off…; with none, an empty proto-language
         self.new_proto_button = make_clickable_button('New Proto-language',
-                                                      lambda _: self.new_proto_language())
-        self.new_proto_button.set_tooltip_text(
-            'A proto-language reconstructed from the languages selected (or from none yet: '
-            'drag languages into it), in a stage before the one above it')
+                                                      lambda _: self._on_new_proto())
+        self.split_popover = None
         self.remove_proto_button = make_clickable_button('Remove Proto-language',
                                                          lambda _: self.remove_proto_language())
         self.remove_proto_button.set_tooltip_text(
@@ -436,10 +440,20 @@ class RunSetupEditor(Gtk.Box):
         _model, paths = self.view.get_selection().get_selected_rows()
         return paths
 
-    def new_proto_language(self, name=None):
+    def _next_proto_name(self):
+        """Proto1, Proto2, ...: the first not in the tree, nor a table's
+        name (a table made for a proto-language renamed since, say)."""
+        names = {row[self.NAME] for row in self._walk(self.store)} | set(self.tables)
+        n = 1
+        while f'Proto{n}' in names:
+            n += 1
+        return f'Proto{n}'
+
+    def new_proto_language(self, name=None, edit=True):
         """A proto-language over the languages selected, where the first
         of them was (or, with none selected, an empty one under the
-        proto-language selected, or the top); returns its row (an iter)."""
+        proto-language selected, or the top); returns its row (an iter).
+        edit: start editing its name."""
         store, root = self.store, self.store.get_iter_first()
         if root is None:
             return None
@@ -452,12 +466,7 @@ class RunSetupEditor(Gtk.Box):
             protos = [p for p in paths if store[p][self.PROTO]]
             parent, index = (store.get_iter(protos[0]) if protos else root), -1
         if name is None:
-            # (not one with a table: a table made for a proto-language renamed since, say)
-            names = {row[self.NAME] for row in self._walk(store)} | set(self.tables)
-            n = 1
-            while f'Proto{n}' in names:
-                n += 1
-            name = f'Proto{n}'
+            name = self._next_proto_name()
         moved = [Gtk.TreeRowReference.new(store, p) for p in languages]
         table = name if name in self.tables else None     # (one to choose or make)
         new = store.insert(parent, index, self._proto_row(name, table))
@@ -471,9 +480,125 @@ class RunSetupEditor(Gtk.Box):
         self.view.get_selection().unselect_all()
         self.view.get_selection().select_iter(new)
         self._refresh()
-        if self.view.get_realized():
+        if edit and self.view.get_realized():
             self.view.set_cursor(store.get_path(new), self.name_column, True)
         return new
+
+    # --- splitting off a subgroup -------------------------------------------
+
+    def _selected_languages(self):
+        return [p for p in self._selected() if not self.store[p][self.PROTO]]
+
+    def _shared(self, filename):
+        """Whether filename is a table of the project's own, not a copy or
+        one made in this session: a split leaves it as it is."""
+        return bool(filename) and filename not in self.copies and not self._made(filename)
+
+    def split_off(self, name, tables=COPIES):
+        """Make the languages selected a subgroup, the proto-language name,
+        under the proto-language the first of them is under, where it was;
+        returns its row (an iter). tables: COPIES, a copy of that
+        proto-language's table for the subgroup and, unless that table is
+        a copy or made in this session, a copy for that proto-language too,
+        with a column for the subgroup that starts as its proto-forms (see
+        proto_tables), in its place; SUBGROUP_ONLY, the copy for the
+        subgroup only; NO_TABLES, none (it has its own, if there is one
+        named after it)."""
+        store = self.store
+        languages = self._selected_languages()
+        if not languages:
+            return None
+        parent_ref = Gtk.TreeRowReference.new(
+            store, store.get_path(store.iter_parent(store.get_iter(languages[0]))))
+        before = store[parent_ref.get_path()][self.VALUE]
+        source = self._table_name(before)
+        new_ref = Gtk.TreeRowReference.new(
+            store, store.get_path(self.new_proto_language(name, edit=False)))
+        if tables == NO_TABLES or not source:
+            return store.get_iter(new_ref.get_path())
+        if self.make_table(store.get_iter(new_ref.get_path()), source=source) and \
+                tables == COPIES and self._shared(before):
+            made = self.make_table(store.get_iter(parent_ref.get_path()), source=source)
+            if made:
+                SPLITS[os.path.join(self.project_path, made)] = (name, before)
+        return store.get_iter(new_ref.get_path())
+
+    def _on_new_proto(self):
+        if self._selected_languages():
+            self.show_split()
+        else:
+            self.new_proto_language()
+
+    def show_split(self):
+        """Pop up what splitting off the languages selected makes, and
+        their name, to split them off (see split_off)."""
+        store = self.store
+        paths = self._selected_languages()
+        languages = [store[p][self.NAME] for p in paths]
+        parent = store.iter_parent(store.get_iter(paths[0]))
+        above, before = store[parent][self.NAME], store[parent][self.VALUE]
+        source = self._table_name(before)
+        esc = GLib.markup_escape_text
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+        box.pack_start(wrapped_label(f'<b>{esc(", ".join(languages))}</b> become a subgroup of '
+                                     f'<b>{esc(above)}</b>, reconstructed in a stage of its own.'),
+                       False, False, 0)
+        row = Gtk.Box(spacing=6)
+        row.pack_start(Gtk.Label(label='Name:'), False, False, 0)
+        entry = Gtk.Entry(text=self._next_proto_name(), activates_default=True)
+        row.pack_start(entry, True, True, 0)
+        box.pack_start(row, False, False, 0)
+        if not source:
+            choices = []
+        elif self._shared(before):
+            choices = [(COPIES, f'Copies of {source}: one for the subgroup, and one for {above} '
+                                f'with a column for the subgroup (its proto-forms, to begin '
+                                f'with). {source} stays as it is.'),
+                       (SUBGROUP_ONLY, f'A copy of {source} for the subgroup; {above} keeps '
+                                       f'{source}, which saving gives a column for it.')]
+        else:
+            choices = [(COPIES, f'A copy of {source} for the subgroup; {above}’s table, a copy '
+                                f'already, gets a column for it.')]
+        choices.append((NO_TABLES, 'No new tables: choose them later.'))
+        radios, group = {}, None
+        for key, text in choices:
+            radio = Gtk.RadioButton.new_from_widget(group)
+            label = Gtk.Label(label=text, xalign=0, wrap=True, max_width_chars=52)
+            radio.add(label)
+            radios[key] = group = radio
+            box.pack_start(radio, False, False, 0)
+        error = Gtk.Label(xalign=0)
+        box.pack_start(error, False, False, 0)
+        buttons = Gtk.Box(spacing=6)
+        split = make_clickable_button('Split Off', lambda _: done())
+        split.get_style_context().add_class('suggested-action')
+        split.set_can_default(True)
+        buttons.pack_end(split, False, False, 0)
+        popover = Gtk.Popover(relative_to=self.new_proto_button)
+        buttons.pack_end(make_clickable_button('Cancel', lambda _: popover.popdown()),
+                         False, False, 0)
+        box.pack_start(buttons, False, False, 0)
+        box.show_all()
+        popover.add(box)
+
+        def done():
+            name = entry.get_text().strip()
+            problem = ('Give it a name.' if not name else
+                       f'There is a {name} in the tree already.'
+                       if any(r[self.NAME] == name for r in self._walk(self.store)) else None)
+            if problem:
+                error.set_markup(problem_markup(problem))
+                return
+            chosen = next(key for key, radio in radios.items() if radio.get_active())
+            popover.popdown()
+            self.split_off(name, chosen)
+
+        popover.connect('closed', lambda _p: setattr(self, 'split_popover', None))
+        self.split_popover = popover
+        self.split_entry, self.split_radios, self.split_done = entry, radios, done   # (for tests)
+        popover.popup()
+        split.grab_default()
+        entry.grab_focus()
 
     def remove_proto_language(self):
         """Remove the proto-languages selected (not the top), their
@@ -481,7 +606,9 @@ class RunSetupEditor(Gtk.Box):
         store = self.store
         refs = [Gtk.TreeRowReference.new(store, p) for p in self._selected()
                 if store[p][self.PROTO] and p.get_depth() > 1]
-        removed = [(store[ref.get_path()][self.NAME], store[ref.get_path()][self.VALUE])
+        removed = [(store[ref.get_path()][self.NAME], store[ref.get_path()][self.VALUE],
+                    Gtk.TreeRowReference.new(store, store.get_path(
+                        store.iter_parent(store.get_iter(ref.get_path())))))
                    for ref in refs]
         for ref in refs:
             if not ref.valid():
@@ -496,8 +623,8 @@ class RunSetupEditor(Gtk.Box):
             store.remove(store.get_iter(ref.get_path()))
         self.view.expand_all()
         self._refresh()
-        for proto, filename in removed:
-            self._offer_to_delete(filename, proto)
+        for proto, filename, parent in removed:
+            self._offer_to_delete(filename, proto, parent)
 
     def _copy(self, source, parent, index):
         """Insert a copy of the row source, and its daughters, under parent
@@ -562,6 +689,16 @@ class RunSetupEditor(Gtk.Box):
         paths = self._selected()
         self.new_proto_button.set_sensitive(self.project_path is not None
                                             and store.get_iter_first() is not None)
+        if self._selected_languages():
+            self.new_proto_button.set_label('Split Off…')
+            self.new_proto_button.set_tooltip_text(
+                'Reconstruct the languages selected as a subgroup, a proto-language of their own '
+                'in a stage before the one above, with copies of its table')
+        else:
+            self.new_proto_button.set_label('New Proto-language')
+            self.new_proto_button.set_tooltip_text(
+                'An empty proto-language under the one selected (or the top): drag languages '
+                'into it. Select languages to split them off instead')
         self.remove_proto_button.set_sensitive(
             any(store[p][self.PROTO] and p.get_depth() > 1 for p in paths))
 
@@ -629,39 +766,74 @@ class RunSetupEditor(Gtk.Box):
         self._choose(row, self.tables[name])
         return self.tables[name]
 
-    def _offer_to_delete(self, filename, proto):
-        """Delete the table filename, once proto (a proto-language) it was
-        made for in this session is removed, if the person says so and
-        nothing uses it: no row, no preset, not the project open."""
+    def _deletable(self, filename, but=None):
+        """Whether filename is a table made in this session that nothing
+        uses: no row (but the row but), no preset, not the project open."""
         if not filename or not self._made(filename):
-            return
+            return False
         name = self._table_name(filename)
-        if (any(row[self.PROTO] and row[self.VALUE] == filename for row in self._walk(self.store))
-                or filename in self.in_use()
-                or any(setup is not None and _uses(setup, name) for setup in self.presets.values())):
+        return not (any(row[self.PROTO] and row[self.VALUE] == filename
+                        and (but is None or row.path.to_string() != but.path.to_string()) for row in self._walk(self.store))
+                    or filename in self.in_use()
+                    or any(setup is not None and _uses(setup, name)
+                           for setup in self.presets.values()))
+
+    def _offer_to_delete(self, filename, proto, parent=None):
+        """Once proto (a proto-language) is removed: delete the table
+        filename made for it in this session, and, if it was split off
+        with a copy made for the proto-language above it (parent, a row
+        reference) that has no subgroup left, that copy too, giving that
+        proto-language back its table, if the person says so and nothing
+        else uses them."""
+        files, restore = [], None
+        if self._deletable(filename):
+            files.append(filename)
+        above = self.store[parent.get_path()] if parent is not None and parent.valid() else None
+        if above is not None:
+            copy = above[self.VALUE]
+            split = SPLITS.get(os.path.join(self.project_path, copy)) if copy else None
+            if (split and split[0] == proto and self._deletable(copy, but=above)
+                    and not any(child[self.PROTO] for child in above.iterchildren())
+                    and split[1] in self.tables.values()):
+                files.append(copy)
+                restore = (above[self.NAME], split[1])
+        if not files:
             return
-        path = os.path.join(self.project_path, filename)
-        if not self.confirm_delete(filename, proto, changed=os.path.getmtime(path) != MADE[path]):
+        paths = [os.path.join(self.project_path, f) for f in files]
+        changed = any(os.path.getmtime(p) != MADE[p] for p in paths)
+        if not self.confirm_delete(files, proto, changed=changed, restore=restore):
             return
-        os.remove(path)
-        del MADE[path]
+        if restore:
+            self._choose(above, restore[1])
+        for path in paths:
+            os.remove(path)
+            del MADE[path]
+            SPLITS.pop(path, None)
         self._read_tables()
         for row in self._walk(self.store):
             if row[self.PROTO]:
                 row[self.CHOICES] = self._table_menu()
         self._refresh()
 
-    def confirm_delete(self, filename, proto, changed=False):
-        """Whether to delete filename, made for proto."""
+    def confirm_delete(self, filenames, proto, changed=False, restore=None):
+        """Whether to delete filenames, made for proto; restore: (the
+        proto-language above it, the table it gets back), if it was split
+        off."""
         parent = self.get_toplevel()
-        dialog = Gtk.MessageDialog(transient_for=parent if parent.is_toplevel() else None,
-                                   modal=True, message_type=Gtk.MessageType.QUESTION,
-                                   text=f'Delete {filename} too?')
+        files = ' and '.join(filenames)
+        dialog = Gtk.MessageDialog(
+            transient_for=parent if parent.is_toplevel() else None, modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            text=f'Undo splitting off {proto}?' if restore else f'Delete {files} too?')
         dialog.format_secondary_text(
-            f'It was made for {proto} in this session, and nothing else uses it.'
-            + (' It has been changed since it was made.' if changed else ''))
+            (f'This deletes {files}, made for it in this session, and gives {restore[0]} back '
+             f'{restore[1]}.' if restore else
+             f'It was made for {proto} in this session, and nothing else uses it.')
+            + (' One has been changed since it was made.' if changed and restore else
+               ' It has been changed since it was made.' if changed else ''))
         dialog.add_button('Keep', Gtk.ResponseType.CANCEL)
-        dialog.add_button('Delete', Gtk.ResponseType.ACCEPT).get_style_context().add_class(
+        dialog.add_button('Undo Split' if restore else 'Delete',
+                          Gtk.ResponseType.ACCEPT).get_style_context().add_class(
             'destructive-action')
         dialog.set_default_response(Gtk.ResponseType.CANCEL)
         answer = dialog.run()

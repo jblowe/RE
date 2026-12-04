@@ -174,11 +174,12 @@ def test_removing_a_proto_language_offers_to_delete_its_table(chooser, rich, mon
     asked = []
     answer = [False]
     monkeypatch.setattr(editor, 'confirm_delete',
-                        lambda filename, proto, changed=False: asked.append((filename, proto)) or answer[0])
+                        lambda filenames, proto, changed=False, restore=None:
+                        asked.append((filenames, proto)) or answer[0])
     made = rich / 'P.Proto1.correspondences.xml'
     select(editor, 'Proto1')
     editor.remove_proto_language()
-    assert asked == [('P.Proto1.correspondences.xml', 'Proto1')] and made.exists()     # kept
+    assert asked == [(['P.Proto1.correspondences.xml'], 'Proto1')] and made.exists()     # kept
     # the table kept is still the project's: made again, and removed with yes
     select(editor, 'a', 'b')
     editor.new_proto_language('Proto1')
@@ -223,6 +224,80 @@ def test_a_table_something_uses_is_not_offered_for_deleting(chooser, rich, monke
     select(editor, 'Q')
     editor.remove_proto_language()
     assert asked == [] and not editor.is_tree()
+
+
+# ── splitting off a subgroup ────────────────────────────────────────────────────
+
+def test_languages_split_off_get_copies_of_the_table_above(chooser, rich, monkeypatch):
+    from gtk_presets import COPIES
+    editor = chooser().setup_editor
+    select(editor, 'a', 'b')
+    assert editor.new_proto_button.get_label() == 'Split Off…'
+    editor.split_off('Sub', COPIES)
+    assert rows(editor) == [(0, None, 'P', 'P.P.correspondences.xml'),
+                            (1, None, 'Sub', 'P.Sub.correspondences.xml'),
+                            (2, True, 'a', 'a.data.xml'), (2, True, 'b', 'b.data.xml')]
+    assert editor.setup() == presets.RunSetup(tree={'P': ['Sub'], 'Sub': ['a', 'b']})
+    assert editor.copies == {'P.P.correspondences.xml': 'S', 'P.Sub.correspondences.xml': 'S'}
+    # the subgroup's column above starts as the proto-forms; S stays as it was
+    assert forms(read_made(rich, 'P')) == {'1': {'Sub': ['p']}, '2': {'Sub': ['a']}}
+    assert forms(read_made(rich, 'Sub'))['1'] == {'a': ['p'], 'b': ['f']}
+    assert (rich / 'P.S.correspondences.xml').read_text() == RICH
+    # split again inside the subgroup: its table, a copy already, is not copied again
+    select(editor, 'a')
+    editor.split_off('Inner', COPIES)
+    assert rows(editor)[1:3] == [(1, None, 'Sub', 'P.Sub.correspondences.xml'),
+                                 (2, None, 'Inner', 'P.Inner.correspondences.xml')]
+    assert editor.copies['P.Inner.correspondences.xml'] == 'Sub'
+    # undone: Inner's table goes; then Sub's split, both copies, and P gets S back
+    asked = []
+    monkeypatch.setattr(editor, 'confirm_delete', lambda filenames, proto, changed=False,
+                        restore=None: asked.append((filenames, restore)) or True)
+    select(editor, 'Inner')
+    editor.remove_proto_language()
+    select(editor, 'Sub')
+    editor.remove_proto_language()
+    assert asked == [(['P.Inner.correspondences.xml'], None),
+                     (['P.Sub.correspondences.xml', 'P.P.correspondences.xml'],
+                      ('P', 'P.S.correspondences.xml'))]
+    assert rows(editor) == [(0, None, 'P', 'P.S.correspondences.xml'),
+                            (1, True, 'a', 'a.data.xml'), (1, True, 'b', 'b.data.xml')]
+    assert sorted(editor.tables) == ['S', 'T']
+
+
+def test_a_split_may_keep_the_table_above_or_make_none(chooser, rich):
+    from gtk_presets import NO_TABLES, SUBGROUP_ONLY
+    editor = chooser().setup_editor
+    select(editor, 'a')
+    editor.split_off('Sub', SUBGROUP_ONLY)
+    assert [r[3] for r in rows(editor)[:2]] == ['P.S.correspondences.xml', 'P.Sub.correspondences.xml']
+    select(editor, 'b')
+    editor.split_off('Other', NO_TABLES)
+    assert rows(editor)[-2] == (1, None, 'Other', '')
+    # the stage above keeps S: its run gives S a column for each subgroup, to save
+    assert sorted(editor.tables) == ['S', 'Sub', 'T']
+
+
+def test_the_split_popover_asks_for_a_name(chooser, rich):
+    from gtk_presets import COPIES, NO_TABLES, SUBGROUP_ONLY
+    dialog = chooser()
+    dialog.show_all()
+    editor = dialog.setup_editor
+    select(editor, 'a', 'b')
+    editor.show_split()
+    assert editor.split_entry.get_text() == 'Proto1'
+    assert list(editor.split_radios) == [COPIES, SUBGROUP_ONLY, NO_TABLES]
+    assert editor.split_radios[COPIES].get_active()
+    editor.split_entry.set_text('a')
+    editor.split_done()
+    assert not editor.is_tree()     # a name in the tree already: said so, nothing done
+    editor.split_entry.set_text('Ibero')
+    editor.split_done()
+    assert [r[2:] for r in rows(editor)[:2]] == [('P', 'P.P.correspondences.xml'),
+                                                ('Ibero', 'P.Ibero.correspondences.xml')]
+    # with nothing selected, an empty proto-language, as before
+    editor.view.get_selection().unselect_all()
+    assert editor.new_proto_button.get_label() == 'New Proto-language'
 
 
 # ── in the main window ──────────────────────────────────────────────────────────
