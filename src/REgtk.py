@@ -1460,8 +1460,8 @@ class ParameterWidget(Gtk.Box):
     def scroll_to(self, obj):
         if isinstance(obj, morphology.Listed):         # an ending's listed reflexes: its morph
             self.morphology_widget.set_expanded(True)
-            self.morphology_widget.morph_sheet.scroll_to_row_matching(
-                lambda row: row[0] == obj.morph.id)
+            self.morphology_widget.morph_sheet.scroll_to_row_matching(     # (an allomorph's row)
+                lambda row: row[0] == obj.morph.id and row[3] == obj.morph.proto)
         elif isinstance(obj, RE.Correspondence):
             self.correspondence_sheet.scroll_to_correspondence(obj)
         elif isinstance(obj, RE.Rule):

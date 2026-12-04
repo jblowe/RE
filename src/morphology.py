@@ -782,6 +782,74 @@ class Family:
         self.alternatives = []          # displays of other keys with the same reflexes
 
 
+# ── allomorphs ──────────────────────────────────────────────────────────────────
+# Rows of the Morphology with one ID are allomorphs of one morph (INF *ti,
+# INF *tʹi), told apart by their proto-forms: the stem they go on decides
+# which (*tek-ti > *tetʹi), so a stem takes one. A family chooses the
+# allomorphs of the morphs its level sets aside and the level below keeps
+# (a stem its ending's, a root its affixes'), and does not hold two: the
+# reconstructions of a key that have two are two stems (*te-tʹi 'flow',
+# *te-ti 'cut'), and the key is split, a family an allomorph (see
+# families). A root's stems choose their own endings: √pek holds *pek-tʹi
+# and *pek-nǫ-ti. Variants any stem may take are morphs of their own, with
+# IDs of their own and the same function, and block nothing.
+
+def allomorphic(morphology):
+    """The IDs of the morphs that have allomorphs: rows with that ID and
+    different proto-forms."""
+    protos = collections.defaultdict(set)
+    for m in morphology.morphs:
+        protos[m.id].add(m.proto)
+    return frozenset(i for i, found in protos.items() if len(found) > 1)
+
+
+def allomorphs_of(analysis, slots, ids):
+    """frozenset((ID, proto-form)) of the allomorphs of ids an analysis has in
+    slots."""
+    return frozenset((m.id, m.proto) for (slot, m, _s, _e) in analysis
+                     if m is not None and m.id in ids and slot in slots)
+
+
+def allomorph_choices(seen):
+    """seen: the allomorphs (allomorphs_of) a key's analyses have. [choice]:
+    a frozenset of (ID, proto-form) for each way of taking one allomorph of
+    each morph seen with more than one; [] if none is."""
+    protos = collections.defaultdict(set)
+    for found in seen:
+        for i, proto in found:
+            protos[i].add(proto)
+    split = sorted(i for i, found in protos.items() if len(found) > 1)
+    if not split:
+        return []
+    return [frozenset(zip(split, combination))
+            for combination in itertools.product(*(sorted(protos[i]) for i in split))]
+
+
+def agrees(found, choice):
+    """Whether an analysis with the allomorphs found may be in the family of
+    choice: it has no other allomorph of a morph choice takes one of."""
+    taken = dict(choice)
+    return all(taken.get(i, proto) == proto for i, proto in found)
+
+
+_CHOICES = {}
+
+
+def choice_marker(choice):
+    """The one object that ends the key of a family split by allomorphs (a
+    key is its proto-segments, RE.Correspondence; this one has none)."""
+    found = _CHOICES.get(choice)
+    if found is None:
+        found = _CHOICES[choice] = RE.Correspondence('', (None, None), [''], '', {})
+        found.choice = choice
+    return found
+
+
+def choice_text(choice):
+    """INF *tʹi: the allomorphs a split family takes, as its key shows them."""
+    return ', '.join(f'{i} *{proto}' if proto else i for i, proto in sorted(choice))
+
+
 @contextlib.contextmanager
 def _collector_paused():
     """Python's cycle collector off, as it was after. families makes
@@ -809,8 +877,15 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     that divides the family's key as the analysis it is shown by does. So
     oko, in the stem family *ok- (ok-o), has the root ok, not ko (o-ko),
     and is not in a root family √ko with bcs ko "who". A form in no family
-    below is taken by any of its analyses."""
+    below is taken by any of its analyses.
+
+    A family takes one allomorph of a morph in the slots its level sets
+    aside and the level below keeps (level_drops): a key whose
+    reconstructions have two is split, a family each (*te- (INF *tʹi), *te-
+    (INF *ti)), and one with neither is in each."""
     supra = frozenset(supra or ())
+    with_allomorphs = allomorphic(morphology)
+    chosen = {name: frozenset(slots) for name, slots in level_drops(morphology).items()}
     breaks_of = statistics.morph_breaks
     # each reconstruction, with its supporting forms grouped by where they
     # mark morph boundaries (mostly nowhere)
@@ -882,8 +957,31 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                     yield cs, analysis, key, taken
 
         projections = collections.defaultdict(list)     # key -> [form], each once
+        seen = collections.defaultdict(set)             # key -> the allomorphs its analyses have
         for cs, analysis, key, taken in projected():
             projections[key] += taken
+            if with_allomorphs:
+                found = allomorphs_of(analysis, chosen[level.name], with_allomorphs)
+                if found:
+                    seen[key].add(found)
+        # keys with two allomorphs of a morph: a key a choice of one, with the
+        # forms of the analyses that agree with it
+        splits = {}                                     # key -> [(its key for a choice, choice)]
+        for key, found in seen.items():
+            choices = allomorph_choices(found)
+            if choices:
+                splits[key] = [(key + (choice_marker(choice),), choice) for choice in choices]
+        seen = None
+        if splits:
+            for key in splits:
+                del projections[key]
+            for cs, analysis, key, taken in projected(set(splits)):
+                found = allomorphs_of(analysis, chosen[level.name], with_allomorphs)
+                for split_key, choice in splits[key]:
+                    if agrees(found, choice):
+                        projections[split_key] += taken
+        split_of = {split_key: (key, choice) for key, parts in splits.items()
+                    for split_key, choice in parts}
         projections.default_factory = None
         for key, forms in projections.items():
             if len(forms) > 1:
@@ -898,20 +996,34 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         # BIG SLAVIC's, a few thousand), in a second pass, as the first
         # would give them in it
         best = {}                                       # key -> (cs, analysis)
-        for cs, analysis, key, taken in projected({made_set[0] for made_set in made}):
-            found = by_cs[(level.name, key)]
-            if cs not in found or len(analysis) > len(found[cs]):
-                found[cs] = analysis
-            for form in taken:
-                how.setdefault((level.name, key, form), (cs, analysis))
-            # shown as the analysis that recognises the most morphs
-            if key not in best or len(analysis) > len(best[key][1]):
-                best[key] = (cs, analysis)
+        wanted = {made_set[0] for made_set in made}
+        for cs, analysis, base, taken in projected({split_of.get(key, (key,))[0]
+                                                    for key in wanted}):
+            if base in splits:
+                found = allomorphs_of(analysis, chosen[level.name], with_allomorphs)
+                keys = [key for key, choice in splits[base]
+                        if key in wanted and agrees(found, choice)]
+            else:
+                keys = (base,)
+            for key in keys:
+                found = by_cs[(level.name, key)]
+                if cs not in found or len(analysis) > len(found[cs]):
+                    found[cs] = analysis
+                for form in taken:
+                    how.setdefault((level.name, key, form), (cs, analysis))
+                # shown as the analysis that recognises the most morphs
+                if key not in best or len(analysis) > len(best[key][1]):
+                    best[key] = (cs, analysis)
         projected = keyed = structured = None
 
-        def show(key, level=level, best=best):
+        told = set()                    # split keys whose families show their allomorphs
+
+        def show(key, level=level, best=best, split_of=split_of, told=told):
             if (level.name, key) not in shown:
-                shown[(level.name, key)] = morphology.display(*best[key], level)
+                display = morphology.display(*best[key], level)
+                if key in told:                 # *te- (INF *tʹi)
+                    display += f' ({choice_text(split_of[key][1])})'
+                shown[(level.name, key)] = display
             return shown[(level.name, key)]
         # Keys with the same reflexes (*kortŭk- and *kortŭkŭjĭ, the latter not
         # analysed) are one family, under the shortest key: the analysis that
@@ -919,6 +1031,17 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         alike = collections.defaultdict(list)
         for made_set in made:
             alike[(made_set[2], made_set[3])].append(made_set)
+        # a key split by allomorphs that is still one family (a set's readings
+        # have either: *bliz-ŭk-ŭjĭ ~ *bliz-ŭk-ĭjĭ), or whose other allomorph's
+        # family is gone in a larger one, is shown as the key; one that is
+        # two families, each with its allomorphs: *tě- (INF *ti), *tě- (INF *tʹi)
+        families_of = collections.defaultdict(set)     # key split -> the groups of its parts
+        for group, made_sets in alike.items():
+            for made_set in made_sets:
+                if made_set[0] in split_of:
+                    families_of[split_of[made_set[0]][0]].add(group)
+        told.update(key for key, (base, _) in split_of.items() if len(families_of[base]) > 1)
+        families_of = None
         # the members below by one of their forms: a member is a family's
         # child if its forms are among the family's, so if that one is
         holders = collections.defaultdict(list)          # form -> [(i, member, its forms)]

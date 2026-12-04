@@ -357,19 +357,20 @@ def test_an_analysis_keeps_a_listed_ending_as_its_morph():
     assert shown(m, cs) == ['tapa-ti'] and shown(m, cs, m.levels[1]) == ['tapa-']
 
 
-def test_an_allomorph_is_a_row_of_its_own_with_the_same_slot_and_function():
-    # as SLAVIC's INF *ti and INF.1 *tʹi: each lists its own reflexes, a
-    # reconstruction's IDs say which, and the gloss is the function either way
+def test_an_allomorph_is_a_row_with_its_morph_s_id_slot_and_function():
+    # as SLAVIC's INF *ti and INF *tʹi: each lists its own reflexes, a
+    # reconstruction's proto-form says which, and the gloss is the function
     m = a_morphology(morphs=[Morph('INF', 'END', 'infinitive', 'ti', {'y': ['su']}),
-                             Morph('INF.1', 'END', 'infinitive', 'ki', {'y': ['so']})])
+                             Morph('INF', 'END', 'infinitive', 'ki', {'y': ['so']})])
     params = parameters(morph=m)
     y = tokenizer(params, 'y')
-    assert y('tapasu') == {'t a p a INF'} and y('tapaso') == {'t a p a INF.1'}
-    assert tokenizer(params, 'x')('tapaki') == {'t a p a k i', 't a p a INF.1'}
+    assert y('tapasu') == {'t a p a INF'} and y('tapaso') == {'t a p a INF'}
+    assert tokenizer(params, 'x')('tapaki') == {'t a p a k i', 't a p a INF'}
     inf, inf1 = RE.parsing_correspondences(params)[len(params.table.correspondences):]
     cs = cs_of('tapa', params.table) + (inf1,)
     assert [morphology.functions(a) for a in m.analyses(cs)] == [['infinitive']]
     assert shown(m, cs) == ['tapa-ki']
+    assert morphology.allomorphic(m) == {'INF'}
 
 
 def test_a_listed_ending_has_the_syllable_types_of_its_segments():
@@ -652,6 +653,61 @@ def test_a_word_set_is_a_child_of_its_stem_family():
     assert members(family) == ['x tapapa', 'x tapati', 'y tapati']
     assert family.children == words
     assert members(types.SimpleNamespace(attested=family.joined)) == ['x tapapa']
+
+
+# Allomorphs, rows with one ID (INF *ti, INF *ki): the stem decides which
+# it takes, so a stem family holds one
+
+def with_allomorphs(*morphs):
+    return a_morphology(morphs=[Morph('DIM', 'SFX', 'diminutive', 'ka', {}),
+                                Morph('INF', 'END', 'infinitive', 'ti', {}),
+                                Morph('NOM', 'END', 'nominative', 'pa', {})] + list(morphs))
+
+
+def test_a_stem_takes_one_allomorph_of_its_ending():
+    # tapa-ti and tapa-ki are two stems *tapa-, as SLAVIC's *te-ti 'cut' and
+    # *te-tʹi 'flow'; the NOM tapapa, which has neither, may be either's
+    _, families = run({'x': [('tapati', 'to cut'), ('tapaki', 'to flow'), ('tapapa', 'a cut')],
+                       'y': [('tapati', 'to cut'), ('tapaki', 'to flow')]},
+                      with_allomorphs(Morph('INF', 'END', 'infinitive', 'ki', {})))
+    assert sorted((f.display, members(f)) for f in families['stem']) == [
+        ('tapa- (INF *ki)', ['x tapaki', 'x tapapa', 'y tapaki']),
+        ('tapa- (INF *ti)', ['x tapapa', 'x tapati', 'y tapati'])]
+    # the root's stems choose their own endings: one root
+    (root,) = families['root']
+    assert root.display == '√tapa'
+    assert members(root) == ['x tapaki', 'x tapapa', 'x tapati', 'y tapaki', 'y tapati']
+
+
+def test_a_root_takes_one_allomorph_of_its_suffix():
+    # DIM *ka and *ku: the root decides; tapa-ka-ti and tapa-ku-ti are two roots
+    _, families = run({'x': [('tapakati', 'to tap a little'), ('tapakuti', 'to pat a little')],
+                       'y': [('tapakati', 'to tap a little'), ('tapakuti', 'to pat a little')]},
+                      with_allomorphs(Morph('DIM', 'SFX', 'diminutive', 'ku', {})))
+    roots = sorted((f.display, members(f)) for f in families['root'])
+    assert ('√tapa (DIM *ka)', ['x tapakati', 'y tapakati']) in roots
+    assert ('√tapa (DIM *ku)', ['x tapakuti', 'y tapakuti']) in roots
+    assert '√tapa' not in [f.display for f in families['root']]
+
+
+def test_variants_any_stem_takes_are_morphs_of_their_own_and_block_nothing():
+    # INF.KI: another ID, the same function
+    _, families = run({'x': [('tapati', 'to tap'), ('tapaki', 'to tap')],
+                       'y': [('tapati', 'to tap'), ('tapaki', 'to tap')]},
+                      with_allomorphs(Morph('INF.KI', 'END', 'infinitive', 'ki', {})))
+    (stem,) = family_of(families, 'stem', 'x tapaki')
+    assert stem.display == 'tapa-'
+    assert members(stem) == ['x tapaki', 'x tapati', 'y tapaki', 'y tapati']
+
+
+def test_without_allomorphs_nothing_is_split():
+    m = with_allomorphs()
+    assert morphology.allomorphic(m) == frozenset()
+    assert morphology.allomorph_choices([frozenset({('INF', 'ti')})]) == []
+    choices = morphology.allomorph_choices([frozenset({('INF', 'ti')}), frozenset({('INF', 'ki')})])
+    assert sorted(map(sorted, choices)) == [[('INF', 'ki')], [('INF', 'ti')]]
+    assert morphology.agrees(frozenset(), choices[0])
+    assert morphology.choice_text(frozenset({('INF', 'tʹi')})) == 'INF *tʹi'
 
 
 def sets_xml(entries, params=None):
