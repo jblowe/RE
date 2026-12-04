@@ -496,9 +496,10 @@ yet.
 
 ** 7. Boundaries, particles and compounds (proposed, 2026-12-04)
 
-Agreed in principle on 2026-12-04, with three decisions on 2026-12-05
+Agreed in principle on 2026-12-04, with four decisions on 2026-12-05
 (the root keeps its name, every entry has a head, only the morph table
-reanalyses); nothing of it is built, and the rest below is open.
+reanalyses, a compound is in each of its roots' families); nothing of
+it is built, and the rest below is open.
 
 *** Two jobs in one symbol
 
@@ -597,11 +598,11 @@ kind of thing in rus and another in bcs.
   the morphs that recur inside words, once each, and a regular reflex
   needs no cell (REFL lists only rus sʹ; bcs, cz, pl, sl se, się need
   cells only where *sę's correspondences do not make them).
-- A compound is in the root family of each of its roots :: as STEDT
-  tags each syllable of a compound with its own etymon. Its sets are a
-  stem family under √ᴬtʰaŋ and again under √ᴬkʰa, headed √ᴬtʰaŋ √ᴬkʰa
-  (a √ before each root). The other way, today's, is a family of its
-  own keyed by both roots and linked to neither.
+- A compound is in the root family of each of its roots :: (2026-12-05)
+  as STEDT tags each syllable of a compound with its own etymon. Its
+  sets are a stem family under √ᴬtʰaŋ and again under √ᴬkʰa, headed
+  √ᴬtʰaŋ √ᴬkʰa (a √ before each root), not today's family of its own
+  keyed by both roots and linked to neither.
 - A particle is left out of the stem :: as REFL is now (a slot after
   END that the stem drops), so reflexive and plain verbs share a stem
   family.
@@ -637,8 +638,6 @@ particles keeps that in bounds.
 - How the canon writes a particle slot and a lexeme of several words
   (=… END? REFL?= with REFL marked a particle, say).
 - Boundaries in correspondence rows, or rules only.
-- Compounds in each root's family (proposed) or in a family of their
-  own.
 - Word-level sets stay whole-form: partial cognacy is found above the
   word, not by sets of a compound and a simple word.
 - Whether a set of cited affixes (*orz-: cz roz-, pl roz-, rus raz-)
@@ -1062,6 +1061,7 @@ then took out the vowelless roots and the stems cut short before *tʹ
   the lexical slot, which the morph table does not fill. Every entry
   has a head: its roots, or, for a grammatical morph cited alone, the
   morph itself. Only the morph table reanalyses other words; a cited
-  affix is read as itself (section 7).
+  affix is read as itself. A compound is in the family of each of its
+  roots, as in STEDT (section 7).
 - Listed reflexes and contexts :: a context element with =*= names the
   proto side, one without names the modern side (section 1).
