@@ -1934,7 +1934,7 @@
     <canon value="PFX? ROOT SFX* THM? END? REFL?">
       <slot name="ROOT" shape="C+[VYy][CVYy]*|[VYy]C[CVYy]*"/>
       <slot name="END" kind="inflection"/>
-      <slot name="REFL" kind="inflection"/>
+      <slot name="REFL" kind="inflection" bound="affix word"/>
     </canon>
     <morph id="O" slot="PFX" function="prefix o-">
       <proto>o</proto>
