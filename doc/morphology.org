@@ -310,6 +310,39 @@ what is left of such a word for its root lacks the velar (*te-, not
 families, 314 roots. The root *tek- would take morphophonology (a
 segment two morphs made, *k + *t > *tʹ), which is not built.
 
+An innovation (a morph with no proto-form) is read as a listed morph is
+(=morphology.Innovation=): matched whole, where the canon can place it,
+and only in the languages that list reflexes for it, since it has no
+regular reflex. It adds nothing to the proto-form, which writes it as its
+id in ‹ ›: *‹E›to, *mat‹USK›a (*mat-‹USK›-a where the analysis is shown),
+so that it is not taken for proto-segments, nor *mat‹USK›a for *mata.
+The syllable canon does not see it, as it does not see a morph boundary
+(syllable type =''=). Its neighbours' contexts see no segment there, as
+they see none in a correspondence with no proto-form: a context naming a
+segment or a class is not met across it, and the elsewhere rows apply. Its
+edges are morph boundaries, so =_-= and =-_= are met there, but not =_-K=.
+By Panini's principle it blocks, and is blocked by, nothing: only a
+correspondence with its proto-form could. In a family's key it is itself,
+where the level keeps its slot (the stem *mat‹USK›- is not *mat-), and is
+dropped with the slot (√mat). So a word with an innovation is in a word
+set only with words that share it (a set of the languages that made it,
+evidence of a subgroup), and is otherwise found again at the level that
+drops its slot. Like listed reflexes, it is matched after the Rules, in
+the form they rebuild.
+
+On a copy of SLAVIC's morph table with four innovations, rus é- (PFX,
+éto), pl -taj and sl -kaj (SFX, tutaj, tukaj "here") and rus -ušk- (SFX,
+mátuška), the word sets and stem families are as they were (943, 315),
+and two root families more (345): rus éto joins √to (ocs, pl, rus, sl
+to, bcs zato), pl tutaj √tu (cz, ocs, pl, sl tu). Mátuška makes √mat,
+but only with cz smáti: cz and pl matka are shown as *matk-a, so their
+root is √matk. Sl tukaj stays under √tuk, held there by the stem family
+tuk- with cz tuk "fat". And é- also matched the é that the rule
+ablaut-1-rus rebuilds from ó before a hard consonant (ózero, óblako,
+óstryj, óko), so rus óko has √ko as well, with bcs ko "who". The weak
+pairings are those of families without semantic control (below), and of
+a reflex that the Rules can make.
+
 The result is a reconstruction that knows its parts: a sequence of
 (slot, MID, proto-string), with the root among them.
 
@@ -453,7 +486,7 @@ yet.
    contexts and =<suffix>= set aside (2026-12-04).
 3. The Morphology table and morph canon (section 2). Done when SLAVIC's
    reconstructions come out segmented, e.g. *kortŭk-ŭjĭ. *Built, with
-   listed reflexes, without innovations.*
+   listed reflexes and innovations.*
 4. Levels (section 3), with families in the sets XML, the REgtk Sets
    pane and REwww. Done when SLAVIC runs without its morphology
    exceptions and those forms land in stem- or root-level sets. *Built,
@@ -583,6 +616,9 @@ On the =morphology= branch:
   were used. A morph that begins many words is in many sets by that alone
   (SLAVIC's o-, 243).
 
+- Innovations :: (2026-12-04) a morph with no proto-form is parsed, as
+  section 2 says: *‹E›to, *mat‹USK›a. No table in =projects/= has one yet.
+
 ** SLAVIC with a morphology
 
 =SLAVIC.morph.correspondences.xml= is the standard table plus a
@@ -656,9 +692,8 @@ fewer segments the root has.
 - A warning for a headword with a comma (sl /roža, cvet/).
 - A context that names which morphs meet at a boundary (a prefix's end,
   for rus ras-), not only that one is there.
-- Innovations (a morph with no =<proto>=) in parsing: they are read and
-  kept, not used (the run notes them). A context that names a listed
-  reflex as attested (=_-ij=).
+- A context that names a listed reflex as attested (=_-ij=), or an
+  innovation: it waits on =*= in contexts.
 - Families in the sets XML and REwww; the morphology in REwww's table
   editor; a CSV export of it.
 - Semantic control of families (above).
