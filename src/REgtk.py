@@ -2973,7 +2973,6 @@ class REMenuBar(Gtk.MenuBar):
                  lambda _, kind=kind, write=write: self.window.export_csv(kind, write), None)
                 for label, kind, _, write in csv_kinds],
             "View": [
-                ("Show quick compare...", self.window.show_quick_compare, None),
                 ("Compare Tables…", self.window.show_compare_tables, None),
                 ("Overlapping Sets…", self.window.show_overlaps, None),
                 ("Etymological Dictionary…", self.window.show_dictionary, None),
@@ -2982,6 +2981,12 @@ class REMenuBar(Gtk.MenuBar):
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
                 ("Zoom Out", self.window.zoom_out, "<Ctrl>minus"),
                 ("Reset Zoom", self.window.zoom_reset, None),
+            ],
+            "Run": [
+                ("Batch All Upstream", lambda w: self.window.on_batch_all_upstream(), "<Ctrl>R"),
+                ("Run Setup…", self.window.show_run_setup, None),
+                ("—", None, None),
+                ("Compare with Previous Run…", self.window.show_quick_compare, None),
             ],
             "Help": [
                 ("Reconstruction Engine Help", self.window.show_help, "F1"),
@@ -3311,8 +3316,8 @@ class REWindow(Gtk.Window):
     def on_batch_all_upstream(self):
         """Run the batch process in a thread. Beside the button, a spinner
         shows it running, and a line says what it made when it is done."""
-        if self.running:
-            return
+        if self.running or getattr(self, 'upstream_button', None) is None:
+            return      # running, or no project open
         # read the widgets here: GTK may only be used from its own thread
         lexicons = self.lexicons_widget.lexicons()
         parameter_tree = self.read_tables()
@@ -3745,6 +3750,12 @@ class REWindow(Gtk.Window):
                                  f'{"fuzzy " + fuzzy if fuzzy else "no fuzzy"}: '
                                  f'run them with Batch All Upstream.')
         return True
+
+    def show_run_setup(self, widget=None):
+        """Pop up what the next run uses, to change it (see change_run_setup)."""
+        button = getattr(self, 'run_setup_button', None)
+        if button is not None and button.get_sensitive():
+            button.set_active(True)
 
     def lexicon_unsaved(self, language, lexicon):
         """Whether lexicon (as the lexicons pane has it) differs from its

@@ -473,3 +473,10 @@ def test_a_preset_saved_from_the_window_can_then_be_used(window, project, monkey
     assert shown(window) == {'a': ['tika']}
     assert window.selection['preset'] == 'BIG' and window.selection['setup'] is None
 
+
+def test_the_run_menu(window):
+    menu_bar = window.get_child().get_children()[0]
+    menus = {item.get_label(): [sub.get_label() for sub in item.get_submenu().get_children()]
+             for item in menu_bar.get_children()}
+    assert menus['Run'] == ['Batch All Upstream', 'Run Setup…', '', 'Compare with Previous Run…']
+    assert not any('compare' in item.lower() for item in menus['View'] if item and 'Tables' not in item)
