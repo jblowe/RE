@@ -16,10 +16,33 @@ import unicodedata
 run_date = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
 
 
-def serialize_correspondence_file(filename, parameters):
+PROVENANCE = ('copied-from', 'copied-on')    # attributes of a table made as a copy
+
+
+def serialize_correspondence_file(filename, parameters, provenance=None):
+    """Write parameters to filename. provenance: {'copied-from': table
+    name, 'copied-on': date} for a table made as a copy of another (see
+    proto_tables); by default, what the file written over has, so a copy
+    stays one when it is saved."""
     root = correspondence_tree(parameters)
+    if provenance is None:
+        provenance = table_provenance(filename)
+    for key in PROVENANCE:
+        if provenance.get(key):
+            root.set(key, provenance[key])
     with open(filename, 'w', encoding='utf-8') as f:
         f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
+
+
+def table_provenance(filename):
+    """{'copied-from': ..., 'copied-on': ...} of the table in filename, as
+    much as it has ({} for a table not made as a copy, or no file)."""
+    try:
+        for _event, root in ET.iterparse(filename, events=('start',)):
+            return {key: root.get(key) for key in PROVENANCE if root.get(key)}
+    except (OSError, ET.XMLSyntaxError):
+        pass
+    return {}
 
 
 def correspondence_tree(parameters):
