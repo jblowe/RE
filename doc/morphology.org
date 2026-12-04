@@ -559,7 +559,8 @@ On the =morphology= branch:
   which morphs meet at it.
 - Morphology table and morph canon :: the =<morphology>= section as in
   section 2 (with =<slot name="ROOT" min="2"/>= for the fewest segments
-  a root may have), read with the table and written back when REgtk or
+  a root may have, and =shape="…"= for the shape it must have: see Root
+  shape, below), read with the table and written back when REgtk or
   the web saves it. REgtk edits it, as the Morphology sheet under the
   Exceptions: the Slot Canon, a grid of the slots, a row each in the
   order they come (dragged to move), with how often each occurs, a
@@ -674,6 +675,27 @@ On the =morphology= branch:
   velíkij joins as *vedlik-ŭjĭ, by the first ADJ.LONG, as it did as
   ADJ.LONG before ADJ.LONG.1, and a run's families are the same each
   time. REgtk's click on a listed morph goes to its allomorph's row.
+- Root shape :: (2026-12-04) a slot may have a shape,
+  =<slot name="ROOT" shape="C+VC*|VC+"/>=: a pattern the syllable types
+  of its correspondences must make, written as the syllable canon is,
+  in the letters of the Syllable column. Only ROOT's is used, as with
+  =min=; a proto-form whose rows have different types (SLAVIC's ŭ, Y
+  in ŭ-strong and y in ŭ-weak) meets it with any of them, so the
+  reconstructions with one shape (Morphology.shape) still parse alike.
+  The types come from the table (listed_correspondences); REgtk's grid
+  keeps a shape but does not show it yet. SLAVIC's root is
+  =C+[VYy][CVYy]*|[VYy]C[CVYy]*=, a vowel or yer and a consonant, in
+  place of =min="2"=: the roots without a vowel go (√br, √pr, √st, √vl,
+  √jt, √št), and their words take the analyses that have one (*dobr-,
+  *ostr-, *pri- for *do-br-, *o-str-, *pr-i-); the word-level reading
+  *zlŭjĭ goes, *zŭlŭjĭ stays. The same counts otherwise, 302 stem
+  families, 329 roots. A root of one syllable only (=C+[VYy]C*|[VYy]C+=)
+  would also lose 73 stem families, among them *zelen-, *širok-,
+  *studen-, *mŭnog- and √četyr: their -en-, -ok- are no morphs of the
+  table, so their roots have two vowels and their words no analysis.
+  BIG SLAVIC takes 9% longer (51 s) and 250 MB more (1.9 GB): a root
+  depends on its places' syllable types, so fewer words share their
+  analyses.
 
 ** SLAVIC with a morphology
 
