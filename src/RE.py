@@ -2056,9 +2056,10 @@ def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table)
     # create_sets now emits every parsed-but-unmatched form directly to
     # singleton_support, so the residue must be empty.  If it isn't, the
     # pipeline has a new gap and we want to know about it loudly.
-    forms_accounted_for = set(statistics.failed_parses)
+    in_sets = set()
     for (_, _, attested_support, _) in final_sets:
-        forms_accounted_for |= attested_support
+        in_sets |= attested_support
+    forms_accounted_for = in_sets | set(statistics.failed_parses)
     for (_, _, attested_support, _) in statistics.singleton_support:
         forms_accounted_for |= attested_support
 
@@ -2067,6 +2068,12 @@ def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table)
         for form in sorted(silent_drops, key=lambda f: (f.language, f.glyphs)):
             print(f'WARNING: {form.language} {form.glyphs!r} ({form.gloss!r}) '
                   f'parsed but reached no output bucket — pipeline gap!')
+
+    # Of the singletons, only those of a form in no set (an isolate) are
+    # used again (extract_isolates), so only those are kept: the others were
+    # most of what a big run holds (BIG SLAVIC: 400 MB of its 550).
+    statistics.singleton_support = [singleton for singleton in statistics.singleton_support
+                                    if not singleton[2] <= in_sets]
 
     return final_sets, statistics
 

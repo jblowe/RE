@@ -121,3 +121,28 @@ def test_the_statistics_xml_counts_the_sets_of_each_exception(tmp_path):
     assert exception.get('value') == 'Exception: y tapu (to tap) → ‡tapa'
     assert exception.find('used_in_cognate_sets').get('value') == '1'
     assert exceptions.find('exceptions_used').get('value') == '1'
+
+
+# ── what a run keeps ────────────────────────────────────────────────────────────
+
+def test_a_run_keeps_the_singletons_of_its_isolates_only():
+    # y's a may also be *u (u2), so y tapa has singleton reconstructions
+    # (*tapu, *tupa, ...) beside *tapa, the set it is in with x tapa; y pata
+    # is in no set
+    table = RE.TableOfCorrespondences(['x', 'y'])
+    for segment in 'ptau':
+        table.add_correspondence(RE.Correspondence(
+            segment, (None, None), ['V' if segment in 'au' else 'C'], segment,
+            {'x': [segment], 'y': [segment]}))
+    table.add_correspondence(RE.Correspondence('u2', (None, None), ['V'], 'u', {'x': ['u'], 'y': ['a']}))
+    params = RE.Parameters(table, RE.SyllableCanon({'V': ['a', 'u']}, '(CV)+', [], 'constituent'),
+                           'P', None, None)
+    lexicons = [RE.Lexicon('x', [RE.ModernForm('x', 'tapa', 'to tap', 'x.0')]),
+                RE.Lexicon('y', [RE.ModernForm('y', 'tapa', 'to tap', 'y.0'),
+                                 RE.ModernForm('y', 'pata', 'to pat', 'y.1')])]
+    word_sets, statistics = RE.batch_upstream(lexicons, params, False, True, None)
+    assert {f.glyphs for _, _, attested, _ in word_sets for f in attested} == {'tapa'}
+    kept = [(RE.correspondences_as_proto_form_string(cs), {f.glyphs for f in attested})
+            for cs, _, attested, _ in statistics.singleton_support]
+    assert all(forms == {'pata'} for _, forms in kept)
+    assert sorted(proto for proto, _ in kept) == ['pata', 'patu', 'puta', 'putu']
