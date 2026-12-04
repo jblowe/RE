@@ -2168,7 +2168,11 @@ def listed_note(c):
 def reflexes_of(c, language):
     """c's reflexes in language as a form shows them: for a listed morph
     whose cell is blank there, the regular ones (morphology.Listed.regular),
-    as a regular parse of it was read as the morph."""
+    as a regular parse of it was read as the morph. A word or clitic
+    boundary's is its symbol, in every language (its daughter_forms has it
+    by __missing__, which get does not call)."""
+    if isinstance(c, Boundary):
+        return c.daughter_forms[language]
     return c.daughter_forms.get(language) or getattr(c, 'regular', {}).get(language) or []
 
 def align_parse(parse, glyphs, accessor):
