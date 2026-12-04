@@ -500,6 +500,10 @@ def render_sets(forms, sets, languages, set_type, integer_ids=False):
             sf = ET.SubElement(element, 'sf')
             sort_forms(form[1][0], sf, level)
 
+        elif isinstance(form, RE.Stage0Form):
+            # a form the Rules rebuilt before it was parsed: the reflex is the
+            # form the language has (a ModernForm, or a quirky or fuzzied one)
+            render_xml(element, form.modern, level)
         elif isinstance(form, RE.ModernForm):
             rfx = ET.SubElement(element, 'rfx')
             ET.SubElement(rfx, 'lg').text = form.language

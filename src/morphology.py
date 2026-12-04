@@ -1470,13 +1470,6 @@ def _reflexes(forms):
     return frozenset((f.language, f.glyphs, f.gloss) for f in forms)
 
 
-def _written(proto_form):
-    """The reflexes of a set as sets.xml has them: it leaves out those that
-    support the set through a stage-0 form (a form rules have changed)."""
-    return frozenset().union(*(f.attested_support for f in proto_form.supporting_forms
-                               if not isinstance(f, RE.Stage0Form)))
-
-
 def _forms_text(forms):
     return '; '.join(f'{f.language} {f.glyphs}' for f in
                      sorted(forms, key=lambda f: (f.language, f.glyphs)))
@@ -1497,7 +1490,7 @@ def write_families(result, morphology, sets_xml_file, txt_file):
     ids = set_ids(sets_xml_file)
 
     def set_line(attested, proto_forms):
-        sid = ids.get(_reflexes(_written(proto_forms[0])), '?')
+        sid = ids.get(_reflexes(proto_forms[0].attested_support), '?')
         return (sid, reconstructions_text(proto_forms), _forms_text(attested))
 
     def joined_lines(family):

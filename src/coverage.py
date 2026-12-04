@@ -1,6 +1,6 @@
 import mel
 import utils
-from RE import Statistics, ProtoForm
+from RE import Statistics, ProtoForm, Stage0Form
 from collections import Counter, defaultdict
 
 
@@ -114,9 +114,18 @@ def check_glosses(settings, args, glosses):
 # sets in the first place. This replaces the old mel_annotated.py, which
 # re-parsed sets.xml/coverage.xml from disk and rebuilt a second, independent
 # search index to recover exactly this information after the fact.
+def _surface(form):
+    """The form a language has behind a form the Rules rebuilt before it was
+    parsed (Stage0Form)."""
+    while isinstance(form, Stage0Form):
+        form = form.modern
+    return form
+
+
 def _reflex_display(form):
     """(glyphs, gloss) for a leaf supporting form, using the pre-fuzzy
     surface form when one exists (matches what sets.xml itself displays)."""
+    form = _surface(form)
     actual = getattr(form, 'actual', None)  # FuzzyForm / QuirkyForm
     glyphs = actual.glyphs if actual is not None else form.glyphs
     return glyphs, (getattr(form, 'gloss', '') or '')
@@ -125,6 +134,7 @@ def _reflex_display(form):
 def _reflex_id(form):
     """The lexicon entry id of a leaf form (of the original entry when the form
     was fuzzied or otherwise altered); '' when it has none."""
+    form = _surface(form)
     actual = getattr(form, 'actual', None)
     return (getattr(actual, 'id', None) if actual is not None
             else getattr(form, 'id', None)) or ''
