@@ -1,5 +1,6 @@
 """REgtk's project dialogs: the project chooser (File > Open Project), and
-from it New Project, Import Project and the reconstruction tree editor.
+from it New Project and Import Project; what a run reconstructs is chosen in
+its run setup editor (gtk_presets).
 new_project and import_project do the work on disk; the chooser remembers
 each project's last choices in re_settings.toml."""
 import itertools
@@ -17,20 +18,20 @@ from gi.repository import Gtk, GLib, Pango
 import import_project
 import new_project
 import projects
+import read
 from utils import find_candidates
 from gtk_common import (Pane, Sheet, choose_file, commit_on_focus_out, make_clickable_button,
                         make_labeled_entry, plural, problem_markup, show_message,
                         wrapped_label, ALL_FILES)
-from gtk_presets import RunSetupEditor
-from gtk_reconstruction_tree import ReconstructionTreeDialog
+from gtk_presets import NONE, RunSetupEditor
 import presets
 
-# Per-project UI settings (recon/mel/fuzzy/preset/upstream), saved
+# Per-project UI settings (recon/mel/fuzzy/preset/setup), saved
 # next to projects.toml as re_settings.toml so they survive restarts. They
 # are the person's, not the project's: a preset is saved in the project, for
 # anyone who has it, but which one this person uses, and how they changed
-# it, is kept here (setup: the languages and lexicons, when they are not the
-# preset's).
+# it, is kept here (setup: the table or tree, languages and lexicons, when
+# they are not the preset's; recon: the table for a preset that names none).
 
 _SETTINGS_FILE = os.path.normpath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 're_settings.toml'))
@@ -50,18 +51,26 @@ def _save_ui_settings(data: dict) -> None:
         print(f'Could not save UI settings: {e}')
 
 def load_project_ui_settings(project: str) -> dict:
-    """A project's last choices; 'setup', if there, a presets.RunSetup."""
+    """A project's last choices; 'setup', if there, a presets.RunSetup. (A
+    tree chosen before presets had trees, as 'upstream' text, is a setup
+    with that tree.)"""
     saved = dict(_load_ui_settings().get(project, {}))
     if isinstance(saved.get('setup'), dict):
         saved['setup'] = presets.RunSetup.from_dict(saved['setup'])
+    elif saved.get('upstream'):
+        try:
+            saved['setup'] = presets.RunSetup(tree=presets.ordered_tree(
+                read.parse_upstream(saved['upstream'])))
+        except ValueError:
+            saved.pop('setup', None)
     else:
         saved.pop('setup', None)
     return saved
 
-def save_project_ui_settings(project: str, recon, mel, fuzzy, upstream, preset=None,
-                             setup=None):
-    """setup: the languages and lexicons chosen, a presets.RunSetup, when
-    they are not the preset's (None: the preset's)."""
+def save_project_ui_settings(project: str, recon, mel, fuzzy, preset=None, setup=None):
+    """recon: the table for a preset that names none; setup: what the run
+    setup editor shows, a presets.RunSetup, when it is not the preset's
+    (None: the preset's). (A tree is in the setup, or the preset.)"""
     data = _load_ui_settings()
     # TOML doesn't support null; store None as empty string, restore on load
     data[project] = {
@@ -69,7 +78,6 @@ def save_project_ui_settings(project: str, recon, mel, fuzzy, upstream, preset=N
         'mel':      mel      or '',
         'fuzzy':    fuzzy    or '',
         'preset':   preset   or '',
-        'upstream': upstream or '',
     }
     if setup is not None:
         data[project]['setup'] = setup.as_dict()
@@ -111,33 +119,22 @@ class ProjectManagerDialog(Gtk.Dialog):
         scroller.add(self.tree)
         vbox.pack_start(scroller, True, True, 0)
 
-        # Controls: mel/fuzzy/recon
+        # Controls: mel/fuzzy
         controls = Gtk.Box(spacing=8)
         self.mel_combo = Gtk.ComboBoxText()
-        controls.pack_start(make_labeled_entry(self.mel_combo, 'mel:'), False, False, 0)
-
-        self.recon_combo = Gtk.ComboBoxText()
-        controls.pack_start(make_labeled_entry(self.recon_combo, 'recon:'), False, False, 0)
+        controls.pack_start(make_labeled_entry(self.mel_combo, 'MEL:'), False, False, 0)
 
         self.fuzzy_combo = Gtk.ComboBoxText()
-        controls.pack_start(make_labeled_entry(self.fuzzy_combo, 'fuzzy:'), False, False, 0)
+        controls.pack_start(make_labeled_entry(self.fuzzy_combo, 'Fuzzy:'), False, False, 0)
 
         vbox.pack_start(controls, False, False, 0)
 
-        # which languages a run reads, and from which lexicons: a preset
-        # (PROJECT.<name>.preset.toml), or the default, changed or not
-        self.setup_editor = RunSetupEditor()
+        # what a run reconstructs: its table or tree, its languages and
+        # their lexicons: a preset (PROJECT.<name>.preset.toml), or none,
+        # changed or not
+        self.setup_editor = None
+        self.setup_editor = RunSetupEditor(on_change=self.on_setup_changed)
         vbox.pack_start(self.setup_editor, True, True, 0)
-
-        # Upstream parameter (optional free-form string)
-        self.upstream_entry = Gtk.Entry()
-        self.upstream_entry.set_hexpand(True)
-        self.upstream_entry.set_placeholder_text(
-            'blank for one proto-language; click Tree… to reconstruct in stages')
-        upstream_row = make_labeled_entry(self.upstream_entry, 'upstream:')
-        upstream_row.pack_end(make_clickable_button('Tree…', self.on_edit_tree),
-                              False, False, 0)
-        vbox.pack_start(upstream_row, False, False, 0)
 
         # Update mel/recon choices when a project is selected
         self.tree.get_selection().connect("changed", self.on_project_selection_changed)
@@ -156,18 +153,10 @@ class ProjectManagerDialog(Gtk.Dialog):
         if select is None and len(self.store) > 0:
             self.tree.set_cursor(self.store.get_path(self.store.get_iter_first()))
 
-    def on_edit_tree(self, _button):
-        """Edit the upstream setting as a tree."""
-        selected = self.get_selected()
-        if selected is None:
-            return
-        project = selected['project']
-        dialog = ReconstructionTreeDialog(self, project, projects.projects[project],
-                                          self.upstream_entry.get_text(),
-                                          selected['recon'])
-        if dialog.run() == Gtk.ResponseType.OK:
-            self.upstream_entry.set_text(dialog.upstream())
-        dialog.destroy()
+    def on_setup_changed(self):
+        """Open only what can be run."""
+        if self.setup_editor is not None:
+            self.set_response_sensitive(Gtk.ResponseType.OK, not self.setup_editor.problems())
 
     def on_new_project(self, _button):
         NewProjectAssistant(self, on_created=self.on_project_created)
@@ -189,40 +178,30 @@ class ProjectManagerDialog(Gtk.Dialog):
             return
         project = model.get_value(iter_, 0)
         self.mel_combo.remove_all()
-        self.recon_combo.remove_all()
         self.fuzzy_combo.remove_all()
         try:
-            recons = find_candidates(projects.projects[project], 'correspondences.xml', project)
             mels = find_candidates(projects.projects[project], 'mel.xml', project)
             fuzzies = find_candidates(projects.projects[project], 'fuz.xml', project)
-            self.mel_combo.append_text('N/A')
+            self.mel_combo.append_text(NONE)
             for mel in mels:
                 self.mel_combo.append_text(mel)
-            self.recon_combo.append_text('N/A')
-            for recon in recons:
-                self.recon_combo.append_text(recon)
-            self.fuzzy_combo.append_text('N/A')
+            self.fuzzy_combo.append_text(NONE)
             for fuzzy in fuzzies:
                 self.fuzzy_combo.append_text(fuzzy)
             # Defaults (overridden below if saved settings exist)
-            self.mel_combo.set_active(0)                      # default N/A
-            self.recon_combo.set_active(1 if recons else 0)   # default first recon if present
-            self.fuzzy_combo.set_active(0)                    # default N/A
-            self.upstream_entry.set_text('')
+            self.mel_combo.set_active(0)
+            self.fuzzy_combo.set_active(0)
             # Restore last-used settings for this project
             saved = load_project_ui_settings(project)
-            if saved.get('recon') and saved['recon'] in recons:
-                self.recon_combo.set_active(recons.index(saved['recon']) + 1)
             if saved.get('mel') and saved['mel'] in mels:
                 self.mel_combo.set_active(mels.index(saved['mel']) + 1)
             if saved.get('fuzzy') and saved['fuzzy'] in fuzzies:
                 self.fuzzy_combo.set_active(fuzzies.index(saved['fuzzy']) + 1)
             self.setup_editor.load(projects.projects[project], project,
-                                   saved.get('preset') or None, saved.get('setup'))
-            if saved.get('upstream'):
-                self.upstream_entry.set_text(saved['upstream'])
+                                   saved.get('preset') or None, saved.get('setup'),
+                                   saved.get('recon') or None)
         except Exception as e:
-            print("Could not parse mel/recon/fuzzy options from", project, e)
+            print("Could not parse the options of", project, e)
 
 
     def get_selected(self):
@@ -231,20 +210,22 @@ class ProjectManagerDialog(Gtk.Dialog):
         if iter_ is None:
             return None
         project = model.get_value(iter_, 0)
-        # read controls; 'N/A' selection resolves to None
+        # read controls; 'None' resolves to None
         def combo_value(combo):
             t = combo.get_active_text()
-            return None if (t is None or t == 'N/A') else t
-        upstream_text = self.upstream_entry.get_text().strip()
+            return None if (t is None or t == NONE) else t
+        editor = self.setup_editor
+        run_setup = editor.setup()
         return {
-            'project':  project,
-            'mel':      combo_value(self.mel_combo),
-            'recon':    combo_value(self.recon_combo),
-            'fuzzy':    combo_value(self.fuzzy_combo),
-            'preset':   self.setup_editor.preset(),
-            # the languages and lexicons, if they are not the preset's
-            'setup':    self.setup_editor.setup() if self.setup_editor.changed() else None,
-            'upstream': upstream_text if upstream_text else None,
+            'project':   project,
+            'mel':       combo_value(self.mel_combo),
+            'fuzzy':     combo_value(self.fuzzy_combo),
+            'preset':    editor.preset(),
+            # what the editor shows, to remember if it is not the preset's
+            'setup':     run_setup if editor.changed() else None,
+            'run_setup': run_setup,         # and to read
+            # the table of a run with one (or chosen for a preset that names none)
+            'recon':     editor.recon(),
         }
 
 _TABLE_PATTERNS = ['*.csv', '*.tsv', '*.tab', '*.txt']

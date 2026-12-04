@@ -2,11 +2,13 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 import RE
+import presets
 import read
 import mel
 import morphology
 from utils import parse_spec_value, spec_for_storage, all_glosses, nfc, nfd
 import threading
+import types
 import time
 import unicodedata
 import sys
@@ -3119,16 +3121,14 @@ class StatusBar(Gtk.Box):
         self.show_all()
         self.dirtied = set()   # what has changed since the last save
 
-    def set_project_context(self, project, recon, upstream=None):
+    def set_project_context(self, project, recon=None, tree=None):
         """Set the persistent project-context line in the status bar: the
-        project and its tables. (The languages, MEL and fuzzy file are on
-        the run setup button; the match type and suprasegmentals are shown,
-        and edited, under Syllable Canon.)"""
+        project and its table, or tree (as upstream text). (The preset,
+        MEL and fuzzy file are on the run setup button; the match type and
+        suprasegmentals are shown, and edited, under Syllable Canon.)"""
         def fmt(val):
             return val if val else '—'
-        text = f'project: {fmt(project)}    ToC: {fmt(recon)}'
-        if upstream:
-            text += f'    upstream: {upstream}'
+        text = f'project: {fmt(project)}    ' + (f'tree: {tree}' if tree else f'ToC: {fmt(recon)}')
         self.project_label.set_text(text)
 
     def set_hint(self, text):
@@ -3526,10 +3526,7 @@ class REWindow(Gtk.Window):
         self.run_setup_button = RunSetupButton(self.change_run_setup)
         selection = getattr(self, 'selection', None)
         if settings is not None and selection is not None:
-            self.run_setup_button.set_current(
-                projects.projects[selection['project']], selection['project'],
-                selection.get('preset'), selection.get('setup'), selection['mel'],
-                selection['fuzzy'])
+            self.run_setup_button.set_current(projects.projects[selection['project']], selection)
         run_row = Gtk.Box(spacing=8, margin=4)
         run_row.pack_start(self.upstream_button, False, False, 0)
         run_row.pack_start(self.run_setup_button, False, False, 0)
@@ -3612,13 +3609,11 @@ class REWindow(Gtk.Window):
         project = selection['project']
         # Persist the chosen settings so they are pre-filled next time
         self.remember_selection(selection)
-        settings = read.read_settings(projects.projects[project], project,
-                                           selection['recon'],
-                                           mel_token=selection['mel'],
-                                           fuzzy_token=selection['fuzzy'],
-                                           upstream=selection['upstream'],
-                                           preset=selection.get('preset'),
-                                           setup=selection.get('setup'))
+        # the run setup editor's table or tree, languages and lexicons
+        settings = read.read_settings(projects.projects[project], project, None,
+                                      mel_token=selection['mel'],
+                                      fuzzy_token=selection['fuzzy'],
+                                      setup=selection['run_setup'])
         # the project open is this one only once it can be read
         self.project = project
         self.selection = selection
@@ -3636,26 +3631,29 @@ class REWindow(Gtk.Window):
         selection = selection or self.selection
         save_project_ui_settings(selection['project'], recon=selection['recon'],
                                  mel=selection['mel'], fuzzy=selection['fuzzy'],
-                                 upstream=selection['upstream'],
                                  preset=selection.get('preset'),
                                  setup=selection.get('setup'))
 
     def show_selection(self):
-        """Name the project's choices in the status bar."""
-        selection = self.selection
-        self.status_bar.set_project_context(selection['project'], selection['recon'],
-                                            selection['upstream'])
+        """Name the project open, and its table or tree, in the status bar."""
+        settings = self.settings
+        if len(settings.proto_languages) > 1:
+            self.status_bar.set_project_context(
+                self.project, tree=presets.RunSetup(tree=settings.upstream).upstream_text())
+        else:
+            (filename,) = settings.proto_languages.values()
+            self.status_bar.set_project_context(
+                self.project, recon=presets.table_name(self.project, filename))
 
-    def change_run_setup(self, preset, setup, mel, fuzzy):
-        """Run the languages and lexicons of setup (a presets.RunSetup), or
-        if it is None of preset (a name, or None for the default), with the
-        MEL file mel and the fuzzy file fuzzy (names, or None), in the
-        project open. The tables stay as they are, edited or not, and so
-        does the lexicon of a language that stays, edits and all; a lexicon
-        that goes, or a MEL file put away, is asked about first if it has
+    def change_run_setup(self, choice):
+        """Run what choice says (as the run setup button gives it: preset,
+        setup, run_setup, recon, mel, fuzzy) in the project open. A table
+        stays as it is, edited or not, where a proto-language keeps it, and
+        so does the lexicon of a language that stays, edits and all; a
+        table, lexicon or MEL file put away is asked about first if it has
         changes not saved. The last run is kept, to compare the next with;
-        its sets stay shown unless the lexicons change. Returns whether it
-        changed them."""
+        its sets stay shown unless the tables or lexicons change. Returns
+        whether it changed them."""
         if self.running:
             show_message(self, 'A run is under way.', 'Change what it runs when it is done.',
                          Gtk.MessageType.INFO)
@@ -3663,33 +3661,37 @@ class REWindow(Gtk.Window):
         parameter_tree = self.read_tables(serialize=True)
         if parameter_tree is None:
             return False
-        selection = self.selection
+        selection, mel, fuzzy = self.selection, choice['mel'], choice['fuzzy']
+        before = self.settings
         try:
-            settings = read.read_settings(
-                projects.projects[self.project], self.project, selection['recon'],
-                mel_token=mel, fuzzy_token=fuzzy, upstream=selection['upstream'],
-                context_match_type=self.settings.context_match_type,
-                preset=preset, setup=setup)
-            new_mel = settings.mel_filename != self.settings.mel_filename
-            new_fuzzy = settings.fuzzy_filename != self.settings.fuzzy_filename
+            settings = read.read_settings(projects.projects[self.project], self.project, None,
+                                          mel_token=mel, fuzzy_token=fuzzy,
+                                          setup=choice['run_setup'])
+            new_tables = settings.proto_languages != before.proto_languages
+            if not new_tables:      # the canon as edited, not as saved
+                settings.context_match_type = before.context_match_type
+            new_mel = settings.mel_filename != before.mel_filename
+            new_fuzzy = settings.fuzzy_filename != before.fuzzy_filename
             mel_document, mels = (read_mels(settings.mel_filename) if new_mel
                                   else (self.mel_document, self.mels))
-            fuzzies = {name: read.read_fuzzy_file(settings.fuzzy_filename, normalizer(
-                           parameters.syllable_canon.context_match_type))
-                       for name, parameters in parameter_tree.items()} \
-                if new_fuzzy and settings.fuzzy_filename else {}
         except Exception as e:   # e.g. a stage of the tree left with no language
             show_message(self, 'These cannot be run.', str(e), Gtk.MessageType.ERROR)
             return False
+        kept_tables = [name for name, filename in settings.proto_languages.items()
+                       if before.proto_languages.get(name) == filename and name in parameter_tree]
+        renormalized = settings.context_match_type != before.context_match_type
         lexicons = self.lexicons_widget.lexicons()
-        new_lexicons = (settings.attested != self.settings.attested
-                        or settings.upstream != self.settings.upstream)
-        stay = [language for language, filename in settings.attested.items()
-                if language in lexicons and self.settings.attested.get(language) == filename]
+        new_lexicons = (renormalized or settings.attested != before.attested
+                        or settings.upstream != before.upstream)
+        stay = [] if renormalized else [
+            language for language, filename in settings.attested.items()
+            if language in lexicons and before.attested.get(language) == filename]
+        table_edits = self.status_bar.dirtied - {'lexicons', 'mel'}
         unsaved = []
-        if new_lexicons:
-            unsaved = [f'the lexicon of {language}' for language in lexicons
-                       if language not in stay and self.lexicon_unsaved(language, lexicons[language])]
+        if table_edits and any(name not in kept_tables for name in before.proto_languages):
+            unsaved.append('the tables')
+        unsaved += [f'the lexicon of {language}' for language in lexicons
+                    if language not in stay and self.lexicon_unsaved(language, lexicons[language])]
         if new_mel and self.mel_document is not None and self.mel_document.changed:
             unsaved.append('the MEL file')
         if unsaved:
@@ -3708,47 +3710,60 @@ class REWindow(Gtk.Window):
                 self.mel_window.destroy()
                 self.mel_window = None
             self.mel_document, self.mels = mel_document, mels
-            self.settings.mel_filename = settings.mel_filename
             dirtied.discard('mel')
-        if new_fuzzy:
-            self.settings.fuzzy_filename = settings.fuzzy_filename
-        for page in self.parameters_widget:
-            name = page.proto_language_name
+        if new_tables:
+            fresh = RE.parameter_tree_from_settings(types.SimpleNamespace(
+                directory_path=settings.directory_path, fuzzy_filename=settings.fuzzy_filename,
+                context_match_type=settings.context_match_type,
+                proto_languages={name: filename for name, filename in settings.proto_languages.items()
+                                 if name not in kept_tables}), self.mels)
+            for name, parameters in fresh.items():
+                if not parameters.table.daughter_languages:     # as open_from_settings
+                    parameters.table.daughter_languages = list(settings.upstream.get(name, []))
+            parameter_tree = {name: parameter_tree[name] if name in kept_tables else fresh[name]
+                              for name in settings.proto_languages}
+            if not kept_tables:
+                dirtied -= table_edits
+        for name, parameters in parameter_tree.items():
             if new_mel:
-                page.mels = parameter_tree[name].mels = mels
+                parameters.mels = mels
             if new_fuzzy:
-                page.fuzzy = parameter_tree[name].fuzzy = fuzzies.get(name)
-        selection.update(preset=preset, setup=setup, mel=mel, fuzzy=fuzzy)
-        if new_lexicons:
+                parameters.fuzzy = (read.read_fuzzy_file(settings.fuzzy_filename, normalizer(
+                    parameters.syllable_canon.context_match_type)) if settings.fuzzy_filename else None)
+        for page in self.parameters_widget:
+            if page.proto_language_name in parameter_tree:
+                page.mels = parameter_tree[page.proto_language_name].mels
+                page.fuzzy = parameter_tree[page.proto_language_name].fuzzy
+        selection.update({key: choice[key] for key in
+                          ('preset', 'setup', 'run_setup', 'recon', 'mel', 'fuzzy')})
+        for field in ('mel_filename', 'fuzzy_filename', 'attested', 'upstream', 'upstream_target',
+                      'proto_languages', 'context_match_type'):
+            setattr(before, field, getattr(settings, field))
+        if new_lexicons or new_tables:
             stay = [language for language in stay if language in self.on_disk_lexicons]
             read_now = read.read_attested_lexicons(
                 settings, [language for language in settings.attested if language not in stay])
-            dirtied.discard('lexicons')
             self.on_disk_lexicons = {language: self.on_disk_lexicons[language]
                                      if language in stay else read_now[language]
                                      for language in settings.attested}
             lexicons = {language: lexicons[language] if language in stay else read_now[language]
                         for language in settings.attested}
-            self.settings.attested = settings.attested
-            self.settings.upstream = settings.upstream
+            dirtied.discard('lexicons')
+            if any(self.lexicon_unsaved(language, lexicons[language]) for language in stay):
+                dirtied.add('lexicons')
             self.load(lexicons, parameter_tree)
+        else:
+            self.run_setup_button.set_current(projects.projects[self.project], selection)
+        if dirtied != self.status_bar.dirtied:
+            self.status_bar.clear_dirty()
             for thing in dirtied:
                 self.status_bar.add_dirty(thing)
-            if any(self.lexicon_unsaved(language, lexicons[language]) for language in stay):
-                self.status_bar.add_dirty('lexicons')
-        else:
-            if dirtied != self.status_bar.dirtied:      # the MEL file's changes, left
-                self.status_bar.clear_dirty()
-                for thing in dirtied:
-                    self.status_bar.add_dirty(thing)
-            self.run_setup_button.set_current(projects.projects[self.project], self.project,
-                                              preset, setup, mel, fuzzy)
         self.remember_selection()
         self.show_selection()
         self.status_bar.set_hint(f'{len(settings.attested)} languages, '
                                  f'{"MEL " + mel if mel else "no MEL"}, '
                                  f'{"fuzzy " + fuzzy if fuzzy else "no fuzzy"}: '
-                                 f'run them with Batch All Upstream.')
+                                 f'run them with Batch All Upstream (Ctrl-R).')
         return True
 
     def show_run_setup(self, widget=None):

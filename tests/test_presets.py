@@ -202,7 +202,7 @@ def test_a_preset_with_a_table_and_a_tree(project):
                                       .proto_languages.values()))) == 'P.Y.correspondences.xml'
 
 
-# ── the project chooser ─────────────────────────────────────────────────────────
+# ── the run setup editor, in the project chooser ────────────────────────────────
 
 @pytest.fixture
 def chooser(project, tmp_path, monkeypatch):
@@ -223,18 +223,63 @@ def chooser(project, tmp_path, monkeypatch):
 
 
 def rows(editor):
-    return [(row[editor.RUN], row[editor.LANGUAGE], row[editor.LEXICON]) for row in editor.store]
+    """The rows: (depth, ticked, name, lexicon or table); ticked None for a
+    proto-language."""
+    def walk(rows_, depth):
+        for row in rows_:
+            yield (depth, None if row[editor.PROTO] else row[editor.RUN],
+                   row[editor.NAME], row[editor.VALUE])
+            yield from walk(row.iterchildren(), depth + 1)
+    return list(walk(editor.store, 0))
 
 
-def test_the_chooser_shows_the_languages_as_the_preset_chosen_has_them(chooser):
+def path(editor, name):
+    """The path of the row of name, as a string."""
+    def find(rows_):
+        for row in rows_:
+            if row[editor.NAME] == name:
+                return row.path.to_string()
+            found = find(row.iterchildren())
+            if found:
+                return found
+    return find(editor.store)
+
+
+def toggle(editor, name):
+    editor._on_toggled(None, path(editor, name))
+
+
+def select(editor, *names):
+    from gi.repository import Gtk
+    selection = editor.view.get_selection()
+    selection.unselect_all()
+    for name in names:
+        selection.select_path(Gtk.TreePath.new_from_string(path(editor, name)))
+
+
+def choose(editor, name, value):
+    """Choose value in the lexicon or table menu of the row of name."""
+    row = editor.store[path(editor, name)]
+    menu = row[editor.CHOICES]
+    it = next(r.iter for r in menu if r[0] == value)
+    editor._on_value_chosen(None, path(editor, name), it)
+
+
+FLAT = [(0, None, 'P', 'P.T.correspondences.xml'), (1, True, 'a', 'a.data.xml'),
+        (1, True, 'b', 'b.data.xml')]
+
+
+def test_the_chooser_shows_the_run_as_the_preset_chosen_has_it(chooser):
     editor = chooser().setup_editor
-    assert [row[0] for row in editor.preset_combo.get_model()] == ['Default', 'BIG']
-    assert rows(editor) == [(True, 'a', 'a.data.xml'), (True, 'b', 'b.data.xml')]
-    assert editor.preset() is None and not editor.changed()
+    assert [row[0] for row in editor.preset_combo.get_model()] == ['None', 'BIG']
+    assert rows(editor) == FLAT
+    assert editor.preset() is None and not editor.changed() and editor.recon() == 'T'
     editor.preset_combo.set_active(1)
-    assert rows(editor) == [(True, 'a', 'a.BIG.data.xml'), (True, 'b', 'b.BIG.data.xml')]
+    assert rows(editor) == [(0, None, 'P', 'P.T.correspondences.xml'),
+                            (1, True, 'a', 'a.BIG.data.xml'), (1, True, 'b', 'b.BIG.data.xml')]
     assert editor.preset() == 'BIG' and not editor.changed()
-    assert [r[0] for r in editor.store[0][editor.LEXICONS]] == ['a.data.xml', 'a.BIG.data.xml']
+    assert [r[0] for r in editor.store[path(editor, 'a')][editor.CHOICES]] \
+        == ['a.data.xml', 'a.BIG.data.xml']
 
 
 def test_a_setup_changed_is_remembered_with_its_preset(chooser):
@@ -243,50 +288,129 @@ def test_a_setup_changed_is_remembered_with_its_preset(chooser):
     dialog = chooser()
     editor = dialog.setup_editor
     editor.preset_combo.set_active(1)
-    editor._on_toggled(None, '1')                   # untick b
+    toggle(editor, 'b')
     assert editor.changed() and editor.changed_label.get_text() == 'changed'
     chosen = dialog.get_selected()
-    assert chosen['preset'] == 'BIG'
-    assert chosen['setup'] == presets.RunSetup(['a'], {'a': 'a.BIG.data.xml', 'b': 'b.BIG.data.xml'})
-    assert gtk_presets.setup_label(chosen['preset'], True) == 'BIG, changed'
+    big = {'a': 'a.BIG.data.xml', 'b': 'b.BIG.data.xml'}
+    assert chosen['preset'] == 'BIG' and chosen['recon'] == 'T'
+    assert chosen['setup'] == chosen['run_setup'] == presets.RunSetup(['a'], big, 'T')
+    assert gtk_presets.run_setup_label(chosen).startswith('Preset: BIG, changed · ')
     gtk_projects.save_project_ui_settings('P', chosen['recon'], chosen['mel'], chosen['fuzzy'],
-                                          chosen['upstream'], preset=chosen['preset'],
-                                          setup=chosen['setup'])
+                                          preset=chosen['preset'], setup=chosen['setup'])
     again = chooser().setup_editor
     assert again.preset() == 'BIG' and again.changed()
-    assert rows(again) == [(True, 'a', 'a.BIG.data.xml'), (False, 'b', 'b.BIG.data.xml')]
+    assert rows(again)[1:] == [(1, True, 'a', 'a.BIG.data.xml'), (1, False, 'b', 'b.BIG.data.xml')]
     # a preset as it is is remembered by its name alone
-    gtk_projects.save_project_ui_settings('P', chosen['recon'], None, None, None, preset='BIG')
+    gtk_projects.save_project_ui_settings('P', chosen['recon'], None, None, preset='BIG')
     assert 'setup' not in gtk_projects.load_project_ui_settings('P')
     assert not chooser().setup_editor.changed()
 
 
 def test_a_setup_saved_as_a_preset_is_chosen(chooser, project):
     editor = chooser().setup_editor
-    editor._on_toggled(None, '0')                   # untick a
-    assert editor.changed() and not editor.save_button.get_visible()   # Default is not saved over
+    toggle(editor, 'a')
+    assert editor.changed() and not editor.save_button.get_visible()   # none is not saved over
     editor.save_as('JUSTB')
     assert editor.preset() == 'JUSTB' and not editor.changed()
-    assert presets.read_preset(str(project), 'P', 'JUSTB') == presets.RunSetup(['b'])
-    assert [row[0] for row in editor.preset_combo.get_model()] == ['Default', 'BIG', 'JUSTB']
-    # and saved over, once changed: all of them now, so it lists them
-    editor._on_toggled(None, '0')
+    assert presets.read_preset(str(project), 'P', 'JUSTB') == presets.RunSetup(['b'], {}, 'T')
+    assert [row[0] for row in editor.preset_combo.get_model()] == ['None', 'BIG', 'JUSTB']
+    # and saved over, once changed
+    toggle(editor, 'a')
     assert editor.save_button.get_visible() and editor.save_button.get_label() == 'Save to JUSTB'
     editor.save()
-    assert presets.read_preset(str(project), 'P', 'JUSTB') == presets.RunSetup(['a', 'b'])
+    assert presets.read_preset(str(project), 'P', 'JUSTB') == presets.RunSetup(None, {}, 'T')
     assert not editor.changed() and not editor.save_button.get_visible()
 
 
-def test_a_preset_remembered_that_is_gone_is_the_default_with_the_changes(chooser, project):
+def test_a_preset_remembered_that_is_gone_is_none_with_the_changes(chooser, project):
     import gtk_projects
     presets.write_preset(str(project), 'P', 'GONE', presets.RunSetup(['a']))
-    gtk_projects.save_project_ui_settings('P', None, None, None, None, preset='GONE',
-                                          setup=presets.RunSetup(['b']))
+    gtk_projects.save_project_ui_settings('P', 'T', None, None, preset='GONE',
+                                          setup=presets.RunSetup(['b'], {}, 'T'))
     os.remove(project / 'P.GONE.preset.toml')
     dialog = chooser()
     assert dialog.setup_editor.preset() is None
-    assert rows(dialog.setup_editor) == [(False, 'a', 'a.data.xml'), (True, 'b', 'b.data.xml')]
-    assert dialog.get_selected()['setup'] == presets.RunSetup(['b'])
+    assert rows(dialog.setup_editor)[1:] == [(1, False, 'a', 'a.data.xml'), (1, True, 'b', 'b.data.xml')]
+    assert dialog.get_selected()['setup'] == presets.RunSetup(['b'], {}, 'T')
+
+
+def test_the_table_is_chosen_beside_a_preset_that_names_none(chooser, project):
+    tables(project, 'U')
+    presets.write_preset(str(project), 'P', 'TT', presets.RunSetup(table='T'))
+    editor = chooser().setup_editor
+    choose(editor, 'P', 'P.U.correspondences.xml')
+    assert editor.recon() == 'U' and not editor.changed()
+    editor.preset_combo.set_active(1)               # BIG: the table chosen still
+    assert rows(editor)[0][3] == 'P.U.correspondences.xml' and not editor.changed()
+    editor.preset_combo.set_active(2)               # TT: its own
+    assert rows(editor)[0][3] == 'P.T.correspondences.xml'
+    choose(editor, 'P', 'P.U.correspondences.xml')
+    assert editor.changed() and editor.setup() == presets.RunSetup(table='U')
+
+
+def test_languages_selected_make_a_proto_language_of_their_own(chooser, project):
+    tables(project, 'X', 'Y')
+    lexicon(project, 'c.data.xml', 'c')
+    editor = chooser().setup_editor
+    select(editor, 'a', 'b')
+    editor.new_proto_language('Y')
+    assert editor.is_tree() and editor.problems() == []
+    assert rows(editor) == [(0, None, 'P', 'P.T.correspondences.xml'),
+                            (1, None, 'Y', 'P.Y.correspondences.xml'),
+                            (2, True, 'a', 'a.data.xml'), (2, True, 'b', 'b.data.xml'),
+                            (1, True, 'c', 'c.data.xml')]
+    assert editor.setup() == presets.RunSetup(tree={'P': ['Y', 'c'], 'Y': ['a', 'b']},
+                                              tables={'P': 'T'})
+    # the top renamed X takes its table
+    editor._on_name_edited(None, path(editor, 'P'), 'X')
+    assert editor.setup().tree == {'X': ['Y', 'c'], 'Y': ['a', 'b']} and editor.setup().tables == {}
+    # rows dragged: b to the top, after c
+    from gi.repository import Gtk
+    assert editor.drop([Gtk.TreePath.new_from_string(path(editor, 'b'))],
+                       Gtk.TreePath.new_from_string(path(editor, 'c')), Gtk.TreeViewDropPosition.AFTER)
+    assert editor.setup().tree == {'X': ['Y', 'c', 'b'], 'Y': ['a']}
+    assert not editor.drop([Gtk.TreePath.new_from_string(path(editor, 'X'))], None, None)  # not the top
+    # a proto-language left with no language cannot be run
+    toggle(editor, 'a')
+    assert editor.problems() == ['Proto-language Y has no daughters.']
+    toggle(editor, 'a')
+    # and removed: its daughters go up, where it was
+    select(editor, 'Y')
+    editor.remove_proto_language()
+    assert not editor.is_tree()
+    assert [r[2] for r in rows(editor)] == ['X', 'a', 'c', 'b']
+    assert editor.setup() == presets.RunSetup(table='X')
+
+
+def test_a_tree_preset_is_shown_and_read(chooser, project):
+    tables(project, 'X', 'Y')
+    lexicon(project, 'c.data.xml', 'c')
+    write(project, 'TREE', '[tree]\nX = ["Y", "c"]\nY = ["a"]\n')
+    dialog = chooser()
+    editor = dialog.setup_editor
+    editor.preset_combo.set_active(2)
+    assert rows(editor) == [(0, None, 'X', 'P.X.correspondences.xml'),
+                            (1, None, 'Y', 'P.Y.correspondences.xml'),
+                            (2, True, 'a', 'a.data.xml'), (1, True, 'c', 'c.data.xml'),
+                            (1, False, 'b', 'b.data.xml')]      # not in the tree
+    assert not editor.changed() and editor.name_column.get_title() == 'Tree'
+    chosen = dialog.get_selected()
+    settings = read.read_settings(str(project), 'P', None, setup=chosen['run_setup'])
+    assert settings.upstream == {'X': ['Y', 'c'], 'Y': ['a']}
+    assert {k: os.path.basename(v) for k, v in settings.proto_languages.items()} == \
+        {'X': 'P.X.correspondences.xml', 'Y': 'P.Y.correspondences.xml'}
+    toggle(editor, 'b')                             # ticked: into the top
+    assert editor.changed() and editor.setup().tree == {'X': ['Y', 'c', 'b'], 'Y': ['a']}
+
+
+def test_a_tree_chosen_before_trees_were_presets_is_kept(chooser, project):
+    import gtk_projects
+    tables(project, 'X', 'Y')
+    gtk_projects._save_ui_settings({'P': {'recon': 'T', 'mel': '', 'fuzzy': '', 'preset': '',
+                                          'upstream': 'X: Y, b; Y: a'}})
+    editor = chooser().setup_editor
+    assert editor.preset() is None and editor.changed()
+    assert editor.setup().tree == {'X': ['Y', 'b'], 'Y': ['a']}
 
 
 # ── the main window: changing what the project open runs ──────────────────────
@@ -296,6 +420,18 @@ MEL = ('<?xml version="1.0"?>\n<semantics><mel id="m1"><gl>water</gl><gl>rain</g
 FUZZY = ('<?xml version="1.0"?>\n<fuzzy><item dial="a" to="ti"><from>tu</from></item>'
          '</fuzzy>\n')
 NOTHING = ' · MEL: none · Fuzzy: none'
+
+
+def a_choice(project, preset=None, setup=None, mel=None, fuzzy=None, recon='T'):
+    """What the run setup editor gives for preset (and setup, changed
+    from it) in the project P."""
+    import gtk_presets
+    editor = gtk_presets.RunSetupEditor()
+    editor.load(str(project), 'P', preset, setup, recon)
+    run_setup = editor.setup()
+    return {'project': 'P', 'preset': editor.preset(),
+            'setup': run_setup if editor.changed() else None, 'run_setup': run_setup,
+            'recon': editor.recon(), 'mel': mel, 'fuzzy': fuzzy}
 
 
 @pytest.fixture
@@ -321,9 +457,8 @@ def window(project, tmp_path, monkeypatch):
     w = REgtk.REWindow()
     w.messages = messages
     w.project = 'P'
-    w.selection = dict(project='P', recon='T', mel=None, fuzzy=None, upstream=None,
-                       preset=None, setup=None)
-    w.open_from_settings(read.read_settings(str(project), 'P', 'T'))
+    w.selection = a_choice(project)
+    w.open_from_settings(read.read_settings(str(project), 'P', None, setup=w.selection['run_setup']))
     w.show_selection()
     yield w
     w.destroy()
@@ -340,8 +475,9 @@ def edit(window, language, glyphs):
     window.status_bar.add_dirty('lexicons')
 
 
-def use(window, preset=None, setup=None, mel=None, fuzzy=None):
-    return window.change_run_setup(preset, setup, mel, fuzzy)
+def use(window, preset=None, setup=None, mel=None, fuzzy=None, recon='T'):
+    return window.change_run_setup(a_choice(window.settings.directory_path, preset, setup, mel,
+                                            fuzzy, recon))
 
 
 def label(window):
@@ -350,16 +486,16 @@ def label(window):
 
 def test_the_window_names_what_it_runs(window):
     button = window.run_setup_button
-    assert label(window) == 'Languages: all' + NOTHING and button.get_sensitive()
+    assert label(window) == 'Preset: none' + NOTHING and button.get_sensitive()
     assert window.status_bar.project_label.get_text() == 'project: P    ToC: T'
     button._on_show(None)
-    assert rows(button.editor) == [(True, 'a', 'a.data.xml'), (True, 'b', 'b.data.xml')]
+    assert rows(button.editor) == FLAT
     assert [r[0] for r in button.mel_combo.get_model()] == ['None', 'M']
     assert [r[0] for r in button.fuzzy_combo.get_model()] == ['None', 'F']
     assert not button.use_button.get_sensitive()
-    button.editor._on_toggled(None, '1')
+    toggle(button.editor, 'b')
     assert button.use_button.get_sensitive()
-    button.editor._on_toggled(None, '1')
+    toggle(button.editor, 'b')
     button.mel_combo.set_active(1)
     assert button.use_button.get_sensitive()
 
@@ -380,8 +516,8 @@ def test_languages_left_out_go_and_the_tables_stay(window):
     assert [c.id for c in parameters.table.correspondences] == ['1']
     assert window.status_bar.dirtied == {'correspondences'}
     assert window.last_proto_lexicon is last        # the next run is compared with it
-    assert label(window) == 'Languages: Default, changed' + NOTHING
-    assert gtk_projects.load_project_ui_settings('P')['setup'] == presets.RunSetup(['a'])
+    assert label(window) == 'Preset: none, changed' + NOTHING
+    assert gtk_projects.load_project_ui_settings('P')['setup'] == presets.RunSetup(['a'], {}, 'T')
 
 
 def test_a_lexicon_that_stays_keeps_its_edits(window):
@@ -395,7 +531,7 @@ def test_a_preset_swaps_the_lexicons(window):
     assert use(window, 'BIG')
     assert shown(window) == {'a': ['tika'], 'b': ['tika']}
     assert files(window.settings) == {'a': 'a.BIG.data.xml', 'b': 'b.BIG.data.xml'}
-    assert label(window) == 'Languages: BIG' + NOTHING
+    assert label(window) == 'Preset: BIG' + NOTHING
     assert not window.status_bar.dirtied
     # and back: the files are read again
     assert use(window)
@@ -437,6 +573,35 @@ def test_nothing_changes_during_a_run_or_to_no_languages(window):
     assert shown(window) == {'a': ['ti'], 'b': ['ti']}
 
 
+def test_another_table_is_read_and_edits_to_the_one_put_away_asked_about(window, project, monkeypatch):
+    from gi.repository import Gtk
+    tables(project, 'U')
+    window.status_bar.add_dirty('correspondences')
+    asked = []
+    monkeypatch.setattr(window, 'confirm_unsaved',
+                        lambda things: asked.append(things) or Gtk.ResponseType.REJECT)
+    window.last_proto_lexicon = last = object()
+    assert use(window, recon='U')
+    assert asked == [['the tables']] and not window.status_bar.dirtied
+    assert window.status_bar.project_label.get_text() == 'project: P    ToC: U'
+    assert window.selection['recon'] == 'U' and window.last_proto_lexicon is last
+    assert shown(window) == {'a': ['ti'], 'b': ['ti']}
+
+
+def test_a_tree_preset_gives_a_table_to_each_stage(window, project):
+    tables(project, 'X', 'Y')
+    write(project, 'TREE', '[tree]\nX = ["Y", "b"]\nY = ["a"]\n')
+    assert use(window, 'TREE')
+    assert [page.proto_language_name for page in window.parameters_widget] == ['X', 'Y']
+    assert window.settings.upstream == {'X': ['Y', 'b'], 'Y': ['a']}
+    assert window.settings.upstream_target == 'X'
+    assert window.status_bar.project_label.get_text() == 'project: P    tree: X: Y, b; Y: a'
+    assert label(window) == 'Preset: TREE' + NOTHING
+    # and back to one table
+    assert use(window)
+    assert [page.proto_language_name for page in window.parameters_widget] == ['P']
+
+
 def test_a_mel_file_is_taken_up_and_the_sets_stay(window):
     import gtk_projects
     pane = window.sets_widget
@@ -448,7 +613,7 @@ def test_a_mel_file_is_taken_up_and_the_sets_stay(window):
     assert window.mel_document.filename.endswith('P.M.mel.xml')
     (parameters,) = window.read_tables().values()
     assert parameters.mels is window.mels
-    assert label(window) == 'Languages: all · MEL: M · Fuzzy: none'
+    assert label(window) == 'Preset: none · MEL: M · Fuzzy: none'
     assert gtk_projects.load_project_ui_settings('P')['mel'] == 'M'
     # and put away
     assert use(window)
@@ -485,12 +650,12 @@ def test_use_these_settings_changes_them(window, monkeypatch):
     monkeypatch.setattr(gtk_presets.GLib, 'idle_add', lambda f, *args, **kwargs: f(*args))
     button = window.run_setup_button
     button._on_show(None)
-    button.editor._on_toggled(None, '1')
+    toggle(button.editor, 'b')
     button.fuzzy_combo.set_active(1)
     button._use()
     assert shown(window) == {'a': ['ti']}
     # the button is made again, naming them
-    assert label(window) == 'Languages: Default, changed · MEL: none · Fuzzy: F'
+    assert label(window) == 'Preset: none, changed · MEL: none · Fuzzy: F'
 
 
 def test_a_preset_saved_from_the_window_can_then_be_used(window, project, monkeypatch):
@@ -499,12 +664,21 @@ def test_a_preset_saved_from_the_window_can_then_be_used(window, project, monkey
     assert use(window, 'BIG')
     button = window.run_setup_button
     button._on_show(None)
-    button.editor._on_toggled(None, '1')
+    toggle(button.editor, 'b')
     button.editor.save()                        # BIG now reads a only
     assert not button.editor.changed() and button.use_button.get_sensitive()
     button._use()
     assert shown(window) == {'a': ['tika']}
     assert window.selection['preset'] == 'BIG' and window.selection['setup'] is None
+
+
+def test_what_cannot_be_run_is_not_used(window):
+    button = window.run_setup_button
+    button._on_show(None)
+    toggle(button.editor, 'a')
+    toggle(button.editor, 'b')
+    assert button.editor.problems() == ['No language is ticked.']
+    assert not button.use_button.get_sensitive()
 
 
 def test_the_run_menu(window):
