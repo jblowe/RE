@@ -616,7 +616,11 @@ On the =morphology= branch:
   (*-krǫgl-, which reads as an infix, and sorted before every letter);
   families are in the order of their letters, hyphens and diacritics
   aside. A family has its meaning (its MEL's glosses, or its reflexes'
-  commonest first, "meanings differ" when no two share one) and holds
+  commonest first, "meanings differ" when its words share no gloss: a
+  stem family's sets and reflexes in no set, since 2026-12-04, so *my-,
+  *my "we" and *myti "to wash", says so; a root's reflexes, as derivation
+  changes meaning; glosses compared by sense, 'long (time)' as 'long')
+  and holds
   its stem families (√stop: *stop-, *stop-adl-) or its sets, each set
   as its analysis (*kortŭk-ŭjĭ) with its morphs' functions, and the
   reflexes none of those has, each under the reconstruction it joins by,

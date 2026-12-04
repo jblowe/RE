@@ -764,8 +764,11 @@ FAMILIES_PAGE = [
     Heading('What a family shows'),
     Bullets([
         'Its key, and its meaning: its MEL’s glosses, or else its reflexes’ glosses, the '
-        'commonest first; “meanings differ” when no two reflexes share one, as words that '
-        'only look alike do.',
+        'commonest first. “Meanings differ” marks words that only look alike: a stem family '
+        'whose sets, and reflexes in no set, fall into groups that share no gloss (*my-: '
+        '*my ‘we’, *myti ‘to wash’), and a root family no two of whose reflexes share one. '
+        'Glosses are compared by their senses: split at commas, a remark in parentheses '
+        'aside (‘long (time)’ is ‘long’).',
         'Its stem families, or its sets, each set as its analysis into morphs '
         '(<tt>*kortŭk-ŭjĭ</tt>) with the functions of its listed morphs, and its meaning where '
         'it is not the family’s. A set of several reconstructions holds them, each by its own '

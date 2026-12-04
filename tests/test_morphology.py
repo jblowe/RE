@@ -628,6 +628,29 @@ def test_a_family_whose_reflexes_share_no_gloss_says_its_meanings_differ():
     assert morphology.in_no_set(family) == family.attested
 
 
+def test_a_family_whose_sets_share_no_gloss_says_its_meanings_differ():
+    # as SLAVIC's *my-: *my "we" and *myti "to wash", each set's reflexes
+    # sharing its gloss
+    _, families = run({'x': [('tapati', 'to tap'), ('tapapa', 'a pat')],
+                       'y': [('tapati', 'to tap'), ('tapapa', 'a pat')]})
+    (family,) = family_of(families, 'stem', 'x tapati')
+    assert len(family.children) == 2
+    assert morphology.family_meaning(family) == (['a pat', 'to tap'], True)
+    # a reflex in no set that shares a gloss with a set joins its word
+    _, families = run({'x': [('tapati', 'to tap'), ('tapapa', 'to tap')],
+                       'y': [('tapati', 'to tap')]})
+    (family,) = family_of(families, 'stem', 'x tapati')
+    assert morphology.family_meaning(family) == (['to tap'], False)
+    # glosses are compared by their senses
+    assert morphology.senses('this, that') == {'this', 'that'}
+    assert morphology.senses('Long (time)') == {'long'}
+    assert morphology.senses('head (archaic or poetic') == {'head'}
+    _, families = run({'x': [('tapati', 'this, that'), ('tapapa', 'this')],
+                       'y': [('tapati', 'this, that')]})
+    (family,) = family_of(families, 'stem', 'x tapati')
+    assert morphology.family_meaning(family)[1] is False
+
+
 def test_a_root_family_holds_the_stem_families():
     words, families = run({'x': [('tapati', 'to tap'), ('tapakati', 'to tap a little')],
                            'y': [('tapapa', 'a tap'), ('tapakapa', 'a little tap')]})

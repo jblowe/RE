@@ -767,6 +767,8 @@ def morphology_element(parent, morphology, ET):
 # ── families ────────────────────────────────────────────────────────────────────
 
 class Family:
+    over_words = None       # whether its level is the first above the word (None: unknown)
+
     def __init__(self, level, key, display, support, attested, mel):
         self.level = level
         self.key = key
@@ -1114,6 +1116,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             group.sort(key=lambda s: (len(s[0]), show(s[0]), split_rank.get(s[0], 0)))
             (key, support, attested, mel) = group[0]
             family = Family(level.name, key, show(key), support, attested, mel)
+            family.over_words = below is None
             others = alternatives(family, group[1:], best, show)
             family.alternatives = [display for _, display in others]
             family.how = {form: how.get((level.name, key, form)) for form in support}
@@ -1285,15 +1288,66 @@ def glosses(forms):
 
 def family_meaning(family):
     """(glosses, differ): what a family means. Its MEL's glosses if it has
-    one, else its reflexes' glosses, the commonest first; differ when it has
-    no MEL and no two of its reflexes share a gloss (*kos-: bcs kosa "hair",
-    rus kostʹ "bone"), which is a family of forms that only look alike."""
+    one, else its reflexes' glosses, the commonest first. differ, when it
+    has no MEL, says it is a family of words that only look alike: a family
+    of the level above the word differs when its words (each set, whatever
+    its reflexes' glosses, and each reflex in no set) fall into groups that
+    share no sense of a gloss (senses: *my-: *my "we", *myti "to wash";
+    *kos-: bcs kosa "hair", rus kostʹ "bone"); a family of a level above
+    that (a root's, whose stems derivation gives meanings of their own)
+    when no two of its reflexes share one."""
     mel = family.mel
     if mel is not None and getattr(mel, 'glosses', None):
         return list(mel.glosses), False
-    counts = _gloss_counts(family.attested)
-    return (glosses(family.attested),
-            len(family.attested) > 1 and max(counts.values(), default=0) < 2)
+    found = glosses(family.attested)
+    if len(family.attested) < 2:
+        return found, False
+    over_words = getattr(family, 'over_words', None)
+    if over_words is None:      # (a word set, as the dictionary has it: as its reflexes)
+        children = getattr(family, 'children', None)
+        over_words = children is not None and not any(isinstance(c, Family) for c in children)
+    if not over_words:
+        counts = collections.Counter(sense for f in family.attested for sense in senses(f.gloss))
+        return found, max(counts.values(), default=0) < 2
+    return found, _words_by_gloss(family) > 1
+
+
+def senses(gloss):
+    """The senses of a gloss as glosses are compared: split at commas and
+    semicolons, a remark in parentheses aside, in lower case ('this, that':
+    this and that; 'long (time)': long)."""
+    text = regex.sub(r'\([^)]*(\)|$)', '', gloss or '')
+    return {sense.strip().lower() for sense in regex.split(r'[,;]', text) if sense.strip()}
+
+
+def _words_by_gloss(family):
+    """How many groups a family of sets' glossed reflexes fall into, a set's
+    reflexes one word and reflexes that share a sense (senses) together."""
+    parent = {}
+
+    def find(form):
+        while parent[form] is not form:
+            parent[form] = parent[parent[form]]
+            form = parent[form]
+        return form
+
+    def join(a, b):
+        parent[find(a)] = find(b)
+    glossed = [f for f in family.attested if senses(f.gloss)]
+    for form in glossed:
+        parent[form] = form
+    by_sense = {}
+    for form in glossed:
+        for sense in senses(form.gloss):
+            if sense in by_sense:
+                join(form, by_sense[sense])
+            else:
+                by_sense[sense] = form
+    for child in family.children:
+        word = [f for f in getattr(child, 'attested_support', ()) if f in parent]
+        for form in word[1:]:
+            join(form, word[0])
+    return len({find(form) for form in glossed})
 
 
 def meaning_text(found, most=4):
