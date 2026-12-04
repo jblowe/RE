@@ -1883,7 +1883,7 @@
   </quirk>
   <morphology>
     <canon value="PFX? ROOT SFX* THM? END? REFL?">
-      <slot name="ROOT" min="2"/>
+      <slot name="ROOT" shape="C+[VYy][CVYy]*|[VYy]C[CVYy]*"/>
       <slot name="END" kind="inflection"/>
       <slot name="REFL" kind="inflection"/>
     </canon>
