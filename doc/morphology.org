@@ -750,6 +750,43 @@ the readings the table forces: "black", bcs crn *čĭrnŭ against cz
 černý, pl czarny *čŭrnŭjĭ (pl ar is no reflex of *ĭr), and "narrow",
 *ǫzŭkŭ against *uzŭkŭjĭ.
 
+The table then filled the gaps behind those losses and behind most
+failures (2026-12-04):
+
+- Rows :: j-labial, *j after a labial (ocs, rus, bcs, sl lj; pl i; cz
+  j, with cz ě read as je after a labial by a rule), so *zemja is one
+  set of all six; k-front, pl ki before a front vowel, as g-soft has gi
+  (kiedy, paznokieć; it also ends readings with *k before *ĭ, *rokĭ);
+  u-soft, *u after S, cz i, í (břicho with rus brjúxo). *lʹ, *ň and *ř
+  stand before any vowel that can follow a palatal (class J: not *o,
+  *ŭ, *y), not only a front one (pl pluć, rozdzielać, niuchać with rus
+  njúxatʹ), and ň is in S.
+- Reflexes :: pl ar for *ĭr (czarny *čĭrnŭjĭ); cz ú for *ǭ (úzký
+  *ǭzŭkŭjĭ); cz a for *a after S (jak; jazyk with rus jazýk); bcs je
+  for *ě, the short ijekavian reflex, which puts ten forms (mjesec,
+  vjetar, letjeti, vidjeti, sjeme…) in the sets of their ekavian twins.
+- Rules :: pl ier is er (pierś with cz prs, *pĭrsĭ); cz ji- is i- at the
+  start of a word (jiný with rus inój); cz jí before t is j (přijíti with
+  rus prijtí).
+- Exceptions :: rus kogdá (*kŭgda, with ocs kŭgda) and óblako (a Church
+  Slavonic loan, *obolko); cz čtyři, pl cztery, sl štiri (the first e of
+  *četyr- lost); ocs aice and perie (the manuscripts' spelling).
+- Data :: sl roža, cvet; s, z; (po)duhati are two entries each; bcs
+  smijati se and the like lose se, as the BIG lexicons' IDS forms do;
+  rus -sja is a morph, REFL *sę, in a slot after END that the stem
+  leaves out (bojátʹsja with bcs bojati under *boj-a-).
+
+F was not given *ĭr for pierś: a front row then blocks the plain
+consonant before *ĭr, and pl serce and cztery have a hard one. "Black"
+(*čĭrn-), "narrow" (*ǭz-ŭk-), "cloud" (*o-bolk-) and "other" (*in-) are
+families again. 1,032 sets (943), 1,120 forms in sets (1,071), 9
+failures (20), 305 stem families (289), 329 roots (320). Of the 9
+left, ocs aice and perie are read by their exceptions; the others are
+loans (cz foukati, šňůra; rus frukt), a vowel after a prefix's vowel
+(rus po-igrátʹ, which the syllable canon has no place for), pl ze (*sŭ
+with a strong yer), pl polować and ocs šię. pl wiać and śmiać parse,
+but as *vjati, *smjati: their contracted *ěja is not in the table.
+
 ** Not yet
 
 - =*= in contexts for the proto side, with the reading of older tables
@@ -768,7 +805,8 @@ the readings the table forces: "black", bcs crn *čĭrnŭ against cz
   the morph (=<morph marked="yes">=, say) so that its reflexes are matched
   only after a marked boundary, inference being the fallback for the
   others (Decisions, below).
-- A warning for a headword with a comma (sl /roža, cvet/).
+- A warning for a headword with a comma or parentheses (sl had /roža,
+  cvet/ and /(po)duhati/ until 2026-12-04).
 - A context that names which morphs meet at a boundary (a prefix's end,
   for rus ras-), not only that one is there.
 - A context that names a listed reflex as attested (=_-ij=), or an
