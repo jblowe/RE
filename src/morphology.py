@@ -810,10 +810,21 @@ def allomorphs_of(analysis, slots, ids):
                      if m is not None and m.id in ids and slot in slots)
 
 
-def allomorph_choices(seen):
+def row_order(morphology):
+    """{(ID, proto-form): the place of its first row in the Morphology}: the
+    order allomorphs are taken in, where nothing else decides."""
+    order = {}
+    for n, m in enumerate(morphology.morphs):
+        order.setdefault((m.id, m.proto), n)
+    return order
+
+
+def allomorph_choices(seen, order=None):
     """seen: the allomorphs (allomorphs_of) a key's analyses have. [choice]:
     a frozenset of (ID, proto-form) for each way of taking one allomorph of
-    each morph seen with more than one; [] if none is."""
+    each morph seen with more than one, the allomorphs in the order of
+    their rows (order, row_order); [] if none is."""
+    order = order or {}
     protos = collections.defaultdict(set)
     for found in seen:
         for i, proto in found:
@@ -822,7 +833,9 @@ def allomorph_choices(seen):
     if not split:
         return []
     return [frozenset(zip(split, combination))
-            for combination in itertools.product(*(sorted(protos[i]) for i in split))]
+            for combination in itertools.product(*(
+                sorted(protos[i], key=lambda p, i=i: (order.get((i, p), len(order)), p))
+                for i in split))]
 
 
 def agrees(found, choice):
@@ -907,9 +920,13 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                       for breaks, forms in by_breaks.items())
     # statistics.keys comes in no fixed order; the first reconstruction to give
     # a key is the one shown for it, so take the shortest first, then by the
-    # ids of its correspondences (a letter each, in the order of the ids)
-    letter = dict(zip(sorted({c.id for c in places}), map(chr, itertools.count())))
-    letter = {c: letter[c.id] for c in places}
+    # ids of its correspondences (a letter each, in the order of the ids;
+    # allomorphs, of one id, in the order of their rows)
+    def place(c):
+        return (c.id, rows.get((c.id, c.proto_form), -1), c.proto_form)
+    rows = row_order(morphology)
+    letter = dict(zip(sorted({place(c) for c in places}), map(chr, itertools.count())))
+    letter = {c: letter[place(c)] for c in places}
     parses.sort(key=lambda p: (len(p[0]), ''.join(map(letter.__getitem__, p[0])), p[1]))
     ways = list(ways)                # way -> (shape, breaks)
     analysed = [None] * len(ways)    # way -> analyses
@@ -968,7 +985,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         # forms of the analyses that agree with it
         splits = {}                                     # key -> [(its key for a choice, choice)]
         for key, found in seen.items():
-            choices = allomorph_choices(found)
+            choices = allomorph_choices(found, rows)
             if choices:
                 splits[key] = [(key + (choice_marker(choice),), choice) for choice in choices]
         seen = None
@@ -980,8 +997,30 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                 for split_key, choice in splits[key]:
                     if agrees(found, choice):
                         projections[split_key] += taken
+            # parts with the same forms are one, the first; a key whose
+            # parts all have the same forms is not split (*ov-: bcs ovaj,
+            # ocs ovŭ, as *ov-ŭjĭ or *ov-ĭjĭ)
+            for key, parts in list(splits.items()):
+                kept, kept_forms = [], set()
+                for split_key, choice in parts:
+                    if split_key not in projections:
+                        continue                        # no analysis agrees with it
+                    forms = frozenset(projections[split_key])
+                    if forms in kept_forms:
+                        del projections[split_key]
+                    else:
+                        kept_forms.add(forms)
+                        kept.append((split_key, choice))
+                if len(kept) > 1:
+                    splits[key] = kept
+                else:
+                    del splits[key]
+                    if kept:
+                        projections[key] = projections.pop(kept[0][0])
         split_of = {split_key: (key, choice) for key, parts in splits.items()
                     for split_key, choice in parts}
+        split_rank = {split_key: n for parts in splits.values()
+                      for n, (split_key, _) in enumerate(parts)}
         projections.default_factory = None
         for key, forms in projections.items():
             if len(forms) > 1:
@@ -1055,7 +1094,9 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         level_families = []
         next_agreeing = collections.defaultdict(set)
         for group in alike.values():
-            group.sort(key=lambda s: (len(s[0]), show(s[0])))
+            # (the parts of a split key still one family, alike but for
+            # their allomorphs, in the order of their allomorphs' rows)
+            group.sort(key=lambda s: (len(s[0]), show(s[0]), split_rank.get(s[0], 0)))
             (key, support, attested, mel) = group[0]
             family = Family(level.name, key, show(key), support, attested, mel)
             others = alternatives(family, group[1:], best, show)

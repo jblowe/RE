@@ -706,6 +706,21 @@ def test_a_root_takes_one_allomorph_of_its_suffix():
     assert '√tapa' not in [f.display for f in families['root']]
 
 
+def test_a_key_whose_allomorphs_take_the_same_forms_is_not_split():
+    # y's -su is either allomorph (as rus -ij is ADJ.LONG *ŭjĭ or *ĭjĭ):
+    # one family, its forms read by the allomorph whose row comes first
+    entries = {'x': [('tapapa', 'a tap')], 'y': [('tapasu', 'to tap'), ('tapapa', 'a tap')]}
+    for first, second in (('ti', 'ki'), ('ki', 'ti')):
+        _, families = run(entries, a_morphology(morphs=[
+            Morph('INF', 'END', 'infinitive', first, {'y': ['su']}),
+            Morph('INF', 'END', 'infinitive', second, {'y': ['su']}),
+            Morph('NOM', 'END', 'nominative', 'pa', {})]))
+        (stem,) = families['stem']
+        assert stem.display == 'tapa-' and members(stem) == ['x tapapa', 'y tapapa', 'y tapasu']
+        (cs, _), = [how for form, how in stem.how.items() if form.glyphs == 'tapasu']
+        assert cs[-1].proto_form == first
+
+
 def test_variants_any_stem_takes_are_morphs_of_their_own_and_block_nothing():
     # INF.KI: another ID, the same function
     _, families = run({'x': [('tapati', 'to tap'), ('tapaki', 'to tap')],

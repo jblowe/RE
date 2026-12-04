@@ -664,8 +664,12 @@ On the =morphology= branch:
   (*tetʹi) no longer holds cz títi 'cut' (*te-ti), nor *tę̄- 'cut' bcs
   teći, sl teči 'flow'; *śě- no longer joins bcs seći 'cut' with cz
   šíti 'sew', nor *že- rus žečʹ 'burn' with cz žíti 'live'. ADJ.LONG
-  splits nothing: a set's readings have either ending. REgtk's click on
-  a listed morph goes to its allomorph's row.
+  splits nothing: a set's readings have either ending, and a key whose
+  allomorphs take the same forms is not split. Where nothing else
+  decides, allomorphs are taken in the order of their rows, so rus
+  velíkij joins as *vedlik-ŭjĭ, by the first ADJ.LONG, as it did as
+  ADJ.LONG before ADJ.LONG.1, and a run's families are the same each
+  time. REgtk's click on a listed morph goes to its allomorph's row.
 
 ** SLAVIC with a morphology
 
