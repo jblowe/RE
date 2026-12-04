@@ -1216,6 +1216,81 @@ def reconstructions_text(proto_forms, most=3):
 
 # ── output ──────────────────────────────────────────────────────────────────────
 
+def level_drops(morphology):
+    """{level name: the slots it sets aside that the level below keeps, in
+    the canon's order} for each level above the word."""
+    order = canon_slots(morphology.canon)
+    levels = morphology.levels
+    return {levels[i].name: sorted(levels[i - 1].slots - levels[i].slots,
+                                   key=lambda slot: (order.index(slot) if slot in order
+                                                     else len(order), slot))
+            for i in range(1, len(levels))}
+
+
+def _rfx_element(parent, form, ET):
+    rfx = ET.SubElement(parent, 'rfx')
+    for tag, text in (('lg', form.language), ('lx', form.glyphs), ('gl', form.gloss),
+                      ('id', form.id)):
+        ET.SubElement(rfx, tag).text = text or ''
+    return rfx
+
+
+def families_element(parent, result, morphology, set_id, ET):
+    """A run's families (families()) as the <families> element of its sets
+    XML, under parent: a <level> for each level above the word, the finest
+    first, saying the slots it sets aside (drops), with its families in
+    their order. A family (id level.n) holds the families of the level
+    below as <member ref> (same="yes" for a root that is all of one stem,
+    whose sets it shows as its own), and its sets as <set ref>, by their
+    ids in <sets> (set_id: a ProtoForm -> its id), each with the analyses
+    that put it in the family, the first the one shown; and as <joined>,
+    the reflexes in nothing it holds, with the reconstructions they join
+    by. single="yes": it holds one thing and no reflex outside it, which
+    a view may hide (interesting)."""
+    families_el = ET.SubElement(parent, 'families')
+    ids = {}
+    for level, fams in result.items():
+        for n, family in enumerate(fams, 1):
+            ids[id(family)] = f'{level}.{n}'
+    drops = level_drops(morphology)
+    for level, fams in result.items():
+        level_el = ET.SubElement(families_el, 'level', name=level, families=str(len(fams)),
+                                 drops=' '.join(drops.get(level, ())))
+        for family in fams:
+            languages = sorted({f.language for f in family.attested})
+            attrs = {'id': ids[id(family)], 'level': level, 'key': key_text(family.display),
+                     'languages': ' '.join(languages), 'reflexes': str(len(family.attested))}
+            if not interesting(family):
+                attrs['single'] = 'yes'
+            family_el = ET.SubElement(level_el, 'family', attrs)
+            meaning, differ = family_meaning(family)
+            meaning_el = ET.SubElement(family_el, 'meaning')
+            meaning_el.text = ', '.join(meaning)
+            if differ:
+                meaning_el.set('differ', 'yes')
+            if family.mel is not None and getattr(family.mel, 'glosses', None):
+                meaning_el.set('melid', family.mel.id or '')
+            for other in family.alternatives:
+                ET.SubElement(family_el, 'also').text = key_text(other)
+            same = one_below(family)
+            for child in subfamilies(family):
+                member = ET.SubElement(family_el, 'member', ref=ids.get(id(child), ''),
+                                       key=key_text(child.display))
+                if child is same:
+                    member.set('same', 'yes')
+            for attested, proto_forms in word_sets(family):
+                set_el = ET.SubElement(family_el, 'set', ref=set_id(proto_forms[0]) or '')
+                for display, funcs, _ in set_shown(family, proto_forms, morphology):
+                    ET.SubElement(set_el, 'analysis', fn=', '.join(funcs)).text = display
+            for attested, joined in joined_sets(family, morphology):
+                joined_el = ET.SubElement(family_el, 'joined')
+                for display, funcs, _, _ in joined:
+                    ET.SubElement(joined_el, 'analysis', fn=', '.join(funcs)).text = display
+                for form in sorted(attested, key=lambda a: (a.language, a.glyphs)):
+                    _rfx_element(joined_el, form, ET)
+    return families_el
+
+
 def set_ids(sets_xml_file):
     """{frozenset of (lg, lx, gl) of a set's reflexes: its id} in a sets.xml."""
     import lxml.etree as ET
@@ -1251,10 +1326,10 @@ def by_set(proto_forms):
     return sorted(together.items(), key=lambda item: min(pf.glyphs for pf in item[1]))
 
 
-def write_families(result, morphology, sets_xml_file, txt_file, xml_file):
-    """The families of a run, as text and as XML; only those that group
-    more than one thing, or reflexes in nothing below them."""
-    import lxml.etree as ET
+def write_families(result, morphology, sets_xml_file, txt_file):
+    """The families of a run as text (the sets XML has them all, as
+    families_element writes them); only those that group more than one
+    thing, or reflexes in nothing below them."""
     ids = set_ids(sets_xml_file)
 
     def set_line(attested, proto_forms):
@@ -1265,37 +1340,26 @@ def write_families(result, morphology, sets_xml_file, txt_file, xml_file):
         return ['; '.join(f'{a.language} {a.glyphs}' for a in attested_of(form)) + f' *{recon}'
                 for form, recon in joined_reflexes(family, morphology)]
 
-    root_el = ET.Element('families')
     text = []
     for level, fams in result.items():
         shown = [f for f in fams if interesting(f)]
-        level_el = ET.SubElement(root_el, 'level', name=level,
-                                 families=str(len(fams)), shown=str(len(shown)))
         text.append(f'{level} level: {len(shown)} of {len(fams)} families group more '
                     f'than one thing, or have reflexes in nothing below them\n')
         for family in shown:
             languages = sorted({f.language for f in family.attested})
-            family_el = ET.SubElement(level_el, 'family', key=key_text(family.display),
-                                      languages=','.join(languages))
             also = (f'   also {", ".join(key_text(a) for a in family.alternatives[:3])}'
                     if family.alternatives else '')
             text.append(f'  {key_text(family.display)}   ({", ".join(languages)}){also}')
             for child in subfamilies(family):
-                ET.SubElement(family_el, 'member', level=child.level,
-                              key=key_text(child.display))
                 text.append(f'     {child.level} {key_text(child.display)}')
                 for attested, pfs in word_sets(child):
                     sid, recon, forms = set_line(attested, pfs)
                     text.append(f'        set {sid:>4}  {recon:<28} {forms}')
             for attested, pfs in word_sets(family):
                 sid, recon, forms = set_line(attested, pfs)
-                ET.SubElement(family_el, 'set', id=str(sid), pfm=recon)
                 text.append(f'     set {sid:>4}  {recon:<28} {forms}')
             for line in joined_lines(family):
-                ET.SubElement(family_el, 'joined').text = line
                 text.append(f'     + {line}   (in nothing below)')
         text.append('')
     with open(txt_file, 'w', encoding='utf-8') as f:
         f.write('\n'.join(text) + '\n')
-    with open(xml_file, 'w', encoding='utf-8') as f:
-        f.write(ET.tostring(root_el, pretty_print=True, encoding='unicode'))

@@ -599,8 +599,19 @@ def create_xml_sets(reconstruction, languages, only_with_mel):
     # No tree (no mesolanguages) means no levels, so plain integer set ids.
     # (Anything that did not come through RE.upstream has no flag: keep n.level.)
     flat = getattr(getattr(reconstruction, 'statistics', None), 'is_tree', True) is False
-    render_sets(sorted(uniques.items(), key=lambda recons: RE.correspondences_as_ids(recons[1][0].correspondences)),
-                sets, languages, 'sets', integer_ids=flat)
+    ordered = sorted(uniques.items(), key=lambda recons: RE.correspondences_as_ids(recons[1][0].correspondences))
+    render_sets(ordered, sets, languages, 'sets', integer_ids=flat)
+
+    # The families above the word, when the table has a morphology: each
+    # holds its sets by their ids here (as render_sets numbers them).
+    statistics = getattr(reconstruction, 'statistics', None)
+    families = getattr(statistics, 'families', None)
+    if families:
+        import morphology
+        set_ids = {id(pf): (str(n + 1) if flat else f'{n + 1}.0')
+                   for n, (_, pfs) in enumerate(ordered) for pf in pfs}
+        morphology.families_element(root, families, statistics.morphology,
+                                    lambda pf: set_ids.get(id(pf)), ET)
 
     isolates = ET.SubElement(root, 'isolates')
     # mel="no" tells the XSLT to suppress "No matching MEL" badges when the

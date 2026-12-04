@@ -164,8 +164,7 @@ elif command_args.command == 'upstream':
         import morphology
         families_txt = os.path.join(runs_dir, f'{args.project}.{args.run}.families.txt')
         morphology.write_families(
-            B.statistics.families, B.statistics.morphology, sets_xml_file,
-            families_txt, os.path.join(runs_dir, f'{args.project}.{args.run}.families.xml'))
+            B.statistics.families, B.statistics.morphology, sets_xml_file, families_txt)
         print(f'wrote families to {families_txt}')
     # print(f'wrote {len(B.forms)} xml sets, {len(B.failures.supporting_forms)} failures and {len(B.isolates)} isolates to {sets_xml_file}')
     unique_sets = len({pf.supporting_forms for pf in B.forms})

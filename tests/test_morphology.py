@@ -654,6 +654,70 @@ def test_a_word_set_is_a_child_of_its_stem_family():
     assert members(types.SimpleNamespace(attested=family.joined)) == ['x tapapa']
 
 
+def sets_xml(entries, params=None):
+    """The sets XML (as REcli and REwww write it) of a run of a project with
+    lexicons {language: [(form, gloss)]}, by params (parameters())."""
+    params = params or parameters()
+    lexicons = {lg: RE.Lexicon(lg, [RE.ModernForm(lg, f, g, f'{lg}.{i}')
+                                    for i, (f, g) in enumerate(forms)])
+                for lg, forms in entries.items()}
+    B = RE.upstream_tree('P', {'P': list(entries)}, {'P': params}, lexicons, False, None)
+    RE.add_families(B, params, None, False)
+    B.statistics.is_tree = False
+    B.isolates_dict = RE.extract_isolates(B)
+    B.isolates = sorted(B.isolates_dict, key=lambda x: x.language)
+    B.failures = sorted(B.statistics.failed_parses, key=lambda x: x.language)
+    return serialize.create_xml_sets(B, list(entries), False)
+
+
+def test_the_sets_xml_has_the_families_after_the_sets_holding_them_by_id():
+    root = sets_xml({'x': [('tapati', 'to tap'), ('tapapa', 'a tap'),
+                           ('tapakati', 'to tap a little'), ('kuputi', 'to cook')],
+                     'y': [('tapati', 'to tap'), ('tapakapa', 'a little tap'),
+                           ('kuputi', 'to cook')]})
+    assert [c.tag for c in root][2:4] == ['sets', 'families']
+    set_ids = {s.findtext('pfm'): s.findtext('id') for s in root.find('sets')}
+    levels = root.find('families').findall('level')
+    # a level for each above the word, the finest first, with the slots it sets aside
+    assert [(lv.get('name'), lv.get('drops')) for lv in levels] == [
+        ('stem', 'END'), ('root', 'SFX')]
+    stems = {f.get('key'): f for f in levels[0]}
+    assert sorted(stems) == ['*kupu-', '*tapa-', '*tapa-ka-']
+    tapa = stems['*tapa-']
+    assert tapa.get('id').startswith('stem.') and tapa.get('languages') == 'x y'
+    assert tapa.get('reflexes') == '3' and tapa.get('single') is None
+    assert tapa.findtext('meaning') == 'to tap, a tap'
+    # its set, by its id in <sets>, with the analysis that puts it here
+    (held,) = tapa.findall('set')
+    assert held.get('ref') == set_ids['tapati']
+    assert [(a.text, a.get('fn')) for a in held] == [('tapa-ti', 'infinitive')]
+    # the reflex in no set, joined by its reconstruction
+    (joined,) = tapa.findall('joined')
+    assert [(a.text, a.get('fn')) for a in joined.findall('analysis')] == [
+        ('tapa-pa', 'nominative')]
+    assert [(r.findtext('lg'), r.findtext('lx'), r.findtext('gl')) for r in
+            joined.findall('rfx')] == [('x', 'tapapa', 'a tap')]
+    assert stems['*tapa-ka-'].find('meaning').get('differ') == 'yes'
+    # one set and nothing else: a view may hide it
+    assert stems['*kupu-'].get('single') == 'yes'
+    # a root holds its stems by their ids
+    (tap_root,) = [f for f in levels[1] if f.get('key') == '√tapa']
+    assert [(m.get('ref'), m.get('key')) for m in tap_root.findall('member')] == [
+        (tapa.get('id'), '*tapa-'), (stems['*tapa-ka-'].get('id'), '*tapa-ka-')]
+    assert tap_root.get('reflexes') == '5'
+    # a root that is all of one stem says so
+    (cook_root,) = [f for f in levels[1] if f.get('key') == '√kupu']
+    assert cook_root.get('single') == 'yes'
+    assert [m.get('same') for m in cook_root.findall('member')] == ['yes']
+
+
+def test_a_sets_xml_with_no_morphology_has_no_families():
+    params = parameters()
+    params.morphology = None
+    root = sets_xml({'x': [('tapati', 'to tap')], 'y': [('tapati', 'to tap')]}, params)
+    assert root.find('sets') is not None and root.find('families') is None
+
+
 def test_the_summary_counts_the_families():
     _, families = run({'x': [('tapati', 'to tap')], 'y': [('tapapa', 'a tap')]})
     (stem, root) = morphology.summary(families)
