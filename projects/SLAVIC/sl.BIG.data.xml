@@ -275,7 +275,11 @@
   </entry>
   <entry id="sl.67">
     <gl>flower</gl>
-    <hw>roža, cvet</hw>
+    <hw>roža</hw>
+  </entry>
+  <entry id="sl.67.5">
+    <gl>flower</gl>
+    <hw>cvet</hw>
   </entry>
   <entry id="sl.68">
     <gl>grass</gl>
@@ -471,7 +475,11 @@
   </entry>
   <entry id="sl.116">
     <gl>to smell</gl>
-    <hw>(po)duhati</hw>
+    <hw>duhati</hw>
+  </entry>
+  <entry id="sl.116.5">
+    <gl>to smell</gl>
+    <hw>poduhati</hw>
   </entry>
   <entry id="sl.117">
     <gl>to fear</gl>
@@ -879,7 +887,11 @@
   </entry>
   <entry id="sl.218">
     <gl>with</gl>
-    <hw>s, z</hw>
+    <hw>s</hw>
+  </entry>
+  <entry id="sl.218.5">
+    <gl>with</gl>
+    <hw>z</hw>
   </entry>
   <entry id="sl.219">
     <gl>and</gl>
@@ -3740,10 +3752,6 @@
   <entry id="sl.NEL.slv-805_taste-1">
     <gl>taste</gl>
     <hw>poskušati</hw>
-  </entry>
-  <entry id="sl.NEL.slv-806_smell-1">
-    <gl>to smell</gl>
-    <hw>duhati</hw>
   </entry>
   <entry id="sl.NEL.slv-807_feel-1">
     <gl>feel (tactually)</gl>

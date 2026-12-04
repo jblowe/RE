@@ -527,11 +527,11 @@
   </entry>
   <entry id="bcs.199">
     <gl>to laugh</gl>
-    <hw>smijati se</hw>
+    <hw>smijati</hw>
   </entry>
   <entry id="bcs.199.5">
     <gl>to laugh</gl>
-    <hw>smejati se</hw>
+    <hw>smejati</hw>
   </entry>
   <entry id="bcs.201">
     <gl>to see</gl>
@@ -563,7 +563,7 @@
   </entry>
   <entry id="bcs.211.3">
     <gl>to fear</gl>
-    <hw>bojati se</hw>
+    <hw>bojati</hw>
   </entry>
   <entry id="bcs.211.6">
     <gl>to fear</gl>
@@ -599,7 +599,7 @@
   </entry>
   <entry id="bcs.221.5">
     <gl>to fight</gl>
-    <hw>boriti se</hw>
+    <hw>boriti</hw>
   </entry>
   <entry id="bcs.223">
     <gl>to hunt</gl>
@@ -6689,14 +6689,6 @@
     <gl>joyful, glad, happy</gl>
     <hw>veseo</hw>
   </entry>
-  <entry id="bcs.IDS.201-16-250-1">
-    <gl>to laugh</gl>
-    <hw>smejati</hw>
-  </entry>
-  <entry id="bcs.IDS.201-16-250-2">
-    <gl>to laugh</gl>
-    <hw>smijati</hw>
-  </entry>
   <entry id="bcs.IDS.201-16-251-1">
     <gl>smile</gl>
     <hw>smešiti</hw>
@@ -7704,10 +7696,6 @@
   <entry id="bcs.IDS.201-19-720-2">
     <gl>prostitute</gl>
     <hw>kurva</hw>
-  </entry>
-  <entry id="bcs.IDS.201-20-110-1">
-    <gl>to fight</gl>
-    <hw>boriti</hw>
   </entry>
   <entry id="bcs.IDS.201-20-110-2">
     <gl>to fight</gl>
@@ -10452,14 +10440,6 @@
   <entry id="bcs.NEL.hrv-795_beannoyed-1">
     <gl>be angry</gl>
     <hw>ljutiti</hw>
-  </entry>
-  <entry id="bcs.NEL.hrv-796_beafraid-1">
-    <gl>to fear</gl>
-    <hw>bojati</hw>
-  </entry>
-  <entry id="bcs.NEL.hrv-797_beafraidof-1">
-    <gl>be afraid of (vb)</gl>
-    <hw>bojati</hw>
   </entry>
   <entry id="bcs.NEL.hrv-798_flee-1">
     <gl>flee</gl>
