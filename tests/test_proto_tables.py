@@ -1,14 +1,18 @@
-"""Trying a new subgrouping before there is a table for it: a table can be
-made for a new proto-language, empty or a copy of another table (which
-notes what it was copied from), and a table gets a column for each
-daughter of its proto-language."""
+"""Trying a new subgrouping before there is a table for it: a new
+proto-language's table can be made in the run setup editor, empty or a
+copy of another table (which notes what it was copied from), and a table
+gets a column for each daughter of its proto-language. Removing the
+proto-language offers to delete a table made for it."""
 import datetime
+import os
 
 import pytest
 
+import presets
 import proto_tables
 import serialize
-from tests.test_presets import project  # noqa: F401  (a fixture)
+from tests.test_presets import (chooser, choose, path, project, rows, select, tables, use,  # noqa: F401
+                                window, write)
 
 RICH = ('<tableOfCorr><parameters><class name="V" value="a,i"/><canon value="(C*V)+C*"/>'
         '</parameters>'
@@ -100,3 +104,145 @@ def test_a_daughter_gets_a_column_in_a_tree(rich):
     proto_tables.add_missing_columns(empty, {'P': ['a', 'b']}, str(rich), 'P',
                                      {'P': 'P.T.correspondences.xml'})
     assert empty['P'].table.daughter_languages == ['a', 'b']
+
+
+# ── in the run setup editor ─────────────────────────────────────────────────────
+
+def a_tree(editor):
+    """a and b made a proto-language of their own, Proto1, with no table."""
+    select(editor, 'a', 'b')
+    editor.new_proto_language()
+    return editor
+
+
+def test_a_new_proto_language_has_no_table_until_one_is_made(chooser, rich):
+    editor = a_tree(chooser().setup_editor)
+    assert rows(editor)[1] == (1, None, 'Proto1', '')
+    assert editor.problems_label.get_text() == 'Proto1 has no table of correspondences:'
+    assert editor.empty_table_button.get_visible() and editor.copy_button.get_visible()
+    editor.empty_table_button.clicked()
+    assert rows(editor)[1] == (1, None, 'Proto1', 'P.Proto1.correspondences.xml')
+    assert editor.problems() == [] and not editor.empty_table_button.get_visible()
+    assert editor.setup() == presets.RunSetup(tree={'P': ['Proto1'], 'Proto1': ['a', 'b']},
+                                              tables={'P': 'S'})
+    # the table above's canon (S, the project's first)
+    assert read_made(rich, 'Proto1').syllable_canon.sound_classes == {'V': ['a', 'i']}
+
+
+def test_a_copy_made_from_the_menu_says_what_it_copies(chooser, rich):
+    editor = a_tree(chooser().setup_editor)
+    menu = [r[0] for r in editor.store[path(editor, 'Proto1')][editor.CHOICES]]
+    assert menu == ['P.S.correspondences.xml', 'P.T.correspondences.xml', '',
+                    'New empty table', 'Copy of S', 'Copy of T']
+    choose(editor, 'Proto1', 'Copy of S')
+    made = 'P.Proto1.correspondences.xml'
+    assert rows(editor)[1][3] == made and editor.copies == {made: 'S'}
+    # every proto-language may now choose it
+    assert made in [r[0] for r in editor.store[path(editor, 'P')][editor.CHOICES]]
+    # the Copy of… button's menu copies for the next proto-language with none
+    select(editor, 'a')
+    editor.new_proto_language()
+    assert editor._tableless() is not None
+    next(item for item in editor.copy_menu.get_children() if item.get_label() == 'T').activate()
+    assert rows(editor)[2][2:] == ('Proto2', 'P.Proto2.correspondences.xml')
+    assert editor.copies['P.Proto2.correspondences.xml'] == 'T'
+
+
+def test_a_proto_language_renamed_keeps_the_table_made_for_it(chooser, rich):
+    tables(rich, 'X')
+    editor = a_tree(chooser().setup_editor)
+    editor.empty_table_button.clicked()
+    editor._on_name_edited(None, path(editor, 'Proto1'), 'X')
+    assert rows(editor)[1] == (1, None, 'X', 'P.Proto1.correspondences.xml')
+    assert editor.setup().tables == {'P': 'S', 'X': 'Proto1'}
+    # one with no table takes the new name's
+    select(editor, 'a')
+    editor.new_proto_language()
+    editor._on_name_edited(None, path(editor, 'Proto2'), 'T')
+    assert rows(editor)[2][2:] == ('T', 'P.T.correspondences.xml')
+
+
+def test_removing_a_proto_language_offers_to_delete_its_table(chooser, rich, monkeypatch):
+    editor = a_tree(chooser().setup_editor)
+    editor.empty_table_button.clicked()
+    asked = []
+    answer = [False]
+    monkeypatch.setattr(editor, 'confirm_delete',
+                        lambda filename, proto, changed=False: asked.append((filename, proto)) or answer[0])
+    made = rich / 'P.Proto1.correspondences.xml'
+    select(editor, 'Proto1')
+    editor.remove_proto_language()
+    assert asked == [('P.Proto1.correspondences.xml', 'Proto1')] and made.exists()     # kept
+    # the table kept is still the project's: made again, and removed with yes
+    select(editor, 'a', 'b')
+    editor.new_proto_language('Proto1')
+    assert rows(editor)[1][3] == 'P.Proto1.correspondences.xml'     # its own, found again
+    answer[0] = True
+    select(editor, 'Proto1')
+    editor.remove_proto_language()
+    assert not made.exists() and 'Proto1' not in editor.tables
+    assert 'Copy of Proto1' not in [r[0] for r in editor.store[0][editor.CHOICES]]
+
+
+def test_a_table_something_uses_is_not_offered_for_deleting(chooser, rich, monkeypatch):
+    editor = a_tree(chooser().setup_editor)
+    editor.empty_table_button.clicked()
+    asked = []
+    monkeypatch.setattr(editor, 'confirm_delete', lambda *a, **k: asked.append(a) or True)
+    # the project open runs it
+    editor.in_use = lambda: {'P.Proto1.correspondences.xml'}
+    select(editor, 'Proto1')
+    editor.remove_proto_language()
+    editor.in_use = lambda: set()
+    # a preset names it
+    select(editor, 'a', 'b')
+    editor.new_proto_language('Proto1')
+    editor.save_as('TRY')
+    select(editor, 'Proto1')
+    editor.remove_proto_language()
+    # another proto-language has it
+    write(rich, 'TRY', 'table = "T"\n')
+    editor._read_presets()
+    select(editor, 'a')
+    editor.new_proto_language('Proto1')
+    select(editor, 'b')
+    editor.new_proto_language('Q')
+    choose(editor, 'Q', 'P.Proto1.correspondences.xml')
+    select(editor, 'Proto1')
+    editor.remove_proto_language()
+    assert asked == [] and (rich / 'P.Proto1.correspondences.xml').exists()
+    # and a table not made in this session never is
+    from gtk_presets import MADE
+    MADE.pop(str(rich / 'P.Proto1.correspondences.xml'))
+    select(editor, 'Q')
+    editor.remove_proto_language()
+    assert asked == [] and not editor.is_tree()
+
+
+# ── in the main window ──────────────────────────────────────────────────────────
+
+def test_a_language_moved_into_a_copy_takes_its_column_from_the_source(window, rich):
+    proto_tables.make_table(str(rich), 'P', 'Y', ['a'], source='S')
+    assert use(window, setup=presets.RunSetup(tree={'X': ['Y'], 'Y': ['a', 'b']},
+                                              tables={'X': 'S'}))
+    pages = {page.proto_language_name: page for page in window.parameters_widget}
+    assert pages['Y'].correspondence_sheet.names == ['a', 'b']
+    assert forms(pages['Y'].parameters())['1'] == {'a': ['p'], 'b': ['f']}
+    assert pages['X'].correspondence_sheet.names == ['a', 'b', 'Y']
+    assert 'correspondences' in window.status_bar.dirtied       # b's reflexes: to save
+    assert window.tables_in_use('P') == {'P.S.correspondences.xml', 'P.Y.correspondences.xml'}
+    assert window.tables_in_use('Q') == set()
+
+
+def test_compare_tables_offers_what_a_copy_was_copied_from(window, rich, monkeypatch):
+    proto_tables.make_table(str(rich), 'P', 'Y', ['a', 'b'], source='S')
+    assert use(window, setup=presets.RunSetup(tree={'X': ['Y'], 'Y': ['a', 'b']},
+                                              tables={'X': 'T'}))
+    window.show_compare_tables()
+    compare = window.compare_window
+    texts = {row[1]: row[0] for row in compare.left.get_model()}
+    assert texts['open:Y'] == 'This project: Y (as edited, copy of S)'
+    assert texts[f'file:{rich / "P.Y.correspondences.xml"}'] == 'P ▸ Y (copy of S)'
+    compare.left.set_active_id('open:Y')
+    assert compare.right.get_active_id() == f'file:{rich / "P.S.correspondences.xml"}'
+    compare.destroy()

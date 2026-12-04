@@ -3,6 +3,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 import RE
 import presets
+import proto_tables
 import read
 import mel
 import morphology
@@ -3532,6 +3533,7 @@ class REWindow(Gtk.Window):
         self.run_status.connect('activate-link', self._on_run_status_link)
         # what it runs: click to change it (see change_run_setup)
         self.run_setup_button = RunSetupButton(self.change_run_setup)
+        self.run_setup_button.editor.in_use = lambda: self.tables_in_use(self.project)
         selection = getattr(self, 'selection', None)
         if settings is not None and selection is not None:
             self.run_setup_button.set_current(projects.projects[selection['project']], selection)
@@ -3595,14 +3597,27 @@ class REWindow(Gtk.Window):
         self.mel_document, self.mels = read_mels(settings.mel_filename)
         parameter_tree = RE.parameter_tree_from_settings(settings, self.mels)
         # A table's languages are those its correspondences mention, so an
-        # empty table (as in a new project) has none, and the Correspondences
-        # sheet would have no column to type a reflex in. Give it the
-        # daughters of its proto-language.
-        for proto_language, parameters in parameter_tree.items():
-            if not parameters.table.daughter_languages:
-                parameters.table.daughter_languages = list(
-                    settings.upstream.get(proto_language, []))
+        # empty table (as in a new project) has none, and a language moved
+        # into a stage of a tree may have none in its table: the
+        # Correspondences sheet would have no column to type its reflexes in
+        taken = self.add_missing_columns(parameter_tree, settings)
         self.load(self.on_disk_lexicons, parameter_tree)
+        if taken:       # reflexes a copy took from its source: not in its file yet
+            self.status_bar.add_dirty('correspondences')
+
+    def tables_in_use(self, project):
+        """The filenames of the tables the window runs, if project (a code)
+        is the one open."""
+        settings = getattr(self, 'settings', None)
+        if settings is None or project != getattr(self, 'project', None):
+            return set()
+        return {os.path.basename(f) for f in settings.proto_languages.values()}
+
+    def add_missing_columns(self, parameter_tree, settings):
+        """See proto_tables.add_missing_columns."""
+        return proto_tables.add_missing_columns(
+            parameter_tree, settings.upstream, settings.directory_path, self.project,
+            settings.proto_languages)
 
     def open_project(self, widget=None):
         """Show the ProjectManagerDialog and load the selected project."""
@@ -3727,13 +3742,13 @@ class REWindow(Gtk.Window):
                 context_match_type=settings.context_match_type,
                 proto_languages={name: filename for name, filename in settings.proto_languages.items()
                                  if name not in kept_tables}), self.mels)
-            for name, parameters in fresh.items():
-                if not parameters.table.daughter_languages:     # as open_from_settings
-                    parameters.table.daughter_languages = list(settings.upstream.get(name, []))
             parameter_tree = {name: parameter_tree[name] if name in kept_tables else fresh[name]
                               for name in settings.proto_languages}
             if not kept_tables:
                 dirtied -= table_edits
+        if new_tables or new_lexicons:      # (a stage's daughters may have changed)
+            if self.add_missing_columns(parameter_tree, settings):     # as open_from_settings
+                dirtied.add('correspondences')
         for name, parameters in parameter_tree.items():
             if new_mel:
                 parameters.mels = mels
@@ -3905,7 +3920,11 @@ class REWindow(Gtk.Window):
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""
         if getattr(self, 'compare_window', None) is None:
-            self.compare_window = CompareTablesWindow(self, self.open_parameters, self.show_correspondence)
+            self.compare_window = CompareTablesWindow(
+                self, self.open_parameters, self.show_correspondence,
+                open_tables=lambda: {proto: os.path.join(self.settings.directory_path, filename)
+                                     for proto, filename in self.settings.proto_languages.items()}
+                if getattr(self, 'settings', None) else {})
         else:   # another project may be open now, or its tables edited
             self.compare_window.fill_sources()
             self.compare_window.refresh()

@@ -134,6 +134,9 @@ class ProjectManagerDialog(Gtk.Dialog):
         # changed or not
         self.setup_editor = None
         self.setup_editor = RunSetupEditor(on_change=self.on_setup_changed)
+        # a table made here is not offered for deleting while the window runs it
+        tables_in_use = getattr(parent, 'tables_in_use', lambda code: set())
+        self.setup_editor.in_use = lambda: tables_in_use(self.setup_editor.project_code)
         vbox.pack_start(self.setup_editor, True, True, 0)
 
         # Update mel/recon choices when a project is selected

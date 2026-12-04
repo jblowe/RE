@@ -5,22 +5,31 @@ each stage, each with its table, holding its daughters (ROMANCE: PIWR over
 PWR, it and scn; PWR over PIR and fr; PIR over es, pt and oldpt). Each
 language has a box to tick (or not, to leave it out) and a menu of its
 lexicons. Select languages and click New Proto-language to reconstruct
-them in a stage of their own; drag rows to move them.
+them in a stage of their own; drag rows to move them. A proto-language
+with no table yet can have a new one made for it, empty or a copy of
+another (see proto_tables), from its menu of tables or the buttons beside
+the problem it is; removing it then offers to delete that table.
 
 A menu of the project's presets is above the tree; a setup changed from
 its preset can be saved as a preset, or used as it is. The project chooser
 shows the editor, and remembers what a person chose in re_settings.toml;
 in the main window, RunSetupButton pops it up, with the MEL and fuzzy
 files, to change what the project open runs."""
+import os
+
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gdk, GLib, Gtk, Pango
 
 import presets
+import proto_tables
 import reconstruction_tree
 from gtk_common import Pane, make_clickable_button, problem_markup, show_message
 
 NONE = 'None'      # the menus' name for none: no preset, no MEL file, no fuzzy file
+NEW_TABLE = 'New empty table'       # in a proto-language's menu of tables, below them
+COPY_OF = 'Copy of '                # + a table's name
+MADE = {}           # the tables made in this session: their paths -> modification time then
 _DRAG = [Gtk.TargetEntry.new('RE-RUN-SETUP-ROWS', Gtk.TargetFlags.SAME_WIDGET, 0)]
 
 
@@ -47,6 +56,8 @@ class RunSetupEditor(Gtk.Box):
         self.lexicons = {}          # language -> its lexicons, its own first
         self.own = {}               # language -> its own lexicon
         self.tables = {}            # table name -> filename
+        self.copies = {}            # filename -> the name of the table it is a copy of
+        self.in_use = lambda: set()     # the filenames of the tables of the project open
         self._recon = None          # the table of a setup that names none
         self.presets = {}           # name -> RunSetup (None if it cannot be read)
         self._loading = False
@@ -86,6 +97,8 @@ class RunSetupEditor(Gtk.Box):
         self.view.set_expander_column(self.name_column)    # the tree shows in the names
         value = Gtk.CellRendererCombo(has_entry=False, text_column=0)
         value.connect('changed', self._on_value_chosen)
+        value.connect('editing-started', lambda _cell, combo, _path: combo.set_row_separator_func(
+            lambda model, it: model[it][0] == '') if isinstance(combo, Gtk.ComboBox) else None)
         column = Gtk.TreeViewColumn('Lexicon or table', value, text=self.VALUE, model=self.CHOICES)
         column.set_cell_data_func(value, self._render_value)
         column.set_expand(True)
@@ -117,9 +130,24 @@ class RunSetupEditor(Gtk.Box):
             'Its daughters go to the proto-language above it')
         buttons.pack_start(self.new_proto_button, False, False, 0)
         buttons.pack_start(self.remove_proto_button, False, False, 0)
-        self.problems_label = Gtk.Label(xalign=0, wrap=True)
-        buttons.pack_start(self.problems_label, True, True, 0)
         self.pack_start(buttons, False, False, 0)
+        # why the rows cannot be run; for a proto-language with no table, ways to make one
+        problem_row = Gtk.Box(spacing=6)
+        self.problems_label = Gtk.Label(xalign=0, wrap=True)
+        problem_row.pack_start(self.problems_label, True, True, 0)
+        self.empty_table_button = make_clickable_button('Empty Table', lambda _: self.make_table(
+            self._tableless()))
+        self.empty_table_button.set_tooltip_text(
+            'A new table for it, with no correspondences yet, and the syllable canon of the '
+            'table above it')
+        self.copy_menu = Gtk.Menu()
+        self.copy_button = Gtk.MenuButton(label='Copy of…', popup=self.copy_menu)
+        self.copy_button.set_tooltip_text(
+            'A new table for it, a copy of another: what it was copied from is noted in it')
+        for button in (self.empty_table_button, self.copy_button):
+            button.set_no_show_all(True)
+            problem_row.pack_start(button, False, False, 0)
+        self.pack_start(problem_row, False, False, 0)
         self._refresh()
 
     # --- loading ---------------------------------------------------------
@@ -134,7 +162,7 @@ class RunSetupEditor(Gtk.Box):
         try:
             self.lexicons = presets.project_lexicons(project_path, project_code)
             self.own = {lg: files[0] for lg, files in self.lexicons.items() if files}
-            self.tables = presets.project_tables(project_path, project_code)
+            self._read_tables()
             self._recon = recon if recon in self.tables else next(iter(self.tables), None)
             self._read_presets()
             if preset not in self.presets:
@@ -151,6 +179,24 @@ class RunSetupEditor(Gtk.Box):
         finally:
             self._loading = False
         self._refresh()
+
+    def _read_tables(self):
+        """The project's tables, which of them are copies, and the menu of
+        them to copy."""
+        self.tables = presets.project_tables(self.project_path, self.project_code)
+        self.copies = {}
+        for filename in self.tables.values():
+            source = proto_tables.copied_from(os.path.join(self.project_path, filename))
+            if source:
+                self.copies[filename] = source
+        for item in self.copy_menu.get_children():
+            self.copy_menu.remove(item)
+        for name in self.tables:
+            item = Gtk.MenuItem(label=name)
+            item.connect('activate', lambda _item, name=name: self.make_table(
+                self._tableless(), source=name))
+            self.copy_menu.append(item)
+        self.copy_menu.show_all()
 
     def _read_presets(self):
         self.presets = {}
@@ -220,10 +266,19 @@ class RunSetupEditor(Gtk.Box):
                 store.append(root, language_row(language, in_tree=not tree))
 
     def _proto_row(self, name, table):
+        return [False, name, self.tables.get(table, ''), self._table_menu(), True]
+
+    def _table_menu(self):
+        """A proto-language's menu: the tables, then (below a separator)
+        a new one, empty or a copy of each."""
         menu = Gtk.ListStore(str)
         for f in self.tables.values():
             menu.append([f])
-        return [False, name, self.tables.get(table, ''), menu, True]
+        menu.append([''])
+        menu.append([NEW_TABLE])
+        for name in self.tables:
+            menu.append([COPY_OF + name])
+        return menu
 
     def _flat_name(self, table):
         return presets.table_proto_language(self.project_path, self.project_code, table)
@@ -320,8 +375,13 @@ class RunSetupEditor(Gtk.Box):
 
     def _render_value(self, _column, cell, model, it, _data=None):
         cell.set_property('editable', len(model[it][self.CHOICES]) > 1)
-        cell.set_property('style', Pango.Style.ITALIC if model[it][self.PROTO]
-                          else Pango.Style.NORMAL)
+        proto, value = model[it][self.PROTO], model[it][self.VALUE]
+        cell.set_property('style', Pango.Style.ITALIC if proto else Pango.Style.NORMAL)
+        if proto:   # a copy says so; none says so
+            source = self.copies.get(value)
+            cell.set_property('markup', GLib.markup_escape_text(value) + (
+                f'  <span alpha="60%">· copy of {GLib.markup_escape_text(source)}</span>'
+                if source else '') if value else problem_markup('no table'))
 
     # --- editing ---------------------------------------------------------
 
@@ -337,7 +397,19 @@ class RunSetupEditor(Gtk.Box):
 
     def _on_value_chosen(self, _cell, path, chosen):
         row = self.store[path]
-        row[self.VALUE] = row[self.CHOICES].get_value(chosen, 0)
+        value = row[self.CHOICES].get_value(chosen, 0)
+        if not value:       # (the separator)
+            return
+        if row[self.PROTO] and value == NEW_TABLE:
+            self.make_table(row.iter)
+        elif row[self.PROTO] and value.startswith(COPY_OF):
+            self.make_table(row.iter, source=value[len(COPY_OF):])
+        else:
+            self._choose(row, value)
+
+    def _choose(self, row, value):
+        """Give row (a language's or proto-language's) the lexicon or table value."""
+        row[self.VALUE] = value
         if row[self.PROTO] and not self.is_tree():     # the table of a run with one
             table = self._table_name(row[self.VALUE])
             row[self.NAME] = self._flat_name(table)
@@ -350,8 +422,12 @@ class RunSetupEditor(Gtk.Box):
         row, text = self.store[path], text.strip()
         if not row[self.PROTO] or not text or text == row[self.NAME]:
             return
-        # a proto-language that used its own table, or the one chosen, takes the new name's
-        if self._table_name(row[self.VALUE]) in (row[self.NAME], self._recon) and text in self.tables:
+        # a proto-language with no table, or that used its own or the one chosen, takes the
+        # new name's; one made for it, or a copy, it keeps
+        current, value = self._table_name(row[self.VALUE]), row[self.VALUE]
+        made = value and (value in self.copies or self._made(value))
+        if text in self.tables and not made and (current is None
+                                                 or current in (row[self.NAME], self._recon)):
             row[self.VALUE] = self.tables[text]
         row[self.NAME] = text
         self._refresh()
@@ -376,13 +452,14 @@ class RunSetupEditor(Gtk.Box):
             protos = [p for p in paths if store[p][self.PROTO]]
             parent, index = (store.get_iter(protos[0]) if protos else root), -1
         if name is None:
-            names = {row[self.NAME] for row in self._walk(store)}
+            # (not one with a table: a table made for a proto-language renamed since, say)
+            names = {row[self.NAME] for row in self._walk(store)} | set(self.tables)
             n = 1
             while f'Proto{n}' in names:
                 n += 1
             name = f'Proto{n}'
         moved = [Gtk.TreeRowReference.new(store, p) for p in languages]
-        table = name if name in self.tables else self._recon
+        table = name if name in self.tables else None     # (one to choose or make)
         new = store.insert(parent, index, self._proto_row(name, table))
         new_ref = Gtk.TreeRowReference.new(store, store.get_path(new))
         for ref in moved:
@@ -404,6 +481,8 @@ class RunSetupEditor(Gtk.Box):
         store = self.store
         refs = [Gtk.TreeRowReference.new(store, p) for p in self._selected()
                 if store[p][self.PROTO] and p.get_depth() > 1]
+        removed = [(store[ref.get_path()][self.NAME], store[ref.get_path()][self.VALUE])
+                   for ref in refs]
         for ref in refs:
             if not ref.valid():
                 continue
@@ -417,6 +496,8 @@ class RunSetupEditor(Gtk.Box):
             store.remove(store.get_iter(ref.get_path()))
         self.view.expand_all()
         self._refresh()
+        for proto, filename in removed:
+            self._offer_to_delete(filename, proto)
 
     def _copy(self, source, parent, index):
         """Insert a copy of the row source, and its daughters, under parent
@@ -493,10 +574,98 @@ class RunSetupEditor(Gtk.Box):
         self.save_as_button.set_sensitive(bool(self.project_path))
         self.name_column.set_title('Tree' if self.is_tree() else 'Language')
         problems = self.problems()
+        tableless = self._tableless()
+        if tableless is not None:
+            problems = [f'{self.store[tableless][self.NAME]} has no table of correspondences:']
         self.problems_label.set_markup(problem_markup(problems[0] if problems else ''))
+        for button in (self.empty_table_button, self.copy_button):
+            button.set_visible(tableless is not None)
+        self.copy_button.set_sensitive(bool(self.tables))
         self._refresh_buttons()
         if not self._loading:
             self.on_change()
+
+    # --- tables made for a proto-language ---------------------------------
+
+    def _tableless(self):
+        """The first proto-language with no table (an iter), or None."""
+        if self.project_path is None:
+            return None
+        return next((row.iter for row in self._walk(self.store)
+                     if row[self.PROTO] and not row[self.VALUE]), None)
+
+    def _made(self, filename):
+        return os.path.join(self.project_path, filename) in MADE
+
+    def make_table(self, it, source=None):
+        """Make a new table for the proto-language at it (see
+        proto_tables.make_table): a copy of the table source (a name), or
+        empty, with the canon of the table above it; and give it that.
+        Returns its filename, or None if it could not be made."""
+        if it is None:
+            return None
+        row = self.store[it]
+        parent = self.store.iter_parent(it)
+        beside = (self._table_name(self.store[parent][self.VALUE]) if parent is not None
+                  else None) or self._table_name(row[self.VALUE]) or self._recon
+        try:
+            name = proto_tables.make_table(self.project_path, self.project_code, row[self.NAME],
+                                           [child[self.NAME] for child in row.iterchildren()],
+                                           source=source, beside=None if source else beside)
+        except Exception as e:
+            parent_window = self.get_toplevel()
+            show_message(parent_window if parent_window.is_toplevel() else None,
+                         'The table could not be made.', str(e), Gtk.MessageType.ERROR)
+            self.after_dialog()
+            return None
+        path = os.path.join(self.project_path, proto_tables.table_filename(self.project_code, name))
+        MADE[path] = os.path.getmtime(path)
+        self._read_tables()
+        for each in self._walk(self.store):
+            if each[self.PROTO]:
+                each[self.CHOICES] = self._table_menu()
+        self._choose(row, self.tables[name])
+        return self.tables[name]
+
+    def _offer_to_delete(self, filename, proto):
+        """Delete the table filename, once proto (a proto-language) it was
+        made for in this session is removed, if the person says so and
+        nothing uses it: no row, no preset, not the project open."""
+        if not filename or not self._made(filename):
+            return
+        name = self._table_name(filename)
+        if (any(row[self.PROTO] and row[self.VALUE] == filename for row in self._walk(self.store))
+                or filename in self.in_use()
+                or any(setup is not None and _uses(setup, name) for setup in self.presets.values())):
+            return
+        path = os.path.join(self.project_path, filename)
+        if not self.confirm_delete(filename, proto, changed=os.path.getmtime(path) != MADE[path]):
+            return
+        os.remove(path)
+        del MADE[path]
+        self._read_tables()
+        for row in self._walk(self.store):
+            if row[self.PROTO]:
+                row[self.CHOICES] = self._table_menu()
+        self._refresh()
+
+    def confirm_delete(self, filename, proto, changed=False):
+        """Whether to delete filename, made for proto."""
+        parent = self.get_toplevel()
+        dialog = Gtk.MessageDialog(transient_for=parent if parent.is_toplevel() else None,
+                                   modal=True, message_type=Gtk.MessageType.QUESTION,
+                                   text=f'Delete {filename} too?')
+        dialog.format_secondary_text(
+            f'It was made for {proto} in this session, and nothing else uses it.'
+            + (' It has been changed since it was made.' if changed else ''))
+        dialog.add_button('Keep', Gtk.ResponseType.CANCEL)
+        dialog.add_button('Delete', Gtk.ResponseType.ACCEPT).get_style_context().add_class(
+            'destructive-action')
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        answer = dialog.run()
+        dialog.destroy()
+        self.after_dialog()
+        return answer == Gtk.ResponseType.ACCEPT
 
     # --- saving ----------------------------------------------------------
 
@@ -556,6 +725,12 @@ class RunSetupEditor(Gtk.Box):
             break
         dialog.destroy()
         self.after_dialog()
+
+
+def _uses(setup, name):
+    """Whether setup (a RunSetup) runs the table name."""
+    return (setup.table == name or name in setup.tables.values()
+            or bool(setup.tree and name in setup.tree and name not in setup.tables))
 
 
 class RunSetupButton(Gtk.MenuButton):

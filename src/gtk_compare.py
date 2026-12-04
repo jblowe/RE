@@ -23,6 +23,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, GLib
 
 import projects
+import proto_tables
 import table_compare as tc
 from gtk_common import (ALL_FILES, Pane, choose_file, help_button, make_clickable_button,
                         show_message, use_light_selection, wrapped_label)
@@ -130,13 +131,16 @@ def row_markup(row, languages):
 class CompareTablesWindow(Gtk.Window):
     """open_parameters(): {proto-language: RE.Parameters} of the project
     open, as edited; show_row(proto-language, correspondence): show a row in
-    the open project's table."""
+    the open project's table; open_tables(): {proto-language: the path of
+    its table} of the project open. A table made as a copy of another says
+    so, and has that table offered on the right."""
 
-    def __init__(self, parent, open_parameters, show_row):
+    def __init__(self, parent, open_parameters, show_row, open_tables=lambda: {}):
         super().__init__(title='Compare Tables', transient_for=parent, destroy_with_parent=True)
         use_light_selection()   # (REgtk's window has, if this window is used alone)
         self.set_default_size(1250, 720)
         self.open_parameters, self.show_row = open_parameters, show_row
+        self.open_tables = open_tables
         self.chosen_files = []          # files picked with Other file...
         self.cache = {}                 # file -> (modification time, (table, parameters))
         self.comparison = None
@@ -223,19 +227,48 @@ class CompareTablesWindow(Gtk.Window):
         """The tables offered: the open project's, each project's, the files
         chosen; keeps what is chosen if it is still there."""
         self._filling = True
+        open_tables = self.open_tables()
+        def copy(filename):
+            source = proto_tables.copied_from(filename) if filename else None
+            return f', copy of {source}' if source else ''
+        tables = tc.project_tables(projects.projects)
+        copies = {filename: copy(filename) for _name, _token, filename in tables}
         for combo in (self.left, self.right):
             chosen = combo.get_active_id()
             combo.remove_all()
             for proto in self.open_parameters():
-                combo.append(f'open:{proto}', f'This project: {proto} (as edited)')
-            for name, token, filename in tc.project_tables(projects.projects):
-                combo.append(f'file:{filename}', f'{name} ▸ {token}')
+                combo.append(f'open:{proto}',
+                             f'This project: {proto} (as edited{copy(open_tables.get(proto))})')
+            for name, token, filename in tables:
+                combo.append(f'file:{filename}', f'{name} ▸ {token}'
+                             + (f' ({copies[filename][2:]})' if copies[filename] else ''))
             for filename in self.chosen_files:
                 combo.append(f'file:{filename}', os.path.basename(filename))
             combo.append('choose', 'Other file…')
             if not (chosen and combo.set_active_id(chosen)) and combo is self.left:
                 combo.set_active(0)
+        self._offer_source()
         self._filling = False
+
+    def _offer_source(self):
+        """With nothing on the right, the table the left one was copied
+        from, if it is a copy."""
+        if self.right.get_active() >= 0:
+            return
+        left = self.left.get_active_id() or ''
+        filename = (self.open_tables().get(left[len('open:'):]) if left.startswith('open:')
+                    else left[len('file:'):] if left.startswith('file:') else None)
+        source = proto_tables.copied_from(filename) if filename else None
+        if not source:
+            return
+        code = os.path.basename(filename).split('.')[0]
+        wanted = os.path.realpath(os.path.join(os.path.dirname(filename),
+                                               proto_tables.table_filename(code, source)))
+        for row in self.right.get_model():
+            if row[1] and row[1].startswith('file:') and \
+                    os.path.realpath(row[1][len('file:'):]) == wanted:
+                self.right.set_active_id(row[1])
+                return
 
     def _on_source_changed(self, combo):
         if self._filling:
@@ -252,6 +285,11 @@ class CompareTablesWindow(Gtk.Window):
                 combo.set_active(-1)
             return
         self.previous[combo] = combo.get_active_id()
+        if combo is self.left:
+            self._filling = True
+            self._offer_source()
+            self._filling = False
+            self.previous[self.right] = self.right.get_active_id()
         self.refresh()
 
     def _table(self, combo):
