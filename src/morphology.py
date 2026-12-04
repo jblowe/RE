@@ -507,6 +507,17 @@ def _strip(proto_form, supra):
 _SEGMENTS = {}
 
 
+class _Places(dict):
+    """A correspondence -> its place in a shape (Morphology.shape)."""
+    def __init__(self, supra):
+        super().__init__()
+        self.supra = supra
+
+    def __missing__(self, c):
+        found = self[c] = Morphology.shape((c,), self.supra)[0]
+        return found
+
+
 class _Parts(dict):
     """A place of a shape -> its proto-segment (segment), a word boundary
     as itself; or None, and uneven[place] its proto-segments, if it has
@@ -776,18 +787,26 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     # mark morph boundaries (mostly nowhere)
     parses = []
     shapes = {}
+    places = _Places(supra)
     for cs, support in statistics.keys.items():
-        shape = morphology.shape(cs, supra)
+        shape = tuple(map(places.__getitem__, cs))
         shape = shapes.setdefault(shape, shape)
+        if not breaks_of:
+            if support:
+                parses.append((cs, shape, (), list(support)))
+            continue
         by_breaks = collections.defaultdict(list)
         for form in support:
             breaks = next((breaks_of[(a, cs)] for a in form.attested_support
-                           if (a, cs) in breaks_of), ()) if breaks_of else ()
+                           if (a, cs) in breaks_of), ())
             by_breaks[breaks].append(form)
         parses.extend((cs, shape, breaks, forms) for breaks, forms in by_breaks.items())
     # statistics.keys comes in no fixed order; the first reconstruction to give
-    # a key is the one shown for it, so take the shortest first
-    parses.sort(key=lambda p: (len(p[0]), tuple(c.id for c in p[0]), p[2]))
+    # a key is the one shown for it, so take the shortest first, then by the
+    # ids of its correspondences (a letter each, in the order of the ids)
+    letter = dict(zip(sorted({c.id for c in places}), map(chr, itertools.count())))
+    letter = {c: letter[c.id] for c in places}
+    parses.sort(key=lambda p: (len(p[0]), ''.join(map(letter.__getitem__, p[0])), p[2]))
     analysed = {}                    # (shape, breaks) -> analyses
     shown = {}                       # (level, key) -> display
     how = {}                         # (level, key, supporting form) -> (cs, analysis)
