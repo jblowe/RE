@@ -499,8 +499,8 @@ yet.
 Agreed in principle on 2026-12-04, with five decisions on 2026-12-05
 (the root keeps its name, every entry has a head, only the morph table
 reanalyses, a compound is in each of its roots' families, a slot says
-how bound its morph is); nothing of it is built, and the rest below is
-open.
+how bound its morph is). Step 1, particles, is built (Bound slots,
+under Built); the rest below is open.
 
 *** Two jobs in one symbol
 
@@ -664,7 +664,7 @@ particles keeps that in bounds.
 *** Order of work, if agreed
 
 1. Particles: a word of a lexeme that a listed morph fills needs no
-   root (bcs /smijati se/ as *smĭja-ti sę).
+   root (bcs /smijati se/ as *smĭja-ti sę). *Built* (2026-12-05).
 2. Bound morphs cited alone: =-x=, ~=x~, ~x=~ read as morphs with no
    root; =x-= both ways (tuk -ra, ˥a-; Gothic kaup-).
 3. Several roots in a lexeme, each in its root family, keyed with a √
@@ -911,6 +911,27 @@ On the =morphology= branch:
   written: a √peK and a √pek would be two roots (SLAVIC has no such
   pair yet).
 
+- Bound slots :: (2026-12-05) a slot says how bound its morph may be,
+  =<slot name="REFL" kind="inflection" bound="affix word"/>=, of
+  =affix= (inside its word, the default), =clitic= (beyond a ~=~) and
+  =word= (beyond a space), as section 7 has it. A word of an entry
+  beyond a ~=~ or a space that morphs of slots allowing that boundary
+  fill wholly leans on the word before it, or on the one after where
+  the canon puts its slot before the root, and has no root of its own;
+  a word that may lean so is not also read with a root, unless no
+  analysis of the entry then fits the canon. A word with a root fits
+  the canon by itself, as before. A slot that is not =affix= is not
+  read inside a word. A level that sets the slot aside leaves the word
+  out of its key, with the boundary before it (*boj-a-, not *boj-a- ␣).
+  REgtk's grid keeps =bound= but does not show it yet. SLAVIC's REFL
+  is =affix word=: bcs bojati se is *boj-a-ti sę and joins the stem
+  family *boj-a- with ocs bojati and rus bojátʹsja; boriti se,
+  smejati se and smijati se make stem families with sl boriti,
+  smejati and ocs smijati; and √mędʹ, which had cz maz with sl smejati
+  as *sŭ-mędʹ-a-ti, goes. The sets are the same (996); 305 stem
+  families (302), 327 roots (326). BIG SLAVIC, with six forms of two
+  words, takes as long as before.
+
 ** SLAVIC with a morphology
 
 =SLAVIC.morph.correspondences.xml= is the standard table plus a
@@ -1009,8 +1030,8 @@ failures (2026-12-04):
   *četyr- lost); ocs aice and perie (the manuscripts' spelling).
 - Data :: sl roža, cvet; s, z; (po)duhati are two entries each. rus
   -sja is a morph, REFL *sę, in a slot after END that the stem leaves
-  out. bcs smijati se and the like keep se: how a clitic written apart
-  is read is not yet decided (Not yet, below).
+  out. bcs smijati se and the like keep se, read since 2026-12-05 as
+  REFL too (Bound slots, under Built).
 
 F was not given *ĭr for pierś: a front row then blocks the plain
 consonant before *ĭr, and pl serce and cztery have a hard one. "Black"
@@ -1026,7 +1047,9 @@ but as *vjati, *smjati: their contracted *ěja is not in the table.
 The root shape (C+[VYy][CVYy]*|[VYy]C[CVYy]*) and the cover segment K
 then took out the vowelless roots and the stems cut short before *tʹ
 (Root shape and Cover segment K, under Built): 996 sets, 9 failures,
-302 stem families, 326 roots.
+302 stem families, 326 roots. REFL bound as an affix or a word then put
+the four bcs reflexive verbs in stem families (Bound slots, under
+Built): 305 stem families, 327 roots.
 
 ** Not yet
 
@@ -1046,11 +1069,11 @@ then took out the vowelless roots and the stems cut short before *tʹ
   the morph (=<morph marked="yes">=, say) so that its reflexes are matched
   only after a marked boundary, inference being the fallback for the
   others (Decisions, below).
-- Clitics, particles and compounds (section 7). bcs /smijati se/ is
-  read as two words, /se/ with every reading a word of its own has
-  (*se, *sę, *sě…), and joins nothing; HALE73's compounds are families
-  of their own; slavic_big_lexicons.py drops reflexive particles from
-  the IDS and NEL forms, which it should not.
+- Bound morphs cited alone, compounds and boundaries that correspond
+  (section 7, steps 2 to 4). HALE73's compounds are families of their
+  own; bcs /bojati se/ and rus /bojátʹsja/ meet only above the word;
+  slavic_big_lexicons.py drops reflexive particles from the IDS and NEL
+  forms, which it should not.
 - A warning for a headword with a comma or parentheses (sl had /roža,
   cvet/ and /(po)duhati/ until 2026-12-04).
 - A context that names which morphs meet at a boundary (a prefix's end,
