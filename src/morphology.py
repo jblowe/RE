@@ -159,11 +159,37 @@ class Morphology:
         for m in self.morphs:
             if m.proto:                     # an innovation has none to parse
                 self._by_proto[m.proto].append(m)
+        # not used now, but older versions reading a checkpoint need it
         self._longest = max((len(p) for p in self._by_proto), default=0)
         self._order = {m: i for i, m in enumerate(self.morphs)}
         self._listed = None             # (the table it was made for, [Listed])
         self.listed_notes = []          # what listed_correspondences could not use
         self._placed = {}               # (shape, breaks) -> whether can_place
+        self._caches()
+
+    def _caches(self):
+        """What analysis keeps, to go faster: made anew for a morphology
+        read back from a checkpoint, which does not hold it
+        (__getstate__)."""
+        # each beginning of a morph's proto-form -> the morphs it is the whole
+        # proto-form of (none if it only begins some), in their order
+        self._starts = {}
+        for proto in self._by_proto:
+            for k in range(1, len(proto)):
+                self._starts.setdefault(proto[:k], [])
+        self._starts.update(self._by_proto)
+        self._searched = {}     # what a word's analyses depend on -> its analyses
+
+    def __getstate__(self):
+        # the caches are not pickled (in a checkpoint): _searched may be large
+        state = self.__dict__.copy()
+        for cache in ('_starts', '_searched'):
+            state.pop(cache, None)
+        return state
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self._caches()
 
     def followed(self, slot):
         """Whether the canon lets another morph come after one in slot."""
@@ -281,6 +307,8 @@ class Morphology:
         return self.analyses_of_shape(self.shape(cs, supra), tuple(breaks))
 
     def analyses_of_shape(self, shape, breaks=(), most=MAX_ANALYSES):
+        if not any(map(isinstance, shape, itertools.repeat(RE.Boundary))):
+            return self._word_analyses(shape, breaks, most)     # one word, as most are
         words, start = [], 0
         for i, p in enumerate(shape):
             if isinstance(p, RE.Boundary):
@@ -302,31 +330,54 @@ class Morphology:
 
     def _word_analyses(self, proto, breaks, most=MAX_ANALYSES):
         n = len(proto)
-        # i -> [(morph, j)]: morph's proto-form is proto[i:j], in the order of
-        # the morphs; a zero (a correspondence with no proto-form) is the
-        # morph's at its start, not at its end
+        # (i, morph, j) for each morph whose proto-form is proto[i:j], from
+        # the last i back, those from one i in the order of the morphs; a zero
+        # (a correspondence with no proto-form) is the morph's at its start,
+        # not at its end
         # a listed morph's correspondence (Listed) is that morph and no other,
         # and no other morph, nor the ROOT, has a part of it
-        ends = collections.defaultdict(list)
-        by_proto, longest = self._by_proto, self._longest
+        matches = []
+        listed = []             # the places that are Listed, the last first
+        starts, order = self._starts, self._order
+        last = n                # the first place from i on that is Listed
+        for i in range(n - 1, -1, -1):
+            piece = proto[i]
+            if isinstance(piece, Listed):
+                matches.append((i, piece.morph, i + 1))
+                listed.append(i)
+                last = i
+                continue
+            first = len(matches)
+            text = ''
+            for j in range(i, last):
+                piece = proto[j]
+                if piece:
+                    text += piece
+                    morphs = starts.get(text)
+                    if morphs is None:          # no morph's proto-form begins so
+                        break
+                    for m in morphs:
+                        matches.append((i, m, j + 1))
+            if len(matches) - first > 1:
+                matches[first:] = sorted(matches[first:], key=lambda imj: order[imj[1]])
+        # the analyses depend on no more than that, which many words share
+        # (BIG SLAVIC's million words, a hundred thousand)
+        case = (n, tuple(listed), tuple(matches), tuple(breaks), most)
+        found = self._searched.get(case)
+        if found is None:
+            found = self._searched[case] = tuple(self._search(n, listed, matches, breaks, most))
+        return list(found)
+
+    def _search(self, n, listed, matches, breaks, most):
+        """The analyses of a word of n places, with these matches, listed
+        places and breaks (_word_analyses)."""
+        ends = collections.defaultdict(list)        # i -> [(morph, j)]
+        for (i, m, j) in matches:
+            ends[i].append((m, j))
+        listed = set(listed)
         listed_from = [n] * (n + 1)     # i -> the first place from i on that is Listed
         for i in range(n - 1, -1, -1):
-            listed_from[i] = i if isinstance(proto[i], Listed) else listed_from[i + 1]
-        for i in range(n):
-            if listed_from[i] == i:
-                ends[i].append((proto[i].morph, i + 1))
-                continue
-            text = ''
-            for j in range(i, listed_from[i]):
-                if not proto[j]:
-                    continue
-                text += proto[j]
-                if len(text) > longest:
-                    break
-                for m in by_proto.get(text, ()):
-                    ends[i].append((m, j + 1))
-            if len(ends[i]) > 1:
-                ends[i].sort(key=lambda mj: self._order[mj[0]])
+            listed_from[i] = i if i in listed else listed_from[i + 1]
         found = []
         letter = self._letter
         root_letter = letter[ROOT]
@@ -669,7 +720,7 @@ def _collector_paused():
     """Python's cycle collector off, as it was after. families makes
     millions of objects, most kept till it is done, and the collector,
     going through them again and again as they grew, took a third of its
-    time (BIG SLAVIC); it makes no cycles (see _word_analyses) for the
+    time (BIG SLAVIC); it makes no cycles (see _search) for the
     collector to find."""
     enabled = gc.isenabled()
     gc.disable()
@@ -838,6 +889,8 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         result[level.name] = level_families
         lower = [('family', f) for f in level_families]
         below, agreeing = level, next_agreeing
+    # the analyses of BIG SLAVIC's words, over a hundred MB, not kept with the morphology
+    morphology._searched.clear()
     return result
 
 
