@@ -498,8 +498,9 @@ yet.
 
 Agreed in principle on 2026-12-04, with five decisions on 2026-12-05
 (the root keeps its name, every entry has a head, only the morph table
-reanalyses, a compound is in each of its roots' families, a slot may
-be separable); nothing of it is built, and the rest below is open.
+reanalyses, a compound is in each of its roots' families, a slot says
+how bound its morph is); nothing of it is built, and the rest below is
+open.
 
 *** Two jobs in one symbol
 
@@ -567,17 +568,24 @@ kind of thing in rus and another in bcs.
     the word is *smĭja-ti sę, with no √se. A particle's morph may be a
     word of its own (after a space or ~=~) or fused (rus -sja). Only
     listed morphs may stand without a root, so not every short word
-    becomes a particle. (2026-12-05) A slot may be separable:
-    =<slot name="REFL" kind="inflection" separable="yes"/>=. A slot's
-    morph is inside its word, as every slot's is today; a separable
-    slot's may also stand apart from it, after a space or ~=~, where a
-    language cites it so, and stays fused where one cites it fused (rus
-    -sja). Not bound and free: a free morph can stand alone, and bcs se,
-    a clitic, cannot; separable says only what RE needs, that the morph
-    may be written apart from its word, as a clitic (bcs se), a particle
-    written as a word (pl się) or a separable prefix may be. Where the
-    slot is placed is the canon's, as for any slot (=… END? REFL?=);
-    the canon has no boundaries in it.
+    becomes a particle. (2026-12-05) A slot says how bound its morph
+    may be, in the degrees the boundaries mark:
+    =<slot name="REFL" kind="inflection" bound="affix word"/>=.
+    - =affix= :: (the default, every slot's today) inside its word,
+      marked with =-= or not: rus bojátʹ-sja.
+    - =clitic= :: beyond a ~=~: Limbu kha=.
+    - =word= :: beyond a space: bcs bojati se.
+    A piece of an entry beyond a ~=~ or a space that a listed morph of
+    a slot allowing that boundary fills wholly is part of the entry and
+    has no root; any other piece is a word with its root, as now. The
+    canon places the slot, as any slot (=… END? REFL?=), and so says on
+    which side it leans (after END, an enclitic; before the root, a
+    proclitic); the canon has no boundaries in it. =bound= says how a
+    language cites the morph, not what a grammar calls it: bcs se is a
+    clitic, but the data writes /smijati se/, so SLAVIC's REFL is
+    =affix word=. Not bound and free, nor separable: a free morph can
+    stand alone, and bcs se cannot; =bound= also tells a clitic from a
+    word, so a slot that is =clitic= alone is not read after a space.
   - A lexeme with more than one root :: a compound, written apart
     (HALE73) or solid, one phonological word whose seam is =-= or
     unmarked (rus vodopád). The canon says how many roots a lexeme may
@@ -1071,7 +1079,8 @@ then took out the vowelless roots and the stems cut short before *tʹ
   has a head: its roots, or, for a grammatical morph cited alone, the
   morph itself. Only the morph table reanalyses other words; a cited
   affix is read as itself. A compound is in the family of each of its
-  roots, as in STEDT. A slot may be separable (=separable="yes"=): its
-  morph may be written apart from its word (section 7).
+  roots, as in STEDT. A slot says how bound its morph may be,
+  =bound="affix clitic word"= (=affix= by default): inside its word,
+  beyond a ~=~, beyond a space (section 7).
 - Listed reflexes and contexts :: a context element with =*= names the
   proto side, one without names the modern side (section 1).
