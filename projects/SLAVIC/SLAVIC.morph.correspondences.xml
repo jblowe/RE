@@ -1804,6 +1804,83 @@
     <analysis_value></analysis_value>
     <note>!! Why do South Slavic languages show a strong yer reflex?</note>
   </quirk>
+  <quirk id="x13">
+    <source_id></source_id>
+    <lg>rus</lg>
+    <lx>kogdá</lx>
+    <gl>when</gl>
+    <alternative>kgdá</alternative>
+    <type>sporadic</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>o for the weak yer of *kŭgda, as in togdá</note>
+  </quirk>
+  <quirk id="x14">
+    <source_id></source_id>
+    <lg>rus</lg>
+    <lx>óblako</lx>
+    <gl>cloud</gl>
+    <alternative>obóloko</alternative>
+    <type>borrowing</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>Church Slavonic oblako, for East Slavic obolok-, as glavá</note>
+  </quirk>
+  <quirk id="x15">
+    <source_id></source_id>
+    <lg>cz</lg>
+    <lx>čtyři</lx>
+    <gl>four</gl>
+    <alternative>četyři</alternative>
+    <type>sporadic</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the first e of *četyr- is lost</note>
+  </quirk>
+  <quirk id="x16">
+    <source_id></source_id>
+    <lg>pl</lg>
+    <lx>cztery</lx>
+    <gl>four</gl>
+    <alternative>czetyry</alternative>
+    <type>sporadic</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the first e of *četyr- is lost</note>
+  </quirk>
+  <quirk id="x17">
+    <source_id></source_id>
+    <lg>sl</lg>
+    <lx>štiri</lx>
+    <gl>four</gl>
+    <alternative>četiri</alternative>
+    <type>sporadic</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the first e of *četyr- is lost, and č before t is š</note>
+  </quirk>
+  <quirk id="x18">
+    <source_id></source_id>
+    <lg>ocs</lg>
+    <lx>aice</lx>
+    <gl>egg</gl>
+    <alternative>jajce</alternative>
+    <type>spelling</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the manuscripts write ja- as a- and j as i</note>
+  </quirk>
+  <quirk id="x19">
+    <source_id></source_id>
+    <lg>ocs</lg>
+    <lx>perie</lx>
+    <gl>feather</gl>
+    <alternative>perĭje</alternative>
+    <type>spelling</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the manuscripts write ĭj as i</note>
+  </quirk>
   <morphology>
     <canon value="PFX? ROOT SFX* THM? END?">
       <slot name="ROOT" min="2"/>
