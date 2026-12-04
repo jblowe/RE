@@ -944,6 +944,8 @@ def api_run():
                 'coverage':  coverage_xml  if coverage_xml  and os.path.isfile(coverage_xml)  else None,
                 'mel_lexicon': mel_lex_xml  if mel_lex_xml  and os.path.isfile(mel_lex_xml)  else None,
             }
+            # the sets XML has the families above the word (its table has a morphology)
+            run_info['has_families'] = bool(getattr(B.statistics, 'families', None))
             run_info['status'] = 'done'
 
             # ── Persist to runs.toml ──────────────────────────────────────
@@ -956,6 +958,7 @@ def api_run():
                     'isolates':     len(B.isolates),
                     'failures':     len(B.failures),
                     'has_coverage': bool(run_info['files'].get('coverage')),
+                    'has_families': run_info['has_families'],
                     'params': {
                         'recon':              recon    or '',
                         'mel':                mel      or '',
@@ -1013,6 +1016,7 @@ def api_poll(run_id):
         has_mel             = bool(r['files'].get('mel'))      if done else None,
         has_fuzzy           = bool(r['files'].get('fuzzy'))    if done else None,
         has_coverage        = bool(r['files'].get('coverage')) if done else None,
+        has_families        = bool(r.get('has_families'))      if done else None,
         context_match_type  = r.get('context_match_type', '') if done else None,
         spec                = r.get('spec', '')               if done else None,
     )
@@ -1303,6 +1307,16 @@ def api_tab(run_id, tab):
         lazy = request.args.get('lazy', '0')
         params = {'lazy': lazy} if lazy == '1' else None
         return xslt.xml_to_html(files['sets'], ss, params)
+
+    if tab == 'families':
+        # one level of the families above the word in the run's sets XML
+        # (?level=root; none, the coarsest)
+        sets_file = files.get('sets')
+        if not sets_file or not os.path.isfile(sets_file):
+            return '<p class="text-muted">No sets file found.</p>'
+        level = request.args.get('level', '')
+        return xslt.xml_to_html(sets_file, 'families2html.xsl',
+                                {'level': level} if level else None)
 
     if tab in ('isolates', 'failures'):
         sets_file = files.get('sets')
@@ -1958,6 +1972,7 @@ def api_load_run():
             'log':        log_lines,
             'error':      None,
             'run_params': record.get('params', {}),
+            'has_families': bool(record.get('has_families')),
             'files': {
                 'sets':        f.get('sets')     or None,
                 'stats':       f.get('stats')    or None,
@@ -1985,6 +2000,8 @@ def api_load_run():
         has_mel      = bool(files.get('mel')      and os.path.isfile(files['mel'])),
         has_fuzzy    = bool(files.get('fuzzy')    and os.path.isfile(files['fuzzy'])),
         has_coverage = bool(files.get('coverage') and os.path.isfile(files['coverage'])),
+        has_families = bool(r.get('has_families')
+                            and files.get('sets') and os.path.isfile(files['sets'])),
     )
 
 

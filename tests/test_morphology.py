@@ -747,6 +747,133 @@ def test_saving_a_table_on_the_web_keeps_its_morphology(client, tmp_path):
     assert describe(saved) == describe(morphology.read_morphology(ET.fromstring(XML)))
 
 
+# ── families on the web ─────────────────────────────────────────────────────────
+
+FAMILY_ENTRIES = {'x': [('tapati', 'to tap'), ('tapapa', 'a tap'),
+                        ('tapakati', 'to tap a little'), ('kuputi', 'to cook')],
+                  'y': [('tapati', 'to tap'), ('tapakapa', 'a little tap'),
+                        ('kuputi', 'to cook')]}
+
+
+def families_page(root, level=None):
+    """REwww's Families view (families2html.xsl) of a sets XML, parsed."""
+    import xslt
+    html = xslt.xml_to_html_from_tree(ET.ElementTree(root), 'families2html.xsl',
+                                      {'level': level} if level else None)
+    return ET.fromstring(html.encode('utf-8'), ET.HTMLParser(encoding='utf-8'))
+
+
+def text_of(element):
+    return ' '.join(''.join(element.itertext()).split())
+
+
+def family_div(page, key):
+    (fam,) = [f for f in page.iter('div') if f.get('class') == 'fam'
+              and f.findtext(".//span[@class='fam-key']") == key]
+    return fam
+
+
+def test_the_families_view_shows_the_coarsest_level_first_each_family_holding_the_level_below():
+    root = sets_xml(FAMILY_ENTRIES)
+    set_ids = {s.findtext('pfm'): s.findtext('id') for s in root.find('sets')}
+    page = families_page(root)
+    (view,) = page.xpath("//div[@class='fam-view']")
+    assert view.get('data-level') == 'root'
+    # a button for each level, the coarsest first, with its count of families
+    buttons = page.xpath('//button[@data-fam-level]')
+    assert [(b.get('data-fam-level'), text_of(b)) for b in buttons] == [
+        ('root', 'Roots 2'), ('stem', 'Stems 3')]
+    assert 'active' in buttons[0].get('class').split()
+    assert 'Hide roots with only one stem' in text_of(page.xpath("//label[@class='fam-check']")[0])
+    tap = family_div(page, '√tapa')
+    assert tap.get('data-single') is None
+    assert text_of(tap.xpath(".//span[@class='fam-counts']")[0]) == '5 reflexes in 2 languages'
+    # its stems, each with its sets (their reflexes from <sets>) and its
+    # reflexes in no set
+    stems = tap.xpath(".//div[@class='fam-member']")
+    assert [m.findtext(".//span[@class='fam-member-key']") for m in stems] == [
+        '*tapa-', '*tapa-ka-']
+    (line,) = stems[0].xpath(".//div[@class='fam-set']")
+    (link,) = line.xpath(".//a[@class='fam-set-link']")
+    assert link.get('data-set-num') == set_ids['tapati']
+    assert text_of(line) == f"{set_ids['tapati']} *tapa-ti infinitive · x tapati, y tapati"
+    (joined,) = stems[0].xpath(".//div[@class='fam-joined']")
+    assert text_of(joined) == '+ *tapa-pa nominative · x tapapa (in no set)'
+    # a root that is all of one stem shows its sets as its own, and may be hidden
+    cook = family_div(page, '√kupu')
+    assert cook.get('data-single') == 'yes'
+    assert cook.xpath(".//div[@class='fam-member']") == []
+    assert len(cook.xpath(".//div[@class='fam-set']")) == 1
+
+
+def test_the_families_view_shows_the_level_asked_for():
+    root = sets_xml(FAMILY_ENTRIES)
+    page = families_page(root, 'stem')
+    assert page.xpath("//div[@class='fam-view']/@data-level") == ['stem']
+    assert 'Hide stems with only one set' in text_of(page.xpath("//label[@class='fam-check']")[0])
+    assert family_div(page, '*tapa-ka-').xpath(".//span[@class='fam-differ']")
+    # a level the run does not have: the coarsest
+    assert families_page(root, 'word').xpath("//div[@class='fam-view']/@data-level") == ['root']
+
+
+def test_a_set_s_other_analyses_fold_behind_n_more():
+    root = sets_xml(FAMILY_ENTRIES)
+    analysis = root.find(".//family[@key='*tapa-']/set/analysis")
+    for other in ('tap-ati', 'ta-pati'):
+        ET.SubElement(analysis.getparent(), 'analysis', fn='other').text = other
+    page = families_page(root, 'stem')
+    line = family_div(page, '*tapa-').xpath(".//div[@class='fam-set']")[0]
+    (more,) = line.xpath(".//button[@class='fam-more']")
+    assert text_of(more) == '… 2 more' and more.get('data-more') == '2'
+    (folded,) = line.xpath(".//div[@class='fam-more-list']")
+    assert [text_of(d) for d in folded] == ['*tap-ati other', '*ta-pati other']
+
+
+def test_a_run_with_no_morphology_has_no_families_to_show():
+    params = parameters()
+    params.morphology = None
+    root = sets_xml({'x': [('tapati', 'to tap')], 'y': [('tapati', 'to tap')]}, params)
+    assert 'no morphology' in text_of(families_page(root))
+
+
+def test_the_web_serves_a_run_s_families_and_says_it_has_them(client, tmp_path, monkeypatch):
+    import json
+    import routes
+    sets_file = tmp_path / 'P.r1.sets.xml'
+    sets_file.write_bytes(ET.tostring(sets_xml(FAMILY_ENTRIES), encoding='utf-8'))
+    monkeypatch.setitem(routes._runs, 'fam-run', {
+        'id': 'fam-run', 'project': 'P', 'status': 'done', 'log': [], 'error': None,
+        'has_families': True, 'files': {'sets': str(sets_file)}})
+    assert client.get('/api/poll/fam-run').get_json()['has_families'] is True
+    html = client.get('/api/tab/fam-run/families?level=stem').get_data(as_text=True)
+    assert 'data-level="stem"' in html and '*tapa-ka-' in html
+    assert 'data-level="root"' in client.get('/api/tab/fam-run/families').get_data(as_text=True)
+    # a run loaded from the history keeps the flag it was saved with
+    monkeypatch.setattr(routes, '_runs', {})
+    monkeypatch.setattr(routes.runlog, 'get_run', lambda run_id: {
+        'run_id': run_id, 'project': 'P', 'run_name': 'r1', 'params': {},
+        'has_families': True, 'files': {'sets': str(sets_file)}})
+    loaded = client.post('/api/load_run', data=json.dumps({'run_id': 'hist'}),
+                         content_type='application/json').get_json()
+    assert loaded['has_families'] is True
+
+
+def test_browse_offers_a_sets_file_s_families_a_view_for_each_level(tmp_path):
+    import browse
+    sets_file = tmp_path / 'P.r1.sets.xml'
+    sets_file.write_bytes(ET.tostring(sets_xml(FAMILY_ENTRIES), encoding='utf-8'))
+    views = browse.classify(str(sets_file))[2]
+    assert [(v['key'], v['label']) for v in views][-2:] == [
+        ('families-root', 'Roots'), ('families-stem', 'Stems')]
+    page = ET.fromstring(browse.render(str(sets_file), 'families-stem').encode('utf-8'),
+                         ET.HTMLParser(encoding='utf-8'))
+    assert page.xpath("//div[@class='fam-view']/@data-level") == ['stem']
+    # Browse has the levels as its views, and the file need not be the run loaded
+    assert page.xpath('//button[@data-fam-level]') == []
+    assert page.xpath("//a[@class='fam-set-link']") == []
+    assert page.xpath("//span[@class='fam-set-id']")
+
+
 # ── innovations ─────────────────────────────────────────────────────────────────
 
 USU = Morph('USU', 'SFX', 'hypocoristic', '', {'y': ['-su-']})     # y only; s is no segment

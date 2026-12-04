@@ -87,7 +87,7 @@ The landing tab. One row per project defined in `projects.toml`.
 
 Appears, right after Projects, only while a run is loaded. A dropdown lists the XML files in that run's **project directory** (not its `runs/` folder), grouped by type: tables of correspondences, lexicons, MELs, fuzzy rules, sets, then any other XML. Choosing a file renders it with the standard stylesheet for its type. Non-XML files are not listed.
 
-A file's type comes from its root element, not its name (`tableOfCorr`, `lexicon`, `semantics`, `fuzzy`, `reconstruction`). Lexicons and sets have small view buttons: Paragraph / Table, and for sets also Isolates / Failures when the file has any. XML with any other root, including class files such as `DIS.classes.xml`, is shown as indented source because no stylesheet covers it. The last file chosen is remembered per project (in the browser).
+A file's type comes from its root element, not its name (`tableOfCorr`, `lexicon`, `semantics`, `fuzzy`, `reconstruction`). Lexicons and sets have small view buttons: Paragraph / Table, and for sets also Isolates / Failures when the file has any, and a button for each level of families (Roots / Stems) when it has them (see Families). XML with any other root, including class files such as `DIS.classes.xml`, is shown as indented source because no stylesheet covers it. The last file chosen is remembered per project (in the browser).
 
 ### Log
 
@@ -115,6 +115,19 @@ The main output: cognate sets grouped by proto-form. Two display modes:
 - **Paragraph** — richer, one set per block with member words and glosses.
 
 Click any column header to sort. Click again to reverse.
+
+---
+
+### Families _(conditional)_
+
+Appears only for a run whose table of correspondences has a morphology: the families above the word, which the run writes into its sets XML (`<families>`, after `<sets>`). A family is the reconstructions alike at a level once the slots the level sets aside are dropped; a stem family holds sets, a root family holds stem families.
+
+- **Roots / Stems** — the level shown (the coarsest first), with its count of families. A root lists its stems, each with its sets; a root that is all of one stem shows that stem's sets as its own.
+- **Search** — keys, meanings, reconstructions, reflexes and languages. A search without diacritics ignores them (`krogl` finds `√krǫgl`); one with them matches as written.
+- **Hide … with only one …** (off at first) — hides the families that hold one thing and no reflex outside it.
+- **Counts** — reflexes and languages beside each key.
+
+A set's id shows it in the Sets tab. A set has one analysis shown; `… n more` unfolds the others. `+ *za-to … (in no set)` is a reflex the family has that is in none of its sets, under the reconstruction it joins by. Rendered by `families2html.xsl`, one level per request; the search and the toggles run on the page (`static/asset/js/families.js`) and stay as they were across levels and runs.
 
 ---
 
@@ -177,7 +190,7 @@ All three editable files (Parameters/ToC, MEL, Fuzzy) follow the same pattern:
 | `/api/projects` | GET | Re-scan and return project file lists as JSON |
 | `/api/run` | POST | Start an upstream run; returns `run_id` |
 | `/api/poll/<run_id>` | GET | Poll run status and log |
-| `/api/tab/<run_id>/<tab>` | GET | Rendered HTML for a result tab (`?mode=…`) |
+| `/api/tab/<run_id>/<tab>` | GET | Rendered HTML for a result tab (`?mode=…`; `families` takes `?level=…`) |
 | `/api/browse/<run_id>/files` | GET | The XML files in the run's project directory, by type (Browse tab) |
 | `/api/browse/<run_id>/render` | GET | One of those files rendered (`?file=<name>&view=<view>`); only bare names of listed files are accepted |
 | `/api/raw/<run_id>/<tab>` | GET | Raw XML source for a file |
@@ -208,6 +221,7 @@ Stylesheets in `../styles/` used by REwww:
 | `mel2html-edit.xsl` | MEL tab — edit mode |
 | `fuzzy2html.xsl` | Fuzzy tab — view mode |
 | `fuzzy2html-edit.xsl` | Fuzzy tab — edit mode |
+| `families2html.xsl` | Families tab; Browse tab — Roots / Stems views of a sets file |
 | `isolates2html.xsl`, `failures2html.xsl` | Browse tab — Isolates / Failures views of a sets file |
 
 The Browse tab (`browse.py`) reuses `toc2html-view.xsl`, `lexicon2html.xsl`, `lexicon2table.xsl`, `mel2html.xsl`, `fuzzy2html.xsl`, `sets2html.xsl` and `sets2tabular.xsl`.

@@ -59,8 +59,13 @@ def _root_name(path):
     return None
 
 
+FAMILIES_VIEW = 'families-'   # + a level's name: the families of that level
+
+
 def _sets_views(path):
-    """Isolates / failures views, offered only when the sets file has any."""
+    """Isolates / failures views, offered only when the sets file has any;
+    and a view for each level of families above the word (Roots, Stems: the
+    coarsest first) when it has them (its table had a morphology)."""
     try:
         root = ET.parse(path).getroot()
     except (ET.XMLSyntaxError, OSError):
@@ -70,6 +75,10 @@ def _sets_views(path):
         views.append(('isolates', 'Isolates', 'isolates2html.xsl'))
     if root.find('.//failures/rfx') is not None:
         views.append(('failures', 'Failures', 'failures2html.xsl'))
+    for level in reversed(root.findall('families/level')):
+        name = level.get('name', '')
+        views.append((FAMILIES_VIEW + name, name[:1].upper() + name[1:] + 's',
+                      'families2html.xsl'))
     return views
 
 
@@ -157,6 +166,9 @@ def render(path, view=None):
         return _source_html(path)
     t = next(t for t in TYPES if t[0] == key)
     stylesheet = t[3]
+    if key == 'sets' and view and view.startswith(FAMILIES_VIEW):
+        return xslt.xml_to_html(path, 'families2html.xsl',
+                                {'level': view[len(FAMILIES_VIEW):], 'browse': '1'})
     if key == 'sets':
         extra = {'isolates': 'isolates2html.xsl', 'failures': 'failures2html.xsl'}
         known = {k: s for k, _l, s in t[4]}
