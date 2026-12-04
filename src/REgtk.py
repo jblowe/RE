@@ -29,7 +29,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
                         sort_indicators, CharacterPicker, WrappingRow, link_color, help_button,
-                        link_markup, dim_markup, use_light_selection,
+                        link_markup, dim_markup, use_light_selection, TreeRows,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
@@ -2133,6 +2133,7 @@ class SetsWidget(Gtk.Box):
     def _fill(self):
         # a fresh store, shown once it is filled (see show_filled)
         self.store = Gtk.TreeStore(*self.COLUMNS)
+        self._rows = TreeRows(self.store)
         self._differ = {}
         if self.proto_lexicon is not None:
             if self.mode == WORD:
@@ -2141,6 +2142,7 @@ class SetsWidget(Gtk.Box):
             else:
                 for family in self.families[self.mode]:
                     self._family_row(family)
+        self._rows.put_in()
         self.filter, self.sorted = show_filled(self.view, self.store, self._filter_func,
                                                self.sorted)
         if self.proto_lexicon is not None:
@@ -2172,7 +2174,7 @@ class SetsWidget(Gtk.Box):
         held = len(morphology.family_sets(family)) if flat else morphology.groups(family)
         what = ((f'{below[0].level} family', f'{below[0].level} families') if below and not flat
                 else ('set', 'sets'))
-        row = self.store.append(parent, [morphology.key_text(family.display), '', len(family.attested),
+        row = self._rows.append(parent, [morphology.key_text(family.display), '', len(family.attested),
                                          morphology.meaning_text(meanings), None, None,
                                          family, plural(held, *what) if held > 1 else ''])
         meaning = morphology.meaning_text(meanings)
@@ -2220,7 +2222,7 @@ class SetsWidget(Gtk.Box):
                 continue
             # a set of several reconstructions: each below it
             note = (note + ' · ' if note else '') + f'{len(proto_forms)} reconstructions'
-            set_row = self.store.append(row, [text, '', len(first.attested_support), mel,
+            set_row = self._rows.append(row, [text, '', len(first.attested_support), mel,
                                               None, first.language, first, note])
             for proto_form in proto_forms:   # each by its own analysis, if it is in the family
                 how = morphology.set_analysis(family, proto_form, exact=True)
@@ -2238,7 +2240,7 @@ class SetsWidget(Gtk.Box):
             return
         displays = list(dict.fromkeys(f'*{display}' for display, _, _, _ in joined))
         note = ', '.join(joined[0][1])
-        row = self.store.append(parent, [
+        row = self._rows.append(parent, [
             ' ~ '.join(displays[:2]) + (' ~ …' if len(displays) > 2 else ''), '',
             len(attested), mel, None, getattr(self.proto_lexicon, 'language', None), None,
             (note + ' · ' if note else '') + f'{len(joined)} reconstructions'])
@@ -2250,7 +2252,7 @@ class SetsWidget(Gtk.Box):
         its reflexes below it."""
         language = getattr(self.proto_lexicon, 'language', None)
         attested = frozenset().union(*(form.attested_support for form in forms))
-        row = self.store.append(parent, [
+        row = self._rows.append(parent, [
             f'*{display}', ' '.join(RE.correspondences_as_ids(cs).split()) if cs else '',
             len(attested), mel, cs, language, None, ', '.join(functions)])
         for form in forms:
@@ -2259,7 +2261,7 @@ class SetsWidget(Gtk.Box):
     def _form_row(self, parent, form, parent_language, text=None, mel=None, note=''):
         if isinstance(form, RE.ProtoForm):
             language = form.language
-            row = self.store.append(
+            row = self._rows.append(
                 parent=parent,
                 row=[text or ('*' + form.glyphs if parent is None else str(form)),
                      ' '.join(RE.correspondences_as_ids(form.correspondences).split()),
@@ -2273,24 +2275,24 @@ class SetsWidget(Gtk.Box):
                 self._form_row(row, supporting_form, language)
         elif isinstance(form, RE.AlternateForm):
             if isinstance(form.actual, RE.ModernForm):
-                row = self.store.append(parent=parent, row=[text or str(form), '', 0, '', None,
+                row = self._rows.append(parent=parent, row=[text or str(form), '', 0, '', None,
                                                             parent_language,
                                                             form, note])
             else:
                 raise Exception('Unimplemented: Alternate form for stage0/Meso-form!')
         elif isinstance(form, RE.ModernForm):
-            row = self.store.append(parent=parent, row=[text or str(form), '', 0, '', None,
+            row = self._rows.append(parent=parent, row=[text or str(form), '', 0, '', None,
                                                         parent_language,
                                                         form, note])
         elif isinstance(form, RE.Stage0Form):
-            row = self.store.append(parent=parent, row=[text or str(form), '', 0, '', None,
+            row = self._rows.append(parent=parent, row=[text or str(form), '', 0, '', None,
                                                         parent_language,
                                                         form, note])
             last_applied = None
             ids = None
             for (stage, rules_applied) in form.history:
                 if last_applied:
-                    self.store.append(parent=row,
+                    self._rows.append(parent=row,
                                       row=["> *" + stage,
                                            f"{ids}",
                                            0,
@@ -2300,7 +2302,7 @@ class SetsWidget(Gtk.Box):
                                            form, ''])
                 last_applied = rules_applied
                 ids = " ".join([rule.id for rule in rules_applied])
-            self.store.append(parent=row,
+            self._rows.append(parent=row,
                               row=["> " + str(form.modern),
                                    f"{ids}",
                                    0,
@@ -2366,27 +2368,28 @@ class IsolatesWidget(Gtk.Box):
         # added to its model (see show_filled)
         self.view.set_model(None)
         self.store.clear()
+        rows = TreeRows(self.store)
 
         def store_row(parent, form, isolate):
             if isinstance(form, RE.ProtoForm):
-                row = self.store.append(
+                row = rows.append(
                     parent=parent,
                     row=[f'{form}   {mel_text(form.mel)}', '', '', isolate])
                 for supporting_form in form.supporting_forms:
                     store_row(row, supporting_form, isolate)
             elif isinstance(form, RE.Stage0Form):
-                row = self.store.append(parent=parent,
+                row = rows.append(parent=parent,
                                         row=[str(form), '', '', isolate])
                 ids = None
                 for (stage, rules_applied) in form.history:
                     if ids:
-                        self.store.append(parent=row,
+                        rows.append(parent=row,
                                           row=["> *" + stage,
                                                f"{ids}",
                                                "",
                                                isolate])
                     ids = ",".join([rule.id for rule in rules_applied])
-                self.store.append(parent=row,
+                rows.append(parent=row,
                                   row=["> " + str(form.modern),
                                        f"{ids}",
                                        "",
@@ -2394,7 +2397,7 @@ class IsolatesWidget(Gtk.Box):
 
         for (form, recons) in isolates.items():
             assert isinstance(form, (RE.ModernForm, RE.AlternateForm))
-            row = self.store.append(parent=None, row=[form.language,
+            row = rows.append(parent=None, row=[form.language,
                                                       '‡' + form.glyphs if isinstance(form, RE.QuirkyForm)
                                                       else form.glyphs,
                                                       form.gloss,
@@ -2402,9 +2405,10 @@ class IsolatesWidget(Gtk.Box):
             for i, recon in enumerate(recons):
                 # truncate if there are too many reconstructions
                 if i >= self.SHOWN:
-                    self.store.append(parent=row, row=['...', '', '', form])
+                    rows.append(parent=row, row=['...', '', '', form])
                     break
                 store_row(row, recon, form)
+        rows.put_in()
         self.view.set_model(self.store)
 
 class FailedParsesWidget(Pane):
@@ -2588,16 +2592,18 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
     def populate(self, correspondence_index, rule_index, morph_index=None,
                  exception_index=None):
         store = self._new_store()
+        rows = TreeRows(store)
         for (thing, forms) in itertools.chain(correspondence_index.items(),
                                               rule_index.items(),
                                               (morph_index or {}).items(),
                                               (exception_index or {}).items()):
-            row = store.append(parent=None,
+            row = rows.append(parent=None,
                                row=[thing.brief_summary(),
                                     len(forms),
                                     None, None])
             for form in forms:
-                store.append(parent=row, row=[str(form), None, form, None])
+                rows.append(parent=row, row=[str(form), None, form, None])
+        rows.put_in()
         self._show(store)
         self.update_visible_counts()
 
@@ -2616,20 +2622,22 @@ class LexiconIndexWidget(IndexWidget):
 
     def populate(self, proto_lexicon):
         store = self._new_store()
+        rows = TreeRows(store)
         lexicon_index = collections.defaultdict(set)
         for form in proto_lexicon.forms:
             for support in form.attested_support:
                 if support.language == self.language:
                     lexicon_index[support].add(form)
         for (attested, forms) in lexicon_index.items():
-            row = store.append(parent=None,
+            row = rows.append(parent=None,
                                row=[str(attested),
                                     len(forms),
                                     None,
                                     attested])
             for form in forms:
-                store.append(parent=row,
+                rows.append(parent=row,
                              row=[str(form), None, form, attested])
+        rows.put_in()
         self._show(store)
         self.update_visible_counts()
 

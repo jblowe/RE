@@ -5,7 +5,7 @@ import unicodedata
 
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, Gdk, GLib
+from gi.repository import Gtk, Gdk, GLib, GObject
 
 from utils import natural_sort_key
 
@@ -237,6 +237,49 @@ def all_columns_search_func(model, column, key, iter_, data):
     values = [model.get_value(iter_, i)
               for i in range(model.get_n_columns())]
     return not any(key in (str(v) or "").lower() for v in values)
+
+
+class TreeRows:
+    """Rows for an empty Gtk.TreeStore, made with append as with the
+    store's, put in it at once (put_in). The store's append takes a step
+    for each row already under the new one's parent, to link it in and to
+    find its path, so a long list costs the square of its length: most of
+    the time a big run took to fill its panes (BIG SLAVIC: 22 s). put_in
+    puts each row in first, the last first, a step each, and leaves out
+    PyGObject's conversion of each value, as costly again."""
+
+    def __init__(self, store):
+        self.store = store
+        self.rows = []              # [(values, [rows under it])]
+        self._objects = {c for c in range(store.get_n_columns())
+                         if store.get_column_type(c) == GObject.TYPE_PYOBJECT}
+
+    def append(self, parent=None, row=None):
+        """Add row (its values: None for a column left unset) under parent
+        (None, or what append returned), as the store's append would;
+        returns it, to add rows under."""
+        added = (row or (), [])
+        (self.rows if parent is None else parent[1]).append(added)
+        return added
+
+    def put_in(self):
+        insert, objects = self.store.insert_with_values, self._objects
+
+        def put(parent, rows):
+            for values, below in reversed(rows):
+                columns, cells = [], []
+                for column, value in enumerate(values):
+                    if value is None:
+                        continue
+                    # a string, number or bool would go in as that, not as a
+                    # Python object, and GTK would leave the column unset
+                    if column in objects and isinstance(value, (str, int, float, bytes)):
+                        value = GObject.Value(GObject.TYPE_PYOBJECT, value)
+                    columns.append(column)
+                    cells.append(value)
+                put(insert(parent, 0, columns, cells), below)
+        put(None, self.rows)
+        self.rows = []
 
 # A sheet is an editable spreadsheet which has Add and Delete buttons
 # to add or remove rows. With editable=False it only shows the rows.
