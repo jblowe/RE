@@ -359,7 +359,6 @@ class Morphology:
         search = None
         return found
 
-
     def key(self, cs, analysis, level, supra=()):
         """The proto-segments of cs in the level's slots, words apart: one
         object a proto-segment (segment), not the correspondences, so that
@@ -720,59 +719,91 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     below = None          # the level below, if it made families
     agreeing = None       # form -> how the families below that have it divide their keys
     for level in morphology.levels[1:]:
-        projections = collections.defaultdict(dict)     # key -> {form: None}
         keyed = {}                                      # (shape, breaks) -> [key]
         structured = {}                                 # (shape, breaks) -> [structure below]
-        best = {}                                       # key -> (cs, analysis)
-        for cs, shape, breaks, forms in parses:
-            if (shape, breaks) not in analysed:
-                analysed[(shape, breaks)] = morphology.analyses_of_shape(shape, breaks)
-            analyses = analysed[(shape, breaks)]
-            if (shape, breaks) not in keyed:
-                keyed[(shape, breaks)] = morphology.keys_of_shape(shape, analyses, level)
-            structures = None
-            if agreeing and any(form in agreeing for form in forms):
-                if (shape, breaks) not in structured:
-                    structured[(shape, breaks)] = morphology.structures_of_shape(
-                        shape, analyses, below)
-                structures = structured[(shape, breaks)]
-            for i, (analysis, key) in enumerate(zip(analyses, keyed[(shape, breaks)])):
-                if not key:
-                    continue
-                taken = forms
-                if structures is not None:
-                    taken = [form for form in forms if form not in agreeing
-                             or structures[i] in agreeing[form]]
-                    if not taken:
-                        continue
-                projected = projections[key]
-                found = by_cs[(level.name, key)]
-                if cs not in found or len(analysis) > len(found[cs]):
-                    found[cs] = analysis
-                for form in taken:
-                    if form not in projected:
-                        projected[form] = None
-                        how.setdefault((level.name, key, form), (cs, analysis))
-                # shown as the analysis that recognises the most morphs
-                if key not in best or len(analysis) > len(best[key][1]):
-                    best[key] = (cs, analysis)
-        projections = {key: list(forms) for key, forms in projections.items()}
 
-        def show(key, level=level, best=best):
-            if (level.name, key) not in shown:
-                shown[(level.name, key)] = morphology.display(*best[key], level)
-            return shown[(level.name, key)]
+        def projected(wanted=None, level=level, keyed=keyed, structured=structured,
+                      below=below, agreeing=agreeing):
+            """(cs, analysis, key, forms) for each analysis of each parse,
+            in their order, that puts forms in a key of the level (of those
+            in wanted, if given): a form in a family below only by an
+            analysis that agrees with that family."""
+            for cs, shape, breaks, forms in parses:
+                analyses = analysed.get((shape, breaks))
+                if analyses is None:
+                    analyses = analysed[(shape, breaks)] = morphology.analyses_of_shape(
+                        shape, breaks)
+                keys = keyed.get((shape, breaks))
+                if keys is None:
+                    keys = keyed[(shape, breaks)] = morphology.keys_of_shape(
+                        shape, analyses, level)
+                structures = None
+                if agreeing and any(form in agreeing for form in forms):
+                    structures = structured.get((shape, breaks))
+                    if structures is None:
+                        structures = structured[(shape, breaks)] = morphology.structures_of_shape(
+                            shape, analyses, below)
+                for i, (analysis, key) in enumerate(zip(analyses, keys)):
+                    if not key or (wanted is not None and key not in wanted):
+                        continue
+                    taken = forms
+                    if structures is not None:
+                        taken = [form for form in forms if form not in agreeing
+                                 or structures[i] in agreeing[form]]
+                        if not taken:
+                            continue
+                    yield cs, analysis, key, taken
+
+        projections = collections.defaultdict(dict)     # key -> {form: None}
+        for cs, analysis, key, taken in projected():
+            forms_of = projections[key]
+            for form in taken:
+                if form not in forms_of:
+                    forms_of[form] = None
+        projections.default_factory = None
+        for key, forms in projections.items():
+            projections[key] = list(forms)
         scratch = RE.Statistics()
         made, scratch = RE.create_sets(projections, scratch, associated_mels_table,
                                        only_with_mel, root=True)
         made, scratch = RE.filter_subsets(made, scratch, root=True)
         made, scratch = RE.pick_derivation(made, scratch, only_with_mel)
+        projections = None
+        # the analyses of the keys of the sets made (of the million keys of
+        # BIG SLAVIC's, a few thousand), in a second pass, as the first
+        # would give them in it
+        best = {}                                       # key -> (cs, analysis)
+        for cs, analysis, key, taken in projected({made_set[0] for made_set in made}):
+            found = by_cs[(level.name, key)]
+            if cs not in found or len(analysis) > len(found[cs]):
+                found[cs] = analysis
+            for form in taken:
+                how.setdefault((level.name, key, form), (cs, analysis))
+            # shown as the analysis that recognises the most morphs
+            if key not in best or len(analysis) > len(best[key][1]):
+                best[key] = (cs, analysis)
+        projected = keyed = structured = None
+
+        def show(key, level=level, best=best):
+            if (level.name, key) not in shown:
+                shown[(level.name, key)] = morphology.display(*best[key], level)
+            return shown[(level.name, key)]
         # Keys with the same reflexes (*kortŭk- and *kortŭkŭjĭ, the latter not
         # analysed) are one family, under the shortest key: the analysis that
         # recognises the most.
         alike = collections.defaultdict(list)
         for made_set in made:
             alike[(made_set[2], made_set[3])].append(made_set)
+        # the members below by one of their forms: a member is a family's
+        # child if its forms are among the family's, so if that one is
+        holders = collections.defaultdict(list)          # form -> [(i, member, its forms)]
+        always = []                                      # members without forms
+        for i, (kind, member) in enumerate(lower):
+            member_attested = member.attested if kind == 'family' else member.attested_support
+            if member_attested:
+                holders[next(iter(member_attested))].append((i, member, member_attested))
+            else:
+                always.append((i, member, member_attested))
         level_families = []
         next_agreeing = collections.defaultdict(set)
         for group in alike.values():
@@ -795,10 +826,9 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             for made_set in group:
                 for form in made_set[1]:
                     next_agreeing[form].add(structure)
-            for kind, member in lower:
-                member_attested = member.attested if kind == 'family' else member.attested_support
-                if member_attested <= attested:
-                    family.children.append(member)
+            family.children.extend(member for _, member, _ in sorted(
+                always + [held for form in attested for held in holders.get(form, ())
+                          if held[2] <= attested], key=lambda held: held[0]))
             covered = frozenset().union(*(
                 (c.attested if isinstance(c, Family) else c.attested_support)
                 for c in family.children)) if family.children else frozenset()
