@@ -3,7 +3,8 @@
   <parameters>
     <class name="V" value="a,e,ě,ę,ę̄,i,ĭ,o,ǫ,ǭ,u,ŭ,y"/>
     <class name="F" value="ĭ,i,e,ě,ę,ę̄"/>
-    <class name="S" value="lʹ,ř,č,ž,š,j"/>
+    <class name="S" value="lʹ,ň,ř,č,ž,š,j"/>
+    <class name="J" value="a,e,ě,ę,ę̄,i,ĭ,ǫ,ǭ,u"/>
     <canon name="syllabe" value="V|(V?(CC?C?y)?((CC?C?V)|(((CC?C?Y)|(CC?C?V))(CC?C?y)))*)"/>
     <spec name="supra_segmentals" value="ˈ"/>
     <context_match_type name="context_match_type" value="constituent"/>
@@ -36,6 +37,7 @@
     <modern dialecte="cz">
       <seg>e</seg>
       <seg>á</seg>
+      <seg>a</seg>
     </modern>
     <modern dialecte="pl">
       <seg>a</seg>
@@ -265,6 +267,7 @@
     </modern>
     <modern dialecte="bcs">
       <seg>ije</seg>
+      <seg>je</seg>
       <seg>e</seg>
     </modern>
     <modern dialecte="sl">
@@ -541,6 +544,7 @@
     </modern>
     <modern dialecte="pl">
       <seg>er</seg>
+      <seg>ar</seg>
     </modern>
     <modern dialecte="bcs">
       <seg>r</seg>
@@ -599,6 +603,27 @@
       <seg>j</seg>
     </modern>
   </corr>
+  <corr num="j-labial">
+    <proto syll="C" contextL="p,b,m,v">j</proto>
+    <modern dialecte="cz">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>lj</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>lj</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>lj</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>lj</seg>
+    </modern>
+  </corr>
   <corr num="k">
     <proto syll="C">k</proto>
     <modern dialecte="cz">
@@ -615,6 +640,28 @@
     </modern>
     <modern dialecte="rus">
       <seg>k</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>k</seg>
+    </modern>
+  </corr>
+  <corr num="k-front">
+    <proto syll="C" contextR="F">k</proto>
+    <modern dialecte="cz">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ki</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>k</seg>
+      <seg>kʹ</seg>
     </modern>
     <modern dialecte="ocs">
       <seg>k</seg>
@@ -685,7 +732,7 @@
     </modern>
   </corr>
   <corr num="lʹ">
-    <proto syll="C" contextR="F">lʹ</proto>
+    <proto syll="C" contextR="J">lʹ</proto>
     <modern dialecte="cz">
       <seg>l</seg>
     </modern>
@@ -796,7 +843,7 @@
     </modern>
   </corr>
   <corr num="ň">
-    <proto syll="C" contextR="F">ň</proto>
+    <proto syll="C" contextR="J">ň</proto>
     <modern dialecte="cz">
       <seg>n</seg>
       <seg>ň</seg>
@@ -870,6 +917,7 @@
     <proto syll="V">ǭ</proto>
     <modern dialecte="cz">
       <seg>ou</seg>
+      <seg>ú</seg>
     </modern>
     <modern dialecte="pl">
       <seg>ą</seg>
@@ -1025,7 +1073,7 @@
     </modern>
   </corr>
   <corr num="ř">
-    <proto syll="C" contextR="F">ř</proto>
+    <proto syll="C" contextR="J">ř</proto>
     <modern dialecte="cz">
       <seg>ř</seg>
     </modern>
@@ -1219,6 +1267,33 @@
     <modern dialecte="rus">
       <seg>u</seg>
       <seg>ú</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>u</seg>
+    </modern>
+  </corr>
+  <corr num="u-soft">
+    <proto syll="V" contextL="S">u</proto>
+    <modern dialecte="cz">
+      <seg>i</seg>
+      <seg>í</seg>
+      <seg>u</seg>
+      <seg>ú</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>u</seg>
+      <seg>ú</seg>
+      <seg>ju</seg>
+      <seg>jú</seg>
     </modern>
     <modern dialecte="ocs">
       <seg>u</seg>
@@ -1533,9 +1608,25 @@
     <input>čr</input>
     <outcome languages="cz">čer</outcome>
   </rule>
+  <rule num="i-prothesis-cz" stage="1">
+    <input contextL="$">i</input>
+    <outcome languages="cz">ji</outcome>
+  </rule>
+  <rule num="ier-pl" stage="1">
+    <input>er</input>
+    <outcome languages="pl">ier</outcome>
+  </rule>
   <rule num="ii-pl" stage="1">
     <input>ii</input>
     <outcome languages="pl">i</outcome>
+  </rule>
+  <rule num="je-cz" stage="1">
+    <input contextL="p,b,m,v">je</input>
+    <outcome languages="cz">ě</outcome>
+  </rule>
+  <rule num="jĭ-cz" stage="1">
+    <input contextR="t">j</input>
+    <outcome languages="cz">jí</outcome>
   </rule>
   <rule num="l-vocalization-bcs" stage="2">
     <input contextR="#">l</input>
