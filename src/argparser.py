@@ -32,7 +32,8 @@ def parse_upstream():
                         help='name of the Fuzzy file desired')
     parser.add_argument('-p', '--preset',
                         metavar='preset',
-                        help='name of the preset listing the lexicons to read (PROJECT.<preset>.preset.toml)')
+                        help='name of the preset saying which languages to read, and from which lexicons '
+                             '(PROJECT.<preset>.preset.toml)')
     parser.add_argument('-r', '--run',
                         metavar='run',
                         help='name of the run')
