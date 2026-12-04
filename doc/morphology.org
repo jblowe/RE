@@ -496,8 +496,9 @@ yet.
 
 ** 7. Boundaries, particles and compounds (proposed, 2026-12-04)
 
-Agreed in principle on 2026-12-04; nothing of it is built, and the
-details below are open.
+Agreed in principle on 2026-12-04, with three decisions on 2026-12-05
+(the root keeps its name, every entry has a head, only the morph table
+reanalyses); nothing of it is built, and the rest below is open.
 
 *** Two jobs in one symbol
 
@@ -545,18 +546,27 @@ kind of thing in rus and another in bcs.
   not taken from a spelling: *bojati sę, with rus univerbation the
   innovation. A rule can do it today: a rus rule, ~=~ → ∅ before sja,
   gave the set *bojati=sę in a test (untested with a space).
-- A designated root :: the root is privileged already, by its name: the
+- The root is the lexical slot, and keeps its name :: (2026-12-05) the
   code knows the slot =ROOT=, reads =min= and =shape= only for it, and
-  the root level is the one that keeps =ROOT= alone. The canon should
-  say which slot is the root, and =min= and =shape= belong to it. That
-  allows two things a word cannot have today, where each word must have
-  exactly one root (=has_root= in =Morphology._search=; the =ROOT+= of
-  section 3's TGTM example was never built):
-  - A word with no root :: a word that a particle's listed morphs fill
-    wholly: bcs se is REFL *sę, and /smijati se/ is *smĭja-ti sę, with
-    no √se. A particle's morph may be a word of its own (after a space
-    or ~=~) or fused (rus -sja). Only listed morphs may stand without a
-    root, so not every short word becomes a particle.
+  the root level is the one that keeps =ROOT= alone. What sets it apart
+  is that the morph table does not fill it ("=ROOT= is what is left once
+  the other slots are filled", section 2): the morph table is where the
+  line between lexical and grammatical is drawn, so no other mark is
+  needed.
+- Every entry has a head :: (2026-12-05) a lexical entry's head is its
+  root, or its roots. A grammatical morph (affix, ending, particle,
+  clitic) never has a root, however it is written: fused (rus -sja),
+  apart (bcs se), or cited alone (tuk -ra). Forcing one on it would
+  make families such as √ra, √roz, √se, joining whatever looks alike,
+  as √ko "who" joined oko. Today each word must have exactly one root
+  (=has_root= in =Morphology._search=; the =ROOT+= of section 3's TGTM
+  example was never built), so two things are new:
+  - A particle in a lexeme :: a word of the lexeme that a listed morph
+    fills wholly is not a head: bcs se in /smijati se/ is REFL *sę, and
+    the word is *smĭja-ti sę, with no √se. A particle's morph may be a
+    word of its own (after a space or ~=~) or fused (rus -sja). Only
+    listed morphs may stand without a root, so not every short word
+    becomes a particle.
   - A lexeme with more than one root :: a compound, written apart
     (HALE73) or solid, one phonological word whose seam is =-= or
     unmarked (rus vodopád). The canon says how many roots a lexeme may
@@ -564,6 +574,29 @@ kind of thing in rus and another in bcs.
     boundary, and a compound's members are lexical words. A =+= for a
     compound's seam inside a word only if a project needs the data to
     tell it from an affix boundary.
+- A bound morph cited alone is its own head :: an entry with a boundary
+  at its edge is bound, on that side. =-x=, ~=x~ and ~x=~ are
+  grammatical: in HALE73 every =-x= is a suffix or a postposition (gha
+  -ũ, -lai, -male; tuk -ra, -tse, -lə), and Limbu kha= is a proclitic.
+  Each is read as a bound morph with no root (*-ra), in sets with its
+  cognates and in no root family, whether or not the morph table has
+  it. =x-= is ambiguous, even within a project: Gothic kaup- "buy",
+  ON lamb-, HALE73 gha ᴴwaː- are stems cited without their endings,
+  tuk ˥a- "not" is the negative prefix (and gha ⁵kʰõjõ ³a- "never" ends
+  in it); both readings are offered, a root whose ending is left off
+  and a prefix, and the sets decide, or a morph table row. A bare word
+  is read with a root, and also as a listed morph where the table has
+  one: bcs se cited alone is the pronoun (with *sebe in its root
+  family) or REFL *sę.
+- Only the morph table reanalyses :: (2026-12-05) a cited affix is read
+  as itself and splits no other word: whatever changes how other words
+  are analysed is a row of the morph table, where it can be seen. (A
+  row read only after a boundary the form marks, Not yet below, is such
+  a row too.) A boundary a form marks still binds that form's own
+  analyses, as now. The table is not a copy of the lexicon: it lists
+  the morphs that recur inside words, once each, and a regular reflex
+  needs no cell (REFL lists only rus sʹ; bcs, cz, pl, sl se, się need
+  cells only where *sę's correspondences do not make them).
 - A compound is in the root family of each of its roots :: as STEDT
   tags each syllable of a compound with its own etymon. Its sets are a
   stem family under √ᴬtʰaŋ and again under √ᴬkʰa, headed √ᴬtʰaŋ √ᴬkʰa
@@ -601,8 +634,6 @@ particles keeps that in bounds.
 
 *** Open
 
-- How the canon names the root: an attribute (=<slot name="ROOT"
-  root="yes"/>=), or the name =ROOT= kept as the mark.
 - How the canon writes a particle slot and a lexeme of several words
   (=… END? REFL?= with REFL marked a particle, say).
 - Boundaries in correspondence rows, or rules only.
@@ -610,12 +641,16 @@ particles keeps that in bounds.
   own.
 - Word-level sets stay whole-form: partial cognacy is found above the
   word, not by sets of a compound and a simple word.
+- Whether a set of cited affixes (*orz-: cz roz-, pl roz-, rus raz-)
+  should be offered as a row for the morph table, since only the table
+  may reanalyse.
 
 *** Order of work, if agreed
 
-1. A designated root in the canon, with =min= and =shape= on it.
-2. Particles: a word that listed particle morphs fill needs no root
-   (bcs /smijati se/ as *smĭja-ti sę).
+1. Particles: a word of a lexeme that a listed morph fills needs no
+   root (bcs /smijati se/ as *smĭja-ti sę).
+2. Bound morphs cited alone: =-x=, ~=x~, ~x=~ read as morphs with no
+   root; =x-= both ways (tuk -ra, ˥a-; Gothic kaup-).
 3. Several roots in a lexeme, each in its root family, keyed with a √
    before each root (HALE73).
 4. Boundaries that correspond (rus -sja fused, a space elsewhere).
@@ -1023,5 +1058,10 @@ then took out the vowelless roots and the stems cut short before *tʹ
   data cites it; what each piece is comes from the morph table and a
   designated root (section 7). Agreed in principle; the details are
   open.
+- Heads and reanalysis (2026-12-05) :: the root keeps the name =ROOT=,
+  the lexical slot, which the morph table does not fill. Every entry
+  has a head: its roots, or, for a grammatical morph cited alone, the
+  morph itself. Only the morph table reanalyses other words; a cited
+  affix is read as itself (section 7).
 - Listed reflexes and contexts :: a context element with =*= names the
   proto side, one without names the modern side (section 1).
