@@ -20,6 +20,7 @@ family double-clicked there, or a set's or a family's "Read its
 dictionary entry", is shown here."""
 
 import bisect
+import itertools
 import unicodedata
 
 import gi
@@ -122,6 +123,8 @@ class DictionaryWindow(Gtk.Window):
         self._reflexes_at = []     # (start offset, end offset, attested form) of each reflex
         self._folds = []           # (start offset, end offset, Fold) of each … and «
         self._fold_marks = []      # where each fold's text starts
+        self._counts_at = []       # (start offset, end offset, (text, tags)) of each key's counts,
+                                   # end = start while they are not written (see _key)
         self._writer = None        # a mark where text is written, if not at the end
         self._pressed = None       # the fold or link a click started on
         self._refill_id = None
@@ -190,8 +193,7 @@ class DictionaryWindow(Gtk.Window):
 
         self.search.connect('search-changed', lambda _: self._schedule_fill())
         self.hide_single.connect('toggled', lambda _: self._fill())
-        self.show_counts.connect(
-            'toggled', lambda b: self._counts.set_property('invisible', not b.get_active()))
+        self.show_counts.connect('toggled', lambda b: self._show_counts(b.get_active()))
         # closed, it is hidden, to be shown again as it was
         self.connect('delete-event', lambda window, _event: window.hide_on_delete())
         self.connect('destroy', lambda _: self._cancel_fill())
@@ -210,8 +212,6 @@ class DictionaryWindow(Gtk.Window):
         b.create_tag('meaning', style=Pango.Style.ITALIC, weight=Pango.Weight.NORMAL)
         b.create_tag('alternative', weight=Pango.Weight.NORMAL)   # another reconstruction of a key
         b.create_tag('note', foreground=GREY, weight=Pango.Weight.NORMAL, scale=0.75)
-        # beside a key, its counts: shown when Counts is ticked
-        self._counts = b.create_tag('counts', invisible=True)
         b.create_tag('fold', foreground=link, weight=Pango.Weight.NORMAL)   # … and «
         b.create_tag('grey', foreground=GREY)
         b.create_tag('function', foreground=GREY, style=Pango.Style.ITALIC)
@@ -343,6 +343,39 @@ class DictionaryWindow(Gtk.Window):
         self.buffer.insert_with_tags_by_name(self.buffer.get_end_iter(), text, 'message')
         self.count.set_text('')
 
+    def _show_counts(self, shown):
+        """Each key's counts written beside it, or taken out (see _key): in
+        place, the view kept where it is, the links, reflexes and folds
+        after each moved along."""
+        changes = []          # (offset in the text as it was, characters added or taken out)
+        moved = 0             # characters added so far
+        for start, end, (text, tags) in self._counts_at:
+            if (end > start) == shown:
+                continue
+            here = self.buffer.get_iter_at_offset(start + moved)
+            if shown:
+                self.buffer.insert_with_tags_by_name(here, text, *tags)
+            else:
+                self.buffer.delete(here, self.buffer.get_iter_at_offset(end + moved))
+            n = len(text) if shown else start - end
+            changes.append((start, n))
+            moved += n
+        if not changes:
+            return
+        places = [offset for offset, _ in changes]
+        totals = list(itertools.accumulate(n for _, n in changes))
+
+        def moved_to(offset, end=False):
+            # a span that starts where counts are is after them; one that ends there, before
+            i = (bisect.bisect_left if end else bisect.bisect_right)(places, offset)
+            return offset + (totals[i - 1] if i else 0)
+        self._links, self._reflexes_at, self._folds = (
+            [(moved_to(start), moved_to(end, True), target) for start, end, target in spans]
+            for spans in (self._links, self._reflexes_at, self._folds))
+        self._counts_at = [
+            (moved_to(start, True), moved_to(start, True) + (len(text) if shown else 0), (text, tags))
+            for start, _, (text, tags) in self._counts_at]
+
     def _clear(self):
         self._filled_for = None
         for mark in self._marks.values():
@@ -350,7 +383,7 @@ class DictionaryWindow(Gtk.Window):
         for mark in self._fold_marks:
             self.buffer.delete_mark(mark)
         self._marks, self._links, self._reflexes_at, self._folds = {}, [], [], []
-        self._fold_marks, self._pressed = [], None
+        self._fold_marks, self._counts_at, self._pressed = [], [], None
         self.buffer.set_text('')
         self._filling = True
         self.index.clear()
@@ -429,22 +462,22 @@ class DictionaryWindow(Gtk.Window):
 
     def _toggle(self, fold):
         """Unfold a fold, or fold it again: its text written again in place,
-        the links, reflexes and folds after it moved along."""
+        the links, reflexes, folds and counts after it moved along."""
         start = self.buffer.get_iter_at_mark(fold.mark).get_offset()
         end = start + fold.length
         self.buffer.delete(self.buffer.get_iter_at_offset(start), self.buffer.get_iter_at_offset(end))
         fold.open = not fold.open
-        spans = self._links, self._reflexes_at, self._folds
+        spans = self._links, self._reflexes_at, self._folds, self._counts_at
         self._links, self._reflexes_at, self._folds = [], [], []
         self._writer = self.buffer.create_mark(None, self.buffer.get_iter_at_offset(start), False)
         try:
             length = self._write_fold(fold)
-            written = self._links, self._reflexes_at, self._folds
+            written = self._links, self._reflexes_at, self._folds, []
         finally:
             self.buffer.delete_mark(self._writer)
             self._writer = None
         delta, fold.length = length - fold.length, length
-        self._links, self._reflexes_at, self._folds = (
+        self._links, self._reflexes_at, self._folds, self._counts_at = (
             resplice(old, new, start, end, delta) for old, new in zip(spans, written))
 
     def _alternative(self, item, tags):
@@ -463,8 +496,11 @@ class DictionaryWindow(Gtk.Window):
 
     def _key(self, family, entry, tags, meanings):
         """A family's key, or a set's reconstruction, the others folded (a
-        set's each a link to it), its meaning, and its counts (shown when
-        Counts is ticked)."""
+        set's each a link to it), its meaning, and its counts when Counts is
+        ticked: written then (see _show_counts), not hidden till then, as
+        GTK, finding the place under the pointer in a line with hidden text,
+        could take a byte past the end of the line, and abort (Stems after
+        Roots in BIG SLAVIC)."""
         if isinstance(family, WordSet):
             first, *others = [(f'*{pf.glyphs}', pf) for pf in family.proto_forms]
         else:
@@ -480,7 +516,11 @@ class DictionaryWindow(Gtk.Window):
                   f'{plural(len(languages), "language")}']
         if family.mel is not None and getattr(family.mel, 'id', None):
             counts.append(f'MEL {family.mel.id}')
-        self._put('   ' + ' · '.join(counts), *tags, 'note', 'counts')
+        text, tags = '   ' + ' · '.join(counts), (*tags, 'note')
+        start = self._offset()
+        if self.show_counts.get_active():
+            self._put(text, *tags)
+        self._counts_at.append((start, self._offset(), (text, tags)))
 
     def _write_entry(self, family):
         entry = self._entry(family)
