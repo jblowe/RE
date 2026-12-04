@@ -1,0 +1,9 @@
+# Reconstruct in stages: Proto-Ibero-Romance from Spanish and Portuguese,
+# Proto-Western-Romance from it and French, Proto-Italo-Western-Romance
+# from that, Italian and Sicilian. Each proto-language uses the table
+# named after it (ROMANCE.PIR.correspondences.xml, ...; see src/presets.py).
+
+[tree]
+PIWR = ["PWR", "it", "scn"]
+PWR = ["PIR", "fr"]
+PIR = ["es", "pt", "oldpt"]

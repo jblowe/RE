@@ -136,7 +136,8 @@ class Lexicon:
         # correspondence.
         for form in self.forms:
             for correspondence in form.correspondences:
-                correspondence_index[correspondence].add(form)
+                if correspondence in correspondence_index:   # not a Boundary
+                    correspondence_index[correspondence].add(form)
         # Create an index of rules to ProtoForms using the
         # rule.
         for form in self.forms:
@@ -147,6 +148,28 @@ class Lexicon:
                             rule_index[applied_rule].add(form)
         self.statistics.correspondence_index = correspondence_index
         self.statistics.rule_index = rule_index
+        # and of exceptions to the ProtoForms a form parsed as its
+        # exception's alternative supports
+        quirks = params.table.quirks
+        exception_index = {q: set() for q in quirks.values()}
+        for form in self.forms:
+            for support in form.supporting_forms:
+                if isinstance(support, Stage0Form):
+                    support = support.modern
+                if isinstance(support, QuirkyForm):
+                    actual = support.actual
+                    quirk = quirks.get((actual.language, actual.glyphs, actual.gloss))
+                    if quirk in exception_index:
+                        exception_index[quirk].add(form)
+        self.statistics.exception_index = exception_index
+        # and of morphs to the ProtoForms that have them in an analysis
+        morphs = getattr(params, 'morphology', None)
+        self.statistics.morph_index = {}
+        if morphs is not None:
+            import morphology       # it imports RE
+            self.statistics.morph_index = morphology.morph_index(
+                morphs, self.forms, getattr(self.statistics, 'morph_breaks', None),
+                params.syllable_canon.supra_segmentals if params.syllable_canon else ())
         # Find just how many attested reflexes there are.
         reflexes = set()
         for form in self.forms:
@@ -212,8 +235,13 @@ class Lexicon:
 # to avoid collisions, code or conceptual, with python components
 # it is an distinct object in which the user can store info about
 # exceptions to regular reconstruction for which a story can be told.
+#
+# type is the kind of story, in the linguist's words (morphology,
+# borrowing, contamination, ...), so exceptions can be counted by kind;
+# blank when not given.
 class Quirk:
-    def __init__(self, id, source_id, language, form, gloss, alternative, slot, value, notes):
+    def __init__(self, id, source_id, language, form, gloss, alternative, slot, value, notes,
+                 type=''):
         self.id = id
         self.source_id = source_id
         self.language = language
@@ -223,20 +251,36 @@ class Quirk:
         self.slot = slot
         self.value = value
         self.notes = notes
+        self.type = type
 
     def __repr__(self):
-        return f'<Quirk({self.id}, {self.source_id}, {self.language}, {self.form}, {self.gloss}, {self.alternative}, {self.slot}, {self.value}, {" ".join(self.notes)})>'
+        return f'<Quirk({self.id}, {self.source_id}, {self.language}, {self.form}, {self.gloss}, {self.alternative}, {self.slot}, {self.value}, {" ".join(self.notes)}, {self.type})>'
+
+    def brief_summary(self):
+        """As the table index names it: 'Exception: pl skrzydło (wing) →
+        ‡krzydło (morphology)', the form expected after the ‡."""
+        gloss = f' ({self.gloss})' if self.gloss else ''
+        kind = f' ({self.type})' if self.type else ''
+        return f'Exception: {self.language} {self.form}{gloss} → ‡{self.alternative}{kind}'
 
     def as_row(self):
         return [self.language,
                 self.form,
                 self.gloss,
                 self.alternative,
+                self.type,
                 # HACK.
                 self.notes[0] if self.notes else '']
 
     def from_row(row):
-        return Quirk('', '', row[0], row[1], row[2], row[3], '', '', [row[4]])
+        return Quirk('', '', row[0], row[1], row[2], row[3], '', '', [row[5]],
+                     type=row[4].strip())
+
+def exception_types_note(quirks):
+    """'exceptions by type: borrowing 1, morphology 16, untyped 2'."""
+    counts = collections.Counter(quirk.type or 'untyped' for quirk in quirks)
+    return 'exceptions by type: ' + ', '.join(
+        f'{kind} {n}' for kind, n in sorted(counts.items()))
 
 def correspondences_as_proto_form_string(cs):
     return ''.join(c.proto_form for c in cs)
@@ -333,7 +377,7 @@ class TableOfCorrespondences:
         return ['RID', 'Context', 'Input', 'Outcome', 'Languages', 'Stage']
 
     def quirks_header_row(self):
-        return ['Language', 'Form', 'Gloss', 'Alternative', 'Notes']
+        return ['Language', 'Form', 'Gloss', 'Alternative', 'Type', 'Notes']
 
     # The CSV files File > Export writes (tab-separated); the import also
     # reads comma- or semicolon-separated ones, as spreadsheets save them.
@@ -353,8 +397,12 @@ class TableOfCorrespondences:
 
     def quirks_from_csv(self, filename):
         self.quirks = dict()
-        _, rows = read.read_csv_table(filename, columns=len(self.quirks_header_row()))
+        header, rows = read.read_csv_table(filename, columns=len(self.quirks_header_row()))
+        # a file exported before exceptions had a Type has Notes where Type is now
+        has_type = 'type' in (x.strip().lower() for x in header)
         for row in rows:
+            if not has_type:
+                row = row[:4] + [''] + row[4:]
             self.add_quirk(Quirk.from_row(row))
 
     def rule_view(self):
@@ -377,12 +425,15 @@ class TableOfCorrespondences:
                 for outcome, langs in outcomes(c).items()]
 
 class Parameters:
-    def __init__(self, table, syllable_canon, proto_language_name, mels, fuzzy):
+    # morphology: the table's morphology.Morphology, or None
+    def __init__(self, table, syllable_canon, proto_language_name, mels, fuzzy,
+                 morphology=None):
         self.table = table
         self.syllable_canon = syllable_canon
         self.proto_language_name = proto_language_name
         self.mels = mels
         self.fuzzy = fuzzy
+        self.morphology = morphology
 
     def serialize(self, filename):
         serialize.serialize_correspondence_file(filename, self)
@@ -553,6 +604,9 @@ class Statistics:
         # alternative (QuirkyForm) outcome, never the raw attested original.
         self.quirk_usage = collections.defaultdict(lambda: {'seen': 0, 'reconstructed': 0})
         self.quirk_labels = {}   # quirk id → 'lg lx (gl) -> alternative', for display
+        # (attested form, reconstruction) → where the form marks morph
+        # boundaries in it (see without_morph_boundaries)
+        self.morph_breaks = {}
         self.notes = []
         self.debug_notes = []
 
@@ -567,13 +621,37 @@ class Statistics:
         # print(note)
         self.debug_notes.append(note)
 
+# A context element may name a boundary (see BOUNDARY_SYMBOLS) next to the
+# segment it conditions: '-' a morph boundary, '=' a clitic boundary. In a
+# left context 'X-' is X and then a morph boundary, in a right context '-X'
+# a morph boundary and then X; '-' alone is any morph boundary. X, a segment
+# or a class, is seen past the boundary. An element that names none sees
+# through a morph boundary, as it always has.
+CONTEXT_BOUNDARIES = ('-', '=')
+
+def split_boundary(element, side):
+    """(the boundary element names next to the segment it conditions, or
+    None; the rest of it): side 0 for a left context ('X-'), 1 for a right
+    one ('-X')."""
+    if side == 0 and element[-1:] in CONTEXT_BOUNDARIES:
+        return element[-1], element[:-1]
+    if side == 1 and element[:1] in CONTEXT_BOUNDARIES:
+        return element[0], element[1:]
+    return None, element
+
+def join_boundary(boundary, rest, side):
+    if boundary is None:
+        return rest
+    return rest + boundary if side == 0 else boundary + rest
+
 def expanded_contexts(rule, i, sound_classes):
     contexts = set()
     if rule.context[i] is None:
         return None
     for context in rule.context[i]:
-        if context in sound_classes:
-            contexts.update(sound_classes[context])
+        boundary, rest = split_boundary(context, i)
+        if rest in sound_classes:
+            contexts.update(join_boundary(boundary, member, i) for member in sound_classes[rest])
         else:
             contexts.add(context)
     return contexts
@@ -599,25 +677,158 @@ class _WordEnd:
 
 WORD_END = _WordEnd()
 
+# Boundaries a form may mark, after the Leipzig glossing rules: '-' between
+# morphs, '=' before a clitic, a space between words. The tokenizer reads
+# them as it reads correspondences, but they are no sound:
+#
+# - a morph boundary is transparent: contexts and the syllable canon see
+#   through it, and it is taken out of the reconstruction again
+#   (without_morph_boundaries), so krát-k-ý and krátký reconstruct alike;
+#   where it was is kept, for the morphology (data wins over inference).
+# - a clitic or word boundary ends a phonological word: the word before
+#   it must be able to end there, as at the end of the form, and the
+#   syllable canon starts again after it. It stays in the reconstruction
+#   (*smijati sę), so a phrase is only cognate with a phrase.
+BOUNDARY_SYMBOLS = {'-': 'morph', '=': 'clitic', ' ': 'word'}
+
+class _SameInEveryLanguage(dict):
+    def __init__(self, symbol):
+        super().__init__()
+        self.symbol = symbol
+
+    def __missing__(self, language):
+        return [self.symbol]
+
+class Boundary(Correspondence):
+    def __init__(self, symbol):
+        super().__init__({' ': '#'}.get(symbol, symbol), (None, None), [''], symbol,
+                         _SameInEveryLanguage(symbol))
+        self.kind = BOUNDARY_SYMBOLS[symbol]
+        self.expanded_context = (None, None)
+
+    def __repr__(self):
+        return f'<Boundary({self.proto_form!r})>'
+
+    # one object a symbol, also after a checkpoint is read back
+    def __reduce__(self):
+        return (boundary, (self.proto_form,))
+
+BOUNDARIES = {symbol: Boundary(symbol) for symbol in BOUNDARY_SYMBOLS}
+
+def boundary(symbol):
+    return BOUNDARIES[symbol]
+
+def boundary_text(glyphs):
+    """glyphs as they are parsed: one space between words, none around."""
+    return ' '.join(glyphs.split())
+
+def without_morph_boundaries(cs):
+    """(cs without its morph boundaries, the places they were): a place is
+    the number of correspondences before it, e.g. (5,) for kratŭk-ŭjĭ."""
+    kept, breaks = [], []
+    for c in cs:
+        if isinstance(c, Boundary) and c.kind == 'morph':
+            if kept and (not breaks or breaks[-1] != len(kept)):
+                breaks.append(len(kept))
+        else:
+            kept.append(c)
+    breaks = tuple(b for b in breaks if b < len(kept))
+    return tuple(kept), breaks
+
+def parsing_correspondences(parameters):
+    """The correspondences forms are parsed by: the table's, and one for
+    each morph of its morphology with listed reflexes (morphology.Listed,
+    morphology.Innovation for one with no proto-form), matched whole where
+    the morph canon can place it."""
+    morphology = getattr(parameters, 'morphology', None)
+    if morphology is None:
+        return parameters.table.correspondences
+    listed = morphology.listed_correspondences(parameters.table.correspondences)
+    return parameters.table.correspondences + listed if listed else parameters.table.correspondences
+
+def seen_by_context(c, side):
+    """What the context of c's neighbour sees of c, in a table matched by
+    constituents (side -1: c's end, seen from its right; 0: its start, seen
+    from its left): its proto-form, but for a listed morph
+    (morphology.Listed) the proto-segment at that edge, as sound change
+    sees through a morph boundary (*dobr-ŭjĭ: the r before a back ŭ),
+    unless the morph is opaque, when it is its whole proto-form, which a
+    context naming a class of segments does not match."""
+    pieces = getattr(c, 'pieces', None)
+    if pieces and not getattr(c, 'opaque', False):
+        return pieces[side]
+    return c.proto_form
+
+
+def glyphs_context_matches(c, context, side):
+    """Whether a context written in glyphs matches c's proto-form at that
+    edge (side -1: its end; 0: its start); an opaque listed morph's only as
+    a whole (see seen_by_context)."""
+    if getattr(c, 'opaque', False):
+        return c.proto_form == context
+    return c.proto_form.endswith(context) if side == -1 else c.proto_form.startswith(context)
+
+
+NO_BOUNDARIES = (frozenset(), frozenset())
+
+def boundary_context(c):
+    """(left, right): the elements of c's context that name a boundary
+    (see CONTEXT_BOUNDARIES), as (symbol, rest) pairs; next_correspondence_map
+    takes them out of c.expanded_context."""
+    return getattr(c, 'boundary_context', NO_BOUNDARIES)
+
+def _take_boundaries(c, side):
+    expanded = c.expanded_context[side]
+    if not expanded:
+        return frozenset()
+    named = frozenset(split_boundary(e, side) for e in expanded
+                      if split_boundary(e, side)[0] is not None)
+    if named:
+        for symbol, rest in named:
+            if symbol == '=' and rest:
+                raise ValueError(
+                    f'{c.id}: "{join_boundary(symbol, rest, side)}" in a context: in a '
+                    f'correspondence, a clitic boundary stands alone ("=")')
+        plain = {e for e in expanded if split_boundary(e, side)[0] is None}
+        c.expanded_context = ((plain, c.expanded_context[1]) if side == 0
+                              else (c.expanded_context[0], plain))
+    return named
+
+class NextMap(collections.defaultdict):
+    """next_correspondence_map's {c: the correspondences that may follow c},
+    with across: {(c, nextc): the boundary, '-' or '=', that nextc may
+    follow c across only}, by a context that names it."""
+    def __init__(self, default_factory=set, across=None):
+        super().__init__(default_factory)
+        self.across = across if across is not None else {}
+
+    def __reduce__(self):
+        return (NextMap, (self.default_factory, self.across), None, None, iter(self.items()))
+
 def next_correspondence_map(parameters):
     regex = parameters.syllable_canon.regex
     sound_classes = parameters.syllable_canon.sound_classes
-    correspondences = parameters.table.correspondences
+    correspondences = parsing_correspondences(parameters)
     supra_segmentals = parameters.syllable_canon.supra_segmentals
     context_match_type = parameters.syllable_canon.context_match_type
 
-    # expand out the cover class abbreviations
+    # expand out the cover class abbreviations; the elements that name a
+    # boundary are kept apart (boundary_context)
+    named_boundaries = False
     for correspondence in correspondences:
         correspondence.expanded_context = (
             expanded_contexts(correspondence, 0, sound_classes),
             expanded_contexts(correspondence, 1, sound_classes))
+        correspondence.boundary_context = (_take_boundaries(correspondence, 0),
+                                           _take_boundaries(correspondence, 1))
+        named_boundaries = named_boundaries or any(correspondence.boundary_context)
 
     def matches_this_left_context(c, last):
         return (c.context[0] is None or
-                (any(last.proto_form.endswith(context)
+                (any(glyphs_context_matches(last, context, -1)
                      for context in c.expanded_context[0])
                  if context_match_type == 'glyphs' else
-                 last.proto_form in c.expanded_context[0]))
+                 seen_by_context(last, -1) in c.expanded_context[0]))
 
     def matches_last_right_context(c, last, bypass_supra=True):
         # implements bypassing of suprasegmentals the other way
@@ -625,10 +836,10 @@ def next_correspondence_map(parameters):
             if c.proto_form in supra_segmentals:
                 return True
         return (last.context[1] is None or
-                (any(c.proto_form.startswith(context)
+                (any(glyphs_context_matches(c, context, 0)
                      for context in last.expanded_context[1])
                  if context_match_type == 'glyphs' else
-                 c.proto_form in last.expanded_context[1]))
+                 seen_by_context(c, 0) in last.expanded_context[1]))
 
     def matches_context(c, last, bypass_supra=True):
         return (matches_this_left_context(c, last) and
@@ -651,11 +862,40 @@ def next_correspondence_map(parameters):
     def make_blocked_given(correspondence):
         return lambda last: matches_this_left_context(correspondence, last)
 
-    next_map = collections.defaultdict(set)
+    def seen_past_boundary(rest, c, side):
+        """Whether c, across a boundary, is what a context element that
+        names it wants: rest, or anything for none."""
+        if not rest:
+            return True
+        if context_match_type == 'glyphs':
+            return glyphs_context_matches(c, rest, side)
+        return seen_by_context(c, side) == rest
+
+    def boundary_between(nextc, c):
+        """The boundary ('-' or '=') nextc may follow c across, though not
+        without it, by a context that names it; or None."""
+        left, right = boundary_context(nextc)[0], boundary_context(c)[1]
+        if not left and not right:
+            return None
+        if c is parameters.table.initial_marker:      # the start, or after a clitic boundary
+            return '=' if ('=', '') in left else None
+        left_met = matches_this_left_context(nextc, c) or any(
+            symbol == '-' and seen_past_boundary(rest, c, -1) for symbol, rest in left)
+        right_met = matches_last_right_context(nextc, c) or any(
+            symbol == '-' and seen_past_boundary(rest, nextc, 0) for symbol, rest in right)
+        return '-' if left_met and right_met else None
+
+    next_map = NextMap()
+    across = next_map.across
     for c in [parameters.table.initial_marker] + correspondences:
         for nextc in correspondences:
             if matches_context(nextc, c):
                 next_map[c].add(nextc)
+            elif named_boundaries:
+                symbol = boundary_between(nextc, c)
+                if symbol:
+                    next_map[c].add(nextc)
+                    across[(c, nextc)] = symbol
 
     blocked_given_map = {}
 
@@ -682,9 +922,17 @@ def next_correspondence_map(parameters):
     # proto-form instead of trying every pair: with no such candidates
     # (e.g. a large generated table with no contexts) the loops cost next
     # to nothing, rather than growing with the cube of the table's size.
+    #
+    # The principle orders the rows of the table. A morph's listed reflexes
+    # (morphology.Listed) are no row: matched whole where the morph canon
+    # places the morph, they neither block a row nor are blocked by one.
+    # (NOM *i, listed in y only and so final only, _#, would else keep the
+    # regular *i from ending a word in every language.)
+    rows = parameters.table.correspondences
+    listed = frozenset(correspondences[len(rows):])
     with_left_context = collections.defaultdict(list)
     with_right_context = collections.defaultdict(list)
-    for c2 in correspondences:
+    for c2 in rows:
         if c2.context[0] is not None:
             with_left_context[c2.proto_form].append(c2)
         if c2.context[1] is not None:
@@ -694,10 +942,12 @@ def next_correspondence_map(parameters):
         nextcs_ = list(nextcs)
         nextcs_set = set(nextcs_)
         for nextc1 in nextcs_:
+            if nextc1 in listed:
+                continue
             # more_specific_left_context(nextc2, nextc1) needs a left
             # context on nextc2
             for nextc2 in with_left_context[nextc1.proto_form]:
-                if nextc2 not in nextcs_set:
+                if nextc2 not in nextcs_set or (c, nextc2) in across:
                     continue
                 if (nextc1 != nextc2) and (nextc1.proto_form == nextc2.proto_form):
                     # The possible rules matching the context Y_R of
@@ -711,7 +961,7 @@ def next_correspondence_map(parameters):
                         break
         # both cases below need more_specific_right_context(c2, c), i.e. a
         # right context on c2
-        for c2 in with_right_context[c.proto_form]:
+        for c2 in (() if c in listed else with_right_context[c.proto_form]):
             if (c != c2) and (c.proto_form == c2.proto_form):
                 # X / R_Y unconditionally blocks all rules X / R_Z where Y
                 # is more specific than Z from transitioning to
@@ -743,7 +993,7 @@ def next_correspondence_map(parameters):
     # X / V_W (Y, Z more specific than V, W) from ending the word when the
     # correspondence before it matches Y.
     final_blockers = collections.defaultdict(list)
-    for c in correspondences:
+    for c in rows:
         if not (c.context[1] is None or '#' in c.expanded_context[1]):
             continue      # c cannot end a word anyway
         for c2 in with_right_context[c.proto_form]:
@@ -836,6 +1086,35 @@ class RContextQueue:
                 new.append(new_group)
         return RContextQueue(new)
 
+    def pass_boundary(self, symbol):
+        """The queue past a boundary in the form (BOUNDARY_SYMBOLS), or False
+        if a context waiting to be met cannot pass it. A morph boundary is
+        seen through, but by a context that names it ('-k', '-'), which
+        meets it. A clitic or word boundary ends the phonological word: '#'
+        is met there, and '=' (or '=k') at a clitic boundary."""
+        new = []
+        for contexts in self.todo:
+            group, met = [], False
+            for context in contexts:
+                if context.startswith(symbol):
+                    if context == symbol:
+                        met = True
+                    else:
+                        group.append(context[len(symbol):])
+                elif symbol == '-':
+                    group.append(context)
+                elif context == '#':
+                    met = True
+            if met:
+                continue
+            if not group:
+                return False
+            new.append(group)
+        return RContextQueue(new)
+
+    def names_morph_boundary(self):
+        return any(context.startswith('-') for contexts in self.todo for context in contexts)
+
     # We are in the 'end' state if there are no outstanding contexts
     # or the only group left has an end of parse marker '#'.
     def end(self):
@@ -854,11 +1133,24 @@ class RContextQueue:
 # multiple analysis to try, and hence we just scan the form at each
 # stage and perform string substitution to get the form at a previous
 # stage.
+#
+# Boundaries the form marks (BOUNDARY_SYMBOLS) take up no segment: a
+# context sees through a morph boundary unless it names one ('-k'), and a
+# clitic or word boundary ends a phonological word, so '#' is met before it
+# and '$' after it. A context that names a morph boundary the form does not
+# mark is met, in a table with a morphology, by one the morphology must
+# find: the boundary is put in the earlier form, which the tokenizer then
+# reads as marked, and the reconstruction is made only if an analysis has a
+# morph boundary there (make_tokenizer's placed). Without a morphology, only
+# boundaries the form marks meet it.
+_INFERRED = 'inferred'
+
 def make_apply_rules(parameters, language):
     rules = parameters.table.rules
     sound_classes = parameters.syllable_canon.sound_classes
     rule_map, token_lengths, max_stage = partition_rules(rules, language)
     lost = rule_map.get('', [])   # outcome ∅: the form has nothing where the input was
+    infer = getattr(parameters, 'morphology', None) is not None
 
     # expand out the cover class abbreviations
     for rule in rules:
@@ -867,10 +1159,40 @@ def make_apply_rules(parameters, language):
             expanded_contexts(rule, 1, sound_classes))
 
     def matches_this_left_context(rule, input):
-        return (rule.context[0] is None or
-                any(input.endswith(context) if context != '$'
-                    else input == ''
-                    for context in rule.expanded_context[0]))
+        """Whether rule's left context is met at the end of input (the
+        earlier form so far): True; _INFERRED if by a morph boundary to be
+        put there (see above); or False."""
+        if rule.context[0] is None:
+            return True
+        seen = input.replace('-', '') if '-' in input else input
+        inferred = False
+        for context in rule.expanded_context[0]:
+            boundary, rest = split_boundary(context, 0)
+            if context == '$':
+                if seen == '' or seen.endswith((' ', '=')):
+                    return True
+            elif boundary is None:
+                if seen.endswith(context):
+                    return True
+            elif input.endswith(context):
+                return True
+            elif (boundary == '-' and infer and seen and not seen.endswith((' ', '='))
+                  and not input.endswith('-') and input.endswith(rest)):
+                inferred = True
+        return _INFERRED if inferred else False
+
+    def consume(rqueue, segment):
+        """(rqueue past segment, whether a morph boundary is to be put before
+        it: see above), or None if a context waiting to be met is not."""
+        rmatch = rqueue.match_consume(segment)
+        if rmatch:
+            return rmatch, False
+        if infer and rqueue.names_morph_boundary():
+            past = rqueue.pass_boundary('-')
+            rmatch = past and past.match_consume(segment)
+            if rmatch:
+                return rmatch, True
+        return None
 
     def apply_rules(form):
         # for each stage, generate the candidate forms for the next
@@ -882,8 +1204,12 @@ def make_apply_rules(parameters, language):
                 form_length = len(form)
                 def apply(rule, next_position, input, rqueue, applied_rules, restored):
                     segment = rule_segment(rule.input)
-                    rmatch = rqueue.match_consume(segment)
-                    if rmatch and matches_this_left_context(rule, input):
+                    left = matches_this_left_context(rule, input)
+                    consumed = consume(rqueue, segment) if left else None
+                    if consumed is not None:
+                        rmatch, boundary_before = consumed
+                        if left is _INFERRED or boundary_before:
+                            input += '-'
                         gen(next_position, input + segment,
                             rmatch.add_rule_right_contexts(rule),
                             applied_rules + [rule], restored)
@@ -913,9 +1239,16 @@ def make_apply_rules(parameters, language):
                             if rule.stage == stage:
                                 apply(rule, next_position, input, rqueue, applied_rules, False)
                     next_token = form[position]
-                    rmatch = rqueue.match_consume(next_token)
-                    if rmatch:
-                        gen(position + 1, input + next_token, rmatch, applied_rules)
+                    if next_token in BOUNDARY_SYMBOLS:
+                        past = rqueue.pass_boundary(next_token)
+                        if past:
+                            gen(position + 1, input + next_token, past, applied_rules)
+                        return
+                    consumed = consume(rqueue, next_token)
+                    if consumed is not None:
+                        rmatch, boundary_before = consumed
+                        gen(position + 1, input + ('-' if boundary_before else '') + next_token,
+                            rmatch, applied_rules)
                 gen(0, '', RContextQueue([]), [])
             for (candidate, history) in candidates:
                 gen_next_candidates(candidate, history)
@@ -934,11 +1267,121 @@ def make_apply_rules(parameters, language):
 def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     regex = parameters.syllable_canon.regex
     supra_segmentals = parameters.syllable_canon.supra_segmentals
-    correspondences = parameters.table.correspondences
+    correspondences = parsing_correspondences(parameters)
     context_match_type = parameters.syllable_canon.context_match_type
     rule_map, token_lengths = partition_correspondences(
         correspondences,
         accessor)
+    # a morph's listed reflexes (morphology.Listed): a parse with one is kept
+    # only if the morph canon can place it where it fell; and one with a
+    # morph boundary (marked in the form, or put there for a context that
+    # names one: see make_apply_rules) only if an analysis has one there
+    listed = frozenset(correspondences[len(parameters.table.correspondences):])
+    morphology = getattr(parameters, 'morphology', None)
+    morph_boundary = BOUNDARIES['-']
+    # nextc -> the boundary it may follow last across only, for each last
+    across_after = {}
+    for (c, nextc), symbol in getattr(next_map, 'across', {}).items():
+        across_after.setdefault(c, {})[nextc] = symbol
+
+    def placed(parse):
+        if not any(c in listed or c is morph_boundary for c in parse):
+            return True
+        cs, breaks = without_morph_boundaries(parse)
+        return morphology.can_place(cs, breaks, supra_segmentals)
+
+    def crossed_morph_boundary(parse):
+        """Whether parse ends in a morph boundary (but suprasegmentals)."""
+        for c in reversed(parse):
+            if c is morph_boundary:
+                return True
+            if isinstance(c, Boundary) or c.proto_form not in supra:
+                return False
+        return False
+
+    def boundary_needed(needs, c, parse):
+        """For c to follow the end of parse: None if it may as it is; True
+        if a morph boundary is to be put before it, for a context that names
+        one the form does not mark; False if it may not (needs: across_after's
+        for the last correspondence)."""
+        symbol = needs.get(c) if needs else None
+        if symbol is None:
+            return None
+        if symbol == '=':
+            return None if parse and parse[-1] is BOUNDARIES['='] else False
+        if crossed_morph_boundary(parse):
+            return None
+        return True if morphology is not None else False
+
+    # a listed morph whose cell is blank in this language: its reflexes are
+    # the regular ones, so the correspondences that spell its proto-form are
+    # it too (regular_as_listed), and the reconstruction meets the listed one;
+    # an innovation (no proto-form to spell) has none
+    blank = collections.defaultdict(list)       # proto-form -> [Listed]
+    for c in listed:
+        if not accessor(c) and not c.innovation:
+            blank[c.proto_form].append(c)
+    longest_blank = max((len(proto) for proto in blank), default=0)
+    MAX_VARIANTS = 16
+
+    def neighbour(parse, i, step):
+        """The correspondence a context at place i sees, looking back (step
+        -1) or on (+1): past morph boundaries and suprasegmentals; the start
+        (initial_marker) or end (None) of a word at its edge."""
+        i += step
+        while 0 <= i < len(parse):
+            c = parse[i]
+            if isinstance(c, Boundary):
+                if c.kind != 'morph':
+                    break
+            elif c.proto_form not in supra:
+                return c
+            i += step
+        return parameters.table.initial_marker if step < 0 else None
+
+    def regular_as_listed(parse):
+        """parse, each run of its correspondences that spells the proto-form
+        of a listed morph blank here, where the morph may go, as that morph:
+        every way of doing so, but parse itself."""
+        n = len(parse)
+        spans = collections.defaultdict(list)   # i -> [(j, Listed)]
+        for i in range(n):
+            if isinstance(parse[i], Boundary) or not parse[i].proto_form:
+                continue
+            text = ''
+            for j in range(i, n):
+                c = parse[j]
+                if isinstance(c, Boundary):
+                    break
+                text += c.proto_form
+                if len(text) > longest_blank:
+                    break
+                if not c.proto_form:
+                    continue
+                for morph in blank.get(text, ()):
+                    after = neighbour(parse, j, 1)
+                    if after is None:
+                        fits = morph.context[1] is None or '#' in morph.expanded_context[1]
+                    else:
+                        fits = morph not in word_final_only and after in next_map.get(morph, ())
+                    if fits and morph in next_map.get(neighbour(parse, i, -1), ()):
+                        spans[i].append((j + 1, morph))
+        if not spans:
+            return []
+        variants = []
+
+        def build(i, made, changed):
+            if len(variants) >= MAX_VARIANTS:
+                return
+            if i == n:
+                if changed:
+                    variants.append(tuple(made))
+                return
+            for (j, morph) in spans.get(i, ()):
+                build(j, made + [morph], True)
+            build(i + 1, made + [parse[i]], changed)
+        build(0, [], False)
+        return variants
 
     @lru_cache(maxsize=None)
     def partial_regex_match(syllable_parse):
@@ -956,7 +1399,8 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     no_blocks = {}
     # correspondences whose right context is only the end of the word
     word_final_only = frozenset(c for c in correspondences
-                                if c.context[1] and c.expanded_context[1] == {'#'})
+                                if c.context[1] and c.expanded_context[1] == {'#'}
+                                and not boundary_context(c)[1])
 
     def tokenize(form, statistics):
         parses = set()
@@ -1054,16 +1498,16 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 # Determine which side of the context failed.
                 if context_match_type == 'glyphs':
                     left_ok = (c.context[0] is None or
-                               any(last.proto_form.endswith(ctx)
+                               any(glyphs_context_matches(last, ctx, -1)
                                    for ctx in c.expanded_context[0]))
                     right_ok = (last.context[1] is None or
-                                any(c.proto_form.startswith(ctx)
+                                any(glyphs_context_matches(c, ctx, 0)
                                     for ctx in last.expanded_context[1]))
                 else:
                     left_ok  = (c.context[0] is None or
-                                last.proto_form in c.expanded_context[0])
+                                seen_by_context(last, -1) in c.expanded_context[0])
                     right_ok = (last.context[1] is None or
-                                c.proto_form in last.expanded_context[1])
+                                seen_by_context(c, 0) in last.expanded_context[1])
 
                 if not left_ok and c.context[0] is not None:
                     return (False, f"left context {', '.join(c.context[0])} fails")
@@ -1103,6 +1547,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 #filler = '. ' * len(parse)
                 #statistics.add_debug_note(f'{filler}{len(parse)}, {form}, *{correspondences_as_proto_form_string(parse)}, {correspondences_as_ids(parse)}, {syllable_parse}')
             blocked = blocked_after.get(last, no_blocks)
+            needs = across_after.get(last)
             if position >= form_length:
                 # check whether the last token's right context had a word final
                 # marker or a catch all environment, and that no more
@@ -1133,6 +1578,29 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                     left_q     = left_ann if left_ann else "''"
                     _note_dead_end(position,
                         f"{left_q} + '' : right context {last_label} '{ctx_vals}' fails at word-final")
+            # A boundary the form marks (see BOUNDARY_SYMBOLS) is read here,
+            # before word_final_only stops the parse: the end of a word is
+            # where those correspondences go.
+            b = BOUNDARIES.get(form[position]) if position < form_length else None
+            if b is not None and b.kind == 'morph':
+                parse.append(b)
+                gen(position + 1, parse, last, lastlast, syllable_parse)
+                parse.pop()
+            elif b is not None:
+                blocked_given = blocked.get(WORD_END)
+                if (last is not parameters.table.initial_marker
+                        and match.partial is False
+                        and (last.context[1] is None or '#' in last.expanded_context[1]
+                             or (b.proto_form == '=' and ('=', '') in boundary_context(last)[1]))
+                        and not (blocked_given is not None and blocked_given(lastlast))):
+                    parse.append(b)
+                    gen(position + 1, parse, parameters.table.initial_marker, None, '')
+                    parse.pop()
+                elif track:
+                    left_ann = _format_left(parse)
+                    _note_dead_end(position,
+                        f"{left_ann if left_ann else repr('')} : the word cannot end "
+                        f"before {b.kind} boundary '{b.proto_form}'")
             # if the last token was marked as only word final then stop
             if last in word_final_only:
                 return
@@ -1147,7 +1615,10 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             for c in epenthesis:
                 if c in successors:
                     blocked_given = blocked.get(c)
-                    if blocked_given is None or not blocked_given(lastlast):
+                    need = boundary_needed(needs, c, parse) if needs else None
+                    if need is not False and (blocked_given is None or not blocked_given(lastlast)):
+                        if need:
+                            parse.append(morph_boundary)
                         parse.append(c)
                         if c.proto_form in supra:
                             next_last, next_lastlast = last, lastlast
@@ -1157,6 +1628,8 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                             gen(position, parse, next_last, next_lastlast,
                                 syllable_parse + syllable_type)
                         parse.pop()
+                        if need:
+                            parse.pop()
             if position >= form_length:
                 return
             text_matched_corrs = []   # (c, next_pos) pairs whose daughter form matches here
@@ -1169,8 +1642,12 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         text_matched_corrs.append((c, next_position))
                     if c in successors:
                         blocked_given = blocked.get(c)
-                        if blocked_given is None or not blocked_given(lastlast):
+                        need = boundary_needed(needs, c, parse) if needs else None
+                        if need is not False and (blocked_given is None
+                                                  or not blocked_given(lastlast)):
                             text_progress = True
+                            if need:
+                                parse.append(morph_boundary)
                             parse.append(c)
                             if c.proto_form in supra:
                                 next_last, next_lastlast = last, lastlast
@@ -1180,7 +1657,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                                 gen(next_position, parse, next_last, next_lastlast,
                                     syllable_parse + syllable_type)
                             parse.pop()
-            if track and not text_progress:
+                            if need:
+                                parse.pop()
+            if track and not text_progress and b is None:
                 if text_matched_corrs:
                     # Reason 2: constituent exists but every candidate was context-blocked.
                     # Group by (left, actual_char, right, context_description) so that
@@ -1219,7 +1698,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         + (f' after {left_ann}' if left_ann else ''))
 
         gen(0, [], parameters.table.initial_marker, None, '')
-        if not parses:
+        if blank and parses:
+            parses.update([v for p in list(parses) for v in regular_as_listed(p)])
+        unplaced = set()
+        if morphology is not None and parses:
+            unplaced = {p for p in parses if not placed(p)}
+            parses -= unplaced
+        if not parses and not unplaced:
             # No parse: search again, this time recording the dead ends.
             track = True
             gen(0, [], parameters.table.initial_marker, None, '')
@@ -1252,7 +1737,18 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             return 7
 
         # Store failure reasons for project_back to pick up if this form failed.
-        if not parses:
+        if not parses and unplaced:
+            # every parse had a listed morph where the morph canon has no place
+            reasons = sorted({
+                f'*{correspondences_as_proto_form_string(p)}: the morph canon has no place for '
+                + (', '.join(dict.fromkeys(c.id for c in p if c in listed))
+                   or 'a morph boundary where the form or a context puts one')
+                for p in unplaced})
+            extra = len(reasons) - _MAX_FAILURE_REASONS
+            reasons = reasons[:_MAX_FAILURE_REASONS] + ([f'… and {extra} more'] if extra > 0 else [])
+            statistics._pending_failure_reasons = reasons
+            statistics._pending_all_failure_reasons = None
+        elif not parses:
             if _fail_total[0] == 0:
                 # No dead-end was ever recorded: every parse path was pruned by
                 # the syllable canon before reaching any constituent check or
@@ -1314,6 +1810,12 @@ def postdict_daughter_forms(proto_form, parameters):
 def project_back(lexicons, parameters, statistics):
     reconstructions = collections.defaultdict(list)
     next_map, blocked_given_map = next_correspondence_map(parameters)
+    morphology = getattr(parameters, 'morphology', None)
+    if morphology is not None:
+        for c in parsing_correspondences(parameters)[len(parameters.table.correspondences):]:
+            statistics.add_note(listed_note(c))
+        for note in morphology.listed_notes:
+            statistics.add_note(note)
     number_of_forms = 0
     for lexicon in lexicons:
         # we don't want to tokenize the same glyphs more than once, so
@@ -1342,18 +1844,39 @@ def project_back(lexicons, parameters, statistics):
         quirky_forms = []
         if parameters.table.quirks:
             quirky_forms = lexicon.quirky_forms(parameters.table.quirks)
+            if lexicon is lexicons[0]:
+                statistics.add_note(exception_types_note(parameters.table.quirks.values()))
             statistics.add_note(f'{lexicon.language}: found {len(quirky_forms)} forms with expected alternatives')
 
         failure_memo     = {}   # glyphs → deepest failure reasons
         all_failure_memo = {}   # glyphs → all-depths {pos: [reasons]} dict
 
+        # glyphs → {reconstruction: where its morph boundaries are}, for the
+        # forms that mark some (see without_morph_boundaries). Parses of one
+        # reconstruction may divide it in more than one place, where a
+        # correspondence the form has no letters for is beside a boundary
+        # (DEMO93 tuk ⁴ʈo-sim: *ᴮgro-tsim and *ᴮgrot-sim, *t being ∅ in
+        # tuk): the latest division is kept, so such a correspondence goes
+        # with the morph before the boundary, as a final does, whatever
+        # order the parses come in. (With a morphology, a division no
+        # analysis has is gone already: see make_tokenizer's placed.)
+        breaks_memo = {}
+
         def get_parses(glyphs):
-            """Return list of (cs, history) for a glyph string, memoised."""
+            """Return list of (cs, history) for a glyph string, memoised.
+            A morph boundary the form marks is not in cs (see
+            without_morph_boundaries); breaks_memo says where it was."""
             if glyphs in memo:
                 return memo[glyphs]
             parses = []
-            for (stage_0_form, history) in apply_rules(glyphs):
-                parses += [(x, history) for x in tokenize(stage_0_form, statistics)]
+            for (stage_0_form, history) in apply_rules(boundary_text(glyphs)):
+                for x in tokenize(stage_0_form, statistics):
+                    cs, breaks = without_morph_boundaries(x)
+                    parses.append((cs, history))
+                    if breaks:
+                        known = breaks_memo.setdefault(glyphs, {})
+                        if breaks > known.get(cs, ()):
+                            known[cs] = breaks
             memo[glyphs] = parses
             if not parses:
                 # Capture failure reasons left by the last tokenize call.
@@ -1368,15 +1891,21 @@ def project_back(lexicons, parameters, statistics):
         def commit_parses(form, parses):
             """Add successful parses to reconstructions, incrementing count_of_parses."""
             nonlocal count_of_parses
+            marked = breaks_memo.get(form.glyphs, {})
             for (cs, history) in parses:
                 count_of_parses += 1
                 if history == []:
                     reconstructions[cs].append(form)
                 else:
                     reconstructions[cs].append(Stage0Form(form, history))
+                if cs in marked:
+                    for attested in form.attested_support:
+                        statistics.morph_breaks.setdefault((attested, cs), marked[cs])
 
         for form in list(lexicon.forms) + quirky_forms:
-            if not form.glyphs or form.glyphs.strip() in ('', '?'):
+            # nothing but boundaries (e.g. '-------') is a missing form too
+            if (not form.glyphs or form.glyphs.strip() == '?'
+                    or not boundary_text(form.glyphs).strip(''.join(BOUNDARY_SYMBOLS))):
                 continue
             statistics.add_debug_note(f'!Parsing {form}...')
             orig_parses = get_parses(form.glyphs)
@@ -1626,6 +2155,26 @@ def pick_derivation(cognate_sets, statistics, only_with_mel):
 # glyphs the same way the tokenizer matched them (the glyphs are those that
 # were parsed, i.e. already fuzzied; the table's tokens are matched as written).
 
+def listed_note(c):
+    """The run's note on a listed morph (morphology.Listed): its reflexes,
+    and where they are matched: an ending's at the end of a word only."""
+    where = ('at the end of a word' if c.context[1] == ['#']
+             else 'where the morph canon places it')
+    what = 'an innovation, no proto-form' if c.innovation else f'*{c.proto_form}'
+    return (f'listed reflexes of {c.id} ({what}), {where}: '
+            + '; '.join(f'{language} {", ".join(reflexes)}'
+                        for language, reflexes in c.daughter_forms.items()))
+
+def reflexes_of(c, language):
+    """c's reflexes in language as a form shows them: for a listed morph
+    whose cell is blank there, the regular ones (morphology.Listed.regular),
+    as a regular parse of it was read as the morph. A word or clitic
+    boundary's is its symbol, in every language (its daughter_forms has it
+    by __missing__, which get does not call)."""
+    if isinstance(c, Boundary):
+        return c.daughter_forms[language]
+    return c.daughter_forms.get(language) or getattr(c, 'regular', {}).get(language) or []
+
 def align_parse(parse, glyphs, accessor):
     """Return [(correspondence, variant_index), ...] aligning parse to glyphs,
     or None when no alignment exists.
@@ -1707,14 +2256,19 @@ def tally_set_usage(root_forms, param_tree, statistics):
                 item = used.setdefault((level, form.attested_support),
                                        {'language': language, 'corrs': set(),
                                         'segs': set(), 'unaligned': False})
+                # as the form was parsed: its morph boundaries are not in
+                # the reconstruction
                 aligned = align_parse(
-                    proto_form.correspondences, form.glyphs,
-                    lambda c, language=language: c.daughter_forms.get(language) or [])
-                item['corrs'].update(c.id for c in proto_form.correspondences)
+                    proto_form.correspondences,
+                    boundary_text(form.glyphs).replace('-', ''),
+                    lambda c, language=language: reflexes_of(c, language))
+                item['corrs'].update(c.id for c in proto_form.correspondences
+                                     if not isinstance(c, Boundary))
                 if aligned is None:
                     item['unaligned'] = True
                 else:
-                    item['segs'].update((c.id, index) for (c, index) in aligned)
+                    item['segs'].update((c.id, index) for (c, index) in aligned
+                                        if not isinstance(c, Boundary))
                 if isinstance(form, ProtoForm):
                     walk(form)
 
@@ -1751,9 +2305,10 @@ def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table)
     # create_sets now emits every parsed-but-unmatched form directly to
     # singleton_support, so the residue must be empty.  If it isn't, the
     # pipeline has a new gap and we want to know about it loudly.
-    forms_accounted_for = set(statistics.failed_parses)
+    in_sets = set()
     for (_, _, attested_support, _) in final_sets:
-        forms_accounted_for |= attested_support
+        in_sets |= attested_support
+    forms_accounted_for = in_sets | set(statistics.failed_parses)
     for (_, _, attested_support, _) in statistics.singleton_support:
         forms_accounted_for |= attested_support
 
@@ -1762,6 +2317,12 @@ def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table)
         for form in sorted(silent_drops, key=lambda f: (f.language, f.glyphs)):
             print(f'WARNING: {form.language} {form.glyphs!r} ({form.gloss!r}) '
                   f'parsed but reached no output bucket — pipeline gap!')
+
+    # Of the singletons, only those of a form in no set (an isolate) are
+    # used again (extract_isolates), so only those are kept: the others were
+    # most of what a big run holds (BIG SLAVIC: 400 MB of its 550).
+    statistics.singleton_support = [singleton for singleton in statistics.singleton_support
+                                    if not singleton[2] <= in_sets]
 
     return final_sets, statistics
 
@@ -1881,9 +2442,10 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
     if attested_lexicons is None:
         attested_lexicons = read.read_attested_lexicons(settings)
     mels, associated_mels_table = semantic_setup(settings, attested_lexicons)
+    param_tree = parameter_tree_from_settings(settings, mels)
     result = upstream_tree(settings.upstream_target,
                            settings.upstream,
-                           parameter_tree_from_settings(settings, mels),
+                           param_tree,
                            attested_lexicons,
                            only_with_mel,
                            associated_mels_table,
@@ -1908,6 +2470,26 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
             f"{o['sets_overlapping']} of {o['sets']} sets overlap another, in {o['clusters']} clusters")
     except Exception as exc:
         result.statistics.add_note(f'WARNING: overlap statistics could not be made: {exc!r}')
+    add_families(result, param_tree.get(settings.upstream_target),
+                 associated_mels_table, only_with_mel)
+    return result
+
+def add_families(result, root_parameters, associated_mels_table, only_with_mel):
+    """The families above the word (morphology.families) of a run's result,
+    when the root's table has a morphology, in result.statistics.families,
+    with notes that count them; otherwise None there. The table's
+    morphology goes in result.statistics.morphology."""
+    statistics = result.statistics
+    statistics.morphology = getattr(root_parameters, 'morphology', None)
+    statistics.families = None
+    if statistics.morphology is None:
+        return result
+    import morphology
+    statistics.families = morphology.families(
+        statistics.morphology, statistics, result.forms, associated_mels_table,
+        only_with_mel, supra=root_parameters.syllable_canon.supra_segmentals)
+    for note in morphology.summary(statistics.families):
+        statistics.add_note(note)
     return result
 
 def print_form(form, level):
@@ -2107,7 +2689,10 @@ def compare_proto_lexicons(lexicon1, lexicon2, languages):
 # grovelling over the singleton sets. This process can be done
 # post-subset-filtering since non-isolates do not get lost during
 # filtering.
-def extract_isolates(lexicon):
+def extract_isolates(lexicon, limit=None):
+    """{isolate (a form in no set): [its reconstructions as ProtoForms]};
+    with limit, at most that many of each, for a display that shows no
+    more: a big run's isolates have hundreds of thousands."""
     non_isolate_forms = set()
     for proto_form in lexicon.forms:
         non_isolate_forms |= proto_form.attested_support
@@ -2120,6 +2705,8 @@ def extract_isolates(lexicon):
         for form in attested_support:
             if form not in non_isolate_forms:
                 effective_form = fuzzied_by_actual.get(form, form)
+                if limit is not None and len(isolates[effective_form]) >= limit:
+                    continue
                 isolates[effective_form].append(ProtoForm(lexicon.language,
                                                           correspondences,
                                                           supporting_forms,

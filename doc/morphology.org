@@ -1,0 +1,775 @@
+#+TITLE: A morphology module for RE
+#+DATE: 2026-12-03
+
+A design, part of it built on the =morphology= branch: see [[*Built so far (2026-12-03)][Built so
+far]] for what runs and what it does to SLAVIC. It starts from the SLAVIC project's exceptions
+and from how RE parses and groups forms today ([[file:../src/RE.py::1312][project_back]],
+[[file:../src/RE.py::1460][create_sets]]).
+
+* Summary
+
+- Reconstruct whole words, with morpheme and word boundaries visible to
+  the sound rules; then compare on part of the word (stem or root), not
+  the whole.
+- Boundaries (~-~ affix, ~=~ clitic, space for a word) become real
+  symbols that pass through Rules and the tokenizer and can be named in
+  contexts. Segmentation marked in the data wins; where there is none,
+  it is inferred from the morph canon.
+- In a context, =*x= names the proto side and =x= the modern side.
+- A *Morphology table*, shaped like the table of correspondences, lists
+  proto-morphemes (affixes, endings, themes) and, only where they are not
+  regular, their reflexes in each language. A *morph canon* says in what
+  order they come, as the syllable canon does for sounds.
+- Sets are grouped at the levels the morph canon declares: by default
+  *word*, *stem* and *root*, nested. A root-level set is a word family,
+  holding its stem- and word-level sets.
+- Allofams and other links between sets are merges with a relation type
+  (inflection, derivation, allofam, borrowing, analogy), always the
+  linguist's decision.
+- Exceptions get a type, so the ones that are left can be counted by
+  kind.
+
+* The problem, from the SLAVIC project
+
+** What the exceptions are
+
+=SLAVIC.standard.correspondences.xml= has 35 exceptions. 26 are
+morphology, not irregular sound change:
+
+| Kind                | Exceptions                                                                                                                         | What's going on                                                              |
+|---------------------+------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------|
+| Which form is cited | cz krátký, levý, pravý, studený, červený; pl krótki, lewy, czerwony; rus korótkij, krátkij, lévyj, právyj, studjónyj; bcs levo; sl levi | long (definite) adjective *-ĭjĭ vs. the short form OCS, BCS and Slovene cite |
+| Derivation          | bcs and sl stopalo; ocs kruglŭ; pl krągły, rus krúglyj; pl skrzydło                                                                | suffix *-adl-; prefix *o-; s-                                                 |
+| Verb class          | cz mysleti, pl myśleć                                                                                                              | *mysl-ě-ti vs. *mysl-i-ti                                                     |
+| Ending              | cz několik                                                                                                                         | lost *-o                                                                      |
+| Univerbation        | pl jeśli, rus jésli                                                                                                                | jest + li                                                                     |
+
+One is a back-formation (pl liść), and the other eight are real
+exceptions:
+
+| Kind            | Exceptions                              |
+|-----------------+-----------------------------------------|
+| Borrowing       | rus glavá (from OCS)                    |
+| Contamination   | rus kryló (kryti)                       |
+| Metathesis      | cz mlha                                 |
+| Dissimilation   | cz déšť                                 |
+| Sound change    | cz nehet (Old Czech o)                  |
+| Sporadic        | pl mówić (ł lost)                       |
+| Unexplained     | bcs magla, sl megla (strong yer reflex) |
+
+** Why the hacks go in both directions
+
+krátký is rewritten as the short form krátek. But OCS kruglŭ is given a
+prefix to become okrǫglŭ, and několik is given an ending to become
+několiko. The direction is arbitrary because what the linguist means is
+"same stem, different morphology", and RE has no way to say that. A set
+today is one whole-word reconstruction plus one MEL: set 79 of the last
+run is =*kortŭkŭ=, and cz krátký and pl krótki are in it only through
+their alternatives (=<lxq>krátek</lxq>=).
+
+* Sound change works across the boundary
+
+The obvious design is to strip the affixes and reconstruct the roots.
+For Slavic it fails. krátký and krátek have different stems on the
+surface (krátk- and krátek-) because Havlík's law counts yers across the
+morpheme boundary:
+
+- *kortŭk-ŭ: the final yer is weak, so the suffix yer is strong
+  (correspondence =ŭ-strong=): bcs kratak, sl kratek, cz krátek.
+- *kortŭk-ŭjĭ: the final yer is weak, the one before =j= strong, so the
+  suffix yer is weak (=ŭ-weak=): cz krátký, pl krótki, rus korótkij.
+
+Strip -ý from krátký and the krátk- that is left no longer contains what
+decided its shape. It can only be parsed by guessing the ending back.
+
+TGTM already strips without meaning to: [[file:../src/read.py::311][read_lexicon]] takes only
+=hw.text=, so every =<suffix>= that [[file:../src/addngl.py::126][adjust_hw]] split off is dropped
+before parsing.
+
+So the rule for the whole module: *reconstruct the whole word, with the
+boundaries visible to the sound rules, then compare on part of it.*
+
+* Terms, as RE would use them
+
+- Lemma :: a lexicon entry as cited (=<hw>=). Which paradigm cell is
+  cited differs by language and part of speech: Russian, Czech and Polish
+  cite the long adjective, OCS, BCS and Slovene the short one.
+- Stem :: the lemma without its inflection: root plus derivational
+  affixes.
+- Root :: the stem without its derivational affixes.
+- Word family :: all words, in all languages and within one language,
+  that share a root. Polish krągły and okrągły are two entries of one
+  family.
+- Allofam :: a variant of a family's root that affixes do not account
+  for: vowel grade (ablaut), and in Sino-Tibetan and Hmong-Mien the voicing
+  of initials or final -t/-n. Two reconstructions, one word history.
+- Inflectional paradigm :: the forms of one lexeme (case, number, gender,
+  tense, …). Here it mostly matters for which cell is cited, and because
+  endings condition the stem's shape (Havlík's law above).
+- Derivational paradigm :: the words formed from one root by derivation.
+  Across languages: which derivatives each language has (stopa and
+  stopalo).
+- Synchronic morphology :: one language's own affixes and segmentation,
+  including innovations with no ancestor (rus -ka).
+- Diachronic morphology :: the proto-language's morphemes and what
+  became of them, regularly or through analogy.
+
+* Design
+
+** 1. Boundaries
+
+Symbols, after the Leipzig glossing rules:
+
+| Symbol | Boundary   | Syllable canon | Example         |
+|--------+------------+----------------+-----------------|
+| =-=    | affix      | runs across it | krát-k-ý        |
+| ~=~    | clitic     | restarts       | smijati=se      |
+| space  | word       | restarts       | potomú što      |
+
+- They pass through Rules and the tokenizer without taking up a
+  segment, and come out in the proto-form: *kortŭk-ŭjĭ.
+- Contexts in rules and correspondences can name them beside the
+  segment they condition: =_-= before a morph boundary, =k-_= after k
+  and one, =_-K= before one and a member of K, ~_=~ before a clitic
+  boundary (alone, in a correspondence), as they can already name =#=
+  for the word end ([[file:../src/RE.py::750][next_correspondence_map]]). That is where sound changes
+  conditioned by morphology go, e.g. *s > š / _-j (pis-ati ~ piš-ǫ).
+  Where the form marks no morph boundary, a table with a morphology
+  lets the analysis supply one: the reconstruction is made only if an
+  analysis has a morph boundary there, as for one the form marks.
+- The reader keeps =<suffix>= elements, joined to the headword with
+  their =-=, instead of dropping them.
+- A headword with a comma ("roža, cvet", "s, z" in SLAVIC) is two
+  words in one entry; the reader should warn, not treat the comma as a
+  boundary.
+
+How much data this touches:
+
+| Project   | Headwords | With spaces | With ~-~, ~=~ or =<suffix>= |
+|-----------+-----------+-------------+-----------------------------|
+| SLAVIC    |     1,621 |           8 |                          13 |
+| ROMANCE   |     1,349 |         109 |                           0 |
+| TGTM      |     4,115 |         665 |                       1,420 |
+| HMONGMIEN |    12,998 |          22 |                       1,766 |
+
+Code touched: =read_lexicon= (read.py), =make_apply_rules= and
+=make_tokenizer= (boundaries as zero-width tokens), contexts in
+=next_correspondence_map= and =partition_rules=, and the canon match
+(=partial_regex_match=), which restarts at a clitic or word boundary.
+
+This step is useful on its own, before anything below exists.
+
+*** Contexts: =*= for the proto side
+
+Today every context is matched on the older side of its table:
+
+- a correspondence's contexts against the proto-forms of the
+  correspondences next to it ([[file:../src/RE.py::618][matches_this_left_context]]);
+- a rule's contexts against the earlier stage being rebuilt
+  ([[file:../src/RE.py::869][make_apply_rules]]).
+
+A context could also need the newer side: a listed reflex as attested
+(Russian =-ij=) rather than its proto-form (=*ŭjĭ=). So a context element
+is marked the way linguists mark forms:
+
+| Written | Matched against                                                      |
+|---------+----------------------------------------------------------------------|
+| =*x=    | the older side: the proto-form; for a rule, the earlier stage        |
+| =x=     | the newer side: the language's own form; for a rule, the later stage |
+
+On a correspondence row, an unstarred context is matched in each
+language against that language's own form.
+
+Every context in today's tables means the older side, and 20 tables in
+=projects/= have some (TGTM's about 80 rows each, ROMANCE's 81, SLAVIC's
+47 rows and its rules). So a table records the convention, as an
+attribute of =<tableOfCorr>=. A table without it is read with =*= added
+to every context, and is saved with the =*= written out. The REgtk table
+shows the =*=, so what a context means is visible where it is typed.
+
+** 2. The Morphology table
+
+A row is a morpheme instead of a sound:
+
+| MID       | Slot | Function         | *   | cz | pl | rus      | ocs | bcs | sl |
+|-----------+------+------------------+-----+----+----+----------+-----+-----+----|
+| ADJ.LONG  | END  | definite adj.    | ŭjĭ |    |    | -yj, -ij |     |     |    |
+| ADJ.SHORT | END  | indefinite adj.  | ŭ   |    |    |          |     |     |    |
+| INF       | END  | infinitive       | ti  |    |    |          |     |     |    |
+| TH.Ě      | THM  | ě-verbs          | ě   |    |    |          |     |     |    |
+| TH.I      | THM  | i-verbs          | i   |    |    |          |     |     |    |
+| O         | PFX  |                  | o   |    |    |          |     |     |    |
+| ALO       | SFX  | instrument       | alo |    |    |          |     |     |    |
+| DIM       | SFX  | diminutive       |     |    |    | -ka      |     |     |    |
+
+How a row is read:
+
+- Blank language cell = regular :: the sound correspondences parse the
+  affix like any other segment. Most rows are like this, so endings
+  still have to obey sound change.
+- Filled cell = listed reflex :: matched as a whole. Endings are where
+  analogy happens; this is the place to record it instead of bending the
+  sound correspondences. (The Russian cell above is an example of the
+  form, not a claim about the SLAVIC table.)
+- Blank proto cell = innovation :: an affix of the languages whose cells
+  are filled, with no ancestor. It is split off and labelled, and adds
+  nothing to the proto-form.
+
+Rows with a proto-form are diachronic morphology; rows without one are
+synchronic. The staged Rules already are each language's synchronic
+phonology; with boundaries in them they become its morphophonology.
+
+*** The morph canon
+
+A regular expression over slots, as the syllable canon is over sound
+classes:
+
+: PFX* ROOT SFX* THM? END?
+
+=ROOT= is what is left once the other slots are filled. The slot names
+are the project's own, like its sound classes.
+
+*** Parsing
+
+For each attested form:
+
+1. Segment the form. Boundaries marked in the data win. Where the data
+   has none, find the ways to split off listed reflexes and innovations
+   at the edges the morph canon allows (prefixes at the start, suffixes
+   and endings at the end), always including no split at all. A form
+   whose marked boundaries the canon cannot accept is reported, as a
+   failure is, not segmented again.
+2. Parse the rest through Rules and the tokenizer as today. The
+   correspondences before a listed morph can name it in their contexts
+   either way: =_*ŭjĭ= (its proto-form) or =_-ij= (the reflex as
+   attested). So conditioning across the boundary still works.
+3. Listed morphs add their proto-morph; innovations add nothing but are
+   kept for display.
+4. On the resulting proto-form, find the regular morphs by matching
+   their proto-forms where the morph canon allows (or at marked
+   boundaries). Keep every analysis that fits the canon, as the
+   tokenizer keeps every parse.
+
+As built: a morph with a proto-form and listed reflexes becomes one
+correspondence for the run (=morphology.Listed=, made by
+=listed_correspondences= and parsed by way of
+=RE.parsing_correspondences=): its proto-form the morph's, its reflexes
+the listed ones, its syllable types those the table's correspondences
+give the segments of its proto-form (*ĭjĭ: YCY, YCy, yCY, yCy), so the
+syllable canon sees the affix as it would see it spelled out. It is
+matched wherever the form has the reflex, and the tokenizer keeps a
+reconstruction only if the morph canon can place each listed morph where
+it fell (=Morphology.can_place=); a form with none placed fails with
+that reason. A morph whose slot nothing may follow (an ending) has the
+context =_#=, so it is tried at the end of a word only. That context
+places the morph; it is no sound change, so by Panini's principle a
+listed morph blocks no row of the table and is blocked by none (NOM *i,
+listed in one language only, had kept the regular *i from ending a word
+in every language). It is matched as
+the tokenizer matches any correspondence, after the Rules, and the
+correspondences beside it see the proto-segment at its edge
+(=RE.seen_by_context=), as sound change sees through a morph boundary:
+a right context naming a segment class matches *dobr-ŭjĭ by its *ŭ.
+An opaque morph (=<morph opaque="yes">=, the Opaque column in REgtk) is
+seen only whole: its whole proto-form, which a class does not match in a
+table matched by constituents, and in glyph mode a context equal to it.
+Opacity says that the change the morph's segments would condition did
+not happen beside it, as when analogy levelled the stem before it or the
+morph came later than the change: a claim about one morph's history, so
+a switch on that morph, not the default. A context that names the
+attested reflex (=_-ij=) is not built. An analysis keeps it as its morph: no other morph,
+nor the ROOT, has a part of it. In a family's key it is its proto-form's
+segments (*ka: k, a), so it is the same as a regular parse of them. The
+IDs of a reconstruction show it as the morph's id (=d o b r ADJ.LONG=).
+
+A language whose cell is blank has the regular reflexes: it parses the
+morph by the correspondences, and the tokenizer gives that parse a second
+reading with the listed morph in place of the correspondences that spell
+its proto-form, where the morph may go (=regular_as_listed=: its
+neighbours' contexts must allow it, and the canon must place it). Sets
+are made of reconstructions correspondence by correspondence, so without
+it the regular *d a t i of cz dáti and the listed *d a INF of pl dać
+would make two sets of one word. The regular reading is kept as well,
+for a word that only ends as the morph does; where both have the same
+reflexes they are one set (=pick_derivation=). A filled cell lists the
+language's reflexes: there a regular parse is not the morph.
+
+So SLAVIC's =yj-suffix= correspondence (*ĭjĭ# for cz -ý, pl -y, -i, rus
+-yj, -ij) became ADJ.LONG's listed reflexes, and =ti-inf= (*ti# for cz,
+bcs, sl, ocs -ti, pl -ć, rus -tʹ) INF's, listing only pl -ć and rus -tʹ,
+the others regular: the run is the same, 925 sets, 308 stem families,
+310 roots, and *dati (bcs dati, cz dáti, ocs dati, pl dać, rus datʹ) is
+one set, *da-ti.
+
+An allomorph is a row of its own, in the same slot with the same
+function and the same id as its morph: a gloss is the function, and a
+reconstruction's proto-form says which allomorph it has. The stem
+decides which allomorph a morph takes (*tek-ti > *tetʹi), so a family
+holds only one (section 3). Variants any stem may take are not
+allomorphs in this sense but morphs of their own: ids of their own, the
+same function, and they block nothing. So SLAVIC's =tʹi-inf= (*tʹi# for
+cz -ci, pl -c, bcs -ći, sl -či, rus -čʹ, ocs -šti: the infinitive of
+velar stems) became a second INF row, *tʹi, listing only pl -c and rus
+-čʹ (first as INF.1, an id of its own, until families came to block on
+allomorphs, 2026-12-04). The sets are the same, 925, with *retʹi and
+*tetʹi ending in *tʹi; but
+what is left of such a word for its root lacks the velar (*te-, not
+*tek-), and those roots join unrelated short ones: *te- 'flow' with ta,
+*tu- 'beat' with tu 'here', *že- 'burn' with žíti 'live'. So 311 stem
+families, 314 roots. The root *tek- would take morphophonology (a
+segment two morphs made, *k + *t > *tʹ), which is not built.
+
+An innovation (a morph with no proto-form) is read as a listed morph is
+(=morphology.Innovation=): matched whole, where the canon can place it,
+and only in the languages that list reflexes for it, since it has no
+regular reflex. It adds nothing to the proto-form, which writes it as its
+id in ‹ ›: *‹E›to, *mat‹USK›a (*mat-‹USK›-a where the analysis is shown),
+so that it is not taken for proto-segments, nor *mat‹USK›a for *mata.
+The syllable canon does not see it, as it does not see a morph boundary
+(syllable type =''=). Its neighbours' contexts see no segment there, as
+they see none in a correspondence with no proto-form: a context naming a
+segment or a class is not met across it, and the elsewhere rows apply. Its
+edges are morph boundaries, so =_-= and =-_= are met there, but not =_-K=.
+By Panini's principle it blocks, and is blocked by, nothing, as a
+listed morph does not. In a family's key it is itself,
+where the level keeps its slot (the stem *mat‹USK›- is not *mat-), and is
+dropped with the slot (√mat). So a word with an innovation is in a word
+set only with words that share it (a set of the languages that made it,
+evidence of a subgroup), and is otherwise found again at the level that
+drops its slot. Like listed reflexes, it is matched after the Rules, in
+the form they rebuild.
+
+On a copy of SLAVIC's morph table with four innovations, rus é- (PFX,
+éto), pl -taj and sl -kaj (SFX, tutaj, tukaj "here") and rus -ušk- (SFX,
+mátuška), the word sets and stem families are as they were (943, 315),
+and two root families more (345): rus éto joins √to (ocs, pl, rus, sl
+to, bcs zato), pl tutaj √tu (cz, ocs, pl, sl tu). Mátuška makes √mat,
+but only with cz smáti: cz and pl matka are shown as *matk-a, so their
+root is √matk. Sl tukaj stays under √tuk, held there by the stem family
+tuk- with cz tuk "fat". And é- also matched the é that the rule
+ablaut-1-rus rebuilds from ó before a hard consonant (ózero, óblako,
+óstryj, óko), so rus óko has √ko as well, with bcs ko "who". The weak
+pairings are those of families without semantic control (below), and of
+a reflex that the Rules can make.
+
+The result is a reconstruction that knows its parts: a sequence of
+(slot, MID, proto-string), with the root among them.
+
+*** Files
+
+In the correspondences file, next to =<rule>= and =<quirk>=:
+
+#+begin_src xml
+<morphology>
+  <canon value="PFX* ROOT SFX* THM? END?">
+    <slot name="END" kind="inflection"/>
+  </canon>
+  <morph id="ADJ.LONG" slot="END" function="definite adj.">
+    <proto>ŭjĭ</proto>
+    <modern dialecte="rus"><seg>-yj</seg><seg>-ij</seg></modern>
+  </morph>
+  <morph id="DIM" slot="SFX" function="diminutive">
+    <modern dialecte="rus"><seg>-ka</seg></modern>
+  </morph>
+</morphology>
+#+end_src
+
+A CSV export like the others (=MID, Slot, Function, *, lang…=), and a
+Morphology tab in REgtk next to Rules and Exceptions.
+
+** 3. Sets at several levels
+
+=create_sets= groups by the full reconstruction ([[file:../src/RE.py::1485][RE.py:1485]]). It would
+group by parts of the analysed reconstruction as well, at each level the
+morph canon declares. By default there are three:
+
+| Level | Key                      | Example                                           |
+|-------+--------------------------+---------------------------------------------------|
+| word  | the whole reconstruction | today's sets                                      |
+| stem  | without inflection       | krátký, korótkij, kratŭkŭ, kratak under *kortŭk-  |
+| root  | without derivation       | stopa, stopalo under √stop; kruglŭ, okrǫglŭ, krągły, okrągły under √krǫgl |
+
+The default levels come from the slots: a slot marked
+=kind="inflection"= is left out of the stem, and the root is =ROOT=
+alone. A project whose morphology is different declares its own levels
+in the canon instead; TGTM might want only root and word, or a level for
+compounds:
+
+#+begin_src xml
+<canon value="ROOT+ SFX*">
+  <level name="root" slots="ROOT"/>
+  <level name="word" slots="ROOT SFX"/>
+</canon>
+#+end_src
+
+A project with no Morphology section has one level, word, and its sets
+come out as today.
+
+The output always nests all the levels: a family holds its stem-level
+sets, and they hold their word-level sets. So it says *stop-a (cz, pl,
+ocs, bcs) and *stop-alo (bcs, sl) instead of flattening them:
+
+#+begin_src xml
+<family level="root" key="stop">
+  <family level="stem" key="stop">
+    <set><pfm>stop-a</pfm> … </set>
+  </family>
+  <family level="stem" key="stop-al">
+    <set><pfm>stop-al-o</pfm> … </set>
+  </family>
+</family>
+#+end_src
+
+Shown as a grid, derivatives down the side and languages across the top,
+a family is a comparative derivational paradigm. The gaps show which
+language never formed, or lost, which derivative.
+
+A family takes one allomorph (rows of one id, section 2) of each morph
+in the slots its level sets aside and the level below keeps: a stem its
+ending's, a root its prefixes' and suffixes'. The reconstructions of a
+key that have two are two stems, and the key is split, a family each:
+*tě- (INF *ti) holds cz títi 'cut', *tě- (INF *tʹi) bcs teći, cz téci,
+pl ciec, rus tečʹ 'flow'; a form with neither allomorph (ocs ta) may be
+in both. A root's stems choose their own endings, so a root family may
+hold stems with different ones (√pek: *pek-tʹi, *pek-nǫ-ti). A split key
+whose families are one after all, as when a set's readings have either
+allomorph (*bliz-ŭk-ŭjĭ ~ *bliz-ŭk-ĭjĭ), or whose other allomorph's
+family is gone into a larger one, is shown as the key, without its
+allomorph (=morphology.families=).
+
+MEL matching stays per form, as now. =filter_subsets= and
+=pick_derivation= work within each level; the word-level sets inside a
+family are not thrown away as subsets of it.
+
+** 4. Links between sets: allofams
+
+Some variation is not affixes: vowel grades, and the allofams of
+Sino-Tibetan and Hmong-Mien. These are sets with different
+reconstructions that belong to one word history.
+
+Most of the machinery exists. Overlaps finds sets that share reflexes,
+and a merge decision ([[file:../src/merges.py][merges.py]]) joins them. Add a =relation=
+attribute to =<merge>=:
+
+#+begin_src xml
+<merge id="1" mel="m345" relation="allofam" note="…">
+#+end_src
+
+with values =inflection=, =derivation=, =allofam=, =borrowing=,
+=analogy=. Allofams are always the linguist's decision: RE does not
+propose them. The Overlaps view shows the sets that share reflexes, as
+it does now, and the linguist makes the merge and chooses its relation.
+Inflection and derivation that the Morphology table describes need no
+merge; the stem and root levels already group them.
+
+** 5. Exception types
+
+The real SLAVIC exceptions stay, with a *Type* column (borrowing,
+contamination, metathesis, dissimilation, back-formation, unexplained),
+so the run can count them by kind. The type is free text, kept as a
+=<type>= element of =<quirk>= (written only when there is one) and as a
+Type column between Alternative and Notes in the CSV, REgtk and REwww.
+=<analysis_slot>= and =<analysis_value>= are left alone: the old
+format's example (=<slot>T</slot><value>3</value>=) shows they were
+meant for which part of the form is exceptional, not for the kind of
+story. A CSV exported before the Type column is still read right. The
+run notes say e.g. =exceptions by type: back-formation 1, borrowing 1,
+…, morphology 3, unexplained 2= (SLAVIC's morph table). This needs
+nothing else from the module and can be done first.
+
+** 6. Inflectional paradigms, later
+
+Steps 2 and 3 already handle most of the trouble from languages citing
+different cells. Full support would mean entries with several cells
+(nom.sg, gen.sg, …), each parsed, all supporting one stem: internal
+reconstruction inside RE. It is powerful, but no project has the data
+yet.
+
+* SLAVIC, worked through
+
+| Exceptions                                   | With the module                                                 |
+|----------------------------------------------+-----------------------------------------------------------------|
+| 15 adjectives (krátký, právyj, czerwony, …)  | ordinary members of stem-level sets; ADJ.LONG vs. ADJ.SHORT     |
+| cz mysleti, pl myśleć                        | one root √mysl; the theme is part of the stem, so not one stem |
+| bcs, sl stopalo; ocs kruglŭ; pl krągły, rus krúglyj; pl skrzydło | derived members of root families: √stop, √krǫgl; skrzydło is s- plus *kridlo |
+| cz několik                                   | ∅ as a listed cz reflex of the ending *-o                       |
+| pl jeśli, rus jésli                          | stay, typed morphology (two words become one)                   |
+| pl liść                                      | stays, typed back-formation (or a derivation, if analysed)      |
+| glavá, kryló, mlha, déšť, nehet, mówić, magla, megla | stay, with a type                                       |
+
+* Order of work
+
+1. Exception types (section 5). Small; useful now. *Built.*
+2. Boundaries through the reader, Rules, the tokenizer, contexts and the
+   canon, and =*= in contexts with the reading of older tables
+   (section 1). Done when TGTM parses with its suffixes kept, SLAVIC's
+   =smijati se= parses, and every project's sets are unchanged. *Built
+   in the tokenizer, the canon, Rules and contexts* (see below); =*= in
+   contexts and =<suffix>= set aside (2026-12-04).
+3. The Morphology table and morph canon (section 2). Done when SLAVIC's
+   reconstructions come out segmented, e.g. *kortŭk-ŭjĭ. *Built, with
+   listed reflexes and innovations.*
+4. Levels (section 3), with families in the sets XML, the REgtk Sets
+   pane and REwww. Done when SLAVIC runs without its morphology
+   exceptions and those forms land in stem- or root-level sets. *Built,
+   with families in REgtk, the sets XML and REwww.*
+5. Relation types on merges (section 4).
+6. Inflectional paradigms (section 6).
+
+* Cost
+
+Step 3 multiplies the possible segmentations, and so the parses. Czech
+in SLAVIC already gives 11,382 reconstructions from 295 forms. Build it
+on SLAVIC and profile there before running it on HMONGMIEN.
+
+As built, the morphology does not add parses: it analyses the
+reconstructions RE already makes. SLAVIC's 63,441 reconstructions take
+4.1 s and 314 MB with the morph table, against 1.2 s and 133 MB without
+its =<morphology>= section. The analyses depend only on the
+proto-segments of a reconstruction, so they are made once for each
+shape. It has not been run on HMONGMIEN.
+
+* Built so far (2026-12-03)
+
+On the =morphology= branch:
+
+- Exception types :: as section 5 says.
+- Boundaries :: a form may write =-= between morphs, ~=~ before a
+  clitic and a space between words. A morph boundary is seen through by
+  contexts and the syllable canon and taken out of the reconstruction
+  again; where it was is kept, and the analysis must put a morph
+  boundary there. A clitic or word boundary ends a phonological word,
+  restarts the canon and stays in the reconstruction, so a phrase is
+  only cognate with a phrase. SLAVIC and ROMANCE keep exactly the sets
+  they had. (2026-12-04) Rules see boundaries as the tokenizer does:
+  through a morph boundary, and =#= and =$= at the end and start of
+  each word of a phrase (bcs /pepeo se/ did not parse, its l > o before
+  =#= meeting a space; pl /wąs-k-i/ lost its *z, its z > s before k
+  meeting the =-=). A context may name a boundary (section 1). Where the
+  form marks none, in a table with a morphology, a rule puts a morph
+  boundary in the form it rebuilds and a correspondence one in the
+  parse, and the analysis must have one there. Every form with a
+  boundary in =projects/= parses as it did under each of its tables
+  (3,254), and so does every form of SLAVIC, ROMANCE, GERMANIC and DIS.
+  On a copy of SLAVIC's morph table, a row for rus ʺ (*ŭ =/_-=) and a
+  rule for rus z > s =/_-p,-t,-k,…= do what SŬ's and RAZ's listed sʺ
+  and ras did: /sʺjestʹ/ *sŭ-jesti, /raspevátʹ/ *orz-pěvati, /rasskáz/
+  *orz-sŭkazŭ. The rule also reads /kostʹ/ as *koz-ti (*koz and the
+  infinitive): a context can say that a morph boundary is there, not
+  which morphs meet at it.
+- Morphology table and morph canon :: the =<morphology>= section as in
+  section 2 (with =<slot name="ROOT" min="2"/>= for the fewest segments
+  a root may have), read with the table and written back when REgtk or
+  the web saves it. REgtk edits it, as the Morphology sheet under the
+  Exceptions: the Slot Canon, a grid of the slots, a row each in the
+  order they come (dragged to move), with how often each occurs, a
+  column of boxes for each level saying whether it keeps the slot (a
+  level keeps none the one below drops), and ROOT's fewest segments;
+  below them the canon, made from them (a table's canon that is a
+  pattern, with groups or alternatives, is kept as it is); then Morphs,
+  a column for each language, the slot chosen from the grid's. Stem and
+  root that are the defaults are saved as the inflection kind, other
+  levels as levels. The web does not edit it yet. Parsing is step 4 of
+  section 2 alone: a reconstruction is analysed into the listed morphs
+  whose proto-forms it contains where the canon allows them, and one
+  ROOT, which is what is left; every analysis that fits is kept (up to
+  64).
+- Levels and families :: word, stem and root by default, or the levels
+  the canon declares. At each level above the word the reconstructions
+  with the same key are grouped and made into sets as reconstructions
+  are; those are the families. The key is the proto-segments in the
+  level's slots, not the correspondences: Havlík's law makes the table
+  write the yer of *kortŭk- as ŭ-strong in *kortŭkŭ and as ŭ-weak in
+  *kortŭkŭjĭ, and the stem must not tell them apart. Families with the
+  same reflexes are one, under the shortest key; a family holds the
+  families of the level below, or the word sets, whose reflexes it has.
+  Above the lowest level, a form in a family of the level below is
+  taken only by an analysis that agrees with that family, dividing its
+  key as the analysis the family is shown by does: oko, in the stem
+  family *ok- (ok-o), has the root ok, not ko (o-ko), and is not in a
+  root √ko with bcs ko "who". A form in no family below is taken by
+  any of its analyses. (Without this, SLAVIC had 323 root families, 132
+  of them grouping or joining; with it, 310 and 108.)
+  Every run's sets XML has them (REcli's, REwww's; 2026-12-04), in a
+  =<families>= section after =<sets>=: a =<level>= for each level above
+  the word, the finest first, saying the slots it sets aside (=drops=),
+  with its families in order, all of them (=single="yes"= on those that
+  hold one thing and no reflex outside it, which views hide). A family
+  (=id= stem.12) has its key, languages and number of reflexes, its
+  =<meaning>= (=differ="yes"=), its other keys (=<also>=), the families
+  below it as =<member ref>= (=same="yes"= for a root that is all of one
+  stem), its sets as =<set ref>= by their ids in =<sets>=, each with the
+  analyses that put it there (the first the one shown) and their
+  functions, and the reflexes it joins (=<joined>=) under their
+  reconstruction. Families are written level by level with references,
+  not nested, as a stem can be under two roots and some under none.
+  REcli also writes the families that group or join to
+  ={project}.{run}.families.txt=. REwww has a Families tab for such a
+  run (Roots | Stems, a search, "Hide … with only one …", Counts; a
+  set's id goes to the Sets tab), and its Browse tab shows the levels as
+  views of a sets file (=families2html.xsl=). REgtk's run makes them too (=RE.add_families=) and shows them two
+  ways. The Sets pane's button at the end of its bar (Sets, Stem
+  families, Root families) lists a level's families in place of the
+  sets, each level saying what it sets aside (stem families: sets alike
+  but for END; root families: stem families alike but for PFX, SFX,
+  THM). A root is written after a √ (√krǫgl), not between hyphens
+  (*-krǫgl-, which reads as an infix, and sorted before every letter);
+  families are in the order of their letters, hyphens and diacritics
+  aside. A family has its meaning (its MEL's glosses, or its reflexes'
+  commonest first, "meanings differ" when no two share one) and holds
+  its stem families (√stop: *stop-, *stop-adl-) or its sets, each set
+  as its analysis (*kortŭk-ŭjĭ) with its morphs' functions, and the
+  reflexes none of those has, each under the reconstruction it joins by,
+  as a set's are; a root that is one stem holds the stem's sets.
+  Ticking "Hide … families that have only one …" (off at first) hides
+  a family that holds one set, or one stem family: in SLAVIC, 218 of
+  308 stem families and 282 of 310 roots. Unticking
+  "Show stem families inside root families" has a root hold its sets
+  as a stem does, without the stems between. View ▸ Etymological
+  Dictionary… lays them out as an etymological dictionary does (Derksen's,
+  say): an entry per family, a root's holding its stems, each set a line
+  of its analysis and reflexes, a reflex's gloss only where it is not
+  the entry's meaning. It has the words too (Roots | Stems | Words):
+  the sets, an entry each, its reconstruction, meaning and reflexes, and has only
+  them for a table without a morphology: the Sets pane laid out to read
+  rather than to work in, its ids and MELs a click away. Which of a key's, or a set's, reconstructions
+  comes first is arbitrary, so it shows the first and a … that unfolds
+  the others (√bort ~ √brat «), each divided as the first is: a key
+  analysed less is the same reconstruction undivided (√borti, the
+  theme not split off; the stem *krǫglŭjĭ beside *krǫgl-), not
+  another, and is left out (SLAVIC's stems had 586 others, now 275),
+  and a set's reconstructions are each shown by the analysis that puts
+  it under one of the keys (*kĭrǫgl-ŭjĭ, not *kĭrǫglŭjĭ); a family's
+  counts (5 reflexes in 4 languages) are beside its key when Counts is
+  ticked. A set, or a family's key, is a link to it in the
+  Sets pane, and a family double-clicked there opens its entry. A
+  family's right-click menu there goes to its entry and the families
+  above and below it, a set's to its entry and its families.
+
+- Morph index :: the Table index has each morph too,
+  with the sets that have it in one of their analyses
+  (=morphology.morph_index=, =Statistics.morph_index=); the run
+  statistics XML has a =<morphs>= section, and REcli says how many morphs
+  were used. A morph that begins many words is in many sets by that alone
+  (SLAVIC's o-, 243).
+
+- Innovations :: (2026-12-04) a morph with no proto-form is parsed, as
+  section 2 says: *‹E›to, *mat‹USK›a. No table in =projects/= has one yet.
+
+- Allomorphs :: (2026-12-04) rows with one id are allomorphs of one
+  morph, and a family holds only one of each (sections 2 and 3). SLAVIC's
+  INF.1 *tʹi and ADJ.LONG.1 *ĭjĭ became rows of INF and ADJ.LONG. The
+  sets are the same, 943; stem families 313 (315), roots 341 (343). The
+  stems that had joined the two infinitives are split: *te- 'flow'
+  (*tetʹi) no longer holds cz títi 'cut' (*te-ti), nor *tę̄- 'cut' bcs
+  teći, sl teči 'flow'; *śě- no longer joins bcs seći 'cut' with cz
+  šíti 'sew', nor *že- rus žečʹ 'burn' with cz žíti 'live'. ADJ.LONG
+  splits nothing: a set's readings have either ending, and a key whose
+  allomorphs take the same forms is not split. Where nothing else
+  decides, allomorphs are taken in the order of their rows, so rus
+  velíkij joins as *vedlik-ŭjĭ, by the first ADJ.LONG, as it did as
+  ADJ.LONG before ADJ.LONG.1, and a run's families are the same each
+  time. REgtk's click on a listed morph goes to its allomorph's row.
+
+** SLAVIC with a morphology
+
+=SLAVIC.morph.correspondences.xml= is the standard table plus a
+morphology (=PFX? ROOT SFX* THM? END?=; the prefixes o-, po-, u-, za-,
+vy-, pri-, na-, do-, raz- (*orz-), sŭ-, otŭ-, jĭz-, ob-, pro-; the
+suffixes -adl-, -ŭk-, -ĭk-, -ĭn-; the themes -ě-, -i-, -a-, -nǫ-; the
+endings -ŭjĭ, -ĭjĭ, -y, -ŭ, -a, -o, -ti, -tʹi) and without the 23 exceptions
+it is to account for. The 12 it keeps have types.
+
+#+begin_src sh
+python REcli.py upstream SLAVIC --run morph --recon morph
+#+end_src
+
+The word-level sets are exactly those of the same table without the
+=<morphology>= section: the morphology adds levels, it does not change
+the sets. Of the 77 pairings with other reflexes that the 23 exceptions
+made, the word level makes 20 again, the stem level 57, the root level
+67:
+
+| Forms                                 | Found again at          |
+|---------------------------------------+-------------------------|
+| the long adjectives (krátký, levý, …) | stem: *kortŭk-, *lěv-, … |
+| bcs, sl stopalo                       | root: √stop holds stems *stop- and *stop-adl- |
+| cz mysleti, pl myśleć                 | stem *mysel-, root √mysel; its other stem, *mysl-i-, has the root √mysl |
+| cz několik                            | stem                    |
+| ocs kruglŭ, pl krągły, rus krúglyj    | not found: kruglŭ reconstructs with *u, not *ǫ; a real difference |
+
+The morphs added after that (2026-12-03) bring in more. Russian
+stressed -ój and OCS -ii as listed reflexes of ADJ.LONG put rus suxój,
+tupój, zloj, drugój, prjamój and ocs dalĭnii in sets. The prefixes put
+prefixed verbs in the root family of the verb (rus výpitʹ under √pi,
+pomýtʹ and umýtʹ under √my, uslýšatʹ √slyš, uvídetʹ √vid, sʺjestʹ √jěs,
+bcs ubosti and sl zabosti √bos); raz- and otŭ- list their reflexes
+(roz-, raz-, ras-; od-, ot-), which the correspondences do not make, so
+cz rozděliti and rus razdelítʹ are one set, and sŭ- lists rus sʺ-. The
+suffixes and -nǫ- divide stems as they were formed (*kort-ŭk-, *xold-ĭn-;
+rus opúxnutʹ with opuxátʹ under √pux). 941 sets (925), 1,472 forms in
+sets (1,462), 20 failures (22), 315 stem families, 343 roots.
+
+Listed morphs were then made transparent to their neighbours' contexts
+(above, in section 2), opaque only where a morph says so. ADJ.LONG as
+*ĭjĭ, transparent, took rus dóbryj, stáryj, mókryj, óstryj, krúglyj and
+pl krągły, długi out of their sets, as *r and *l before a front *ĭ must
+be soft: seen whole, the ending had hidden a wrong proto-form. So it is
+two allomorphs, ADJ.LONG *ŭjĭ (cz -ý; pl -y, -i; rus -yj, -ij, -ój, -oj;
+ocs -yi) after hard stems and ADJ.LONG.1 *ĭjĭ (cz -í, pl -i, rus -ij,
+ocs -ii) after soft ones (since 2026-12-04 a second ADJ.LONG row: see
+Allomorphs under Built). That keeps every form, opaque or transparent,
+and reconstructs *dobrŭjĭ, *starŭjĭ, *kortŭkŭjĭ, as Proto-Slavic had
+them: 943 sets (941), the same 1,472 forms in sets. The two new sets
+are readings of ocs dalĭnii, rus dálʹnij with *ň before the soft ending
+(*dalĭňĭjĭ beside *dalĭnĭjĭ, whose n is now n-front). Making INF,
+INF.1, raz-, sŭ- and otŭ- transparent changes nothing; no SLAVIC morph
+is opaque.
+
+Without MELs, the families also join words that only look alike:
+*kos- puts bcs kosa "hair" with rus kostʹ "bone", whose -tʹ parses as
+the infinitive *-ti; *-tetʹ- puts bcs oteći "to swell" with cz otec
+"father", as o-tetʹ-. At the
+word level the canon and the correspondences keep such pairs apart;
+above it, a short root and a listed ending are all it takes. Families
+need the same semantic control as sets (a MEL, or glosses), more so the
+fewer segments the root has.
+
+** Not yet
+
+- =*= in contexts for the proto side, with the reading of older tables
+  (set aside, 2026-12-04).
+- =<suffix>= kept by the reader (TGTM). Kept, none of a sample of 75
+  suffixed TGTM forms parses under C2023 (47 do without the suffix):
+  TGTM needs a morphology of its suffixes first.
+- A morph read only where the form marks a boundary before it. A listed
+  reflex is matched wherever the form has it, with or without a marked
+  boundary, so a short affix splits roots: in the Hale 1973 TGTM lists the
+  genitive and additive *e (T -i, G, Th -e; Th -je) make T ¹pʰe-pa
+  "separate" *ᴬpʰ-e-pa, and Th ˥sje "cooked rice" *s-je, though Hale marks
+  every such suffix with "-". A slot minimum (=<slot name="ROOT" min="3"/>)
+  would keep them out only by losing the roots that are a tone and a rhyme
+  (T ²eː "thou", Th ²oŋ-lə "enter": 77 words there). Wanted: a switch on
+  the morph (=<morph marked="yes">=, say) so that its reflexes are matched
+  only after a marked boundary, inference being the fallback for the
+  others (Decisions, below).
+- A warning for a headword with a comma (sl /roža, cvet/).
+- A context that names which morphs meet at a boundary (a prefix's end,
+  for rus ras-), not only that one is there.
+- A context that names a listed reflex as attested (=_-ij=), or an
+  innovation: it waits on =*= in contexts.
+- The morphology in REwww's table editor; a CSV export of it.
+- Semantic control of families (above).
+- Relation types on merges (section 4); paradigms (section 6).
+
+* Decisions (2026-12-03)
+
+- Where segmentation comes from :: both. Boundaries marked in the data
+  are best and win; inferring them from the morph canon and the
+  Morphology table is the fallback.
+- Levels :: three by default (word, stem, root), always nested in the
+  output, and configurable in the morph canon, since TGTM and others may
+  need different ones.
+- Allofams :: always the linguist's decision.
+- Listed reflexes and contexts :: a context element with =*= names the
+  proto side, one without names the modern side (section 1).

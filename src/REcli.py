@@ -126,7 +126,8 @@ elif command_args.command == 'upstream':
     settings = read_settings(args.project_path, args.project, args.recon,
                                             mel_token=args.mel,
                                             fuzzy_token=args.fuzzy,
-                                            upstream=args.upstream)
+                                            upstream=args.upstream,
+                                            preset=args.preset)
     check_setup(command_args.command, args, settings)
 
     mel_status = 'strict MELs' if args.only_with_mel else 'MELs not enforced'
@@ -145,6 +146,12 @@ elif command_args.command == 'upstream':
         if len(reference_set) != 0:
             correspondences_used += 1
     print(f'{correspondences_used} correspondences used')
+    morph_index = getattr(B.statistics, 'morph_index', None)
+    if morph_index:
+        print(f'{sum(1 for forms in morph_index.values() if forms)} of {len(morph_index)} morphs used')
+    exception_index = getattr(B.statistics, 'exception_index', None)
+    if exception_index:
+        print(f'{sum(1 for forms in exception_index.values() if forms)} of {len(exception_index)} exceptions used')
     _isolates_dict = RE.extract_isolates(B)
     B.isolates_dict = _isolates_dict
     B.isolates = sorted(_isolates_dict.keys(), key=lambda x: x.language)
@@ -153,6 +160,12 @@ elif command_args.command == 'upstream':
     intermediate_pls = [pl for pl in settings.proto_languages if pl != settings.upstream_target]
     all_languages = intermediate_pls + list(settings.attested.keys())
     RE.dump_xml_sets(B, all_languages, sets_xml_file, args.only_with_mel)
+    if getattr(B.statistics, 'families', None):
+        import morphology
+        families_txt = os.path.join(runs_dir, f'{args.project}.{args.run}.families.txt')
+        morphology.write_families(
+            B.statistics.families, B.statistics.morphology, sets_xml_file, families_txt)
+        print(f'wrote families to {families_txt}')
     # print(f'wrote {len(B.forms)} xml sets, {len(B.failures.supporting_forms)} failures and {len(B.isolates)} isolates to {sets_xml_file}')
     unique_sets = len({pf.supporting_forms for pf in B.forms})
     B.statistics.add_stat('isolates', len(B.isolates))

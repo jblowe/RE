@@ -1,0 +1,3 @@
+# One proto-language, reconstructed from all six lexicons with the
+# standard table (see src/presets.py).
+table = "standard"

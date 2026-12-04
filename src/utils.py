@@ -134,17 +134,35 @@ def spec_for_storage(syllable_canon):
     return spec_display(syllable_canon.supra_segmentals)
 
 
+def lexicon_language(filename):
+    """The language a lexicon declares, <lexicon dialecte="...">; None if
+    it declares none or cannot be read."""
+    import xml.etree.ElementTree as ET
+    try:
+        for _, element in ET.iterparse(filename, events=('start',)):
+            return element.attrib.get('dialecte')
+    except (ET.ParseError, OSError):
+        return None
+
+
 def list_attested_languages(project_path):
-    """Return language codes for files matching ....<LANG>.data.xml"""
-    langs = []
+    """Return language codes for files matching ....<LANG>.data.xml
+
+    A lexicon that declares the language of another one named after it,
+    as cz.BIG.data.xml (dialecte "cz") does beside cz.data.xml, is another
+    version of that lexicon: a run reads it only if a preset names it."""
+    pattern = re.compile(r'^(?:[^.]+\.)?([^.]+)\.data\.xml$')
+    named = {}
     for fn in sorted(os.listdir(project_path)):
-        pattern = re.compile(r'^(?:[^.]+\.)?([^.]+)\.data\.xml$')
         m = pattern.match(fn)
         if m:
-            # print(fn, "→", m.group(1))
-            langs.append(m.group(1))
-        else:
-            pass
+            named[fn] = m.group(1)
+    langs = []
+    for fn, language in named.items():
+        declared = lexicon_language(os.path.join(project_path, fn))
+        if declared and declared != language and declared in named.values():
+            continue
+        langs.append(language)
     return langs
 
 def resolve_file(project_path, project_code, token, suffix):

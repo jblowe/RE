@@ -16,10 +16,33 @@ import unicodedata
 run_date = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
 
 
-def serialize_correspondence_file(filename, parameters):
+PROVENANCE = ('copied-from', 'copied-on')    # attributes of a table made as a copy
+
+
+def serialize_correspondence_file(filename, parameters, provenance=None):
+    """Write parameters to filename. provenance: {'copied-from': table
+    name, 'copied-on': date} for a table made as a copy of another (see
+    proto_tables); by default, what the file written over has, so a copy
+    stays one when it is saved."""
     root = correspondence_tree(parameters)
+    if provenance is None:
+        provenance = table_provenance(filename)
+    for key in PROVENANCE:
+        if provenance.get(key):
+            root.set(key, provenance[key])
     with open(filename, 'w', encoding='utf-8') as f:
         f.write(ET.tostring(root, pretty_print=True, encoding='unicode'))
+
+
+def table_provenance(filename):
+    """{'copied-from': ..., 'copied-on': ...} of the table in filename, as
+    much as it has ({} for a table not made as a copy, or no file)."""
+    try:
+        for _event, root in ET.iterparse(filename, events=('start',)):
+            return {key: root.get(key) for key in PROVENANCE if root.get(key)}
+    except (OSError, ET.XMLSyntaxError):
+        pass
+    return {}
 
 
 def correspondence_tree(parameters):
@@ -88,10 +111,15 @@ def correspondence_tree(parameters):
         ET.SubElement(entry, 'lx').text = quirk.form
         ET.SubElement(entry, 'gl').text = quirk.gloss
         ET.SubElement(entry, 'alternative').text = quirk.alternative
+        if quirk.type:
+            ET.SubElement(entry, 'type').text = quirk.type
         ET.SubElement(entry, 'analysis_slot').text = quirk.slot
         ET.SubElement(entry, 'analysis_value').text = quirk.value
         for note in list(quirk.notes):
             ET.SubElement(entry, 'note').text = note
+    if getattr(parameters, 'morphology', None) is not None:
+        import morphology
+        morphology.morphology_element(root, parameters.morphology, ET)
     return root
 
 
@@ -571,8 +599,19 @@ def create_xml_sets(reconstruction, languages, only_with_mel):
     # No tree (no mesolanguages) means no levels, so plain integer set ids.
     # (Anything that did not come through RE.upstream has no flag: keep n.level.)
     flat = getattr(getattr(reconstruction, 'statistics', None), 'is_tree', True) is False
-    render_sets(sorted(uniques.items(), key=lambda recons: RE.correspondences_as_ids(recons[1][0].correspondences)),
-                sets, languages, 'sets', integer_ids=flat)
+    ordered = sorted(uniques.items(), key=lambda recons: RE.correspondences_as_ids(recons[1][0].correspondences))
+    render_sets(ordered, sets, languages, 'sets', integer_ids=flat)
+
+    # The families above the word, when the table has a morphology: each
+    # holds its sets by their ids here (as render_sets numbers them).
+    statistics = getattr(reconstruction, 'statistics', None)
+    families = getattr(statistics, 'families', None)
+    if families:
+        import morphology
+        set_ids = {id(pf): (str(n + 1) if flat else f'{n + 1}.0')
+                   for n, (_, pfs) in enumerate(ordered) for pf in pfs}
+        morphology.families_element(root, families, statistics.morphology,
+                                    lambda pf: set_ids.get(id(pf)), ET)
 
     isolates = ET.SubElement(root, 'isolates')
     # mel="no" tells the XSLT to suppress "No matching MEL" badges when the
@@ -701,6 +740,30 @@ def serialize_stats(stats, settings, args, filename):
                     rule_el = ET.SubElement(rules_el, 'rule', attrib={'value': r.brief_summary()})
                     ET.SubElement(rule_el, 'used_in_reconstructions').set('value', str(len(forms)))
                 ET.SubElement(rules_el, 'rules_used').set('value', str(rules_used))
+    except Exception:
+        pass
+
+    try:
+        morph_index = getattr(stats, 'morph_index', None)
+        if morph_index:
+            morphs_el = ET.SubElement(root, 'morphs')
+            for (m, forms) in sorted(morph_index.items(), key=lambda u: len(u[1])):
+                morph_el = ET.SubElement(morphs_el, 'morph', attrib={'value': m.brief_summary()})
+                ET.SubElement(morph_el, 'used_in_cognate_sets').set('value', str(len(forms)))
+            ET.SubElement(morphs_el, 'morphs_used').set(
+                'value', str(sum(1 for forms in morph_index.values() if forms)))
+    except Exception:
+        pass
+
+    try:
+        exception_index = getattr(stats, 'exception_index', None)
+        if exception_index:
+            exceptions_el = ET.SubElement(root, 'exceptions')
+            for (q, forms) in sorted(exception_index.items(), key=lambda u: len(u[1])):
+                exception_el = ET.SubElement(exceptions_el, 'exception', attrib={'value': q.brief_summary()})
+                ET.SubElement(exception_el, 'used_in_cognate_sets').set('value', str(len(forms)))
+            ET.SubElement(exceptions_el, 'exceptions_used').set(
+                'value', str(sum(1 for forms in exception_index.values() if forms)))
     except Exception:
         pass
 

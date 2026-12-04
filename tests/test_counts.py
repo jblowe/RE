@@ -79,6 +79,17 @@ class TestAlignParse:
         assert RE.align_parse((self.c1, self.c2), 'xa', self.acc('L')) is None
         assert RE.align_parse((self.c1, self.c2), 'pab', self.acc('L')) is None
 
+    def test_word_and_clitic_boundaries_align_with_their_symbols(self):
+        # A phrase's reconstruction keeps its word (and clitic) boundaries,
+        # whose reflex is their symbol in every language, as tally_set_usage
+        # reads it by reflexes_of (TGTM ²miː ²tsʰam was unaligned).
+        acc = lambda c: RE.reflexes_of(c, 'L')
+        for symbol in ' =':
+            cs = (self.c1, self.c2, RE.boundary(symbol), self.c1, self.c2)
+            r = RE.align_parse(cs, f'pa{symbol}pʰa', acc)
+            assert [(c.id, i) for c, i in r] == [('1', 0), ('2', 0), ('#' if symbol == ' ' else '=', 0),
+                                                 ('1', 1), ('2', 0)]
+
     def test_table_tokens_are_not_fuzzied(self):
         # The table is the TARGET of fuzzying: a cell holding only 'pʰ' does
         # not match the glyphs 'pa' (an input 'pʰa' would have been fuzzied

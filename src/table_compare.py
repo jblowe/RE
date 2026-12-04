@@ -424,7 +424,7 @@ def _rule_values(e, side):
 
 
 def _exception_values(e, side):
-    return [_field(e, name, side, diff_toc.QUIRK_FIELDS) for name in ('lg', 'lx', 'gl', 'alternative', 'notes')]
+    return [_field(e, name, side, diff_toc.QUIRK_FIELDS) for name in ('lg', 'lx', 'gl', 'alternative', 'type', 'notes')]
 
 
 _VALUE = {'value': lambda e: e.get('value') or ''}

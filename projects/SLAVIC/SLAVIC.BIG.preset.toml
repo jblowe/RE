@@ -1,0 +1,13 @@
+# The BIG lexicons: each Swadesh lexicon with the forms the Intercontinental
+# Dictionary Series and NorthEuraLex add to it (about 1100-2800 entries a
+# language). src/slavic_big_lexicons.py makes them; each declares its
+# language (dialecte="cz", ...), so the tables serve them as they are.
+# Every language is read (no languages = [...]), each from its BIG lexicon.
+
+[lexicons]
+bcs = "bcs.BIG.data.xml"
+cz = "cz.BIG.data.xml"
+ocs = "ocs.BIG.data.xml"
+pl = "pl.BIG.data.xml"
+rus = "rus.BIG.data.xml"
+sl = "sl.BIG.data.xml"

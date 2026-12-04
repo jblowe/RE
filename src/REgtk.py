@@ -2,10 +2,14 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 import RE
+import presets
+import proto_tables
 import read
 import mel
+import morphology
 from utils import parse_spec_value, spec_for_storage, all_glosses, nfc, nfd
 import threading
+import types
 import time
 import unicodedata
 import sys
@@ -24,22 +28,27 @@ from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
-                        sort_indicators, CharacterPicker, WrappingRow, link_color,
-                        link_markup, use_light_selection,
+                        sort_indicators, CharacterPicker, WrappingRow, link_color, help_button,
+                        link_markup, dim_markup, use_light_selection, TreeRows,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
+from gtk_presets import RunSetupButton
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
+from gtk_dictionary import DictionaryWindow
+import app_nap
 import mel_edit
 
 class WrappedTextBuffer():
     def __init__(self, buffer):
         self.buffer = buffer
     def write(self, string):
-        GLib.idle_add(lambda string: self.buffer.insert(self.buffer.get_end_iter(),
-                                                   string, len(string)),
+        # no length: GTK takes one in bytes, and len(string) counts characters,
+        # which cut text with a letter beyond ASCII short, or in the middle of a
+        # letter, which GTK refused (not UTF-8), the whole line lost
+        GLib.idle_add(lambda string: self.buffer.insert(self.buffer.get_end_iter(), string),
                       string,
                       priority=GLib.PRIORITY_DEFAULT)
     def flush(self):
@@ -707,6 +716,29 @@ class DisableableRowsMixin:
 USED_NEVER = '#f2b8b5'
 USED_ONCE = '#fbe3e1'
 
+
+def show_filled(view, store, visible, sorted_before=None, sort_funcs=None):
+    """Show store, once it is filled, in view: filtered by visible
+    (model, iter_, data) and sorted, as sorted_before (the sort model it
+    replaces) was sorted, with sort_funcs ({column: compare(model, a, b,
+    sort model)}). Returns (filter, sort model).
+
+    Fill a store before it is shown: GTK passes each row added to a store
+    through the filter and the sort model over it, which costs more the
+    more rows they hold, and BIG SLAVIC's Table index (100,000 rows) took
+    minutes to fill that way, a fresh store seconds."""
+    filtered = store.filter_new()
+    filtered.set_visible_func(visible)
+    sorted_ = Gtk.TreeModelSort(model=filtered)
+    for column, compare in (sort_funcs or {}).items():
+        sorted_.set_sort_func(column, compare, sorted_)
+    column, order = (sorted_before.get_sort_column_id() if sorted_before is not None
+                     else (None, None))
+    if column is not None:
+        sorted_.set_sort_column_id(column, order)
+    view.set_model(sorted_)
+    return filtered, sorted_
+
 def used_markup(text, count, counts=False):
     """Markup for text used by count reflexes in the sets (None: not known),
     with the count of text used more than once after it if counts."""
@@ -872,7 +904,7 @@ class SoundClassSheet(ExpandableSheet):
 # specify exceptions.
 class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
     def __init__(self, table, status_bar):
-        store = Gtk.ListStore(*([str, str, str, str, str, bool]))
+        store = Gtk.ListStore(*([str] * len(table.quirks_header_row()) + [bool]))
         for quirk in table.quirks.values():
             store.append(quirk.as_row() + [True])
         super().__init__(table.quirks_header_row(),
@@ -925,6 +957,429 @@ class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
         if edit_alternative:
             self._focus_alternative(path)
 
+# The table's morphology (see morphology.py and doc/morphology.org): its
+# slots (SlotGrid), in the order they come, with how often each occurs,
+# the levels above the word that keep it, at which families are made, and
+# ROOT's fewest segments; the morph canon made from them; and the morphs.
+# It is saved with the table, as its <morphology> section. With no slots
+# the table has none.
+class MorphSheet(ExpandableSheet, DisableableRowsMixin):
+    HEADER = ['ID', 'Slot', 'Function', '*', 'Opaque']
+    OPAQUE = 4          # the Opaque column: 'yes' where ticked, shown as a box
+
+    def __init__(self, morph, languages, status_bar):
+        morphs = morph.morphs if morph is not None else []
+        # a language a morph lists reflexes for, but no correspondence does
+        others = [language for m in morphs for language in m.reflexes if language not in languages]
+        self.names = list(languages) + list(dict.fromkeys(others))
+        store = Gtk.ListStore(*([str] * (len(self.HEADER) + len(self.names)) + [bool]))
+        for m in morphs:
+            store.append([m.id, m.slot, m.function, m.proto, 'yes' if m.opaque else '']
+                         + [', '.join(m.reflexes.get(language, [])) for language in self.names]
+                         + [True])
+        super().__init__(self.HEADER + self.names, store, 'Morphs',
+                         lambda: status_bar.add_dirty('morphology'))
+        self._dirty = lambda: status_bar.add_dirty('morphology')
+        # the slot: one of the slot grid's (see set_slots), chosen from a list
+        self.slot_model = Gtk.ListStore(str)
+        column = self.sheet.view.get_columns()[1]
+        column.clear()
+        slot = Gtk.CellRendererCombo(model=self.slot_model, text_column=0, has_entry=False,
+                                     editable=True)
+        slot.connect('edited', self._set_slot)
+        column.pack_start(slot, True)
+        column.add_attribute(slot, 'text', 1)
+        self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
+        self.setup_duplicate_rows()
+        # Opaque: a box, ticked where the cell says yes
+        column = self.sheet.view.get_columns()[self.OPAQUE]
+        column.clear()
+        box = Gtk.CellRendererToggle(activatable=True)
+        box.connect('toggled', self._toggle_opaque)
+        column.pack_start(box, False)
+        column.set_cell_data_func(box, self._opaque_cell)
+        tips = {'Slot': 'The slot of the morph canon the morph goes in',
+                '*': 'The proto-form of the morph; none for an innovation',
+                'Opaque': 'Ticked: the contexts of the sounds next to the morph see only its '
+                          'whole proto-form, as when analogy levelled the stem before it. '
+                          'Unticked: they see the segment at its edge, as sound change sees '
+                          'through a morph boundary'}
+        for column in self.sheet.view.get_columns():
+            if column.get_title() in tips:
+                column.get_button().set_tooltip_text(tips[column.get_title()])
+            elif column.get_title() in self.names:
+                column.get_button().set_tooltip_text(
+                    'Listed reflexes, where they are not regular (comma-separated): '
+                    'matched whole wherever the slot canon can place the morph')
+        self.set_expanded(True)
+
+    def _opaque_cell(self, column, cell, model, iter_, data=None):
+        cell.set_property('active', model.get_value(iter_, self.OPAQUE) == 'yes')
+        enabled = model.get_value(iter_, self.enabled_index)
+        cell.set_property('cell-background', None if enabled else '#f6f6f6')
+
+    def _toggle_opaque(self, cell, path):
+        self.store[path][self.OPAQUE] = '' if self.store[path][self.OPAQUE] == 'yes' else 'yes'
+        self._dirty()
+
+    def _set_slot(self, cell, path, slot):
+        if self.store[path][1] != slot:
+            self.store[path][1] = slot
+            self._dirty()
+
+    def set_slots(self, names):
+        """The slots a morph may be put in."""
+        if [row[0] for row in self.slot_model] != list(names):
+            self.slot_model.clear()
+            for name in names:
+                self.slot_model.append([name])
+
+    def rename_slot(self, old, new):
+        """The morphs in the slot old are in new."""
+        for row in self.store:
+            if row[1] == old:
+                row[1] = new
+
+    def morphs(self, serialize=False, norm=None):
+        norm = norm or (lambda text: text)
+        found = []
+        for row in self.store:
+            if not (serialize or row[self.enabled_index]):
+                continue
+            values = [(row[i] or '').strip() for i in range(self.enabled_index)]
+            if not any(values):     # a row added and left blank
+                continue
+            mid, slot, function, proto, opaque = values[:len(self.HEADER)]
+            if not slot:
+                raise ValueError(f'The morph {mid or "*" + proto} has no slot.')
+            reflexes = {language: [norm(x.strip()) for x in cell.split(',') if x.strip()]
+                        for language, cell in zip(self.names, values[len(self.HEADER):]) if cell}
+            found.append(morphology.Morph(mid, slot, function, norm(proto), reflexes,
+                                          opaque=opaque == 'yes'))
+        return found
+
+
+class _GridLevel:
+    """A level above the word, as the slot grid has it: renamed in place."""
+    def __init__(self, name):
+        self.name = name
+
+
+class SlotGrid(Gtk.Box):
+    """The slots of a morphology, a row each in the order they come: how
+    often each occurs, which levels keep it (a column of boxes a level),
+    and for ROOT the fewest segments. The morph canon is made from them
+    and shown below them; a table's canon that is a pattern (groups,
+    alternatives) is kept as it is, the rows then only listing its slots."""
+    NAME, OCCURS, FEWEST, KEPT = range(4)
+    HOW_OFTEN = [('', 'once'), ('?', 'optional'), ('*', 'any number'), ('+', 'one or more')]
+
+    def __init__(self, morph, on_change=lambda: None):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.on_change = on_change
+        self.on_slots_changed = lambda names: None   # the slots' names, in order
+        self.on_rename = lambda old, new: None
+        self._kinds = dict(morph.kinds) if morph is not None else {}
+        self._pattern = None       # the canon typed in, when the rows cannot say it
+        self._loading = True
+        self.store = Gtk.ListStore(str, str, str, object)
+        if morph is None:
+            self.levels = [_GridLevel(level.name) for level in morphology.default_levels([], {})]
+            kept_by = {}
+        else:
+            declared = [l for l in morph.declared_levels if l.name != morphology.WORD]
+            levels = declared or morphology.default_levels(morph.slots, morph.kinds)
+            self.levels = [_GridLevel(level.name) for level in levels]
+            kept_by = {slot: {grid for grid, level in zip(self.levels, levels)
+                              if slot in level.slots or slot == morphology.ROOT}
+                       for slot in morph.slots}
+            sequence = morphology.canon_sequence(morph.canon)
+            if sequence is None:
+                self._pattern = morph.canon
+                sequence = [(slot, '') for slot in morph.slots]
+            for slot, occurs in sequence:
+                self.store.append([slot, occurs, str(morph.minimum.get(slot, '')),
+                                   set(kept_by.get(slot, ()))])
+
+        self.view = Gtk.TreeView(model=self.store, reorderable=True)
+        self.view.set_tooltip_text('Drag a slot up or down to change the order the slots come in')
+        self._build_columns()
+        frame = Gtk.Frame()      # a few rows: all shown, not scrolled
+        frame.add(self.view)
+        self.pack_start(frame, False, False, 0)
+
+        buttons = Gtk.Box(spacing=4)
+        buttons.add(make_clickable_button('Add slot', lambda _: self.add_slot()))
+        buttons.add(make_clickable_button('Remove slot', lambda _: self.remove_slot()))
+        buttons.add(make_clickable_button('Add level', lambda _: self.add_level()))
+        self.pack_start(buttons, False, False, 0)
+
+        self.canon_label = Gtk.Label(xalign=0, selectable=True, margin_start=4)
+        self.pack_start(self.canon_label, False, False, 0)
+        self.message = Gtk.Label(xalign=0)
+        self.pack_start(self.message, False, False, 0)
+        for signal in ('row-inserted', 'row-changed', 'row-deleted', 'rows-reordered'):
+            self.store.connect(signal, lambda *_: self._changed())
+        self._loading = False
+        self._show_canon()
+
+    # ── what it shows ────────────────────────────────────────────────────────
+
+    def _build_columns(self):
+        for column in self.view.get_columns():
+            self.view.remove_column(column)
+        name = editable_text_cell(self._rename_slot, value=lambda path: self.store[path][self.NAME])
+        column = Gtk.TreeViewColumn('Slot', name, text=self.NAME)
+        self.view.append_column(column)
+
+        choices = Gtk.ListStore(str, str)
+        for key, label in self.HOW_OFTEN:
+            choices.append([key, label])
+        occurs = Gtk.CellRendererCombo(model=choices, text_column=1, has_entry=False)
+        occurs.connect('edited', self._set_occurs)
+        column = Gtk.TreeViewColumn('Occurs', occurs)
+        column.set_cell_data_func(occurs, self._occurs_cell)
+        column.set_min_width(110)
+        self.view.append_column(column)
+
+        word = Gtk.CellRendererToggle(active=True, activatable=False, sensitive=False)
+        column = Gtk.TreeViewColumn('Word', word)
+        column.set_alignment(0.5)
+        self.view.append_column(column)
+        column.get_button().set_tooltip_text('A word keeps every slot')
+        for level in self.levels:
+            kept = Gtk.CellRendererToggle()
+            kept.connect('toggled', self._toggle, level)
+            column = Gtk.TreeViewColumn(level.name.capitalize(), kept)
+            column.set_cell_data_func(kept, self._kept_cell, level)
+            column.set_alignment(0.5)
+            column.set_clickable(True)
+            column.connect('clicked', lambda column, level=level: self._edit_level(column, level))
+            self.view.append_column(column)
+            column.get_button().set_tooltip_text(
+                f'Whether {level.name} families keep the slot. Click to rename or remove '
+                f'the level')
+
+        fewest = editable_text_cell(self._set_fewest, value=lambda path: self.store[path][self.FEWEST])
+        column = Gtk.TreeViewColumn('Fewest segments', fewest)
+        column.set_cell_data_func(fewest, self._fewest_cell)
+        self.view.append_column(column)
+        column.get_button().set_tooltip_text(
+            'The fewest correspondences ROOT may have, which is what is left')
+
+    def _occurs_cell(self, column, cell, model, iter_, data=None):
+        labels = dict(self.HOW_OFTEN)
+        cell.set_property('text', '' if self._pattern else labels.get(model[iter_][self.OCCURS], ''))
+        cell.set_property('editable', self._pattern is None)
+
+    def _kept_cell(self, column, cell, model, iter_, level):
+        root = model[iter_][self.NAME] == morphology.ROOT
+        cell.set_property('active', root or level in model[iter_][self.KEPT])
+        cell.set_property('activatable', not root)
+        cell.set_property('sensitive', not root)
+
+    def _fewest_cell(self, column, cell, model, iter_, data=None):
+        root = model[iter_][self.NAME] == morphology.ROOT
+        cell.set_property('text', model[iter_][self.FEWEST] if root else '')
+        cell.set_property('editable', root)
+
+    def _show_canon(self):
+        self.canon_label.set_markup(dim_markup('Canon') + '   '
+                                    + GLib.markup_escape_text(self.canon()))
+        self.canon_label.set_tooltip_text(
+            'Made from the slots above' if self._pattern is None else
+            'The table\'s canon, a pattern with groups or alternatives, kept as it is: '
+            'the slots above are its slots')
+
+    def _changed(self):
+        if self._loading:
+            return
+        if self._pattern is None:
+            self._show_canon()
+        self.on_slots_changed(self.slot_names())
+        self.on_change()
+
+    # ── edits ────────────────────────────────────────────────────────────────
+
+    def slot_names(self):
+        return [name for name in (row[self.NAME].strip() for row in self.store) if name]
+
+    def _rename_slot(self, path, text):
+        new, old = text.strip(), self.store[path][self.NAME]
+        if new == old:
+            return
+        if new and not re.fullmatch(morphology.SLOT_NAME, new):
+            self.message.set_text(f'A slot\'s name is letters, digits, _ and . : not "{new}"')
+            return
+        if new in self.slot_names():
+            self.message.set_text(f'There is a slot {new} already')
+            return
+        self.message.set_text('')
+        if self._pattern is not None and old:
+            self._pattern = re.sub(rf'(?<![\w.]){re.escape(old)}(?![\w.])', new, self._pattern)
+            self._show_canon()
+        self.store[path][self.NAME] = new
+        if old and new:
+            self.on_rename(old, new)
+
+    def _set_occurs(self, cell, path, label):
+        keys = {label: key for key, label in self.HOW_OFTEN}
+        if label in keys and self.store[path][self.OCCURS] != keys[label]:
+            self.store[path][self.OCCURS] = keys[label]
+
+    def _set_fewest(self, path, text):
+        if self.store[path][self.FEWEST] != text.strip():
+            self.store[path][self.FEWEST] = text.strip()
+
+    def _toggle(self, cell, path, level):
+        """Keep or drop a slot at a level: a level keeps no slot the one
+        below it drops, so the levels below keep it too, or those above
+        drop it."""
+        kept = set(self.store[path][self.KEPT])
+        i = self.levels.index(level)
+        if level in kept:
+            kept -= set(self.levels[i:])
+        else:
+            kept |= set(self.levels[:i + 1])
+        self.store[path][self.KEPT] = kept
+
+    def add_slot(self, name=''):
+        """A slot after the one selected (or last), kept by every level but
+        the coarsest, its name being typed."""
+        _, selected = self.view.get_selection().get_selected()
+        row = [name, '?', '', set(self.levels[:-1])]
+        iter_ = (self.store.insert_after(selected, row) if selected is not None
+                 else self.store.append(row))
+        if not name and self.get_realized():
+            self.view.set_cursor(self.store.get_path(iter_), self.view.get_column(0), True)
+        return iter_
+
+    def remove_slot(self):
+        _, selected = self.view.get_selection().get_selected()
+        if selected is not None:
+            self.store.remove(selected)
+
+    def add_level(self, name=None):
+        """A level above the others, keeping ROOT alone; its name is asked."""
+        names = {level.name for level in self.levels}
+        n = len(self.levels) + 1
+        while name is None or name in names:
+            name, n = f'level{n}', n + 1
+        level = _GridLevel(name)
+        self.levels.append(level)
+        self._build_columns()
+        self._changed()
+        if self.get_realized():
+            self._edit_level(self.view.get_columns()[2 + len(self.levels)], level)
+        return level
+
+    def rename_level(self, level, name):
+        name = name.strip()
+        if not name or name == morphology.WORD or any(
+                other.name == name for other in self.levels if other is not level):
+            self.message.set_text(f'A level needs a name of its own: not "{name}"')
+            return False
+        self.message.set_text('')
+        if name != level.name:
+            level.name = name
+            self._build_columns()
+            self._changed()
+        return True
+
+    def remove_level(self, level):
+        self.levels.remove(level)
+        for row in self.store:
+            row[self.KEPT] = set(row[self.KEPT]) - {level}
+        self._build_columns()
+        self._changed()
+
+    def _edit_level(self, column, level):
+        """A popover under a level's header, to rename or remove it."""
+        popover = Gtk.Popover(relative_to=column.get_button())
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
+        entry = Gtk.Entry(text=level.name)
+        entry.connect('activate', lambda _: self.rename_level(level, entry.get_text())
+                      and popover.popdown())
+        remove = Gtk.Button(label=f'Remove the level')
+        remove.connect('clicked', lambda _: (popover.popdown(), self.remove_level(level)))
+        box.pack_start(Gtk.Label(label='Level name', xalign=0), False, False, 0)
+        box.pack_start(entry, False, False, 0)
+        box.pack_start(remove, False, False, 0)
+        popover.add(box)
+        box.show_all()
+        popover.popup()
+        entry.grab_focus()
+
+    # ── what it says ─────────────────────────────────────────────────────────
+
+    def canon(self):
+        if self._pattern is not None:
+            return self._pattern
+        return morphology.sequence_canon(
+            [(row[self.NAME].strip(), row[self.OCCURS]) for row in self.store
+             if row[self.NAME].strip()])
+
+    def morphology(self, morphs):
+        """The Morphology of the grid and morphs, or None if it has no slots;
+        a ValueError says what cannot be read."""
+        names = self.slot_names()
+        if not names and self._pattern is None:
+            if morphs:
+                raise ValueError('The morphs need slots, to say in what order they come: '
+                                 'add the slots, ROOT among them')
+            return None
+        canon = self.canon()
+        missing = [name for name in names if name not in morphology.canon_slots(canon)]
+        if missing:
+            raise ValueError(f'The canon "{canon}" has no slot {", ".join(missing)}, which '
+                             f'the slots list.')
+        minimum = {}
+        for row in self.store:
+            name, fewest = row[self.NAME].strip(), row[self.FEWEST].strip()
+            if name and fewest:
+                if not fewest.isdigit():
+                    raise ValueError(f'The fewest segments of the slot {name} is not a '
+                                     f'number: {fewest}')
+                minimum[name] = int(fewest)
+        levels = [morphology.Level(level.name,
+                                   {row[self.NAME].strip() for row in self.store
+                                    if row[self.NAME].strip() and (
+                                        level in row[self.KEPT]
+                                        or row[self.NAME].strip() == morphology.ROOT)})
+                  for level in self.levels]
+        slots = morphology.canon_slots(canon)
+        inflection = morphology.kinds_for_levels(slots, levels)
+        kinds = {slot: kind for slot, kind in self._kinds.items()
+                 if slot in slots and (inflection is None or kind != 'inflection')}
+        if inflection is not None:
+            kinds.update(inflection)
+            levels = None
+        return morphology.Morphology(canon, morphs, kinds, levels, minimum)
+
+
+class MorphologyWidget(Gtk.Expander):
+    """The table's morphology: its slots (SlotGrid), then its morphs."""
+    def __init__(self, morph, languages, status_bar):
+        super().__init__(label='Morphology')
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.add(box)
+        self.slot_grid = SlotGrid(morph, lambda: status_bar.add_dirty('morphology'))
+        self.morph_sheet = MorphSheet(morph, languages, status_bar)
+        self.morph_sheet.set_slots(self.slot_grid.slot_names())
+        self.slot_grid.on_slots_changed = self.morph_sheet.set_slots
+        self.slot_grid.on_rename = self.morph_sheet.rename_slot
+        # the slots, in their own expander as the table's other parts are
+        self.slot_canon = Gtk.Expander(label='Slot Canon')
+        self.slot_canon.add(self.slot_grid)
+        box.add(self.slot_canon)
+        box.add(self.morph_sheet)
+
+    def morphology(self, serialize=False, norm=None):
+        """The morphology of the sheets, or None if it has no slots; a
+        ValueError says what cannot be read."""
+        return self.slot_grid.morphology(self.morph_sheet.morphs(serialize, norm))
+
+
 class ParameterWidget(Gtk.Box):
     def __init__(self, parameters, status_bar):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -939,10 +1394,13 @@ class ParameterWidget(Gtk.Box):
         self.proto_language_name = parameters.proto_language_name
         self.mels = parameters.mels
         self.fuzzy = parameters.fuzzy
+        self.morphology_widget = MorphologyWidget(getattr(parameters, 'morphology', None),
+                                                  self.correspondence_sheet.names, status_bar)
         self.add(self.canon_widget)
         self.add(self.correspondence_sheet)
         self.add(self.rule_sheet)
         self.add(self.quirks_sheet)
+        self.add(self.morphology_widget)
 
     def parameters(self, serialize=False):
         """The parameters of the tables, with what was typed in them
@@ -959,7 +1417,8 @@ class ParameterWidget(Gtk.Box):
             canon,
             self.proto_language_name,
             self.mels,
-            self.fuzzy)
+            self.fuzzy,
+            self.morphology_widget.morphology(serialize=serialize, norm=norm))
 
     def show_usage(self, parameters, toc_usage):
         """Colour the correspondences by how often the cognate sets of a run
@@ -999,7 +1458,11 @@ class ParameterWidget(Gtk.Box):
         return len(rows)
 
     def scroll_to(self, obj):
-        if isinstance(obj, RE.Correspondence):
+        if isinstance(obj, morphology.Listed):         # an ending's listed reflexes: its morph
+            self.morphology_widget.set_expanded(True)
+            self.morphology_widget.morph_sheet.scroll_to_row_matching(     # (an allomorph's row)
+                lambda row: row[0] == obj.morph.id and row[3] == obj.morph.proto)
+        elif isinstance(obj, RE.Correspondence):
             self.correspondence_sheet.scroll_to_correspondence(obj)
         elif isinstance(obj, RE.Rule):
             self.rule_sheet.scroll_to_rule(obj)
@@ -1062,24 +1525,75 @@ def mel_text(m):
     return f'{m.id}  {", ".join(m.glosses)}'
 
 def _has_mel(form):
-    return isinstance(form, RE.ProtoForm) and form.mel is not None and bool(form.mel.glosses)
+    """Whether form is a set or a family with a MEL that has glosses."""
+    return (isinstance(form, (RE.ProtoForm, morphology.Family)) and form.mel is not None
+            and bool(form.mel.glosses))
+
+WORD = 'word'     # SetsWidget.mode: the sets themselves, not families
 
 class SetsWidget(Gtk.Box):
-    # on_mel_clicked(mel): a click on a set's MEL
+    """The sets of a run, or with a run's families (morphology.families),
+    the families of a level above the word, each holding its sets.
+
+    on_mel_clicked(mel): a click on a set's MEL; on_entry_activated(family
+    or set): a family's row double-clicked, or a set's or a family's "Read
+    its dictionary entry"."""
+    # The store's columns: the text of the first column; the correspondence
+    # ids; the number of attestations; the MEL or meaning; the
+    # correspondences (or rules) the ids are of; the language; the form,
+    # set or family; a note after the text, in grey
+    COLUMNS = (str, str, int, str, object, object, object, str)
+
     def __init__(self,
                  on_id_clicked=lambda l, id: None,
                  form_actions=None,
-                 on_mel_clicked=None):
+                 on_mel_clicked=None,
+                 on_entry_activated=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
 
-        self.store = Gtk.TreeStore(str, str, int, str, object, object, object)
+        self.store = Gtk.TreeStore(*self.COLUMNS)
+        self.mode = WORD           # or the name of a level of the families shown
+        self.proto_lexicon = None
+        self.families = None       # {level name: [Family]} of the last run, or None
+        self.morphology = None
+        self._differ = {}          # id(family) -> whether its reflexes' meanings differ
+        self._places = {}          # mode -> where the view was in it (see _place)
 
         # --- Search bar ---
         search_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         label = Gtk.Label(label="Filter by attested:")
         label.set_halign(Gtk.Align.START)
         self.pack_start(search_box, False, False, 6)
+
+        # What is shown: the sets, or (when the run made families) the
+        # families of a level, chosen in a popover at the end of the bar
+        self.level_buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.hide_single = Gtk.CheckButton(label='Hide families that have only one set', active=False)
+        self.hide_single.set_tooltip_text(
+            'A family that holds one set, and no reflex outside it, says no more than '
+            'the set does: tick to hide those')
+        self.hide_single.connect('toggled', lambda _: (self.filter.refilter(),
+                                                      self.update_result_count()))
+        self.nest = Gtk.CheckButton(label='Show stem families inside root families', active=True)
+        self.nest.connect('toggled', lambda _: self._refill_in_place())
+        choices = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=10)
+        choices.pack_start(Gtk.Label(label='Show', xalign=0), False, False, 0)
+        choices.pack_start(self.level_buttons, False, False, 0)
+        choices.pack_start(Gtk.Separator(), False, False, 0)
+        choices.pack_start(self.hide_single, False, False, 0)
+        choices.pack_start(self.nest, False, False, 0)
+        choices.show_all()
+        self.level_label = Gtk.Label(label='Sets ▾')
+        self.level_button = Gtk.MenuButton(popover=Gtk.Popover())
+        self.level_button.get_popover().add(choices)
+        self.level_button.add(self.level_label)
+        self.level_button.set_tooltip_text(
+            'Show the sets, or the families of a level above the word: the sets '
+            'whose reconstructions share a stem or a root')
+        self.level_button.show_all()
+        self.level_button.set_no_show_all(True)
+        self.level_button.set_visible(False)
 
         self.lang_entry = Gtk.Entry(placeholder_text="Language")
         self.form_entry = Gtk.Entry(placeholder_text="Form")
@@ -1096,6 +1610,7 @@ class SetsWidget(Gtk.Box):
         self.result_label = Gtk.Label(label="0 / 0 results")
         self.result_label.set_halign(Gtk.Align.START)
         search_box.pack_start(self.result_label, False, False, 6)
+        search_box.pack_start(self.level_button, False, False, 0)
 
         def on_changed():
             self._filter_idle_id = None
@@ -1149,8 +1664,19 @@ class SetsWidget(Gtk.Box):
                 cell.set_property("markup",
                     link_markup(form.mel.id, link_color(view)) + '  '
                     + GLib.markup_escape_text(', '.join(form.mel.glosses)))
+            elif isinstance(form, morphology.Family) and self._differ.get(id(form)):
+                cell.set_property("markup", GLib.markup_escape_text(model.get_value(iter_, 3))
+                                  + '  ' + dim_markup('meanings differ'))
             else:
                 cell.set_property("text", model.get_value(iter_, 3))
+
+        # a family in bold; a note after the text in grey
+        def text_cell_fun(column, cell, model, iter_, data=None):
+            markup = GLib.markup_escape_text(model.get_value(iter_, 0))
+            if isinstance(model.get_value(iter_, 6), morphology.Family):
+                markup = f'<b>{markup}</b>'
+            note = model.get_value(iter_, 7)
+            cell.set_property("markup", markup + '  ' + dim_markup(note) if note else markup)
 
         for (i, column_name) in enumerate(['Reconstructions', 'IDs', '# attestations', 'mel']):
             renderer = Gtk.CellRendererText()
@@ -1158,10 +1684,15 @@ class SetsWidget(Gtk.Box):
             column.set_sort_column_id(i)
             column.set_resizable(True)
             column.renderer = renderer
-            if column_name == 'IDs':
+            if column_name == 'Reconstructions':
+                column.set_cell_data_func(renderer, text_cell_fun)
+                self.text_column = column
+            elif column_name == 'IDs':
                 column.set_cell_data_func(renderer, id_cell_fun)
+                self.ids_column = column
             elif column_name == 'mel':
                 column.set_cell_data_func(renderer, mel_cell_fun)
+                self.mel_column = column
             elif column_name == '# attestations':
                 column.set_alignment(1.0)
                 renderer.set_alignment(1.0, 1.0)
@@ -1182,12 +1713,12 @@ class SetsWidget(Gtk.Box):
                 pthinfo = view.get_path_at_pos(x, y)
                 if pthinfo is not None:
                     path, col, cellx, celly = pthinfo
-                    if col.get_title() == "mel" and on_mel_clicked:
+                    if col is self.mel_column and on_mel_clicked:
                         form = view.get_model()[path][6]
                         if _has_mel(form):
                             on_mel_clicked(form.mel)
                             return True
-                    if col.get_title() != "IDs":
+                    if col is not self.ids_column:
                         return False
                     model = view.get_model()
                     iter_ = model.get_iter(path)
@@ -1235,39 +1766,76 @@ class SetsWidget(Gtk.Box):
                 model = view.get_model()
                 iter_ = model.get_iter(path)
                 target = model.get_value(iter_, 4)
-                if (col.get_title() == "IDs" and target is not None) or (
-                        col.get_title() == "mel" and on_mel_clicked
+                if (col is self.ids_column and target is not None) or (
+                        col is self.mel_column and on_mel_clicked
                         and _has_mel(model.get_value(iter_, 6))):
                     window.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND2))
                     return False
                 window.set_cursor(None)  # reset
             return False
 
+        def on_row_activated(view, path, column):
+            family = view.get_model()[path][6]
+            if isinstance(family, morphology.Family) and on_entry_activated:
+                on_entry_activated(family)
+
         view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
         view.connect("button-press-event", on_button_press)
         view.connect("motion-notify-event", on_motion_notify)
+        view.connect("row-activated", on_row_activated)
         if form_actions:
-            form_actions.attach(view, object_row_key(6), sets_widget=self)
+            form_actions.attach(view, object_row_key(6), sets_widget=self,
+                                row_items=self._row_items)
+        self.on_entry_activated = on_entry_activated
+
+    def _find(self, wanted):
+        """The view's path of the first row whose object wanted(object) is
+        true: a set; or a family, a family or set in it, or a reconstruction
+        of that set (not deeper); or None."""
+        deepest = 0 if self.mode == WORD else 2 + self._depth(self.mode)
+
+        def search(parent, depth):
+            child = self.store.iter_children(parent)
+            while child is not None:
+                if wanted(self.store.get_value(child, 6)):
+                    return child
+                if depth < deepest:
+                    found = search(child, depth + 1)
+                    if found is not None:
+                        return found
+                child = self.store.iter_next(child)
+            return None
+        found = search(None, 0)
+        if found is None:
+            return None
+        filtered = self.filter.convert_child_path_to_path(self.store.get_path(found))
+        return self.sorted.convert_child_path_to_path(filtered) if filtered is not None else None
+
+    def _find_anywhere(self, wanted):
+        """_find, in the Sets if the families shown do not have it."""
+        path = self._find(wanted)
+        if path is None and self.mode != WORD:
+            self.set_mode(WORD)
+            path = self._find(wanted)
+        return path
 
     def show_set(self, proto_form):
-        """Clear the filter and select the set of proto_form, scrolled to."""
+        """Clear the filter and select the set of proto_form, scrolled to: in
+        the families shown, if one has it, or else in the Sets."""
         for entry in (self.lang_entry, self.form_entry, self.gloss_entry):
             entry.set_text('')
         self.filter.refilter()
         self.update_result_count()
-        for row in self.store:
-            if row[6] is proto_form:
-                path = self.sorted.convert_child_path_to_path(
-                    self.filter.convert_child_path_to_path(row.path))
-                if path is not None:
-                    self.view.expand_row(path, False)
-                    self.view.get_selection().select_path(path)
-                    self.view.scroll_to_cell(path, None, True, 0.2, 0)
-                    toplevel = self.get_toplevel()
-                    if isinstance(toplevel, Gtk.Window):
-                        toplevel.present()
-                return True
-        return False
+        path = self._find_anywhere(lambda obj: obj is proto_form)
+        if path is None:
+            return False
+        self.view.expand_to_path(path)
+        self.view.get_selection().select_path(path)
+        self.view.scroll_to_cell(path, None, True, 0.2, 0)
+        toplevel = self.get_toplevel()
+        if isinstance(toplevel, Gtk.Window):
+            toplevel.present()
+        return True
 
     def update_result_count(self):
         total = sum(1 for _ in self.store)
@@ -1275,6 +1843,11 @@ class SetsWidget(Gtk.Box):
         self.result_label.set_text(f"{filtered} / {total} results")
 
     def _filter_func(self, model, iter_, data=None):
+        form = model.get_value(iter_, 6)
+        if (isinstance(form, morphology.Family) and self.hide_single.get_active()
+                and model.iter_parent(iter_) is None and not self._worth(form)):
+            return False
+
         lang_query = self.lang_entry.get_text().strip().lower()
         form_query = self.form_entry.get_text().strip().lower()
         gloss_query = self.gloss_entry.get_text().strip().lower()
@@ -1282,10 +1855,10 @@ class SetsWidget(Gtk.Box):
         if (lang_query == '' and form_query == '' and gloss_query == ''):
             return True
 
-        # Pull the original form object
-        form = model.get_value(iter_, 6)
-        if isinstance(form, RE.ProtoForm):
-            for support in form.attested_support:
+        if isinstance(form, (RE.ProtoForm, morphology.Family)):
+            attested = (form.attested_support if isinstance(form, RE.ProtoForm)
+                        else form.attested)
+            for support in attested:
                 if ((lang_query == '' or (lang_query in support.language.lower()))
                     and
                     (form_query == '' or (form_query in support.glyphs.lower()))
@@ -1363,89 +1936,399 @@ class SetsWidget(Gtk.Box):
             return False
         GLib.idle_add(scroll)   # once the rows are laid out
 
-    def populate(self, proto_lexicon):
-        """Populate this store with forms. After another run of the same
-        proto-language, the sets that were expanded or selected still are,
-        and the view is scrolled as it was."""
+    def populate(self, proto_lexicon, families=None, morph=None):
+        """Show the sets of a run, and its families ({level name: [Family]},
+        made with the morphology morph) if it made any. After another run of
+        the same proto-language, the sets or families shown still are, those
+        that were expanded or selected still are, and the view is scrolled
+        as it was."""
         language = getattr(proto_lexicon, 'language', None)
-        place = (self._place() if len(self.store) and language == getattr(self, '_language', None)
-                 else None)
+        same = len(self.store) and language == getattr(self, '_language', None)
+        place = self._place() if same else None
+        if not same:
+            self._places = {}
         self._language = language
-        self.store.clear()
-
-        def store_row(parent, form, parent_language):
-            if isinstance(form, RE.ProtoForm):
-                language = form.language
-                row = self.store.append(
-                    parent=parent,
-                    row=['*' + form.glyphs if parent is None else str(form),
-                         ' '.join(RE.correspondences_as_ids(form.correspondences).split()),
-                         len(form.attested_support),
-                         mel_text(form.mel),
-                         form.correspondences,
-                         language,
-                         form])
-                for supporting_form in form.sorted_supporting_forms():
-                    store_row(row, supporting_form, language)
-            elif isinstance(form, RE.AlternateForm):
-                if isinstance(form.actual, RE.ModernForm):
-                    row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
-                                                                parent_language,
-                                                                form])
-                else:
-                    raise Exception('Unimplemented: Alternate form for stage0/Meso-form!')
-            elif isinstance(form, RE.ModernForm):
-                row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
-                                                            parent_language,
-                                                            form])
-            elif isinstance(form, RE.Stage0Form):
-                row = self.store.append(parent=parent, row=[str(form), '', 0, '', None,
-                                                            parent_language,
-                                                            form])
-                last_applied = None
-                ids = None
-                for (stage, rules_applied) in form.history:
-                    if last_applied:
-                        self.store.append(parent=row,
-                                          row=["> *" + stage,
-                                               f"{ids}",
-                                               0,
-                                               "",
-                                               last_applied,
-                                               parent_language,
-                                               form])
-                    last_applied = rules_applied
-                    ids = " ".join([rule.id for rule in rules_applied])
-                self.store.append(parent=row,
-                                  row=["> " + str(form.modern),
-                                       f"{ids}",
-                                       0,
-                                       "",
-                                       last_applied,
-                                       parent_language,
-                                       form])
-            else:
-                raise Exception('Why is there no form here?')
-
-        for form in proto_lexicon.forms:
-            store_row(None, form, None)
-
-        self.update_result_count()
+        self.proto_lexicon, self.families, self.morphology = proto_lexicon, families, morph
+        self._index_families()
+        if not families or self.mode not in families:
+            self.mode = WORD
+        self._build_levels()
+        self._fill()
         if place is not None:
             self._restore_place(place)
 
-    def scroll_to_form(self, form):
-        """Scroll and select the row with the given form."""
-        treeview = self.view
-        model = treeview.get_model()
+    def _index_families(self):
+        """For the menus: the families of each set, and the families above
+        each family."""
+        self._families_of = collections.defaultdict(list)   # id(set) -> [Family]
+        self._above = collections.defaultdict(list)         # id(family) -> [Family]
+        for families in (self.families or {}).values():
+            for family in families:
+                for _, proto_forms in morphology.family_sets(family):
+                    for proto_form in proto_forms:
+                        self._families_of[id(proto_form)].append(family)
+                for child in morphology.subfamilies(family):
+                    self._above[id(child)].append(family)
 
-        for row in model:
-            if row[6] == form:
-                path = model.get_path(row.iter)
-                treeview.scroll_to_cell(path, None, True, 0.5, 0.0)
-                treeview.set_cursor(path)
-                return True
-        return False
+    def _row_items(self, model, iter_):
+        """What a set's or a family's row adds to its menu: the families it
+        is in or holds, and its entry in the Etymological Dictionary."""
+        obj = model.get_value(iter_, 6)
+        if isinstance(obj, morphology.Family):
+            items = []
+            if self.on_entry_activated:
+                items.append(('Read its dictionary entry',
+                              lambda: self.on_entry_activated(obj)))
+            for other in self._above[id(obj)]:
+                items.append((f'Show its {other.level} family {morphology.key_text(other.display)}',
+                              lambda other=other: self.show_family(other, obj)))
+            for child in morphology.subfamilies(obj)[:12]:
+                items.append((f'Show its {child.level} family {morphology.key_text(child.display)}',
+                              lambda child=child: self.show_family(child)))
+            return (f'{obj.level.capitalize()} family {morphology.key_text(obj.display)}', items)
+        if isinstance(obj, RE.ProtoForm):
+            items = []
+            if self.on_entry_activated:
+                items.append(('Read its dictionary entry', lambda: self.on_entry_activated(obj)))
+            if self.families and self.mode != WORD:
+                items.append(('Show it among the Sets', lambda: (self.set_mode(WORD),
+                                                                 self.show_set(obj))))
+            for family in self._families_of[id(obj)]:
+                items.append((f'Show its {family.level} family {morphology.key_text(family.display)}',
+                              lambda family=family: self.show_family(family, obj)))
+            return (f'Set *{obj.glyphs}', items) if items else None
+        return None
+
+    def show_family(self, family, member=None):
+        """Show the families of family's level, family expanded and
+        selected, or member in it (a set or a family below it) if given."""
+        if not self.families or family.level not in self.families:
+            return False
+        for entry in (self.lang_entry, self.form_entry, self.gloss_entry):
+            entry.set_text('')
+        self.set_mode(family.level)
+        if self.hide_single.get_active() and not self._worth(family):
+            self.hide_single.set_active(False)
+        self.filter.refilter()
+        self.update_result_count()
+        path = self._find(lambda obj: obj is family)
+        if path is None:
+            return False
+        self.view.collapse_all()
+        self.view.expand_row(path, False)
+        target = path
+        if member is not None:
+            found = self._find_in(self.sorted.get_iter(path), member)
+            if found is not None:
+                target = self.sorted.get_path(found)
+                self.view.expand_to_path(target)
+        self.view.get_selection().select_path(target)
+        self.view.scroll_to_cell(target, None, True, 0.2, 0)
+        toplevel = self.get_toplevel()
+        if isinstance(toplevel, Gtk.Window):
+            toplevel.present()
+        return True
+
+    def _find_in(self, parent, member):
+        """The view's iter of member (a family, or a set, or one alike: with
+        the same reflexes) among the rows under parent, or None."""
+        child = self.sorted.iter_children(parent)
+        while child is not None:
+            obj = self.sorted.get_value(child, 6)
+            if obj is member or (isinstance(obj, RE.ProtoForm) and isinstance(member, RE.ProtoForm)
+                                 and obj.attested_support == member.attested_support):
+                return child
+            if isinstance(obj, morphology.Family):
+                found = self._find_in(child, member)
+                if found is not None:
+                    return found
+            child = self.sorted.iter_next(child)
+        return None
+
+    def set_mode(self, mode):
+        """Show the sets (WORD) or the families of a level."""
+        if mode == self.mode or (mode != WORD and mode not in (self.families or {})):
+            return
+        self._places[self.mode] = self._place()
+        self.mode = mode
+        self._sync_levels()
+        self._fill()
+        if self._places.get(mode):
+            self._restore_place(self._places[mode])
+
+    def _build_levels(self):
+        """The choices of what to show: the sets, and the families of each
+        level the run made, each with what it sets aside."""
+        for child in self.level_buttons.get_children():
+            self.level_buttons.remove(child)
+        self._level_buttons = {}
+        group = None
+        for mode in [WORD] + list(self.families or ()):
+            button = Gtk.RadioButton(label=self._mode_title(mode), group=group)
+            about = self._about(mode)
+            button.set_tooltip_text(about)
+            button.set_active(mode == self.mode)
+            button.connect('toggled', lambda b, mode=mode: b.get_active() and self.set_mode(mode))
+            group = group or button
+            self._level_buttons[mode] = button
+            self.level_buttons.pack_start(button, False, False, 0)
+            label = Gtk.Label(xalign=0, margin_start=26, wrap=True, max_width_chars=40)
+            label.set_markup(dim_markup(about))
+            self.level_buttons.pack_start(label, False, False, 0)
+            button.show()
+            label.show()
+        self.level_button.set_visible(bool(self.families))
+        self._sync_levels()
+
+    @staticmethod
+    def _mode_title(mode):
+        return 'Sets' if mode == WORD else f'{mode.capitalize()} families'
+
+    def _depth(self, mode):
+        """How many levels of families are below mode's (0 for the lowest)."""
+        return list(self.families or ()).index(mode) if mode != WORD else 0
+
+    def _held(self, mode):
+        """What a family of mode holds: 'set', or the level below's 'stem family'."""
+        depth = self._depth(mode)
+        return 'set' if depth == 0 else f'{list(self.families)[depth - 1]} family'
+
+    def _about(self, mode):
+        """What a level's families are: the sets, or the families of the level
+        below, alike but for the slots the level sets aside."""
+        if mode == WORD:
+            return 'The sets of the run'
+        levels = {level.name: i for i, level in enumerate(self.morphology.levels)}
+        i = levels[mode]
+        aside = self.morphology.levels[i - 1].slots - self.morphology.levels[i].slots
+        order = morphology.canon_slots(self.morphology.canon)
+        aside = sorted(aside, key=lambda slot: (order.index(slot) if slot in order else len(order), slot))
+        held = self._held(mode)
+        return f'{held[:-1] + "ies" if held.endswith("y") else held + "s"} alike but for {", ".join(aside)}'
+
+    def _sync_levels(self):
+        """The level's button pressed, the hide option saying what it hides,
+        and the columns titled for the level."""
+        button = getattr(self, '_level_buttons', {}).get(self.mode)
+        if button is not None and not button.get_active():
+            button.set_active(True)
+        self.hide_single.set_sensitive(self.mode != WORD)
+        if self.mode != WORD:
+            held = self._held(self.mode)
+            self.hide_single.set_label(f'Hide {self.mode} families that have only one {held}')
+            self.hide_single.set_tooltip_text(
+                f'A {self.mode} family that holds one {held}, and no reflex outside it, '
+                f'says no more than the {held} does: tick to hide those')
+        # families inside families: at a level above the lowest
+        depth = self._depth(self.mode)
+        self.nest.set_sensitive(depth > 0)
+        below = list(self.families or ())[depth - 1] if depth > 0 else 'stem'
+        above = self.mode if depth > 0 else 'root'
+        self.nest.set_label(f'Show {below} families inside {above} families')
+        self.nest.set_tooltip_text(
+            f'Unticked, a {above} family holds its sets, as a {below} family does, '
+            f'and not the {below} families they are in')
+        self.level_label.set_text(f'{self._mode_title(self.mode)} ▾')
+        self.text_column.set_title('Reconstructions' if self.mode == WORD
+                                   else self._mode_title(self.mode))
+        self.mel_column.set_title('mel' if self.mode == WORD else 'Meaning')
+
+    def _fill(self):
+        # a fresh store, shown once it is filled (see show_filled)
+        self.store = Gtk.TreeStore(*self.COLUMNS)
+        self._rows = TreeRows(self.store)
+        self._differ = {}
+        if self.proto_lexicon is not None:
+            if self.mode == WORD:
+                for form in self.proto_lexicon.forms:
+                    self._form_row(None, form, None)
+            else:
+                for family in self.families[self.mode]:
+                    self._family_row(family)
+        self._rows.put_in()
+        self.filter, self.sorted = show_filled(self.view, self.store, self._filter_func,
+                                               self.sorted)
+        if self.proto_lexicon is not None:
+            self.update_result_count()
+
+    def _refill_in_place(self):
+        """The rows made again, the view kept where it was."""
+        place = self._place() if self.proto_lexicon is not None else None
+        self._fill()
+        if place:
+            self._restore_place(place)
+
+    def _worth(self, family):
+        """Whether family holds more than one thing of the level below (a
+        set, or a family), or reflexes none of them has."""
+        return morphology.interesting(family)
+
+    def _family_row(self, family, parent=None):
+        """A family, then what it holds: the families of the level below,
+        or its sets, each as its analysis (*kortŭk-ŭjĭ), and the reflexes
+        none of those has, each under the reconstruction it joins by as a
+        set's are. A family that is its one family below (a root that is
+        its one stem) holds what that holds; with Show … inside unticked, a
+        family holds the sets of the families below it."""
+        meanings, differ = morphology.family_meaning(family)
+        self._differ[id(family)] = differ
+        below = morphology.subfamilies(family)
+        flat = bool(below) and not self.nest.get_active()
+        held = len(morphology.family_sets(family)) if flat else morphology.groups(family)
+        what = ((f'{below[0].level} family', f'{below[0].level} families') if below and not flat
+                else ('set', 'sets'))
+        row = self._rows.append(parent, [morphology.key_text(family.display), '', len(family.attested),
+                                         morphology.meaning_text(meanings), None, None,
+                                         family, plural(held, *what) if held > 1 else ''])
+        meaning = morphology.meaning_text(meanings)
+        if flat:
+            self._family_contents(family, row, meaning, flat=True)
+        elif morphology.one_below(family) is not None:
+            self._family_contents(below[0], row, meaning)
+            self._family_contents(family, row, meaning, own_only=True)
+        else:
+            self._family_contents(family, row, meaning)
+
+    def _family_contents(self, family, row, family_meaning, own_only=False, flat=False):
+        """Under row, what family holds (see _family_row), but only the
+        reflexes it joins if own_only; flat: the sets of the families
+        below it, not them, and its reflexes in none of those."""
+        below = [] if own_only or flat else morphology.subfamilies(family)
+        sets = ([] if below or own_only else
+                morphology.family_sets(family) if flat else morphology.word_sets(family))
+        for child in below:
+            self._family_row(child, row)
+        rows = []
+        for attested, proto_forms in sets:
+            shown = morphology.set_shown(family, proto_forms, self.morphology)
+            rows.append((shown[0][0], len(proto_forms), 'set',
+                         (shown, sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)))))
+        reflexes = morphology.in_no_set(family) if flat else None
+        for attested, joined in morphology.joined_sets(family, self.morphology, reflexes):
+            rows.append((joined[0][0], len(joined), 'joined', (attested, joined)))
+        for _, _, kind, item in sorted(rows, key=lambda r: (r[0], r[1], r[2])):
+            if kind == 'joined':
+                self._joined_set_row(row, *item, family_meaning=family_meaning)
+                continue
+            shown, proto_forms = item
+            first = shown[0][2]
+            # a set's meaning, where it is not the family's
+            mel = (mel_text(first.mel) if _has_mel(first) else
+                   morphology.meaning_text(morphology.glosses(first.attested_support)))
+            if mel == family_meaning:
+                mel = ''
+            text = ' ~ '.join(f'*{display}' for display, _, _ in shown[:2]) + (
+                ' ~ …' if len(shown) > 2 else '')
+            note = ', '.join(shown[0][1])
+            if len(proto_forms) == 1:
+                self._form_row(row, first, None, text=text, mel=mel, note=note)
+                continue
+            # a set of several reconstructions: each below it
+            note = (note + ' · ' if note else '') + f'{len(proto_forms)} reconstructions'
+            set_row = self._rows.append(row, [text, '', len(first.attested_support), mel,
+                                              None, first.language, first, note])
+            for proto_form in proto_forms:   # each by its own analysis, if it is in the family
+                how = morphology.set_analysis(family, proto_form, exact=True)
+                self._form_row(set_row, proto_form, None,
+                               text=f'*{self.morphology.display(*how) if how else proto_form.glyphs}',
+                               mel='', note=', '.join(morphology.functions(how[1])) if how else '')
+
+    def _joined_set_row(self, parent, attested, joined, family_meaning=''):
+        """The reconstructions a family joins reflexes by, in no set: shown
+        as a set of them is, several reconstructions each below one row."""
+        mel = morphology.meaning_text(morphology.glosses(attested))
+        mel = '' if mel == family_meaning else mel
+        if len(joined) == 1:
+            self._joined_row(parent, *joined[0], mel=mel)
+            return
+        displays = list(dict.fromkeys(f'*{display}' for display, _, _, _ in joined))
+        note = ', '.join(joined[0][1])
+        row = self._rows.append(parent, [
+            ' ~ '.join(displays[:2]) + (' ~ …' if len(displays) > 2 else ''), '',
+            len(attested), mel, None, getattr(self.proto_lexicon, 'language', None), None,
+            (note + ' · ' if note else '') + f'{len(joined)} reconstructions'])
+        for one in joined:
+            self._joined_row(row, *one, mel='')
+
+    def _joined_row(self, parent, display, functions, cs, forms, mel=''):
+        """A reconstruction a family joins reflexes by: shown as a set's is,
+        its reflexes below it."""
+        language = getattr(self.proto_lexicon, 'language', None)
+        attested = frozenset().union(*(form.attested_support for form in forms))
+        row = self._rows.append(parent, [
+            f'*{display}', ' '.join(RE.correspondences_as_ids(cs).split()) if cs else '',
+            len(attested), mel, cs, language, None, ', '.join(functions)])
+        for form in forms:
+            self._form_row(row, form, language)
+
+    def _form_row(self, parent, form, parent_language, text=None, mel=None, note=''):
+        if isinstance(form, RE.ProtoForm):
+            language = form.language
+            row = self._rows.append(
+                parent=parent,
+                row=[text or ('*' + form.glyphs if parent is None else str(form)),
+                     ' '.join(RE.correspondences_as_ids(form.correspondences).split()),
+                     len(form.attested_support),
+                     mel_text(form.mel) if mel is None else mel,
+                     form.correspondences,
+                     language,
+                     form,
+                     note])
+            for supporting_form in form.sorted_supporting_forms():
+                self._form_row(row, supporting_form, language)
+        elif isinstance(form, RE.AlternateForm):
+            if isinstance(form.actual, RE.ModernForm):
+                row = self._rows.append(parent=parent, row=[text or str(form), '', 0, '', None,
+                                                            parent_language,
+                                                            form, note])
+            else:
+                raise Exception('Unimplemented: Alternate form for stage0/Meso-form!')
+        elif isinstance(form, RE.ModernForm):
+            row = self._rows.append(parent=parent, row=[text or str(form), '', 0, '', None,
+                                                        parent_language,
+                                                        form, note])
+        elif isinstance(form, RE.Stage0Form):
+            row = self._rows.append(parent=parent, row=[text or str(form), '', 0, '', None,
+                                                        parent_language,
+                                                        form, note])
+            last_applied = None
+            ids = None
+            for (stage, rules_applied) in form.history:
+                if last_applied:
+                    self._rows.append(parent=row,
+                                      row=["> *" + stage,
+                                           f"{ids}",
+                                           0,
+                                           "",
+                                           last_applied,
+                                           parent_language,
+                                           form, ''])
+                last_applied = rules_applied
+                ids = " ".join([rule.id for rule in rules_applied])
+            self._rows.append(parent=row,
+                              row=["> " + str(form.modern),
+                                   f"{ids}",
+                                   0,
+                                   "",
+                                   last_applied,
+                                   parent_language,
+                                   form, ''])
+        else:
+            raise Exception('Why is there no form here?')
+
+    def scroll_to_form(self, form):
+        """Scroll and select the row with the given form: in the families
+        shown, if one has it, or else in the Sets."""
+        path = self._find_anywhere(lambda obj: obj == form)
+        if path is None:
+            return False
+        if path.get_depth() > 1:   # a set in a family
+            parent = path.copy()
+            parent.up()
+            self.view.expand_to_path(parent)
+        self.view.scroll_to_cell(path, None, True, 0.5, 0.0)
+        self.view.set_cursor(path)
+        return True
 
 class LogWidget(Pane):
     def __init__(self):
@@ -1460,12 +2343,14 @@ class LogWidget(Pane):
 class IsolatesWidget(Gtk.Box):
     # Columns: language, form, gloss, and the isolate form itself (object),
     # which the rows of its reconstructions carry too.
+    SHOWN = 11      # the reconstructions shown of an isolate; more are a '...'
     def __init__(self, form_actions=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
         self.store = Gtk.TreeStore(str, str, str, object)
 
         view = Gtk.TreeView.new_with_model(self.store)
+        self.view = view
 
         view.set_search_equal_func(all_columns_search_func, None)
         view.set_search_column(0)
@@ -1482,28 +2367,32 @@ class IsolatesWidget(Gtk.Box):
             form_actions.attach(view, object_row_key(3))
 
     def populate(self, isolates):
+        # filled while the view does not show it, as a view costs every row
+        # added to its model (see show_filled)
+        self.view.set_model(None)
         self.store.clear()
+        rows = TreeRows(self.store)
 
         def store_row(parent, form, isolate):
             if isinstance(form, RE.ProtoForm):
-                row = self.store.append(
+                row = rows.append(
                     parent=parent,
                     row=[f'{form}   {mel_text(form.mel)}', '', '', isolate])
                 for supporting_form in form.supporting_forms:
                     store_row(row, supporting_form, isolate)
             elif isinstance(form, RE.Stage0Form):
-                row = self.store.append(parent=parent,
+                row = rows.append(parent=parent,
                                         row=[str(form), '', '', isolate])
                 ids = None
                 for (stage, rules_applied) in form.history:
                     if ids:
-                        self.store.append(parent=row,
+                        rows.append(parent=row,
                                           row=["> *" + stage,
                                                f"{ids}",
                                                "",
                                                isolate])
                     ids = ",".join([rule.id for rule in rules_applied])
-                self.store.append(parent=row,
+                rows.append(parent=row,
                                   row=["> " + str(form.modern),
                                        f"{ids}",
                                        "",
@@ -1511,17 +2400,19 @@ class IsolatesWidget(Gtk.Box):
 
         for (form, recons) in isolates.items():
             assert isinstance(form, (RE.ModernForm, RE.AlternateForm))
-            row = self.store.append(parent=None, row=[form.language,
+            row = rows.append(parent=None, row=[form.language,
                                                       '‡' + form.glyphs if isinstance(form, RE.QuirkyForm)
                                                       else form.glyphs,
                                                       form.gloss,
                                                       form])
             for i, recon in enumerate(recons):
                 # truncate if there are too many reconstructions
-                if i > 10:
-                    self.store.append(parent=row, row=['...', '', '', form])
+                if i >= self.SHOWN:
+                    rows.append(parent=row, row=['...', '', '', form])
                     break
                 store_row(row, recon, form)
+        rows.put_in()
+        self.view.set_model(self.store)
 
 class FailedParsesWidget(Pane):
     # Columns: language, form, gloss, and the form itself (object).
@@ -1637,16 +2528,12 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
         # int = visible_refs (updated after filter)
         # object = form target (None for parent rows)
         # object = attested form the row is about (lexicon index only)
-        self.store = Gtk.TreeStore(str, int, object, object)
-        self.filter = self.store.filter_new()
-        self.filter.set_visible_func(self._filter_func)
         self.enum = EnumerationWidget(['any'] + languages, 'any',
                                       lambda: self.apply_filter())
-        self.sorted = Gtk.TreeModelSort(model=self.filter)
-        view = Gtk.TreeView.new_with_model(self.sorted)
+        view = Gtk.TreeView()
         self.view = view
-
-        self.sorted.set_sort_func(0, natural_compare, self.sorted)
+        self.sorted = None
+        self._show(self._new_store())
         view.set_search_equal_func(all_columns_search_func, None)
         view.set_search_column(0)
 
@@ -1695,21 +2582,39 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
         self.filter.refilter()
         self.update_visible_counts()
 
-    def populate(self, correspondence_index, rule_index):
-        self.store.clear()
+    def _new_store(self):
+        return Gtk.TreeStore(str, int, object, object)
+
+    def _show(self, store):
+        """Show store, once it is filled (see show_filled); returns it."""
+        self.store = store
+        self.filter, self.sorted = show_filled(self.view, store, self._filter_func, self.sorted,
+                                               {0: natural_compare})
+        return store
+
+    def populate(self, correspondence_index, rule_index, morph_index=None,
+                 exception_index=None):
+        store = self._new_store()
+        rows = TreeRows(store)
         for (thing, forms) in itertools.chain(correspondence_index.items(),
-                                              rule_index.items()):
-            row = self.store.append(parent=None,
-                                    row=[thing.brief_summary(),
-                                         len(forms),
-                                         None, None])
+                                              rule_index.items(),
+                                              (morph_index or {}).items(),
+                                              (exception_index or {}).items()):
+            row = rows.append(parent=None,
+                               row=[thing.brief_summary(),
+                                    len(forms),
+                                    None, None])
             for form in forms:
-                self.store.append(parent=row, row=[str(form), None, form, None])
+                rows.append(parent=row, row=[str(form), None, form, None])
+        rows.put_in()
+        self._show(store)
         self.update_visible_counts()
 
-class CorrespondenceIndexWidget(IndexWidget):
+class TableIndexWidget(IndexWidget):
+    """Each row of the table (correspondence, rule, morph, exception) with
+    the sets that use it."""
     def __init__(self, on_form_clicked, languages):
-        super().__init__(on_form_clicked, 'Correspondence/Rule', languages)
+        super().__init__(on_form_clicked, 'Table row', languages)
 
 class LexiconIndexWidget(IndexWidget):
     def __init__(self, on_form_clicked, language, form_actions=None):
@@ -1719,21 +2624,24 @@ class LexiconIndexWidget(IndexWidget):
             form_actions.attach(self.view, object_row_key(3))
 
     def populate(self, proto_lexicon):
-        self.store.clear()
+        store = self._new_store()
+        rows = TreeRows(store)
         lexicon_index = collections.defaultdict(set)
         for form in proto_lexicon.forms:
             for support in form.attested_support:
                 if support.language == self.language:
                     lexicon_index[support].add(form)
         for (attested, forms) in lexicon_index.items():
-            row = self.store.append(parent=None,
-                                    row=[str(attested),
-                                         len(forms),
-                                         None,
-                                         attested])
+            row = rows.append(parent=None,
+                               row=[str(attested),
+                                    len(forms),
+                                    None,
+                                    attested])
             for form in forms:
-                self.store.append(parent=row,
-                                  row=[str(form), None, form, attested])
+                rows.append(parent=row,
+                             row=[str(form), None, form, attested])
+        rows.put_in()
+        self._show(store)
         self.update_visible_counts()
 
 class LexiconIndicesWidget(Gtk.Notebook):
@@ -1762,9 +2670,9 @@ def accel_str(label):
 # row_key(model, iter_) returns the (language, glyphs, gloss) of the lexicon
 # form behind that row, or None for a row with no attested form (a
 # reconstruction). The view then gets the same context menu on right-click,
-# on the Menu key or Shift-F10, the Ctrl-E (Cmd-E) shortcut, and a hint in
-# the status bar while the pointer is over it. The Form menu in the menu bar
-# acts on the row selected in the form pane that last had the focus.
+# on the Menu key or Shift-F10, and the Ctrl-E (Cmd-E) shortcut (the main
+# window's ? says so). The Form menu in the menu bar acts on the row selected
+# in the form pane that last had the focus.
 # ---------------------------------------------------------------------------
 
 MAKE_EXCEPTION_LABEL = 'Make new/find existing exception'
@@ -1776,9 +2684,20 @@ FORM_ITEMS = [(MAKE_EXCEPTION_LABEL, 'shortcut'), (SHOW_SETS_LABEL, None),
               (FIND_GLOSS_LABEL, None),
               (SHOW_MEL_LABEL, None), (NEW_MEL_LABEL, None)]   # the form menu
 FORM_SHORTCUT = accel_str('<Ctrl>e')
-FORM_HINT = ('Right-click a form for actions, or select it and press '
-             + ('⌘E' if sys.platform == 'darwin' else 'Ctrl+E')
-             + ' to make or find its exception')
+
+def shortcut(key):
+    """How a person presses Ctrl-key here (⌘E on a Mac, Ctrl+E elsewhere)."""
+    return ('⌘' if sys.platform == 'darwin' else 'Ctrl+') + key
+
+FORM_HINT = (f'Right-click a form in any pane for its actions, or select it and press '
+             f'{shortcut("E")} to make or find its exception.')
+MAIN_HELP = (f'<b>Forms</b>: {FORM_HINT}\n\n'
+             f'<b>Running</b>: Batch All Upstream ({shortcut("R")}) reconstructs the sets. '
+             'The button beside it says what a run reads (its preset, MEL and fuzzy file); '
+             'click it to change that, or the languages, table or tree.\n\n'
+             '<b>Contexts</b>: Hover the header of a Context column for how contexts '
+             'are written.\n\n'
+             'F1 opens the Help.')
 
 def attested_form(form):
     """The lexicon form behind a displayed form, or None for a reconstruction."""
@@ -1823,23 +2742,19 @@ class FormActions:
         self.window = window
         self.focused = None   # (view, row_key, sets_widget) last focused
 
-    def attach(self, view, row_key, sets_widget=None):
+    def attach(self, view, row_key, sets_widget=None, row_items=None):
         """Give view the shared form context menu and shortcut.
 
         sets_widget is the Sets pane that 'Show sets containing this form'
-        filters; None means the main window's Sets pane."""
-        view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK
-                        | Gdk.EventMask.ENTER_NOTIFY_MASK
-                        | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        filters; None means the main window's Sets pane. row_items(model,
+        iter): what a row adds to the menu (see build_menu), or None."""
+        view.row_items = row_items
+        view.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         target = (row_key, sets_widget)
         view.connect('button-press-event', self._on_button_press, target)
         view.connect('popup-menu', self._on_popup_menu, target)
         view.connect('key-press-event', self._on_key_press, target)
         view.connect('focus-in-event', self._on_focus_in, target)
-        view.connect('enter-notify-event',
-                     lambda v, e: self.window.status_bar.set_hint(FORM_HINT))
-        view.connect('leave-notify-event',
-                     lambda v, e: self.window.status_bar.set_hint(''))
 
     # -- the actions ------------------------------------------------------
 
@@ -1895,17 +2810,34 @@ class FormActions:
 
     # -- the context menu -------------------------------------------------
 
-    def build_menu(self, key, sets_widget):
+    def build_menu(self, key, sets_widget, row_items=None):
+        """The form menu of key; row_items: (title, [(label, action)]) a
+        row of a view adds (see attach), above the form's items, which a
+        row with no attested form leaves out."""
         menu = Gtk.Menu()
 
+        def add_header(label):
+            header = Gtk.MenuItem(label=label)
+            header.set_sensitive(False)
+            menu.append(header)
+            menu.append(Gtk.SeparatorMenuItem())
+
+        if row_items:
+            title, items = row_items
+            add_header(title)
+            for label, action in items:
+                item = Gtk.MenuItem(label=label)
+                item.connect('activate', lambda _, action=action: action())
+                menu.append(item)
+            if key is None:
+                menu.show_all()
+                return menu
+            menu.append(Gtk.SeparatorMenuItem())
         if key is None:
-            header = Gtk.MenuItem(label='No attested form on this row')
+            add_header('No attested form on this row')
         else:
             language, glyphs, gloss = key
-            header = Gtk.MenuItem(label=f'{language}: {glyphs} ‘{gloss}’')
-        header.set_sensitive(False)
-        menu.append(header)
-        menu.append(Gtk.SeparatorMenuItem())
+            add_header(f'{language}: {glyphs} ‘{gloss}’')
 
         actions = self.actions(key, sets_widget)
         for label, shortcut in FORM_ITEMS:
@@ -1947,17 +2879,23 @@ class FormActions:
         view.set_cursor(path, column, False)
         row_key, sets_widget = target
         model = view.get_model()
-        menu = self.build_menu(row_key(model, model.get_iter(path)), sets_widget)
+        iter_ = model.get_iter(path)
+        menu = self.build_menu(row_key(model, iter_), sets_widget, self._row_items(view, model, iter_))
         menu.attach_to_widget(view, None)
         menu.popup_at_pointer(event)
         return True
+
+    @staticmethod
+    def _row_items(view, model, iter_):
+        row_items = getattr(view, 'row_items', None)
+        return row_items(model, iter_) if row_items else None
 
     def _on_popup_menu(self, view, target):
         model, iter_ = view.get_selection().get_selected()
         if iter_ is None:
             return False
         row_key, sets_widget = target
-        menu = self.build_menu(row_key(model, iter_), sets_widget)
+        menu = self.build_menu(row_key(model, iter_), sets_widget, self._row_items(view, model, iter_))
         menu.attach_to_widget(view, None)
         rect = view.get_cell_area(model.get_path(iter_), None)
         menu.popup_at_rect(view.get_bin_window(), rect,
@@ -2054,14 +2992,20 @@ class REMenuBar(Gtk.MenuBar):
                  lambda _, kind=kind, write=write: self.window.export_csv(kind, write), None)
                 for label, kind, _, write in csv_kinds],
             "View": [
-                ("Show quick compare...", self.window.show_quick_compare, None),
                 ("Compare Tables…", self.window.show_compare_tables, None),
                 ("Overlapping Sets…", self.window.show_overlaps, None),
+                ("Etymological Dictionary…", self.window.show_dictionary, None),
                 ("Show sets indexed by lexicons...", self.window.show_lexicon_index, None),
                 ("—", None, None),
                 ("Zoom In", self.window.zoom_in, "<Ctrl>plus"),
                 ("Zoom Out", self.window.zoom_out, "<Ctrl>minus"),
                 ("Reset Zoom", self.window.zoom_reset, None),
+            ],
+            "Run": [
+                ("Batch All Upstream", lambda w: self.window.on_batch_all_upstream(), "<Ctrl>R"),
+                ("Run Setup…", self.window.show_run_setup, None),
+                ("—", None, None),
+                ("Compare with Previous Run…", self.window.show_quick_compare, None),
             ],
             "Help": [
                 ("Reconstruction Engine Help", self.window.show_help, "F1"),
@@ -2183,7 +3127,7 @@ class StatusBar(Gtk.Box):
         self.dirty_label.set_halign(Gtk.Align.END)
         self.pack_end(self.dirty_label, False, False, 0)
 
-        # Contextual hint (e.g. what right-click does over a form pane). It
+        # A message (what was imported, what the project open runs). It
         # ellipsizes, so it never widens the bar or pushes the dirty flag out.
         self.hint_label = Gtk.Label(label="")
         self.hint_label.set_halign(Gtk.Align.END)
@@ -2194,15 +3138,14 @@ class StatusBar(Gtk.Box):
         self.show_all()
         self.dirtied = set()   # what has changed since the last save
 
-    def set_project_context(self, project, recon, mel, fuzzy, upstream=None):
-        """Set the persistent project-context line in the status bar. (The
-        match type and suprasegmentals are not repeated here: they are shown,
-        and edited, under Syllable Canon.)"""
+    def set_project_context(self, project, recon=None, tree=None):
+        """Set the persistent project-context line in the status bar: the
+        project and its table, or tree (as upstream text). (The preset,
+        MEL and fuzzy file are on the run setup button; the match type and
+        suprasegmentals are shown, and edited, under Syllable Canon.)"""
         def fmt(val):
             return val if val else '—'
-        text = f'project: {fmt(project)}    ToC: {fmt(recon)}    MEL: {fmt(mel)}    Fuzzy: {fmt(fuzzy)}'
-        if upstream:
-            text += f'    upstream: {upstream}'
+        text = f'project: {fmt(project)}    ' + (f'tree: {tree}' if tree else f'ToC: {fmt(recon)}')
         self.project_label.set_text(text)
 
     def set_hint(self, text):
@@ -2298,16 +3241,32 @@ class LexiconEditorWindow(Gtk.Window):
             scrolled.add(sheet)
             shared_notebook.append_page(scrolled, Gtk.Label(label=orig_page.language))
 
+        self.help_button = help_button(
+            f'Double-click a form or gloss to edit it. {shortcut("N")} adds an entry, '
+            f'{shortcut("D")} duplicates the selected one. Edits show in the main window '
+            'at once; File ▸ Save Project writes them.\n\n' + FORM_HINT, 'lexicons')
+        self.help_button.set_margin_start(4)
+        self.help_button.set_margin_end(4)
+        self.help_button.show_all()
+        shared_notebook.set_action_widget(self.help_button, Gtk.PackType.END)
         picker_row = Gtk.Box(margin=4)
         picker_row.pack_end(CharacterPicker(parent.project_characters), False, False, 0)
-        hint = Gtk.Label(label='Ctrl-N adds an entry, Ctrl-D duplicates the selected one'
-                         .replace('Ctrl-', '⌘' if sys.platform == 'darwin' else 'Ctrl-'),
-                         xalign=0)
-        hint.get_style_context().add_class('dim-label')
-        picker_row.pack_start(hint, True, True, 0)
         vbox.pack_start(picker_row, False, False, 0)
 
         self.show_all()
+
+def read_mels(filename):
+    """(the MEL file filename to edit, or None if it cannot be edited, and
+    its MELs); (None, None) for no filename."""
+    if not filename:
+        return None, None
+    try:
+        document = mel_edit.MelDocument(filename)
+        return document, document.mels
+    except Exception as e:   # read as before, and not editable
+        print(f'The MEL file cannot be edited: {e}')
+        return None, read.read_mel_file(filename)
+
 
 class REWindow(Gtk.Window):
 
@@ -2327,6 +3286,10 @@ class REWindow(Gtk.Window):
         self.last_proto_lexicon = None
         self.overlaps_result = None   # the open project's last run, for Overlapping Sets
         self.overlaps_window = None
+        self._overlaps_given = None   # the run the Overlapping Sets show (see _give_overlaps)
+        self.dictionary_result = None   # (families, morphology, sets) of the last run, for the Etymological Dictionary
+        self.dictionary_window = None
+        self._dictionary_given = None   # the result the dictionary shows (see _give_dictionary)
         self.running = False   # a batch run is under way
         self.mel_document = None   # the project's MEL file, being edited
         self.mel_window = None
@@ -2373,8 +3336,8 @@ class REWindow(Gtk.Window):
     def on_batch_all_upstream(self):
         """Run the batch process in a thread. Beside the button, a spinner
         shows it running, and a line says what it made when it is done."""
-        if self.running:
-            return
+        if self.running or getattr(self, 'upstream_button', None) is None:
+            return      # running, or no project open
         # read the widgets here: GTK may only be used from its own thread
         lexicons = self.lexicons_widget.lexicons()
         parameter_tree = self.read_tables()
@@ -2382,6 +3345,8 @@ class REWindow(Gtk.Window):
             return
         self.running = True
         self._show_running()
+        # not slowed by App Nap behind another window, till it is shown (see _let_nap)
+        self._run_activity = app_nap.hold('Batch All Upstream')
         thread = threading.Thread(target=self._batch_upstream, daemon=True,
                                   args=(lexicons, parameter_tree,
                                         time.monotonic(), self.loads))
@@ -2404,24 +3369,50 @@ class REWindow(Gtk.Window):
                 True,   # only_with_mel — strict mode is the default for REgtk
                 associated_mels_table,
             )
+            # the families of the root's morphology, if it has one
+            RE.add_families(proto_lexicon, parameter_tree.get(self.settings.upstream_target),
+                            associated_mels_table, True)
+            # The isolates as their pane shows them; then every reconstruction
+            # of every form (keys) and of every isolate (singleton_support) can
+            # go, read by nothing here once the families and the isolates are
+            # made, while the run is kept (to compare the next with): they are
+            # most of a big run (BIG SLAVIC: 450 MB of its 480).
+            isolates = RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1)
+            proto_lexicon.statistics.keys = None
+            proto_lexicon.statistics.singleton_support = None
         except Exception:
             GLib.idle_add(self._run_failed, sys.exc_info(), loads)
             return
         finally:
             sys.stdout = out
         GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads,
-                      parameter_tree)
+                      parameter_tree, isolates)
 
-    def _run_done(self, proto_lexicon, seconds, loads, parameter_tree=None):
+    def _let_nap(self, at_once=False):
+        """Let macOS nap the app again (see app_nap): once what a run made
+        is shown, the panes filled and laid out, unless at_once."""
+        activity, self._run_activity = getattr(self, '_run_activity', None), None
+        if at_once:
+            app_nap.release(activity)
+        else:
+            GLib.idle_add(lambda: app_nap.release(activity), priority=GLib.PRIORITY_LOW)
+
+    def _run_done(self, proto_lexicon, seconds, loads, parameter_tree=None, isolates=None):
         self.running = False
+        self._let_nap()
         if loads != self.loads:   # another project was opened during the run
             self._show_run_status('')
             return False
-        self.sets_widget.populate(proto_lexicon)
         statistics = proto_lexicon.statistics
-        self.isolates_widget.populate(RE.extract_isolates(proto_lexicon))
+        families = getattr(statistics, 'families', None)
+        morph = getattr(statistics, 'morphology', None)
+        self.sets_widget.populate(proto_lexicon, families, morph)
+        self.isolates_widget.populate(isolates if isolates is not None
+                                      else RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1))
         self.failed_parses_widget.populate(statistics.failed_parses)
-        self.correspondence_index_widget.populate(statistics.correspondence_index, statistics.rule_index)
+        self.table_index_widget.populate(statistics.correspondence_index, statistics.rule_index,
+                                         getattr(statistics, 'morph_index', None),
+                                         getattr(statistics, 'exception_index', None))
         self.lexicon_index_widget.populate(proto_lexicon)
         if parameter_tree is not None:   # colour the tables by what the sets used
             self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None))
@@ -2437,18 +3428,22 @@ class REWindow(Gtk.Window):
                         f'{len(sets_lost.forms)} lost</a>.')
         self.last_proto_lexicon = proto_lexicon
         self.overlaps_result = proto_lexicon
-        if self.overlaps_window is not None:
-            self.overlaps_window.set_result(proto_lexicon, self.lexicon_languages())
+        self._give_overlaps()
+        self.dictionary_result = (families, morph, proto_lexicon.forms)
+        self._give_dictionary()
+        made_families = (' ' + ', '.join(f'{len(fams)} {level}' for level, fams in families.items())
+                         + ' families.' if families else '')
         self._show_run_status(
             f'<span foreground="#26a269">✓</span> Done at {datetime.now():%H:%M:%S} '
             f'in {seconds:.1f} s: {plural(len(proto_lexicon.forms), "set")}, '
-            f'{plural(len(statistics.failed_parses), "failed parse")}.{compared}')
+            f'{plural(len(statistics.failed_parses), "failed parse")}.{made_families}{compared}')
         if not self.is_active():   # in the background: flash it in the taskbar
             self.set_urgency_hint(True)
         return False
 
     def _run_failed(self, exc_info, loads):
         self.running = False
+        self._let_nap(at_once=True)
         if loads != self.loads:
             self._show_run_status('')
             return False
@@ -2507,8 +3502,9 @@ class REWindow(Gtk.Window):
             self.mel_window.destroy()
             self.mel_window = None
         self.overlaps_result = None       # the sets of another project's run
-        if self.overlaps_window is not None:
-            self.overlaps_window.set_result(None)
+        self._give_overlaps()
+        self.dictionary_result = None
+        self._give_dictionary()
         self.status_bar.clear_dirty()
 
         # Right-click menu and Ctrl-E for every pane that shows forms
@@ -2530,12 +3526,14 @@ class REWindow(Gtk.Window):
         # Output widgets
         self.sets_widget = SetsWidget(on_id_clicked=self.parameters_widget.scroll_to,
                                       form_actions=self.form_actions,
-                                      on_mel_clicked=self.show_mel)
+                                      on_mel_clicked=self.show_mel,
+                                      on_entry_activated=lambda entry:
+                                          self.show_dictionary(entry=entry))
         self.log_widget = LogWidget()
         self.isolates_widget = IsolatesWidget(self.form_actions)
         self.failed_parses_widget = FailedParsesWidget(self.form_actions)
         languages = [lexicon.language for lexicon in attested_lexicons.values()]
-        self.correspondence_index_widget = CorrespondenceIndexWidget(
+        self.table_index_widget = TableIndexWidget(
             self.sets_widget.scroll_to_form,
             languages)
 
@@ -2557,10 +3555,19 @@ class REWindow(Gtk.Window):
         self.run_spinner = Gtk.Spinner()
         self.run_status = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
         self.run_status.connect('activate-link', self._on_run_status_link)
+        # what it runs: click to change it (see change_run_setup)
+        self.run_setup_button = RunSetupButton(self.change_run_setup)
+        self.run_setup_button.editor.in_use = lambda: self.tables_in_use(self.project)
+        selection = getattr(self, 'selection', None)
+        if settings is not None and selection is not None:
+            self.run_setup_button.set_current(projects.projects[selection['project']], selection)
         run_row = Gtk.Box(spacing=8, margin=4)
         run_row.pack_start(self.upstream_button, False, False, 0)
+        run_row.pack_start(self.run_setup_button, False, False, 0)
         run_row.pack_start(self.run_spinner, False, False, 0)
         run_row.pack_start(self.run_status, True, True, 0)
+        self.help_button = help_button(MAIN_HELP, 'start')
+        run_row.pack_end(self.help_button, False, False, 0)
 
         # -----------------------------
         # Stack-based statistics pane
@@ -2575,8 +3582,8 @@ class REWindow(Gtk.Window):
                                          "isolates", "Isolates")
         self.statistics_stack.add_titled(self.failed_parses_widget,
                                          "failed", "Failed Parses")
-        self.statistics_stack.add_titled(self.correspondence_index_widget,
-                                         "index", "Correspondence/Rule index")
+        self.statistics_stack.add_titled(self.table_index_widget,
+                                         "index", "Table index")
         # StackSwitcher to switch between views
         stack_switcher = Gtk.StackSwitcher()
         stack_switcher.set_stack(self.statistics_stack)
@@ -2611,24 +3618,30 @@ class REWindow(Gtk.Window):
         # Read once and share across every proto-language node, rather than
         # re-reading the same MEL file per node. The MEL window edits these
         # Mel objects, so a run uses the MELs as edited.
-        self.mel_document, self.mels = None, None
-        if settings.mel_filename:
-            try:
-                self.mel_document = mel_edit.MelDocument(settings.mel_filename)
-                self.mels = self.mel_document.mels
-            except Exception as e:   # read as before, and not editable
-                print(f'The MEL file cannot be edited: {e}')
-                self.mels = read.read_mel_file(settings.mel_filename)
+        self.mel_document, self.mels = read_mels(settings.mel_filename)
         parameter_tree = RE.parameter_tree_from_settings(settings, self.mels)
         # A table's languages are those its correspondences mention, so an
-        # empty table (as in a new project) has none, and the Correspondences
-        # sheet would have no column to type a reflex in. Give it the
-        # daughters of its proto-language.
-        for proto_language, parameters in parameter_tree.items():
-            if not parameters.table.daughter_languages:
-                parameters.table.daughter_languages = list(
-                    settings.upstream.get(proto_language, []))
+        # empty table (as in a new project) has none, and a language moved
+        # into a stage of a tree may have none in its table: the
+        # Correspondences sheet would have no column to type its reflexes in
+        taken = self.add_missing_columns(parameter_tree, settings)
         self.load(self.on_disk_lexicons, parameter_tree)
+        if taken:       # reflexes a copy took from its source: not in its file yet
+            self.status_bar.add_dirty('correspondences')
+
+    def tables_in_use(self, project):
+        """The filenames of the tables the window runs, if project (a code)
+        is the one open."""
+        settings = getattr(self, 'settings', None)
+        if settings is None or project != getattr(self, 'project', None):
+            return set()
+        return {os.path.basename(f) for f in settings.proto_languages.values()}
+
+    def add_missing_columns(self, parameter_tree, settings):
+        """See proto_tables.add_missing_columns."""
+        return proto_tables.add_missing_columns(
+            parameter_tree, settings.upstream, settings.directory_path, self.project,
+            settings.proto_languages)
 
     def open_project(self, widget=None):
         """Show the ProjectManagerDialog and load the selected project."""
@@ -2643,30 +3656,196 @@ class REWindow(Gtk.Window):
             return
 
         project = selection['project']
+        # Persist the chosen settings so they are pre-filled next time
+        self.remember_selection(selection)
+        # the run setup editor's table or tree, languages and lexicons
+        settings = read.read_settings(projects.projects[project], project, None,
+                                      mel_token=selection['mel'],
+                                      fuzzy_token=selection['fuzzy'],
+                                      setup=selection['run_setup'])
+        # the project open is this one only once it can be read
         self.project = project
         self.selection = selection
-        # Persist the chosen settings so they are pre-filled next time
-        save_project_ui_settings(project,
-                                 recon=selection['recon'],
-                                 mel=selection['mel'],
-                                 fuzzy=selection['fuzzy'],
-                                 upstream=selection['upstream'])
-        settings = read.read_settings(projects.projects[project], project,
-                                           selection['recon'],
-                                           mel_token=selection['mel'],
-                                           fuzzy_token=selection['fuzzy'],
-                                           upstream=selection['upstream'])
         # dummy an arg object for load hooks. FIXME
         dummy.mel = selection['mel']
         dummy.fuzzy = selection['fuzzy']
         dummy.recon = selection['recon']
         load_hooks.load_hook(projects.projects[project])
         self.open_from_settings(settings)
-        self.status_bar.set_project_context(project,
-                                             selection['recon'],
-                                             selection['mel'],
-                                             selection['fuzzy'],
-                                             selection['upstream'])
+        self.show_selection()
+
+    def remember_selection(self, selection=None):
+        """Keep the project's choices (selection, or those of the project
+        open) for the project list to offer next time."""
+        selection = selection or self.selection
+        save_project_ui_settings(selection['project'], recon=selection['recon'],
+                                 mel=selection['mel'], fuzzy=selection['fuzzy'],
+                                 preset=selection.get('preset'),
+                                 setup=selection.get('setup'))
+
+    def show_selection(self):
+        """Name the project open, and its table or tree, in the status bar."""
+        settings = self.settings
+        if len(settings.proto_languages) > 1:
+            self.status_bar.set_project_context(
+                self.project, tree=presets.RunSetup(tree=settings.upstream).upstream_text())
+        else:
+            (filename,) = settings.proto_languages.values()
+            self.status_bar.set_project_context(
+                self.project, recon=presets.table_name(self.project, filename))
+
+    def change_run_setup(self, choice):
+        """Run what choice says (as the run setup button gives it: preset,
+        setup, run_setup, recon, mel, fuzzy) in the project open. A table
+        stays as it is, edited or not, where a proto-language keeps it, and
+        so does the lexicon of a language that stays, edits and all; a
+        table, lexicon or MEL file put away is asked about first if it has
+        changes not saved. The last run is kept, to compare the next with;
+        its sets stay shown unless the tables or lexicons change. Returns
+        whether it changed them."""
+        if self.running:
+            show_message(self, 'A run is under way.', 'Change what it runs when it is done.',
+                         Gtk.MessageType.INFO)
+            return False
+        parameter_tree = self.read_tables(serialize=True)
+        if parameter_tree is None:
+            return False
+        selection, mel, fuzzy = self.selection, choice['mel'], choice['fuzzy']
+        before = self.settings
+        try:
+            settings = read.read_settings(projects.projects[self.project], self.project, None,
+                                          mel_token=mel, fuzzy_token=fuzzy,
+                                          setup=choice['run_setup'])
+            new_tables = settings.proto_languages != before.proto_languages
+            if not new_tables:      # the canon as edited, not as saved
+                settings.context_match_type = before.context_match_type
+            new_mel = settings.mel_filename != before.mel_filename
+            new_fuzzy = settings.fuzzy_filename != before.fuzzy_filename
+            mel_document, mels = (read_mels(settings.mel_filename) if new_mel
+                                  else (self.mel_document, self.mels))
+        except Exception as e:   # e.g. a stage of the tree left with no language
+            show_message(self, 'These cannot be run.', str(e), Gtk.MessageType.ERROR)
+            return False
+        kept_tables = [name for name, filename in settings.proto_languages.items()
+                       if before.proto_languages.get(name) == filename and name in parameter_tree]
+        renormalized = settings.context_match_type != before.context_match_type
+        lexicons = self.lexicons_widget.lexicons()
+        new_lexicons = (renormalized or settings.attested != before.attested
+                        or settings.upstream != before.upstream)
+        stay = [] if renormalized else [
+            language for language, filename in settings.attested.items()
+            if language in lexicons and before.attested.get(language) == filename]
+        table_edits = self.status_bar.dirtied - {'lexicons', 'mel'}
+        unsaved = []
+        if table_edits and any(name not in kept_tables for name in before.proto_languages):
+            unsaved.append('the tables')
+        unsaved += [f'the lexicon of {language}' for language in lexicons
+                    if language not in stay and self.lexicon_unsaved(language, lexicons[language])]
+        if new_mel and self.mel_document is not None and self.mel_document.changed:
+            unsaved.append('the MEL file')
+        if unsaved:
+            answer = self.confirm_unsaved(unsaved)
+            if answer == Gtk.ResponseType.ACCEPT:
+                self.save_project(None)
+                if self.status_bar.dirtied:     # not saved (cancelled, or a row is wrong)
+                    return False
+                lexicons = self.lexicons_widget.lexicons()     # new entries have ids now
+            elif answer != Gtk.ResponseType.REJECT:
+                return False
+
+        dirtied = set(self.status_bar.dirtied)
+        if new_mel:
+            if self.mel_window is not None:     # it shows the MEL file put away
+                self.mel_window.destroy()
+                self.mel_window = None
+            self.mel_document, self.mels = mel_document, mels
+            dirtied.discard('mel')
+        if new_tables:
+            fresh = RE.parameter_tree_from_settings(types.SimpleNamespace(
+                directory_path=settings.directory_path, fuzzy_filename=settings.fuzzy_filename,
+                context_match_type=settings.context_match_type,
+                proto_languages={name: filename for name, filename in settings.proto_languages.items()
+                                 if name not in kept_tables}), self.mels)
+            parameter_tree = {name: parameter_tree[name] if name in kept_tables else fresh[name]
+                              for name in settings.proto_languages}
+            if not kept_tables:
+                dirtied -= table_edits
+        if new_tables or new_lexicons:      # (a stage's daughters may have changed)
+            if self.add_missing_columns(parameter_tree, settings):     # as open_from_settings
+                dirtied.add('correspondences')
+        for name, parameters in parameter_tree.items():
+            if new_mel:
+                parameters.mels = mels
+            if new_fuzzy:
+                parameters.fuzzy = (read.read_fuzzy_file(settings.fuzzy_filename, normalizer(
+                    parameters.syllable_canon.context_match_type)) if settings.fuzzy_filename else None)
+        for page in self.parameters_widget:
+            if page.proto_language_name in parameter_tree:
+                page.mels = parameter_tree[page.proto_language_name].mels
+                page.fuzzy = parameter_tree[page.proto_language_name].fuzzy
+        selection.update({key: choice[key] for key in
+                          ('preset', 'setup', 'run_setup', 'recon', 'mel', 'fuzzy')})
+        for field in ('mel_filename', 'fuzzy_filename', 'attested', 'upstream', 'upstream_target',
+                      'proto_languages', 'context_match_type'):
+            setattr(before, field, getattr(settings, field))
+        if new_lexicons or new_tables:
+            stay = [language for language in stay if language in self.on_disk_lexicons]
+            read_now = read.read_attested_lexicons(
+                settings, [language for language in settings.attested if language not in stay])
+            self.on_disk_lexicons = {language: self.on_disk_lexicons[language]
+                                     if language in stay else read_now[language]
+                                     for language in settings.attested}
+            lexicons = {language: lexicons[language] if language in stay else read_now[language]
+                        for language in settings.attested}
+            dirtied.discard('lexicons')
+            if any(self.lexicon_unsaved(language, lexicons[language]) for language in stay):
+                dirtied.add('lexicons')
+            self.load(lexicons, parameter_tree)
+        else:
+            self.run_setup_button.set_current(projects.projects[self.project], selection)
+        if dirtied != self.status_bar.dirtied:
+            self.status_bar.clear_dirty()
+            for thing in dirtied:
+                self.status_bar.add_dirty(thing)
+        self.remember_selection()
+        self.show_selection()
+        self.status_bar.set_hint(f'{len(settings.attested)} languages, '
+                                 f'{"MEL " + mel if mel else "no MEL"}, '
+                                 f'{"fuzzy " + fuzzy if fuzzy else "no fuzzy"}: '
+                                 f'run them with Batch All Upstream (Ctrl-R).')
+        return True
+
+    def show_run_setup(self, widget=None):
+        """Pop up what the next run uses, to change it (see change_run_setup)."""
+        button = getattr(self, 'run_setup_button', None)
+        if button is not None and button.get_sensitive():
+            button.set_active(True)
+
+    def lexicon_unsaved(self, language, lexicon):
+        """Whether lexicon (as the lexicons pane has it) differs from its
+        file as last read or saved."""
+        on_disk = self.on_disk_lexicons.get(language)
+        rows = lambda lex: [(f.glyphs, f.gloss, f.id) for f in lex.forms]
+        return on_disk is None or rows(on_disk) != rows(lexicon)
+
+    def confirm_unsaved(self, things):
+        """Ask what to do with the changes not saved of things ('the
+        lexicon of cz', 'the MEL file'), about to be put away: ACCEPT (save
+        the project first), REJECT (lose them), or anything else (cancel)."""
+        named = things[0] if len(things) == 1 else ', '.join(things[:-1]) + ' and ' + things[-1]
+        dialog = Gtk.MessageDialog(transient_for=self, modal=True,
+                                   message_type=Gtk.MessageType.WARNING,
+                                   text=f'{named[0].upper()}{named[1:]} '
+                                        f'{"have" if len(things) > 1 else "has"} changes not saved.')
+        dialog.format_secondary_text('The run will use others in their place. '
+                                     'Save the project first to keep the changes.')
+        dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        dialog.add_button('Don’t Save', Gtk.ResponseType.REJECT)
+        dialog.add_button('Save Project', Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+        answer = dialog.run()
+        dialog.destroy()
+        return answer
 
     def create_checkpoint(self, widget):
         checkpoint_path = choose_file(self, 'Create Checkpoint', Gtk.FileChooserAction.SAVE,
@@ -2716,14 +3895,60 @@ class REWindow(Gtk.Window):
             self.overlaps_window = OverlapsWindow(
                 self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form),
                 form_actions=self.form_actions)
-            self.overlaps_window.set_result(self.overlaps_result, self.lexicon_languages())
+            self._overlaps_given = None         # it shows no run yet
         self.overlaps_window.show_all()
+        self._give_overlaps()
         self.overlaps_window.present()
+
+    def _give_overlaps(self):
+        """The Overlapping Sets given the last run's sets, if the window is
+        open and does not have them. Closed, it is only hidden, and a run
+        does not fill it again: it is given them when it is shown, and keeps
+        what it showed then (see OverlapsWindow._kept)."""
+        window = self.overlaps_window
+        if (window is None or not window.get_visible()
+                or self._overlaps_given is self.overlaps_result):
+            return
+        self._overlaps_given = self.overlaps_result
+        window.set_result(self.overlaps_result, self.lexicon_languages())
+
+    def show_dictionary(self, widget=None, entry=None):
+        """View > Etymological Dictionary...: see gtk_dictionary. entry: a
+        family, or a set's proto-form: show its entry."""
+        if self.dictionary_window is None:
+            self.dictionary_window = DictionaryWindow(
+                self, show_set=lambda proto_form: self.sets_widget.show_set(proto_form),
+                show_family=lambda family: self.sets_widget.show_family(family),
+                form_actions=self.form_actions)
+            self.dictionary_window.connect('destroy', lambda w: setattr(self, 'dictionary_window', None)
+                                           if self.dictionary_window is w else None)
+            self._dictionary_given = False      # it shows nothing yet
+        self.dictionary_window.show_all()
+        self._give_dictionary()
+        self.dictionary_window.present()
+        if entry is not None:
+            self.dictionary_window.show_entry(entry)
+
+    def _give_dictionary(self):
+        """The dictionary given the last run's sets and families, if it is
+        open and does not have them. Closed, it is only hidden, and a run
+        does not fill it again: it is given them when it is shown."""
+        window = self.dictionary_window
+        if (window is None or not window.get_visible()
+                or self._dictionary_given is self.dictionary_result):
+            return
+        self._dictionary_given = self.dictionary_result
+        families, morph, sets = self.dictionary_result or (None, None, None)
+        window.set_result(families, morph, self.lexicon_languages(), sets=sets)
 
     def show_compare_tables(self, widget=None):
         """View > Compare Tables...: see gtk_compare."""
         if getattr(self, 'compare_window', None) is None:
-            self.compare_window = CompareTablesWindow(self, self.open_parameters, self.show_correspondence)
+            self.compare_window = CompareTablesWindow(
+                self, self.open_parameters, self.show_correspondence,
+                open_tables=lambda: {proto: os.path.join(self.settings.directory_path, filename)
+                                     for proto, filename in self.settings.proto_languages.items()}
+                if getattr(self, 'settings', None) else {})
         else:   # another project may be open now, or its tables edited
             self.compare_window.fill_sources()
             self.compare_window.refresh()
@@ -2807,12 +4032,8 @@ class REWindow(Gtk.Window):
         selection = getattr(self, 'selection', None)
         if selection and selection.get('project') == self.project:
             selection['mel'] = os.path.basename(filename)[len(self.project) + 1:-len('.mel.xml')]
-            save_project_ui_settings(self.project, recon=selection['recon'],
-                                     mel=selection['mel'], fuzzy=selection['fuzzy'],
-                                     upstream=selection['upstream'])
-            self.status_bar.set_project_context(self.project, selection['recon'],
-                                                selection['mel'], selection['fuzzy'],
-                                                selection['upstream'])
+            self.remember_selection()
+            self.show_selection()
         return True
 
     def show_mels(self, widget=None):

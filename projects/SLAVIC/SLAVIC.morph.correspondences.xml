@@ -1,0 +1,1893 @@
+<tableOfCorr>
+  <createdat>2026-12-03 16:26:03 UTC</createdat>
+  <parameters>
+    <class name="V" value="a,e,ě,ę,ę̄,i,ĭ,o,ǫ,ǭ,u,ŭ,y"/>
+    <class name="F" value="ĭ,i,e,ě,ę,ę̄"/>
+    <class name="S" value="lʹ,ř,č,ž,š,j"/>
+    <canon name="syllabe" value="V|(V?(CC?C?y)?((CC?C?V)|(((CC?C?Y)|(CC?C?V))(CC?C?y)))*)"/>
+    <spec name="supra_segmentals" value="ˈ"/>
+    <context_match_type name="context_match_type" value="constituent"/>
+  </parameters>
+  <corr num="a">
+    <proto syll="V">a</proto>
+    <modern dialecte="cz">
+      <seg>a</seg>
+      <seg>á</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>a</seg>
+      <seg>á</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>a</seg>
+    </modern>
+  </corr>
+  <corr num="a-soft">
+    <proto syll="V" contextL="S">a</proto>
+    <modern dialecte="cz">
+      <seg>e</seg>
+      <seg>á</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>a</seg>
+      <seg>á</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>a</seg>
+    </modern>
+  </corr>
+  <corr num="b">
+    <proto syll="C">b</proto>
+    <modern dialecte="cz">
+      <seg>b</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>b</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>b</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>b</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>b</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>b</seg>
+    </modern>
+  </corr>
+  <corr num="b-front">
+    <proto syll="C" contextR="F">b</proto>
+    <modern dialecte="cz">
+      <seg>b</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>bi</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>b</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>b</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>b</seg>
+      <seg>bʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>b</seg>
+    </modern>
+  </corr>
+  <corr num="c">
+    <proto syll="C">c</proto>
+    <modern dialecte="cz">
+      <seg>c</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>c</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>c</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>c</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>c</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>c</seg>
+    </modern>
+  </corr>
+  <corr num="č">
+    <proto syll="C">č</proto>
+    <modern dialecte="cz">
+      <seg>č</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>cz</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>č</seg>
+      <seg>c</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>č</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>č</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>č</seg>
+    </modern>
+  </corr>
+  <corr num="d">
+    <proto syll="C">d</proto>
+    <modern dialecte="cz">
+      <seg>d</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>d</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>d</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>d</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>d</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>d</seg>
+    </modern>
+  </corr>
+  <corr num="d-front">
+    <proto syll="C" contextR="F">d</proto>
+    <modern dialecte="cz">
+      <seg>d</seg>
+      <seg>ď</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>dzi</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>d</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>d</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>d</seg>
+      <seg>dʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>d</seg>
+    </modern>
+  </corr>
+  <corr num="dʹ">
+    <proto syll="C">dʹ</proto>
+    <modern dialecte="cz">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>dz</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>đ</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>ž</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>žd</seg>
+    </modern>
+  </corr>
+  <corr num="dl-medial">
+    <proto syll="CC" contextL="V" contextR="V">dl</proto>
+    <modern dialecte="cz">
+      <seg>dl</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>dł</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>l</seg>
+    </modern>
+  </corr>
+  <corr num="e">
+    <proto syll="V">e</proto>
+    <modern dialecte="cz">
+      <seg>e</seg>
+      <seg>é</seg>
+      <seg>í</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>e</seg>
+      <seg>é</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>e</seg>
+    </modern>
+  </corr>
+  <corr num="ě">
+    <proto syll="V">ě</proto>
+    <modern dialecte="cz">
+      <seg>ě</seg>
+      <seg>e</seg>
+      <seg>é</seg>
+      <seg>í</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>e</seg>
+      <seg>ě</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>ije</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>e</seg>
+      <seg>é</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ě</seg>
+      <seg>a</seg>
+    </modern>
+  </corr>
+  <corr num="ę">
+    <proto syll="V">ę</proto>
+    <modern dialecte="cz">
+      <seg>a</seg>
+      <seg>ě</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ę</seg>
+      <seg>ą</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>ja</seg>
+      <seg>já</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ę</seg>
+    </modern>
+  </corr>
+  <corr num="ę̄">
+    <proto syll="V">ę̄</proto>
+    <modern dialecte="cz">
+      <seg>á</seg>
+      <seg>í</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ą</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>ja</seg>
+      <seg>já</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ę</seg>
+    </modern>
+  </corr>
+  <corr num="el">
+    <proto syll="VC">el</proto>
+    <modern dialecte="cz">
+      <seg>le</seg>
+      <seg>lé</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>le</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>lije</seg>
+      <seg>le</seg>
+      <seg>li</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>le</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>olo</seg>
+      <seg>ólo</seg>
+      <seg>oló</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>lě</seg>
+    </modern>
+  </corr>
+  <corr num="er">
+    <proto syll="VC">er</proto>
+    <modern dialecte="cz">
+      <seg>ře</seg>
+      <seg>řé</seg>
+      <seg>ří</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>rze</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>rije</seg>
+      <seg>re</seg>
+      <seg>ri</seg>
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>re</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>ere</seg>
+      <seg>ére</seg>
+      <seg>eré</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>rě</seg>
+    </modern>
+  </corr>
+  <corr num="g">
+    <proto syll="C">g</proto>
+    <modern dialecte="cz">
+      <seg>h</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>g</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>g</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>g</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>g</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>g</seg>
+    </modern>
+  </corr>
+  <corr num="g-soft">
+    <proto syll="C" contextR="F">g</proto>
+    <modern dialecte="cz">
+      <seg>h</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>gi</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>g</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>g</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>g</seg>
+      <seg>gʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>g</seg>
+    </modern>
+  </corr>
+  <corr num="g-v-soft">
+    <proto syll="CC" contextR="F">gv</proto>
+    <modern dialecte="cz">
+      <seg>hv</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>gwi</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>zv</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>zv</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>zv</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>zv</seg>
+    </modern>
+  </corr>
+  <corr num="i">
+    <proto syll="V">i</proto>
+    <modern dialecte="cz">
+      <seg>i</seg>
+      <seg>í</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>i</seg>
+      <seg>í</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>i</seg>
+    </modern>
+  </corr>
+  <corr num="ĭ-strong">
+    <proto syll="Y">ĭ</proto>
+    <modern dialecte="cz">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>e</seg>
+      <seg>é</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ĭ</seg>
+    </modern>
+  </corr>
+  <corr num="ĭ-weak">
+    <proto syll="y">ĭ</proto>
+    <modern dialecte="cz">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ĭ</seg>
+    </modern>
+  </corr>
+  <corr num="ĭl">
+    <proto syll="YC,yC">ĭl</proto>
+    <modern dialecte="cz">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>łe</seg>
+      <seg>eł</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>ol</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>el</seg>
+      <seg>él</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>lĭ</seg>
+    </modern>
+  </corr>
+  <corr num="ĭr">
+    <proto syll="YC,yC">ĭr</proto>
+    <modern dialecte="cz">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>er</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>er</seg>
+      <seg>ér</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>rĭ</seg>
+      <seg>ĭr</seg>
+    </modern>
+  </corr>
+  <corr num="ĭrd">
+    <proto syll="YCC">ĭrd</proto>
+    <modern dialecte="cz">
+      <seg>rd</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>er</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>érd</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>rĭd</seg>
+    </modern>
+  </corr>
+  <corr num="j">
+    <proto syll="C">j</proto>
+    <modern dialecte="cz">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>j</seg>
+    </modern>
+  </corr>
+  <corr num="k">
+    <proto syll="C">k</proto>
+    <modern dialecte="cz">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>k</seg>
+    </modern>
+  </corr>
+  <corr num="k-v-soft">
+    <proto syll="C" contextR="F">kv</proto>
+    <modern dialecte="cz">
+      <seg>kv</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>kwi</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>cv</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>cv</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>cv</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>cv</seg>
+    </modern>
+  </corr>
+  <corr num="l-hard">
+    <proto syll="C">l</proto>
+    <modern dialecte="cz">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ł</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>l</seg>
+    </modern>
+  </corr>
+  <corr num="l-soft">
+    <proto syll="C" contextR="F">l</proto>
+    <modern dialecte="cz">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>l</seg>
+      <seg>lʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>l</seg>
+    </modern>
+  </corr>
+  <corr num="lʹ">
+    <proto syll="C" contextR="F">lʹ</proto>
+    <modern dialecte="cz">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>lj</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>lj</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>l</seg>
+      <seg>lʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>l</seg>
+    </modern>
+  </corr>
+  <corr num="m">
+    <proto syll="C">m</proto>
+    <modern dialecte="cz">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>m</seg>
+    </modern>
+  </corr>
+  <corr num="m-front">
+    <proto syll="C" contextR="F">m</proto>
+    <modern dialecte="cz">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>mi</seg>
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>m</seg>
+    </modern>
+  </corr>
+  <corr num="n">
+    <proto syll="C">n</proto>
+    <modern dialecte="cz">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>n</seg>
+    </modern>
+  </corr>
+  <corr num="n-front">
+    <proto syll="C" contextR="F">n</proto>
+    <modern dialecte="cz">
+      <seg>n</seg>
+      <seg>ň</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ń</seg>
+      <seg>ni</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>n</seg>
+      <seg>nʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>n</seg>
+      <seg>nʹ</seg>
+    </modern>
+  </corr>
+  <corr num="ň">
+    <proto syll="C" contextR="F">ň</proto>
+    <modern dialecte="cz">
+      <seg>n</seg>
+      <seg>ň</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ń</seg>
+      <seg>ni</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>nj</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>nj</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>n</seg>
+      <seg>nʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>n</seg>
+      <seg>nʹ</seg>
+    </modern>
+  </corr>
+  <corr num="o">
+    <proto syll="V">o</proto>
+    <modern dialecte="cz">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>o</seg>
+      <seg>ó</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>o</seg>
+      <seg>ó</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>o</seg>
+    </modern>
+  </corr>
+  <corr num="ǫ">
+    <proto syll="V">ǫ</proto>
+    <modern dialecte="cz">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ę</seg>
+      <seg>ą</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>u</seg>
+      <seg>ú</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ǫ</seg>
+    </modern>
+  </corr>
+  <corr num="ǭ">
+    <proto syll="V">ǭ</proto>
+    <modern dialecte="cz">
+      <seg>ou</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ą</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>u</seg>
+      <seg>ú</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ǫ</seg>
+    </modern>
+  </corr>
+  <corr num="ol">
+    <proto syll="VC">ol</proto>
+    <modern dialecte="cz">
+      <seg>la</seg>
+      <seg>lá</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ło</seg>
+      <seg>łó</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>la</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>la</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>olo</seg>
+      <seg>ólo</seg>
+      <seg>oló</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>la</seg>
+    </modern>
+  </corr>
+  <corr num="or">
+    <proto syll="VC">or</proto>
+    <modern dialecte="cz">
+      <seg>ra</seg>
+      <seg>rá</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ro</seg>
+      <seg>ró</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>ra</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>ra</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>oro</seg>
+      <seg>óro</seg>
+      <seg>oró</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ra</seg>
+    </modern>
+  </corr>
+  <corr num="p">
+    <proto syll="C">p</proto>
+    <modern dialecte="cz">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>p</seg>
+    </modern>
+  </corr>
+  <corr num="p-front">
+    <proto syll="C" contextR="F">p</proto>
+    <modern dialecte="cz">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>pi</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>p</seg>
+      <seg>pʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>p</seg>
+    </modern>
+  </corr>
+  <corr num="r">
+    <proto syll="C">r</proto>
+    <modern dialecte="cz">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>r</seg>
+    </modern>
+  </corr>
+  <corr num="r-soft">
+    <proto syll="C" contextR="F">r</proto>
+    <modern dialecte="cz">
+      <seg>ř</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>rz</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>r</seg>
+      <seg>rʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>r</seg>
+    </modern>
+  </corr>
+  <corr num="ř">
+    <proto syll="C" contextR="F">ř</proto>
+    <modern dialecte="cz">
+      <seg>ř</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>rz</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>rj</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>r</seg>
+      <seg>rʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>rj</seg>
+    </modern>
+  </corr>
+  <corr num="s">
+    <proto syll="C">s</proto>
+    <modern dialecte="cz">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>s</seg>
+    </modern>
+  </corr>
+  <corr num="s-front">
+    <proto syll="C" contextR="F">s</proto>
+    <modern dialecte="cz">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>si</seg>
+      <seg>ś</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>s</seg>
+      <seg>sʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>s</seg>
+    </modern>
+  </corr>
+  <corr num="ś">
+    <proto syll="C" contextR="F">ś</proto>
+    <modern dialecte="cz">
+      <seg>š</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>sz</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>s</seg>
+      <seg>sʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>s</seg>
+    </modern>
+  </corr>
+  <corr num="š">
+    <proto syll="C">š</proto>
+    <modern dialecte="cz">
+      <seg>š</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>sz</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>š</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>š</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>š</seg>
+      <seg>šʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>š</seg>
+    </modern>
+  </corr>
+  <corr num="t">
+    <proto syll="C">t</proto>
+    <modern dialecte="cz">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>t</seg>
+    </modern>
+  </corr>
+  <corr num="t-front">
+    <proto syll="C" contextR="F">t</proto>
+    <modern dialecte="cz">
+      <seg>t</seg>
+      <seg>ť</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ć</seg>
+      <seg>ci</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>t</seg>
+      <seg>tʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>t</seg>
+    </modern>
+  </corr>
+  <corr num="tʹ">
+    <proto syll="C">tʹ</proto>
+    <modern dialecte="cz">
+      <seg>c</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>c</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>ć</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>č</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>čʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>št</seg>
+    </modern>
+  </corr>
+  <corr num="u">
+    <proto syll="V">u</proto>
+    <modern dialecte="cz">
+      <seg>u</seg>
+      <seg>ú</seg>
+      <seg>ou</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>u</seg>
+      <seg>ú</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>u</seg>
+    </modern>
+  </corr>
+  <corr num="ŭ-strong">
+    <proto syll="Y">ŭ</proto>
+    <modern dialecte="cz">
+      <seg>e</seg>
+      <seg>é</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>o</seg>
+      <seg>ó</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ŭ</seg>
+    </modern>
+  </corr>
+  <corr num="ŭ-weak">
+    <proto syll="y">ŭ</proto>
+    <modern dialecte="cz">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ŭ</seg>
+    </modern>
+  </corr>
+  <corr num="ŭl">
+    <proto syll="YC,yC">ŭl</proto>
+    <modern dialecte="cz">
+      <seg>lu</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ło</seg>
+      <seg>oł</seg>
+      <seg>ół</seg>
+      <seg>łó</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>ol</seg>
+      <seg>ól</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>lŭ</seg>
+    </modern>
+  </corr>
+  <corr num="ŭr">
+    <proto syll="YC,yC">ŭr</proto>
+    <modern dialecte="cz">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ar</seg>
+      <seg>ra</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>or</seg>
+      <seg>ór</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>rŭ</seg>
+    </modern>
+  </corr>
+  <corr num="v">
+    <proto syll="C">v</proto>
+    <modern dialecte="cz">
+      <seg>v</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>v</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>v</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>v</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>v</seg>
+    </modern>
+  </corr>
+  <corr num="v-front">
+    <proto syll="C" contextR="F">v</proto>
+    <modern dialecte="cz">
+      <seg>v</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>wi</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>v</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>v</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>v</seg>
+      <seg>vʹ</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>v</seg>
+    </modern>
+  </corr>
+  <corr num="x">
+    <proto syll="C">x</proto>
+    <modern dialecte="cz">
+      <seg>ch</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ch</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>h</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>h</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>x</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>x</seg>
+    </modern>
+  </corr>
+  <corr num="y">
+    <proto syll="V">y</proto>
+    <modern dialecte="cz">
+      <seg>y</seg>
+      <seg>ý</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>y</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>y</seg>
+      <seg>ý</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>y</seg>
+    </modern>
+  </corr>
+  <corr num="z">
+    <proto syll="C">z</proto>
+    <modern dialecte="cz">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>z</seg>
+    </modern>
+  </corr>
+  <corr num="z-front">
+    <proto syll="C" contextR="F">z</proto>
+    <modern dialecte="cz">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>zi</seg>
+      <seg>ź</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>z</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>z</seg>
+    </modern>
+  </corr>
+  <corr num="ž">
+    <proto syll="C">ž</proto>
+    <modern dialecte="cz">
+      <seg>ž</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ż</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>ž</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>ž</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>ž</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>ž</seg>
+    </modern>
+  </corr>
+  <rule num="ablaut-1-pl" stage="1">
+    <input contextR="ł,d,n,t,r,l,s,z">e</input>
+    <outcome languages="pl">o,ó</outcome>
+  </rule>
+  <rule num="ablaut-1-rus" stage="1">
+    <input contextR="d,n,t,r,l,s,z,p,b,k,g">é</input>
+    <outcome languages="rus">ó,jo,jó</outcome>
+  </rule>
+  <rule num="ablaut-2-pl" stage="1">
+    <input contextR="ł,d,n,t,r,l,s,z">ě</input>
+    <outcome languages="pl">a</outcome>
+  </rule>
+  <rule num="assim-pl" stage="1">
+    <input contextR="ć,ni,ń,l,mi">s</input>
+    <outcome languages="pl">ś</outcome>
+  </rule>
+  <rule num="final-devoice-cz-1" stage="1">
+    <input contextR="#">ždž</input>
+    <outcome languages="cz">šč</outcome>
+  </rule>
+  <rule num="final-devoice-pl-1" stage="1">
+    <input contextR="#">żdż</input>
+    <outcome languages="pl">szcz</outcome>
+  </rule>
+  <rule num="ghost-l-v-cz" stage="1">
+    <input contextR="v">l</input>
+    <outcome languages="cz">li</outcome>
+  </rule>
+  <rule num="ghost-l-v-rus" stage="1">
+    <input contextR="v">l</input>
+    <outcome languages="rus">le</outcome>
+  </rule>
+  <rule num="ghost-lj-v-bcs,sl" stage="1">
+    <input contextR="v">lj</input>
+    <outcome languages="bcs,sl">lju</outcome>
+  </rule>
+  <rule num="ghost-v-l-bcs" stage="1">
+    <input contextL="g,p" contextR="#">l</input>
+    <outcome languages="bcs">ao</outcome>
+  </rule>
+  <rule num="ghost-v-l-rus" stage="1">
+    <input contextL="g">l</input>
+    <outcome languages="rus">ol</outcome>
+  </rule>
+  <rule num="ghost-v-l-sl" stage="1">
+    <input contextL="g,p" contextR="#">l</input>
+    <outcome languages="sl">el</outcome>
+  </rule>
+  <rule num="ghost-v-r-bcs" stage="1">
+    <input contextL="t,b,k" contextR="#">r</input>
+    <outcome languages="bcs">ar</outcome>
+  </rule>
+  <rule num="ghost-v-r-rus" stage="1">
+    <input contextL="t" contextR="#">r</input>
+    <outcome languages="rus">er</outcome>
+  </rule>
+  <rule num="ghost-v-r-sl" stage="1">
+    <input contextL="t,b,k" contextR="#">r</input>
+    <outcome languages="sl">er</outcome>
+  </rule>
+  <rule num="ghost-č-r-cz" stage="1">
+    <input>čr</input>
+    <outcome languages="cz">čer</outcome>
+  </rule>
+  <rule num="ii-pl" stage="1">
+    <input>ii</input>
+    <outcome languages="pl">i</outcome>
+  </rule>
+  <rule num="l-vocalization-bcs" stage="2">
+    <input contextR="#">l</input>
+    <outcome languages="bcs">o</outcome>
+  </rule>
+  <rule num="lowering-pl" stage="1">
+    <input contextR="r">i</input>
+    <outcome languages="pl">ie</outcome>
+  </rule>
+  <rule num="lowering-pl-retroflex" stage="1">
+    <input contextL="rz,sz,ż,cz">i</input>
+    <outcome languages="pl">y</outcome>
+  </rule>
+  <rule num="lowering-rus" stage="1">
+    <input contextL="š">í</input>
+    <outcome languages="rus">é</outcome>
+  </rule>
+  <rule num="r1" stage="2">
+    <input>uo</input>
+    <outcome languages="cz">ů</outcome>
+  </rule>
+  <rule num="r2" stage="1">
+    <input>o</input>
+    <outcome languages="cz">uo</outcome>
+  </rule>
+  <rule num="ss-bcs" stage="1">
+    <input contextL="$">ss</input>
+    <outcome languages="bcs">sis</outcome>
+  </rule>
+  <rule num="ss-cz" stage="1">
+    <input contextL="$">ss</input>
+    <outcome languages="cz">s</outcome>
+  </rule>
+  <rule num="ss-rus" stage="1">
+    <input contextL="$">ss</input>
+    <outcome languages="rus">sos</outcome>
+  </rule>
+  <rule num="ss-sl" stage="1">
+    <input contextL="$">ss</input>
+    <outcome languages="sl">ses</outcome>
+  </rule>
+  <rule num="z-devoice" stage="1">
+    <input contextR="k">z</input>
+    <outcome languages="pl">s</outcome>
+  </rule>
+  <quirk id="x1">
+    <source_id></source_id>
+    <lg>bcs</lg>
+    <lx>magla</lx>
+    <gl>fog</gl>
+    <alternative>mgla</alternative>
+    <type>unexplained</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>!! Why do South Slavic languages show a strong yer reflex?</note>
+  </quirk>
+  <quirk id="x2">
+    <source_id></source_id>
+    <lg>cz</lg>
+    <lx>déšť</lx>
+    <gl>rain</gl>
+    <alternative>déšč</alternative>
+    <type>dissimilation</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>Dissimilation of the final consonant from Old Czech form.</note>
+  </quirk>
+  <quirk id="x3">
+    <source_id></source_id>
+    <lg>cz</lg>
+    <lx>mlha</lx>
+    <gl>fog</gl>
+    <alternative>mhla</alternative>
+    <type>metathesis</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>Metathesis. There are dialectal forms that show mhla instead.</note>
+  </quirk>
+  <quirk id="x4">
+    <source_id></source_id>
+    <lg>cz</lg>
+    <lx>nehet</lx>
+    <gl>fingernail</gl>
+    <alternative>nohet</alternative>
+    <type>sound change</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>old czech had o, and that's what'd we expect on account of OCS</note>
+  </quirk>
+  <quirk id="x5">
+    <source_id></source_id>
+    <lg>pl</lg>
+    <lx>jeśli</lx>
+    <gl>if</gl>
+    <alternative>jestli</alternative>
+    <type>morphology</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>jest + li = jestli in Old Polish, which got simplified.</note>
+  </quirk>
+  <quirk id="x6">
+    <source_id></source_id>
+    <lg>pl</lg>
+    <lx>liść</lx>
+    <gl>leaf</gl>
+    <alternative>list</alternative>
+    <type>back-formation</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>list only has leaf as an obsolete meaning. liść is apparently some type of backformation.</note>
+  </quirk>
+  <quirk id="x7">
+    <source_id></source_id>
+    <lg>pl</lg>
+    <lx>mówić</lx>
+    <gl>to say</gl>
+    <alternative>mółwić</alternative>
+    <type>sporadic</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>ł should be there.</note>
+  </quirk>
+  <quirk id="x8">
+    <source_id></source_id>
+    <lg>pl</lg>
+    <lx>skrzydło</lx>
+    <gl>wing</gl>
+    <alternative>krzydło</alternative>
+    <type>morphology</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>Expected form without the s prefix (attested in Przemyśl</note>
+  </quirk>
+  <quirk id="x9">
+    <source_id></source_id>
+    <lg>rus</lg>
+    <lx>glavá</lx>
+    <gl>head (archaic or poetic</gl>
+    <alternative>golová</alternative>
+    <type>borrowing</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>Borrowing from OCS, which shows a different reflex of the liquid metathesis.</note>
+  </quirk>
+  <quirk id="x10">
+    <source_id></source_id>
+    <lg>rus</lg>
+    <lx>jésli</lx>
+    <gl>if</gl>
+    <alternative>jéstli</alternative>
+    <type>morphology</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>Borrowed from Polish, same simplification.</note>
+  </quirk>
+  <quirk id="x11">
+    <source_id></source_id>
+    <lg>rus</lg>
+    <lx>kryló</lx>
+    <gl>wing</gl>
+    <alternative>kriló</alternative>
+    <type>contamination</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>Exceptionally shows y instead of i probably due to contamination from kryti 'to cover'.</note>
+  </quirk>
+  <quirk id="x12">
+    <source_id></source_id>
+    <lg>sl</lg>
+    <lx>megla</lx>
+    <gl>fog</gl>
+    <alternative>mgla</alternative>
+    <type>unexplained</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>!! Why do South Slavic languages show a strong yer reflex?</note>
+  </quirk>
+  <morphology>
+    <canon value="PFX? ROOT SFX* THM? END?">
+      <slot name="ROOT" min="2"/>
+      <slot name="END" kind="inflection"/>
+    </canon>
+    <morph id="O" slot="PFX" function="prefix o-">
+      <proto>o</proto>
+    </morph>
+    <morph id="PO" slot="PFX" function="prefix po-">
+      <proto>po</proto>
+    </morph>
+    <morph id="U" slot="PFX" function="prefix u-">
+      <proto>u</proto>
+    </morph>
+    <morph id="ZA" slot="PFX" function="prefix za-">
+      <proto>za</proto>
+    </morph>
+    <morph id="VY" slot="PFX" function="prefix vy-">
+      <proto>vy</proto>
+    </morph>
+    <morph id="PRI" slot="PFX" function="prefix pri-">
+      <proto>pri</proto>
+    </morph>
+    <morph id="NA" slot="PFX" function="prefix na-">
+      <proto>na</proto>
+    </morph>
+    <morph id="DO" slot="PFX" function="prefix do-">
+      <proto>do</proto>
+    </morph>
+    <morph id="RAZ" slot="PFX" function="prefix raz-">
+      <proto>orz</proto>
+      <modern dialecte="cz">
+        <seg>roz</seg>
+      </modern>
+      <modern dialecte="pl">
+        <seg>roz</seg>
+      </modern>
+      <modern dialecte="bcs">
+        <seg>raz</seg>
+      </modern>
+      <modern dialecte="sl">
+        <seg>raz</seg>
+      </modern>
+      <modern dialecte="rus">
+        <seg>raz</seg>
+        <seg>ras</seg>
+      </modern>
+      <modern dialecte="ocs">
+        <seg>raz</seg>
+      </modern>
+    </morph>
+    <morph id="SŬ" slot="PFX" function="prefix sŭ-">
+      <proto>sŭ</proto>
+      <modern dialecte="rus">
+        <seg>sʺ</seg>
+      </modern>
+    </morph>
+    <morph id="OT" slot="PFX" function="prefix otŭ-">
+      <proto>otŭ</proto>
+      <modern dialecte="cz">
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="pl">
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="bcs">
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="sl">
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="rus">
+        <seg>ot</seg>
+        <seg>od</seg>
+      </modern>
+      <modern dialecte="ocs">
+        <seg>ot</seg>
+      </modern>
+    </morph>
+    <morph id="IZ" slot="PFX" function="prefix jĭz-">
+      <proto>jĭz</proto>
+    </morph>
+    <morph id="OB" slot="PFX" function="prefix ob-">
+      <proto>ob</proto>
+    </morph>
+    <morph id="PRO" slot="PFX" function="prefix pro-">
+      <proto>pro</proto>
+    </morph>
+    <morph id="ADL" slot="SFX" function="instrument">
+      <proto>adl</proto>
+    </morph>
+    <morph id="ŬK" slot="SFX" function="suffix -ŭk-">
+      <proto>ŭk</proto>
+    </morph>
+    <morph id="ĬK" slot="SFX" function="suffix -ĭk-">
+      <proto>ĭk</proto>
+    </morph>
+    <morph id="ĬN" slot="SFX" function="suffix -ĭn-">
+      <proto>ĭn</proto>
+    </morph>
+    <morph id="TH.Ě" slot="THM" function="ě-verbs">
+      <proto>ě</proto>
+    </morph>
+    <morph id="TH.I" slot="THM" function="i-verbs">
+      <proto>i</proto>
+    </morph>
+    <morph id="TH.A" slot="THM" function="a-verbs">
+      <proto>a</proto>
+    </morph>
+    <morph id="TH.NǪ" slot="THM" function="nǫ-verbs">
+      <proto>nǫ</proto>
+    </morph>
+    <morph id="ADJ.LONG" slot="END" function="definite adj.">
+      <proto>ŭjĭ</proto>
+      <modern dialecte="cz">
+        <seg>ý</seg>
+      </modern>
+      <modern dialecte="pl">
+        <seg>y</seg>
+        <seg>i</seg>
+      </modern>
+      <modern dialecte="rus">
+        <seg>yj</seg>
+        <seg>ij</seg>
+        <seg>ój</seg>
+        <seg>oj</seg>
+      </modern>
+      <modern dialecte="ocs">
+        <seg>yi</seg>
+      </modern>
+    </morph>
+    <morph id="ADJ.LONG" slot="END" function="definite adj.">
+      <proto>ĭjĭ</proto>
+      <modern dialecte="cz">
+        <seg>í</seg>
+      </modern>
+      <modern dialecte="pl">
+        <seg>i</seg>
+      </modern>
+      <modern dialecte="rus">
+        <seg>ij</seg>
+      </modern>
+      <modern dialecte="ocs">
+        <seg>ii</seg>
+      </modern>
+    </morph>
+    <morph id="ADJ.LONG.Y" slot="END" function="definite adj., contracted">
+      <proto>y</proto>
+    </morph>
+    <morph id="NOM.SG.M" slot="END" function="nom. sg. masc./short adj.">
+      <proto>ŭ</proto>
+    </morph>
+    <morph id="NOM.SG.F" slot="END" function="nom. sg. fem.">
+      <proto>a</proto>
+    </morph>
+    <morph id="NOM.SG.N" slot="END" function="nom. sg. neut.">
+      <proto>o</proto>
+    </morph>
+    <morph id="INF" slot="END" function="infinitive">
+      <proto>ti</proto>
+      <modern dialecte="pl">
+        <seg>ć</seg>
+      </modern>
+      <modern dialecte="rus">
+        <seg>tʹ</seg>
+      </modern>
+    </morph>
+    <morph id="INF" slot="END" function="infinitive">
+      <proto>tʹi</proto>
+      <modern dialecte="pl">
+        <seg>c</seg>
+      </modern>
+      <modern dialecte="rus">
+        <seg>čʹ</seg>
+      </modern>
+    </morph>
+  </morphology>
+</tableOfCorr>

@@ -1,9 +1,17 @@
 """REgtk's help: Help > Reconstruction Engine Help (F1) opens a window with
 a topic per page, and CONTEXT_TOOLTIP explains the notation of contexts on
-the Context column of the correspondences and rules."""
+the Context column of the correspondences and rules.
+
+The pages are help_pages.PAGES, blocks laid out here as widgets: a heading,
+a paragraph, bullets with a hanging indent, a notation list (code beside
+what it means), preformatted text, a note, and an example as a card (its
+little table, then what RE makes of its forms)."""
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
+
+import help_pages as hp
+from help_pages import escape, form_markup
 
 CONTEXT_TOOLTIP = (
     '<b>left_right</b>: where this row applies (blank: anywhere)\n'
@@ -16,181 +24,240 @@ CONTEXT_TOOLTIP = (
     'A right context without # keeps the row from ending a word.\n'
     'Help ▸ Contexts and Markers explains more.')
 
-HELP_TOPICS = [
-    ('start', 'Getting Started', """<big><b>Getting started</b></big>
+# the help as help_pages has it, for what opens it by topic (gtk_common.help_button)
+HELP_TOPICS = [(name, title) for name, title, _heading, _blocks in hp.PAGES]
 
-A project is a folder holding one lexicon per language (<tt>PROJECT.<i>lang</i>.data.xml</tt>) and one or more tables of correspondences (<tt>PROJECT.<i>name</i>.correspondences.xml</tt>). <tt>projects.toml</tt> lists the projects.
+MAX_WIDTH = 88      # characters a line of text runs to
 
-• <b>File ▸ Open Project…</b> lists them. Choose a table of correspondences (<b>ToC</b>), and if you like a <b>MEL</b> (a list of meanings grouping glosses: with one, only forms whose glosses share a meaning go into a set) and a <b>fuzzy</b> file. <b>New Project…</b> there makes a project from your lexicon files or from entries you type. <b>Import Project…</b> adds a project folder you already have to the list (or every project in a folder of them, such as a repository of private projects); its files stay where they are.
-• The window: the lexicons top left, with the syllable canon, correspondences, rules and exceptions below them; the cognate sets top right, with the log, isolates, failed parses and index below. The lexicons’ tabs, and the forms of each set, follow the order of the table’s language columns; a language’s forms in a set keep the order of its lexicon.
-• <b>Batch All Upstream</b> reconstructs: every form of every lexicon is parsed into correspondences, and forms whose parses give the same proto-form make a set. While it runs, the button is greyed out; when it is done, the line beside it says when, how many sets it made, and how many sets were gained and lost since the previous run (click that to compare).
-• Change the tables, run again, and compare: <b>View ▸ Show quick compare…</b> lists the sets lost and gained since the previous run.
-• <b>File ▸ Save Project</b> (Ctrl-S) writes the tables and lexicons back to the project. <b>Checkpoints</b> keep the whole state in one file, to go back to later (a checkpoint made by another version of the program cannot be loaded).
-"""),
-    ('correspondences', 'Correspondences', """<big><b>The table of correspondences</b></big>
+CSS = b"""
+.help-card { background-color: alpha(@theme_fg_color, 0.05); border-radius: 6px;
+             padding: 10px 14px; }
+.help-pre { background-color: alpha(@theme_fg_color, 0.05); border-radius: 4px;
+            padding: 6px 10px; }
+"""
 
-Each row says how one proto-segment shows up in each daughter language.
+_css_installed = False
 
-• <b>ID</b> names the row. The IDs column of the Sets pane lists the rows a reconstruction used; click one to jump to its row.
-• <b>Context</b> limits where the row applies (blank: anywhere). See <b>Contexts and Markers</b>.
-• <b>Slot</b>: the syllable position(s) the segment fills, e.g. <tt>C</tt>, <tt>V</tt>, or several: <tt>O,G,v</tt>. The slots of a whole form must fit the syllable canon.
-• <b>*</b>: the proto-segment.
-• then one column per daughter: its reflex. Alternatives are comma-separated (<tt>d, ∅</tt>). <tt>∅</tt> means the language has nothing there: the segment was lost. A blank cell means the row does not apply in that language.
 
-Several rows may share a proto-segment, in different contexts. Where two rows for the same proto-segment both fit, the one with the narrower context wins: see <b>Pāṇini’s Principle</b>.
+def _install_css():
+    global _css_installed
+    if _css_installed or Gdk.Screen.get_default() is None:
+        return
+    provider = Gtk.CssProvider()
+    provider.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(
+        Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    _css_installed = True
 
-<b>Add</b> (Ctrl-N), <b>Duplicate Row</b> (Ctrl-D: a copy with a new ID such as <tt>c12.1</tt>) and <b>Delete</b> edit the rows. <b>Disable Row</b> keeps a row in the file but leaves it out of runs (also in a row’s right-click menu). Click a column header to sort the rows by it (again: the other way); rows stay put while you edit them. With <b>View ▸ Colour Tables by Last Run</b> ticked (it is off at first), the table shows after a run what the cognate sets used, each comma-separated value of a cell apart (and on the ID, the whole row): on a red ground, used by no reflex in the sets; on a light red one, by a single reflex. <b>View ▸ Show Usage Counts</b> shows each value’s count after it. The sound classes show the same for each member: how often the rows for that proto-segment were used. What you type in a cell is kept when you click elsewhere; Escape cancels it.
 
-<b>File ▸ Import</b> and <b>Export</b> read and write the correspondences, rules or exceptions of the proto-language whose tab is shown, as CSV files: tab-separated when exported, and tab-, comma- or semicolon-separated when imported, so a file saved from a spreadsheet can be imported (save it as UTF-8: in Excel, <i>CSV UTF-8</i>). Importing replaces the rows of that table only.
+def _dim(markup):
+    return f'<span alpha="65%">{markup}</span>'
 
-<b>View ▸ Compare Tables…</b> compares two tables of correspondences, as diff compares files: this project’s (as you have edited them), any table of a project in the project list (e.g. DEMO93’s with TGTM’s), or a file (a <tt>.correspondences.xml</tt>, or a CSV). Rows are matched by their ID, and those left over by proto-form, context and slot; or, if you choose, by proto-form, context and slot and then by ID (as the web interface compares two versions of a table, so a row renumbered is the same row), or by those alone. Languages are matched by name, those of one table only at the end, marked ◀ or ▶. The other pages compare the rest of the tables as the web interface does: <b>Rules</b>, <b>Exceptions</b>, <b>Sound Classes</b> and <b>Syllable Canon</b> (a CSV has none of them); a tab says what differs on its page (≠ changed, ◀ ▶ only in one table). A changed cell shows the left value, an arrow and the right one: the letters only the left has in red, those only the right has in green. Comma-separated items count apart (a cell’s values, each side of a context, a slot, a rule’s outcome and languages, a sound class), and a changed item is marked character by character. <b>Only differences</b> and a language narrow it down, a double-click shows a correspondence of this project’s table, and <b>Export as CSV…</b> writes the correspondences out.
-"""),
-    ('contexts', 'Contexts and Markers', """<big><b>Contexts and markers</b></big>
 
-A context is written <tt><i>left</i>_<i>right</i></tt>: what must come before the segment, an underscore, and what must come after it. Either side may be empty, meaning anything; an empty context means anywhere.
+def label(markup, wrap=True, selectable=True):
+    text = Gtk.Label(xalign=0, yalign=0)
+    text.set_markup(markup)
+    if wrap:
+        text.set_line_wrap(True)
+        text.set_max_width_chars(MAX_WIDTH)
+    text.set_selectable(selectable)
+    text.set_can_focus(False)       # selectable, but not where the window's focus goes
+    return text
 
-<tt>$_        word-initial: $ marks the start of the word
-_#        word-final only: # marks the end of the word
-_V,#      before a vowel, or word-final
-V_V       between vowels (V being a sound class)
-_i,e      before i or e: a side may list several items
-t,d,tʰ_   after t, d or tʰ
-$_#       the whole word</tt>
 
-• An item is a proto-segment or the name of a sound class (defined under <b>Syllable Canon ▸ Sound Classes</b>), which stands for each of its members.
-• Items are matched against the neighbouring proto-segments of the parse, not the daughter’s letters. With <b>Context match type</b> <tt>constituent</tt>, an item must be the whole neighbouring proto-segment; with <tt>glyphs</tt>, the proto-form before must end with it (or the one after must begin with it).
-• <b>Word-final position:</b> a row whose right context is given but does not include <tt>#</tt> cannot end a word. Write <tt>_V,#</tt>, not <tt>_V</tt>, if it can.
-• Segments listed as <b>Supra-segmentals</b> (stress, tone marks…) are looked past when the context after a segment is checked.
-• A <tt>/</tt> is ignored, so <tt>/ V_V</tt> works too.
-• Rules use the same notation, <tt>$</tt> and <tt>#</tt> included.
-"""),
-    ('panini', 'Pāṇini’s Principle', """<big><b>Pāṇini’s principle</b></big>
+def _grid(column_spacing=8, row_spacing=3):
+    return Gtk.Grid(column_spacing=column_spacing, row_spacing=row_spacing)
 
-When two rows reconstruct the same proto-segment and one has the narrower context, it wins wherever both fit: the other row is not used there. This lets you write a general row and its exceptions without spelling out every context for the general one.
 
-A context is narrower when it says more: any context against none, or a part of another (<tt>_i</tt> is narrower than <tt>_i,e</tt>; with <tt>V</tt> = a, e, i, o, <tt>_i,e</tt> is narrower than <tt>_V</tt>). It must be narrower on one side and the same on the other, or narrower on both. Rows for <tt>_i</tt> and <tt>_e</tt> do not block each other.
+def _card(css_class):
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    box.get_style_context().add_class(css_class)
+    return box
 
-<b>Example</b>: *k became tʃ before front vowels, as in Italian.
 
-<tt>ID   Context   Slot   *   it
-k1             C      k   k
-k2   _i,e      C      k   tʃ</tt>
+# ── blocks ──────────────────────────────────────────────────────────────────────
 
-• <b>tʃena</b> reconstructs as *kena, with k2.
-• <b>kana</b> reconstructs as *kana, with k1: before a only k1 fits.
-• <b>kena</b> does not parse: before e both rows fit, k2 is the narrower, so k1 is blocked there, and by k2 *ke should be tʃe. (Without the principle, kena would parse as *kena with k1, although the table says *k became tʃ before e.) Give such a form an exception, or a row of its own.
+def heading_widget(block):
+    widget = label(f'<span size="large" weight="bold">{escape(block.text)}</span>')
+    widget.set_margin_top(10)
+    return widget
 
-It works the same with a left context (a row for <tt>V_</tt> blocks a context-free row after a vowel) and with both (<tt>V_V</tt> blocks it between vowels).
 
-<b>At word boundaries too</b>: a row for <tt>$_</tt> blocks a context-free row word-initially, and a row for <tt>_#</tt> blocks it word-finally. So at the end of a word <tt>_#</tt> beats <tt>_V,#</tt>, and after a vowel at the end of a word <tt>V_#</tt> beats a row with no context.
-"""),
-    ('canon', 'Syllable Canon', """<big><b>Syllable canon</b></big>
+def bullets_widget(block):
+    grid = _grid(column_spacing=6, row_spacing=5)
+    grid.set_margin_start(6)
+    for row, markup in enumerate(block.items):
+        grid.attach(label('•', wrap=False, selectable=False), 0, row, 1, 1)
+        text = label(markup)
+        text.set_hexpand(True)
+        grid.attach(text, 1, row, 1, 1)
+    return grid
 
-• <b>Syllable regex</b>: a regular expression over the <b>Slot</b> letters of the correspondences. A parse is kept only if its sequence of slots matches it, e.g. <tt>(C*V)+C*</tt>, or for ROMANCE something like <tt>((S?C?C)?j?(vC?))*…</tt>. A new project starts with the placeholder <tt>(C*V)+C*</tt>.
-• <b>Sound Classes</b>: names for sets of proto-segments, e.g. <tt>V</tt> = <tt>a, e, i, o, u</tt>, to use in contexts.
-• <b>Supra-segmentals</b>: marks such as stress <tt>ˈ</tt> or tones, comma-separated. A combining mark can be written by its code point, <tt>U+0303</tt>.
-• <b>Context match type</b>: <tt>constituent</tt> or <tt>glyphs</tt>; see <b>Contexts and Markers</b>.
-"""),
-    ('rules', 'Rules', """<big><b>Rules</b></big>
 
-Rules undo sound changes that happened in some daughters only, before their forms are compared.
+def notation_widget(block):
+    grid = _grid(column_spacing=16, row_spacing=5)
+    grid.set_margin_start(6)
+    for row, (code, markup) in enumerate(block.rows):
+        grid.attach(label(f'<tt>{escape(code)}</tt>', wrap=False), 0, row, 1, 1)
+        text = label(markup)
+        text.set_hexpand(True)
+        grid.attach(text, 1, row, 1, 1)
+    return grid
 
-• <b>Outcome</b>: what the language has now; <b>Input</b>: what it had before the change. Where a form has the outcome, it is read as the input.
-• <b>Languages</b>: the daughters the rule applies to (comma-separated).
-• <b>Stage</b> (1 or more): rules are undone from the highest stage down, so number the most recent change highest. A blank stage is stage 1.
-• <b>Context</b>, as for correspondences (<tt>$_</tt>, <tt>_#</tt>, sound classes…). It is matched against the form as the rule rebuilds it, so it uses the form’s own characters (a tone as it is written, e.g. <tt>⁴</tt>, not a proto-tone of the table). Each comma-separated item is a sound class or characters, not both: <tt>P</tt> or <tt>ba</tt>, but not <tt>Pa</tt>.
-• A segment that was <b>lost</b>: write its Outcome as <tt>∅</tt> (or leave it blank). <tt>r</tt> → <tt>∅</tt> / <tt>b_aẽ</tt> puts the r back between b and aẽ. Likewise an Input of <tt>∅</tt> takes out a segment that was added.
-• With a fuzzy file, each form is tried both as it is and as fuzzied (whichever parses is kept), and the rules apply to both, so a context written for the form as it is in the lexicon works.
 
-The Sets pane shows each stage of such a form (lines starting with <tt>&gt;</tt>), with the rules applied.
+def pre_widget(block):
+    box = _card('help-pre')
+    box.pack_start(label(f'<tt>{escape(block.text)}</tt>', wrap=False), False, False, 0)
+    box.set_halign(Gtk.Align.START)
+    return box
 
-<b>Add</b> (Ctrl-N), <b>Duplicate Row</b> (Ctrl-D) and <b>Delete</b> edit the rules, as in the table of correspondences.
-"""),
-    ('exceptions', 'Exceptions', """<big><b>Exceptions</b></big>
 
-An exception has a form parsed as if it were another one: the <b>Alternative</b>, which you write the way the table expects. Use it for irregular forms, loans and the like.
+def table_widget(header, rows):
+    """A little table: a header in the quieter voice, then rows, in monospace."""
+    grid = _grid(column_spacing=18, row_spacing=2)
+    for column, title in enumerate(header):
+        grid.attach(label(_dim(f'<small>{escape(title)}</small>'), wrap=False, selectable=False),
+                    column, 0, 1, 1)
+    for row, cells in enumerate(rows, 1):
+        for column, cell in enumerate(cells):
+            grid.attach(label(f'<tt>{escape(cell)}</tt>', wrap=False), column, row, 1, 1)
+    return grid
 
-• <b>Language</b>, <b>Form</b>, <b>Gloss</b>: the lexicon entry. <b>Notes</b>: why.
-• To make one, right-click a form in any pane (lexicons, sets, isolates, failed parses…) and choose <b>Make new/find existing exception</b>, or select it and press Ctrl-E (⌘E on a Mac). This opens the exception, ready for its Alternative.
-• A form parsed through its exception reads <tt>!! <i>form</i> (expected ‡<i>alternative</i>)</tt> in the Sets pane, and is marked <tt>‡</tt> in Isolates and Failed Parses.
-"""),
-    ('lexicons', 'Lexicons', """<big><b>Lexicons</b></big>
 
-• The lexicons pane has a tab per language. Double-click a form or gloss to edit it. Ctrl-N adds an entry, Ctrl-D duplicates the selected one.
-• <b>Ctrl-F</b> in the lexicons (or <b>Edit ▸ Find in Lexicons…</b>) opens a search bar above them: what you type filters every lexicon at once, by form, gloss or both, until you close it (Escape). It matches <b>whole words</b> (<i>go</i> finds “to go”, not “good”), or choose the whole form or gloss, or any part of a word. <b>All Languages</b> lists what is found in every lexicon at once; click an entry to see it in its lexicon, or right-click it for the form menu (Ctrl-E makes or finds its exception). Right-click a form and choose <b>Find this gloss in every lexicon</b> to list every form with its gloss, across the languages. (To include synonyms, use <b>Show the MEL of this gloss</b>: the MEL window lists the forms of every gloss in that MEL.)
-• Click a column header to sort. Rows stay where they are while you edit them, and an entry you edit stays shown by the filter until you change it.
-• <b>Edit ▸ Edit lexical data…</b> opens the lexicons in a window of their own, with <b>Add</b> (Ctrl-N) and <b>Delete</b>; Ctrl-D duplicates an entry. New entries get the next ID of the file when you save.
-• The <b>ə</b> button at the right of the status bar (and in the lexicon editor) pops up phonetic characters (∅, ə, ŋ, ʃ, tone letters, combining marks…) and those of your project: click one to type it where the cursor is, e.g. in a cell you are editing.
-• Saving after deleting entries asks first: remove them from the lexicon files, keep them in the files, or cancel.
-• Right-click a form for its actions; <b>Show sets containing this form</b> filters the Sets pane down to them.
-"""),
-    ('mels', 'MELs', """<big><b>MELs</b></big>
+def _forms_markup(example, forms):
+    return ', '.join(form_markup(f) + (f' ‘{escape(example.glosses[f])}’'
+                                       if f in example.glosses else '')
+                     for f in forms)
 
-A MEL (in the project's <tt>PROJECT.<i>name</i>.mel.xml</tt>) is a meaning: a list of glosses that count as the same. When a project is opened with a MEL, only forms whose glosses match the same MEL go into a set together; a gloss matches a MEL if, once normalized (asides in brackets, leading <i>to</i> and the like taken off, split at commas, …), it shares a word or phrase with one of the MEL's glosses. Forms whose glosses match no MEL go into no set.
 
-<b>Edit ▸ MELs…</b> opens the MELs in a window of their own. (For a project opened without a MEL, it offers to start a MEL file, <tt>PROJECT.<i>name</i>.mel.xml</tt>: with a MEL for each gloss of the lexicons, to drag the glosses that mean the same into one MEL, or with none. The project list offers it from then on.) In the window:
-• The MELs, each above its glosses, with the number of forms each matches. Type in <b>Filter</b> to find a MEL or a gloss.
-• Select a MEL or a gloss to see the forms it matches; right-click a form there for the form menu.
-• <b>Glosses in no MEL</b>: the glosses of the lexicons that no MEL matches, the commonest first. Their forms go into no set.
-• Drag a gloss onto a MEL to move it there, onto <b>New MEL…</b> (or below the last MEL) to make a new MEL of it, or onto the glosses in no MEL to take it out of its MEL. Drag a gloss in no MEL onto a MEL to add it. Drag a MEL onto another to merge them. Dragging to the top or bottom edge of the list scrolls it.
-• Right-click for the rest: add, rename and remove glosses, make and delete MELs. Delete removes the selected gloss or MEL; F2 renames the selected gloss.
+def line_cells(example, line):
+    """(the forms, a sign, what RE makes of them) of a line of an example."""
+    if isinstance(line, hp.Gives):
+        result = f'<tt>{escape(line.recon)}</tt>'
+        if line.ids:
+            result += '  ' + _dim(f'<tt>{escape(line.ids)}</tt>')
+        if line.note:
+            result += '  ' + _dim('— ' + escape(line.note))
+        return _forms_markup(example, [line.form]), '→', result
+    if isinstance(line, hp.Fails):
+        return _forms_markup(example, [line.form]), '✗', _dim(escape(line.why))
+    if isinstance(line, hp.Not):
+        return (_forms_markup(example, [line.form]), '✗',
+                f'<tt><s>{escape(line.recon)}</s></tt>  ' + _dim(escape(line.why)))
+    if isinstance(line, hp.InSet):
+        result = f'one set, <tt>{escape(line.recon)}</tt>'
+        if line.note:
+            result += '  ' + _dim('— ' + escape(line.note))
+        return _forms_markup(example, line.forms), '→', result
+    if isinstance(line, hp.NoSet):
+        return _forms_markup(example, line.forms), '✗', 'no set  ' + _dim(escape(line.why))
+    if isinstance(line, hp.InFamily):
+        return (_forms_markup(example, line.forms), '→',
+                f'<tt>{escape(line.key)}</tt>  ' + _dim(f'{escape(line.level)} family'))
+    raise ValueError(f'a line of no known kind: {line!r}')
 
-Right-click a form anywhere for <b>Show the MEL of this gloss</b> and <b>New MEL of this gloss</b>. In the Sets pane, click a set's MEL to see it in the MEL window.
 
-The next run uses the MELs as edited. <b>File ▸ Save Project</b> (or <b>Save Project</b> in the MEL window) writes them to the MEL file, which keeps its layout and the attributes of each gloss. If you deleted MELs, saving first asks whether to remove them from the file, as it does for deleted lexicon entries. (Glosses edited in the lexicons are matched again when the project is opened again.)
-"""),
-    ('tree', 'Reconstruction Trees', """<big><b>Reconstructing in stages</b></big>
+def example_widget(example):
+    card = _card('help-card')
+    card.pack_start(label(f'<b>Example: {escape(example.title)}</b>'), False, False, 0)
+    if example.rows:
+        header = ['ID', 'Context'] + (['Slot'] if example.show_slot else []) + ['*']
+        rows = [[r[0], r[1]] + ([r[2]] if example.show_slot else []) + [r[3]] + list(r[4:])
+                for r in example.rows]
+        card.pack_start(table_widget(header + list(example.languages), rows), False, False, 0)
+    facts = []
+    if example.same:
+        facts.append('Other letters stand for themselves: <tt>'
+                     + escape(' '.join(example.same)) + '</tt>')
+    unusual = {name: members for name, members in (example.classes or {}).items()
+               if name not in ('V', 'C')}      # V and C are the vowels and the rest
+    if unusual:
+        facts.append('Sound classes: ' + '; '.join(
+            f'<tt>{escape(name)}</tt> = <tt>{escape(", ".join(members))}</tt>'
+            for name, members in unusual.items()))
+    if example.show_slot or example.canon != hp.Example.canon:
+        facts.append(f'Syllable canon: <tt>{escape(example.canon)}</tt>')
+    if example.morph_canon:
+        facts.append(f'Morph canon: <tt>{escape(example.morph_canon)}</tt>')
+    for mel_id, glosses in example.mels:
+        facts.append(f'MEL <tt>{escape(mel_id)}</tt>: ' + escape(', '.join(glosses)))
+    for fact in facts:
+        card.pack_start(label(_dim(fact)), False, False, 0)
+    if example.rules:
+        card.pack_start(label(_dim('<small>Rules</small>')), False, False, 0)
+        card.pack_start(table_widget(['Context', 'Input', 'Outcome', 'Languages', 'Stage'],
+                                     example.rules), False, False, 0)
+    if example.exceptions:
+        card.pack_start(label(_dim('<small>Exceptions</small>')), False, False, 0)
+        card.pack_start(table_widget(['Language', 'Form', 'Alternative'],
+                                     [f.split(' ', 1) + [alt] for f, alt in example.exceptions]),
+                        False, False, 0)
+    if example.morphs:
+        card.pack_start(label(_dim('<small>Morphs</small>')), False, False, 0)
+        card.pack_start(table_widget(
+            ['ID', 'Slot', 'Function', '*', 'Listed', 'Opaque'],
+            [[m_id, slot, function, proto or '(none)',
+              '; '.join(f'{lg} {", ".join(r)}' for lg, r in reflexes.items()),
+              'yes' if opaque else '']
+             for m_id, slot, function, proto, reflexes, opaque in example.morphs]),
+            False, False, 0)
+    lines = _grid(column_spacing=10, row_spacing=3)
+    lines.set_margin_top(4)
+    for row, line in enumerate(example.lines):
+        forms, sign, result = line_cells(example, line)
+        lines.attach(label(forms), 0, row, 1, 1)
+        lines.attach(label(sign, wrap=False, selectable=False), 1, row, 1, 1)
+        text = label(result)
+        text.set_hexpand(True)
+        lines.attach(text, 2, row, 1, 1)
+    card.pack_start(lines, False, False, 0)
+    if example.note:
+        card.pack_start(label(_dim(example.note)), False, False, 0)
+    return card
 
-By default one proto-language is reconstructed from all the lexicons with the chosen ToC. To reconstruct in stages (as for ROMANCE: Proto-Ibero-Romance from Spanish and Portuguese, then Proto-Western-Romance from it and French, …), click <b>Tree…</b> beside <b>upstream</b> in the project list.
 
-• <b>New Proto-language</b> adds one under the selected proto-language; double-click it to rename it.
-• Drag languages from the list onto a proto-language, or select both and click <b>Add</b>. Drag rows to move them.
-• Each proto-language uses its own table, <tt>PROJECT.<i>name</i>.correspondences.xml</tt>, if the project has one, and the chosen ToC if not.
+def block_widget(block):
+    if isinstance(block, hp.Heading):
+        return heading_widget(block)
+    if isinstance(block, hp.Para):
+        return label(block.markup)
+    if isinstance(block, hp.Bullets):
+        return bullets_widget(block)
+    if isinstance(block, hp.Notation):
+        return notation_widget(block)
+    if isinstance(block, hp.Pre):
+        return pre_widget(block)
+    if isinstance(block, hp.Note):
+        return label(_dim(block.markup))
+    if isinstance(block, hp.Example):
+        return example_widget(block)
+    raise ValueError(f'a block of no known kind: {block!r}')
 
-The tree is kept as text, e.g. <tt>PIWR: PWR, it, scn; PWR: PIR, fr; PIR: es, pt, oldpt</tt> (each proto-language with its daughters, the top one first), and remembered for the project.
-"""),
-    ('results', 'Results', """<big><b>Results</b></big>
 
-• <b>Sets</b>: each reconstruction with its supporting forms. Filter by an attested language, form or gloss. In the IDs column, click a correspondence to jump to its row.
-• <b>Log</b>: what the run did.
-• <b>Isolates</b>: forms that parsed but are in no set, with the reconstructions they allow.
-• <b>Failed Parses</b>: forms the table cannot parse at all.
-• <b>Correspondence/Rule index</b>: for each row, the sets that use it; rows used by none show what may be unneeded.
-• <b>View ▸ Show quick compare…</b>: sets lost and gained since the previous run.
-• <b>View ▸ Show sets indexed by lexicons…</b>: each attested form with the sets it is in.
-• <b>View ▸ Overlapping Sets…</b>: the sets of the last run that share reflexes (a reflex is in several sets when their reconstructions or meanings differ), as the web interface’s Overlaps tab shows them. On the left, the reflexes in more than one set, or the clusters (chains of sets sharing reflexes), with a search and filters; on the right, the chosen cluster as a table: a column per set (its reconstruction and meaning), a row per reflex grouped by language, ● where the reflex is in the set, on yellow when it is in more than one of the sets shown. Sets with the same reconstruction are told apart by the correspondence ids they differ in, in brackets, and sets with the same correspondences too (split by meaning) by a gloss of their MEL that the other’s lacks; a header’s tooltip lists each reconstruction with all its ids. Click a set’s header for its details and <b>Show in the Sets pane</b>. <b>Euler</b> draws two to ten of those sets instead (tick them above the diagram; at first the chosen reflex’s sets), a circle per set and only the combinations of sets that have reflexes, with each region’s reflexes written in it (language and form, the chosen reflex in bold), as in Lowe and Mazaudon 1994 (figures 19–21); with <b>Glosses</b> ticked, a list beside the diagram gives their meanings, region by region (a row of squares shows the sets a region is in), as theirs does. Sets with the same reflexes share a circle, drawn with an outline each. A combination the circles cannot avoid is left blank; one they cannot make room for is listed under the diagram (with up to four sets, the Venn diagram is drawn instead). A region that has too many reflexes ends with “+N more”. The diagram is for finding what keeps sets apart: click a region (or ctrl-click sets’ names) to compare its sets, with why they are apart (“they would be one set if MELs m1 and m2 were one”), each reconstruction’s correspondence ids, those they differ in marked, and each MEL with the glosses they share in bold; ids, MELs and sets are links to the correspondence’s row, the MEL window and the Sets pane. Clicking a region’s row in the list does the same. Click a set’s name for a popover with the same links, <b>Show in the Sets pane</b> and <b>Compare with its overlaps</b>; hover a name for its ids and MEL, a word for its whole meaning and the sets it is in that are not drawn. The <b>?</b> button sums up how to read the window. The web interface’s Overlaps tab has the same diagram.
-"""),
-    ('keys', 'Keyboard', """<big><b>Keyboard</b></big>
+def page_widget(heading, blocks):
+    """A page: its heading, then its blocks, one under the other."""
+    _install_css()
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    page.set_halign(Gtk.Align.START)    # as wide as its text (MAX_WIDTH), not the window
+    for side in ('top', 'bottom', 'start', 'end'):
+        getattr(page, f'set_margin_{side}')(18)
+    page.pack_start(label(f'<span size="x-large" weight="bold">{escape(heading)}</span>'),
+                    False, False, 0)
+    for block in blocks:
+        page.pack_start(block_widget(block), False, False, 0)
+    return page
 
-<tt>Ctrl-S          Save Project
-Ctrl-E          Make or find the exception for the selected form
-Ctrl-F          In the lexicons: filter them (Escape closes the search bar)
-Ctrl-N          In a table or lexicon: add a row
-Ctrl-D          In a table or lexicon: duplicate the selected row
-Ctrl-+, Ctrl--  Zoom in, zoom out
-F1              This help
-Tab             In a table, move to the next cell while editing
-Escape          Cancel editing a cell (clicking elsewhere keeps it)</tt>
-Typing in a list jumps to the first row containing what you type.
-
-On a Mac, use ⌘ instead of Ctrl.
-"""),
-]
 
 class HelpWindow(Gtk.Window):
     """The help: a page per topic, chosen in a sidebar."""
     def __init__(self, parent):
         super().__init__(title='Reconstruction Engine Help', transient_for=parent)
-        self.set_default_size(820, 600)
+        self.set_default_size(860, 640)
         self.stack = Gtk.Stack()
-        for name, title, markup in HELP_TOPICS:
-            label = Gtk.Label(xalign=0, yalign=0, margin=16)
-            label.set_line_wrap(True)
-            label.set_max_width_chars(80)
-            label.set_selectable(True)
-            label.set_markup(markup.strip())
+        for name, title, heading, blocks in hp.PAGES:
             scroller = Gtk.ScrolledWindow()
-            scroller.add(label)
+            scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroller.add(page_widget(heading, blocks))
             self.stack.add_titled(scroller, name, title)
         sidebar = Gtk.StackSidebar()
         sidebar.set_stack(self.stack)
@@ -203,6 +270,6 @@ class HelpWindow(Gtk.Window):
 
     def show_topic(self, name=None):
         self.show_all()
-        if name:
+        if name and self.stack.get_child_by_name(name) is not None:
             self.stack.set_visible_child_name(name)
         self.present()

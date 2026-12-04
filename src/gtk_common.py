@@ -5,7 +5,7 @@ import unicodedata
 
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, Gdk, GLib
+from gi.repository import Gtk, Gdk, GLib, GObject
 
 from utils import natural_sort_key
 
@@ -20,6 +20,17 @@ def make_clickable_button(label, action):
     button = Gtk.Button(label=label)
     button.connect('clicked', action)
     return button
+
+def beside(window, main):
+    """window a window of its own beside main (the main window), and
+    destroyed with it, as destroy_with_parent would. Not transient for it:
+    on macOS a transient window is kept above its parent, and a link in
+    window that shows something in main must bring main to the front."""
+    window.main_window = main
+    if main is not None:
+        handler = main.connect('destroy', lambda _: window.destroy())
+        window.connect('destroy', lambda _: main.disconnect(handler)
+                       if main.handler_is_connected(handler) else None)
 
 def make_labeled_entry(entry, label='Insert text here'):
     box = Gtk.Box()
@@ -176,6 +187,10 @@ def link_color(view):
                        if found else '#1a5fb4')
     return _link_color
 
+def dim_markup(text):
+    """Markup for text in grey: a note beside what a row says."""
+    return f'<span foreground="#767676">{GLib.markup_escape_text(text)}</span>'
+
 def link_markup(text, color=None, monospace=False):
     """Markup for text shown as a link: underlined, in color (None: the
     colour of the text around it)."""
@@ -222,6 +237,49 @@ def all_columns_search_func(model, column, key, iter_, data):
     values = [model.get_value(iter_, i)
               for i in range(model.get_n_columns())]
     return not any(key in (str(v) or "").lower() for v in values)
+
+
+class TreeRows:
+    """Rows for an empty Gtk.TreeStore, made with append as with the
+    store's, put in it at once (put_in). The store's append takes a step
+    for each row already under the new one's parent, to link it in and to
+    find its path, so a long list costs the square of its length: most of
+    the time a big run took to fill its panes (BIG SLAVIC: 22 s). put_in
+    puts each row in first, the last first, a step each, and leaves out
+    PyGObject's conversion of each value, as costly again."""
+
+    def __init__(self, store):
+        self.store = store
+        self.rows = []              # [(values, [rows under it])]
+        self._objects = {c for c in range(store.get_n_columns())
+                         if store.get_column_type(c) == GObject.TYPE_PYOBJECT}
+
+    def append(self, parent=None, row=None):
+        """Add row (its values: None for a column left unset) under parent
+        (None, or what append returned), as the store's append would;
+        returns it, to add rows under."""
+        added = (row or (), [])
+        (self.rows if parent is None else parent[1]).append(added)
+        return added
+
+    def put_in(self):
+        insert, objects = self.store.insert_with_values, self._objects
+
+        def put(parent, rows):
+            for values, below in reversed(rows):
+                columns, cells = [], []
+                for column, value in enumerate(values):
+                    if value is None:
+                        continue
+                    # a string, number or bool would go in as that, not as a
+                    # Python object, and GTK would leave the column unset
+                    if column in objects and isinstance(value, (str, int, float, bytes)):
+                        value = GObject.Value(GObject.TYPE_PYOBJECT, value)
+                    columns.append(column)
+                    cells.append(value)
+                put(insert(parent, 0, columns, cells), below)
+        put(None, self.rows)
+        self.rows = []
 
 # A sheet is an editable spreadsheet which has Add and Delete buttons
 # to add or remove rows. With editable=False it only shows the rows.
@@ -363,6 +421,47 @@ def wrapped_label(markup=''):
     label.set_max_width_chars(90)
     label.set_markup(markup)
     return label
+
+def help_button(markup, topic=None, tooltip='How to use this window'):
+    """A '?' button that pops up markup beside it: help that takes no room
+    until it is asked for. topic: a topic of the Help window (see
+    gtk_help.HELP_TOPICS) that the text links to, to read more."""
+    button = Gtk.MenuButton(label='?')
+    button.set_tooltip_text(tooltip)
+    button.set_valign(Gtk.Align.CENTER)
+    button.get_style_context().add_class('circular')    # small and round, not a whole button
+    if topic:
+        markup += '\n\n<a href="help">More in the Help…</a>'
+    text = wrapped_label(markup)
+    text.set_max_width_chars(60)
+    text.set_margin_start(12)
+    text.set_margin_end(12)
+    text.set_margin_top(10)
+    text.set_margin_bottom(10)
+    text.show()
+    popover = Gtk.Popover()
+    popover.add(text)
+    button.set_popover(popover)
+    def open_topic(_label, _uri):
+        popover.popdown()
+        show_help_topic(button, topic)
+        return True
+    if topic:
+        text.connect('activate-link', open_topic)
+    button.text = text      # (for tests)
+    return button
+
+def show_help_topic(widget, topic):
+    """Open topic in the Help window of the main window widget is in, or
+    beside (a window of the main window's has it as main_window, or is
+    transient for it); False if there is none."""
+    window = widget.get_toplevel()
+    while isinstance(window, Gtk.Window) and not hasattr(window, 'show_help'):
+        window = getattr(window, 'main_window', None) or window.get_transient_for()
+    if not isinstance(window, Gtk.Window):     # (a widget in no window is its own top)
+        return False
+    window.show_help(None, topic)
+    return True
 
 def problem_markup(problem):
     if not problem:

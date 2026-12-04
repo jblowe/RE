@@ -12,8 +12,8 @@ from gi.repository import Gtk, Gdk, GLib, Pango
 
 import mel_edit
 import new_project
-from gtk_common import (Pane, ask_text, commit_on_focus_out, make_clickable_button, plural,
-                        problem_markup, wrapped_label)
+from gtk_common import (Pane, ask_text, commit_on_focus_out, help_button,
+                        make_clickable_button, plural, problem_markup, wrapped_label)
 
 # Normalizing glosses may load WordNet, which two threads must not do at
 # once: the MEL window's matching and a batch run's both take this lock.
@@ -126,15 +126,14 @@ class MelWindow(Gtk.Window):
         top.pack_start(self.spinner, False, False, 0)
         self.status = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
         top.pack_start(self.status, True, True, 0)
+        self.help_button = help_button(GLib.markup_escape_text(HINT), 'mels')
+        top.pack_end(self.help_button, False, False, 0)
         if on_save:
             top.pack_end(make_clickable_button('Save Project', lambda _: on_save()),
                          False, False, 0)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         box.pack_start(top, False, False, 0)
         box.pack_start(paned, True, True, 0)
-        hint = wrapped_label(f'<small>{GLib.markup_escape_text(HINT)}</small>')
-        hint.get_style_context().add_class('dim-label')
-        box.pack_start(hint, False, False, 0)
         self.add(box)
 
         # dragging: glosses and MELs within the tree, glosses in no MEL into

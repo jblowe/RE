@@ -744,3 +744,31 @@ tr.ov-flash > td, tr.ov-flash { background: var(--ov-selected) !important; }
 .lex-fields dd { margin: 0; overflow-wrap: anywhere; }
 .lex-missing, .lex-hint { color: var(--ov-muted); font-size: .8em; }
 .lex-hint { margin-top: .3rem; font-style: italic; }
+
+/* ── Families tab: the families above the word (static/asset/js/families.js,
+   styles/families2html.xsl). Colours are the Overlaps tab's. ── */
+.fam-toolbar .fam-search { width: 16rem; }
+.fam-toolbar .fam-check { display: inline-flex; gap: .3rem; align-items: center; margin: 0 .3rem;
+                          font-size: .85rem; color: var(--ov-muted); }
+.fam-total { margin-left: .3em; opacity: .7; }
+.fam-shown { font-size: .85rem; }
+.fam { padding: .55rem 0; border-top: 1px solid var(--ov-line); }
+.fam-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; }
+.fam-key { font-size: 1.1rem; font-weight: 500; }
+.fam-differ { padding: 0 .4em; border-radius: .25rem; background: var(--ov-shared); font-size: .75rem; }
+.fam-counts, .fam-also, .fam-fn { color: var(--ov-muted); font-size: .8rem; }
+.fam-no-counts .fam-counts { display: none; }
+.fam-body { margin: .3rem 0 0 1.1rem; }
+.fam-member + .fam-member, .fam-member + .fam-set, .fam-member + .fam-joined { margin-top: .35rem; }
+.fam-member-key { font-family: var(--bs-font-monospace, monospace); font-weight: 500; margin-right: .5rem; }
+.fam-member > .fam-body { margin-top: .1rem; }
+.fam-set, .fam-joined { font-size: .875rem; line-height: 1.45; }
+.fam-joined { color: var(--ov-muted); }
+.fam-lx { font-family: var(--bs-font-monospace, monospace); }
+.fam-set-link { margin-right: .15rem; }
+.fam-more { padding: 0; border: 0; background: none; color: var(--bs-link-color, #0d6efd);
+            font-size: .8rem; cursor: pointer; }
+.fam-more:hover { text-decoration: underline; }
+.fam-more-list { display: none; margin: .1rem 0 .2rem 1.6rem; }
+.fam-more-list.open { display: block; }
+.fam-flash, tr.fam-flash > td { background: var(--ov-selected) !important; transition: background .3s; }

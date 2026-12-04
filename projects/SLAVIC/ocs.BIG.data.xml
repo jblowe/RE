@@ -1,0 +1,5056 @@
+<lexicon dialecte="ocs">
+  <createdat>2026-12-03 21:30:57 UTC</createdat>
+  <!-- ocs.data.xml, then forms (ids ocs.IDS.* and ocs.NEL.*) from Key & Comrie (eds.), The Intercontinental Dictionary Series, ids.clld.org, and Dellert et al. 2020, NorthEuraLex 0.9, northeuralex.org; both CC-BY 4.0. Made by src/slavic_big_lexicons.py. -->
+  <entry id="ocs.1">
+    <gl>I (1sg)</gl>
+    <hw>azŭ</hw>
+  </entry>
+  <entry id="ocs.2">
+    <gl>you (2sg)</gl>
+    <hw>ty</hw>
+  </entry>
+  <entry id="ocs.3">
+    <gl>he, she, it (3sg)</gl>
+    <hw>onŭ</hw>
+  </entry>
+  <entry id="ocs.4">
+    <gl>he, she, it (3sg)</gl>
+    <hw>tŭ</hw>
+  </entry>
+  <entry id="ocs.5">
+    <gl>we (1pl)</gl>
+    <hw>my</hw>
+  </entry>
+  <entry id="ocs.6">
+    <gl>you (2pl)</gl>
+    <hw>vy</hw>
+  </entry>
+  <entry id="ocs.7">
+    <gl>they (3pl)</gl>
+    <hw>oni</hw>
+  </entry>
+  <entry id="ocs.8">
+    <gl>they (3pl)</gl>
+    <hw>ti</hw>
+  </entry>
+  <entry id="ocs.9">
+    <gl>this</gl>
+    <hw>ovŭ</hw>
+  </entry>
+  <entry id="ocs.10">
+    <gl>this</gl>
+    <hw>sĭ</hw>
+  </entry>
+  <entry id="ocs.11">
+    <gl>that</gl>
+    <hw>tŭ</hw>
+  </entry>
+  <entry id="ocs.12">
+    <gl>that</gl>
+    <hw>ta</hw>
+  </entry>
+  <entry id="ocs.13">
+    <gl>that</gl>
+    <hw>to</hw>
+  </entry>
+  <entry id="ocs.14">
+    <gl>here</gl>
+    <hw>sĭde</hw>
+  </entry>
+  <entry id="ocs.15">
+    <gl>here</gl>
+    <hw>ovŭde</hw>
+  </entry>
+  <entry id="ocs.16">
+    <gl>there</gl>
+    <hw>tu</hw>
+  </entry>
+  <entry id="ocs.17">
+    <gl>there</gl>
+    <hw>onŭde</hw>
+  </entry>
+  <entry id="ocs.18">
+    <gl>who</gl>
+    <hw>kŭto</hw>
+  </entry>
+  <entry id="ocs.19">
+    <gl>what</gl>
+    <hw>čĭto</hw>
+  </entry>
+  <entry id="ocs.20">
+    <gl>where</gl>
+    <hw>kŭde</hw>
+  </entry>
+  <entry id="ocs.21">
+    <gl>when</gl>
+    <hw>kŭgda</hw>
+  </entry>
+  <entry id="ocs.22">
+    <gl>how</gl>
+    <hw>kako</hw>
+  </entry>
+  <entry id="ocs.23">
+    <gl>how</gl>
+    <hw>jako</hw>
+  </entry>
+  <entry id="ocs.24">
+    <gl>not</gl>
+    <hw>ne</hw>
+  </entry>
+  <entry id="ocs.25">
+    <gl>all</gl>
+    <hw>vĭsĭ</hw>
+  </entry>
+  <entry id="ocs.26">
+    <gl>many</gl>
+    <hw>mŭnogŭ</hw>
+  </entry>
+  <entry id="ocs.27">
+    <gl>some</gl>
+    <hw>několiko</hw>
+  </entry>
+  <entry id="ocs.28">
+    <gl>few</gl>
+    <hw>maly</hw>
+  </entry>
+  <entry id="ocs.29">
+    <gl>other</gl>
+    <hw>inŭ</hw>
+  </entry>
+  <entry id="ocs.30">
+    <gl>one</gl>
+    <hw>jedinŭ</hw>
+  </entry>
+  <entry id="ocs.31">
+    <gl>two</gl>
+    <hw>dŭva</hw>
+  </entry>
+  <entry id="ocs.32">
+    <gl>three</gl>
+    <hw>trije</hw>
+  </entry>
+  <entry id="ocs.33">
+    <gl>four</gl>
+    <hw>četyre</hw>
+  </entry>
+  <entry id="ocs.34">
+    <gl>five</gl>
+    <hw>pętĭ</hw>
+  </entry>
+  <entry id="ocs.35">
+    <gl>big</gl>
+    <hw>velikŭ</hw>
+  </entry>
+  <entry id="ocs.36">
+    <gl>long</gl>
+    <hw>dlĭgŭ</hw>
+  </entry>
+  <entry id="ocs.37">
+    <gl>wide</gl>
+    <hw>širokŭ</hw>
+  </entry>
+  <entry id="ocs.38">
+    <gl>thick</gl>
+    <hw>debelŭ</hw>
+  </entry>
+  <entry id="ocs.39">
+    <gl>heavy</gl>
+    <hw>tęžĭkŭ</hw>
+  </entry>
+  <entry id="ocs.40">
+    <gl>small</gl>
+    <hw>malŭ</hw>
+  </entry>
+  <entry id="ocs.41">
+    <gl>short</gl>
+    <hw>kratŭkŭ</hw>
+  </entry>
+  <entry id="ocs.42">
+    <gl>narrow</gl>
+    <hw>ǫzŭkŭ</hw>
+  </entry>
+  <entry id="ocs.43">
+    <gl>thin</gl>
+    <hw>tĭnŭkŭ</hw>
+  </entry>
+  <entry id="ocs.44">
+    <gl>woman</gl>
+    <hw>žena</hw>
+  </entry>
+  <entry id="ocs.45">
+    <gl>man (adult male)</gl>
+    <hw>mǫžĭ</hw>
+  </entry>
+  <entry id="ocs.46">
+    <gl>man (human being)</gl>
+    <hw>člověkŭ</hw>
+  </entry>
+  <entry id="ocs.47">
+    <gl>child</gl>
+    <hw>dětĭ</hw>
+  </entry>
+  <entry id="ocs.48">
+    <gl>child</gl>
+    <hw>otrokŭ</hw>
+  </entry>
+  <entry id="ocs.49">
+    <gl>wife</gl>
+    <hw>žena</hw>
+  </entry>
+  <entry id="ocs.50">
+    <gl>husband</gl>
+    <hw>mǫžĭ</hw>
+  </entry>
+  <entry id="ocs.51">
+    <gl>mother</gl>
+    <hw>mati</hw>
+  </entry>
+  <entry id="ocs.52">
+    <gl>father</gl>
+    <hw>otĭcĭ</hw>
+  </entry>
+  <entry id="ocs.53">
+    <gl>animal</gl>
+    <hw>zvěrĭ</hw>
+  </entry>
+  <entry id="ocs.54">
+    <gl>fish</gl>
+    <hw>ryba</hw>
+  </entry>
+  <entry id="ocs.55">
+    <gl>bird</gl>
+    <hw>pŭtica</hw>
+  </entry>
+  <entry id="ocs.56">
+    <gl>dog</gl>
+    <hw>pĭsŭ</hw>
+  </entry>
+  <entry id="ocs.57">
+    <gl>louse</gl>
+    <hw>vŭšĭ</hw>
+  </entry>
+  <entry id="ocs.58">
+    <gl>snake</gl>
+    <hw>zmija</hw>
+  </entry>
+  <entry id="ocs.59">
+    <gl>worm</gl>
+    <hw>črĭvĭ</hw>
+  </entry>
+  <entry id="ocs.60">
+    <gl>tree</gl>
+    <hw>drěvo</hw>
+  </entry>
+  <entry id="ocs.61">
+    <gl>forest</gl>
+    <hw>lěsŭ</hw>
+  </entry>
+  <entry id="ocs.62">
+    <gl>stick</gl>
+    <hw>palica</hw>
+  </entry>
+  <entry id="ocs.63">
+    <gl>fruit</gl>
+    <hw>ovošte</hw>
+  </entry>
+  <entry id="ocs.64">
+    <gl>seed</gl>
+    <hw>sěmę</hw>
+  </entry>
+  <entry id="ocs.65">
+    <gl>leaf</gl>
+    <hw>listŭ</hw>
+  </entry>
+  <entry id="ocs.66">
+    <gl>root</gl>
+    <hw>korenĭ</hw>
+  </entry>
+  <entry id="ocs.67">
+    <gl>bark (of a tree)</gl>
+    <hw>kora</hw>
+  </entry>
+  <entry id="ocs.68">
+    <gl>flower</gl>
+    <hw>cvětŭ</hw>
+  </entry>
+  <entry id="ocs.69">
+    <gl>grass</gl>
+    <hw>trava</hw>
+  </entry>
+  <entry id="ocs.70">
+    <gl>rope</gl>
+    <hw>vĭrvĭ</hw>
+  </entry>
+  <entry id="ocs.71">
+    <gl>skin</gl>
+    <hw>koža</hw>
+  </entry>
+  <entry id="ocs.72">
+    <gl>meat</gl>
+    <hw>męso</hw>
+  </entry>
+  <entry id="ocs.73">
+    <gl>blood</gl>
+    <hw>kry</hw>
+  </entry>
+  <entry id="ocs.74">
+    <gl>blood</gl>
+    <hw>ruda</hw>
+  </entry>
+  <entry id="ocs.75">
+    <gl>bone</gl>
+    <hw>kostĭ</hw>
+  </entry>
+  <entry id="ocs.76">
+    <gl>fat (noun)</gl>
+    <hw>tukŭ</hw>
+  </entry>
+  <entry id="ocs.77">
+    <gl>egg</gl>
+    <hw>aice</hw>
+  </entry>
+  <entry id="ocs.78">
+    <gl>horn</gl>
+    <hw>rogŭ</hw>
+  </entry>
+  <entry id="ocs.79">
+    <gl>tail</gl>
+    <hw>opašŭ</hw>
+  </entry>
+  <entry id="ocs.80">
+    <gl>tail</gl>
+    <hw>xvostŭ</hw>
+  </entry>
+  <entry id="ocs.81">
+    <gl>feather</gl>
+    <hw>perie</hw>
+  </entry>
+  <entry id="ocs.82">
+    <gl>hair</gl>
+    <hw>vlasŭ</hw>
+  </entry>
+  <entry id="ocs.83">
+    <gl>head</gl>
+    <hw>glava</hw>
+  </entry>
+  <entry id="ocs.84">
+    <gl>ear</gl>
+    <hw>uxo</hw>
+  </entry>
+  <entry id="ocs.85">
+    <gl>eye</gl>
+    <hw>oko</hw>
+  </entry>
+  <entry id="ocs.86">
+    <gl>nose</gl>
+    <hw>nosŭ</hw>
+  </entry>
+  <entry id="ocs.87">
+    <gl>mouth</gl>
+    <hw>usta</hw>
+  </entry>
+  <entry id="ocs.88">
+    <gl>tooth</gl>
+    <hw>zǫbŭ</hw>
+  </entry>
+  <entry id="ocs.89">
+    <gl>tongue (organ)</gl>
+    <hw>językŭ</hw>
+  </entry>
+  <entry id="ocs.90">
+    <gl>fingernail</gl>
+    <hw>nogŭtĭ</hw>
+  </entry>
+  <entry id="ocs.91">
+    <gl>foot</gl>
+    <hw>stopa</hw>
+  </entry>
+  <entry id="ocs.92">
+    <gl>leg</gl>
+    <hw>noga</hw>
+  </entry>
+  <entry id="ocs.93">
+    <gl>knee</gl>
+    <hw>kolěno</hw>
+  </entry>
+  <entry id="ocs.94">
+    <gl>hand</gl>
+    <hw>rǫka</hw>
+  </entry>
+  <entry id="ocs.95">
+    <gl>wing</gl>
+    <hw>krilo</hw>
+  </entry>
+  <entry id="ocs.96">
+    <gl>belly</gl>
+    <hw>črěvo</hw>
+  </entry>
+  <entry id="ocs.97">
+    <gl>guts</gl>
+    <hw>ǫtroba</hw>
+  </entry>
+  <entry id="ocs.98">
+    <gl>guts</gl>
+    <hw>črěvo</hw>
+  </entry>
+  <entry id="ocs.99">
+    <gl>neck</gl>
+    <hw>šię</hw>
+  </entry>
+  <entry id="ocs.100">
+    <gl>back</gl>
+    <hw>xrebetŭ</hw>
+  </entry>
+  <entry id="ocs.101">
+    <gl>breast</gl>
+    <hw>prĭsi</hw>
+  </entry>
+  <entry id="ocs.102">
+    <gl>heart</gl>
+    <hw>srĭdĭce</hw>
+  </entry>
+  <entry id="ocs.103">
+    <gl>liver</gl>
+    <hw>-------</hw>
+  </entry>
+  <entry id="ocs.104">
+    <gl>to drink</gl>
+    <hw>piti</hw>
+  </entry>
+  <entry id="ocs.105">
+    <gl>to eat</gl>
+    <hw>jasti</hw>
+  </entry>
+  <entry id="ocs.106">
+    <gl>to bite</gl>
+    <hw>xapati</hw>
+  </entry>
+  <entry id="ocs.107">
+    <gl>to suck</gl>
+    <hw>sŭsati</hw>
+  </entry>
+  <entry id="ocs.108">
+    <gl>to spit</gl>
+    <hw>plĭvati</hw>
+  </entry>
+  <entry id="ocs.109">
+    <gl>to vomit</gl>
+    <hw>blĭvati</hw>
+  </entry>
+  <entry id="ocs.110">
+    <gl>to blow</gl>
+    <hw>duxati</hw>
+  </entry>
+  <entry id="ocs.111">
+    <gl>to breathe</gl>
+    <hw>dyxati</hw>
+  </entry>
+  <entry id="ocs.112">
+    <gl>to laugh</gl>
+    <hw>smijati</hw>
+  </entry>
+  <entry id="ocs.113">
+    <gl>to see</gl>
+    <hw>viděti</hw>
+  </entry>
+  <entry id="ocs.114">
+    <gl>to hear</gl>
+    <hw>slyšati</hw>
+  </entry>
+  <entry id="ocs.115">
+    <gl>to know</gl>
+    <hw>věděti</hw>
+  </entry>
+  <entry id="ocs.116">
+    <gl>to know</gl>
+    <hw>znati</hw>
+  </entry>
+  <entry id="ocs.117">
+    <gl>to think</gl>
+    <hw>mysliti</hw>
+  </entry>
+  <entry id="ocs.118">
+    <gl>to smell</gl>
+    <hw>-------</hw>
+  </entry>
+  <entry id="ocs.119">
+    <gl>to fear</gl>
+    <hw>bojati</hw>
+  </entry>
+  <entry id="ocs.120">
+    <gl>to sleep</gl>
+    <hw>sŭpati</hw>
+  </entry>
+  <entry id="ocs.121">
+    <gl>to live</gl>
+    <hw>žiti</hw>
+  </entry>
+  <entry id="ocs.122">
+    <gl>to die</gl>
+    <hw>umrěti</hw>
+  </entry>
+  <entry id="ocs.123">
+    <gl>to kill</gl>
+    <hw>ubiti</hw>
+  </entry>
+  <entry id="ocs.124">
+    <gl>to fight</gl>
+    <hw>brati</hw>
+  </entry>
+  <entry id="ocs.125">
+    <gl>to hunt</gl>
+    <hw>loviti</hw>
+  </entry>
+  <entry id="ocs.126">
+    <gl>to hit</gl>
+    <hw>udariti</hw>
+  </entry>
+  <entry id="ocs.127">
+    <gl>to cut</gl>
+    <hw>sěšti</hw>
+  </entry>
+  <entry id="ocs.128">
+    <gl>to cut</gl>
+    <hw>rězati</hw>
+  </entry>
+  <entry id="ocs.129">
+    <gl>to split</gl>
+    <hw>-------</hw>
+  </entry>
+  <entry id="ocs.130">
+    <gl>to stab</gl>
+    <hw>bosti</hw>
+  </entry>
+  <entry id="ocs.131">
+    <gl>to scratch</gl>
+    <hw>česati</hw>
+  </entry>
+  <entry id="ocs.132">
+    <gl>to dig</gl>
+    <hw>kopati</hw>
+  </entry>
+  <entry id="ocs.133">
+    <gl>to swim</gl>
+    <hw>plavati</hw>
+  </entry>
+  <entry id="ocs.134">
+    <gl>to fly</gl>
+    <hw>letěti</hw>
+  </entry>
+  <entry id="ocs.135">
+    <gl>to walk</gl>
+    <hw>xoditi</hw>
+  </entry>
+  <entry id="ocs.136">
+    <gl>to come</gl>
+    <hw>------</hw>
+  </entry>
+  <entry id="ocs.137">
+    <gl>to lie (as in a bed)</gl>
+    <hw>ležati</hw>
+  </entry>
+  <entry id="ocs.138">
+    <gl>to sit</gl>
+    <hw>sěděti</hw>
+  </entry>
+  <entry id="ocs.139">
+    <gl>to stand</gl>
+    <hw>stati</hw>
+  </entry>
+  <entry id="ocs.140">
+    <gl>to turn (intransitive)</gl>
+    <hw>-------</hw>
+  </entry>
+  <entry id="ocs.141">
+    <gl>to fall</gl>
+    <hw>pasti</hw>
+  </entry>
+  <entry id="ocs.142">
+    <gl>to fall</gl>
+    <hw>padati</hw>
+  </entry>
+  <entry id="ocs.143">
+    <gl>to give</gl>
+    <hw>dati</hw>
+  </entry>
+  <entry id="ocs.144">
+    <gl>to give</gl>
+    <hw>dajati</hw>
+  </entry>
+  <entry id="ocs.145">
+    <gl>to hold</gl>
+    <hw>drĭžati</hw>
+  </entry>
+  <entry id="ocs.146">
+    <gl>to squeeze</gl>
+    <hw>--------</hw>
+  </entry>
+  <entry id="ocs.147">
+    <gl>to rub</gl>
+    <hw>trĭti</hw>
+  </entry>
+  <entry id="ocs.148">
+    <gl>to wash</gl>
+    <hw>myti</hw>
+  </entry>
+  <entry id="ocs.149">
+    <gl>to wipe</gl>
+    <hw>brysati</hw>
+  </entry>
+  <entry id="ocs.150">
+    <gl>to pull</gl>
+    <hw>----</hw>
+  </entry>
+  <entry id="ocs.151">
+    <gl>to push</gl>
+    <hw>----</hw>
+  </entry>
+  <entry id="ocs.152">
+    <gl>to throw</gl>
+    <hw>----</hw>
+  </entry>
+  <entry id="ocs.153">
+    <gl>to tie</gl>
+    <hw>vęzati</hw>
+  </entry>
+  <entry id="ocs.154">
+    <gl>to say</gl>
+    <hw>rešti</hw>
+  </entry>
+  <entry id="ocs.155">
+    <gl>to sing</gl>
+    <hw>pěti</hw>
+  </entry>
+  <entry id="ocs.156">
+    <gl>to play</gl>
+    <hw>igrati</hw>
+  </entry>
+  <entry id="ocs.157">
+    <gl>to flow</gl>
+    <hw>tešti</hw>
+  </entry>
+  <entry id="ocs.158">
+    <gl>to freeze</gl>
+    <hw>pomrŭznǫti</hw>
+  </entry>
+  <entry id="ocs.159">
+    <gl>sun</gl>
+    <hw>slŭnĭce</hw>
+  </entry>
+  <entry id="ocs.160">
+    <gl>moon</gl>
+    <hw>měsęcĭ</hw>
+  </entry>
+  <entry id="ocs.161">
+    <gl>moon</gl>
+    <hw>luna</hw>
+  </entry>
+  <entry id="ocs.162">
+    <gl>star</gl>
+    <hw>zvězda</hw>
+  </entry>
+  <entry id="ocs.163">
+    <gl>water</gl>
+    <hw>voda</hw>
+  </entry>
+  <entry id="ocs.164">
+    <gl>rain</gl>
+    <hw>dŭždĭ</hw>
+  </entry>
+  <entry id="ocs.165">
+    <gl>river</gl>
+    <hw>rěka</hw>
+  </entry>
+  <entry id="ocs.166">
+    <gl>lake</gl>
+    <hw>jezero</hw>
+  </entry>
+  <entry id="ocs.167">
+    <gl>sea</gl>
+    <hw>morje</hw>
+  </entry>
+  <entry id="ocs.168">
+    <gl>salt</gl>
+    <hw>solĭ</hw>
+  </entry>
+  <entry id="ocs.169">
+    <gl>stone</gl>
+    <hw>kamy</hw>
+  </entry>
+  <entry id="ocs.170">
+    <gl>sand</gl>
+    <hw>pěsŭkŭ</hw>
+  </entry>
+  <entry id="ocs.171">
+    <gl>dust</gl>
+    <hw>praxŭ</hw>
+  </entry>
+  <entry id="ocs.172">
+    <gl>earth</gl>
+    <hw>zemlja</hw>
+  </entry>
+  <entry id="ocs.173">
+    <gl>cloud</gl>
+    <hw>oblakŭ</hw>
+  </entry>
+  <entry id="ocs.174">
+    <gl>fog</gl>
+    <hw>mĭgla</hw>
+  </entry>
+  <entry id="ocs.175">
+    <gl>sky</gl>
+    <hw>nebo</hw>
+  </entry>
+  <entry id="ocs.176">
+    <gl>wind</gl>
+    <hw>větrŭ</hw>
+  </entry>
+  <entry id="ocs.177">
+    <gl>snow</gl>
+    <hw>sněgŭ</hw>
+  </entry>
+  <entry id="ocs.178">
+    <gl>ice</gl>
+    <hw>ledŭ</hw>
+  </entry>
+  <entry id="ocs.179">
+    <gl>smoke</gl>
+    <hw>dymŭ</hw>
+  </entry>
+  <entry id="ocs.180">
+    <gl>fire</gl>
+    <hw>ognĭ</hw>
+  </entry>
+  <entry id="ocs.181">
+    <gl>ash</gl>
+    <hw>pepelŭ</hw>
+  </entry>
+  <entry id="ocs.181.5">
+    <gl>ash</gl>
+    <hw>popelŭ</hw>
+  </entry>
+  <entry id="ocs.182">
+    <gl>to burn</gl>
+    <hw>gorěti</hw>
+  </entry>
+  <entry id="ocs.183">
+    <gl>road</gl>
+    <hw>pǫtĭ</hw>
+  </entry>
+  <entry id="ocs.184">
+    <gl>mountain</gl>
+    <hw>gora</hw>
+  </entry>
+  <entry id="ocs.185">
+    <gl>red</gl>
+    <hw>črĭvenŭ</hw>
+  </entry>
+  <entry id="ocs.186">
+    <gl>green</gl>
+    <hw>zelenŭ</hw>
+  </entry>
+  <entry id="ocs.187">
+    <gl>yellow</gl>
+    <hw>-----</hw>
+  </entry>
+  <entry id="ocs.188">
+    <gl>white</gl>
+    <hw>bělŭ</hw>
+  </entry>
+  <entry id="ocs.189">
+    <gl>black</gl>
+    <hw>črĭnŭ</hw>
+  </entry>
+  <entry id="ocs.190">
+    <gl>night</gl>
+    <hw>noštĭ</hw>
+  </entry>
+  <entry id="ocs.191">
+    <gl>day</gl>
+    <hw>dĭnĭ</hw>
+  </entry>
+  <entry id="ocs.192">
+    <gl>year</gl>
+    <hw>lěto</hw>
+  </entry>
+  <entry id="ocs.193">
+    <gl>warm</gl>
+    <hw>toplŭ</hw>
+  </entry>
+  <entry id="ocs.194">
+    <gl>cold</gl>
+    <hw>xladĭnŭ</hw>
+  </entry>
+  <entry id="ocs.195">
+    <gl>cold</gl>
+    <hw>studenŭ</hw>
+  </entry>
+  <entry id="ocs.196">
+    <gl>full</gl>
+    <hw>isplĭnĭ</hw>
+  </entry>
+  <entry id="ocs.197">
+    <gl>new</gl>
+    <hw>novŭ</hw>
+  </entry>
+  <entry id="ocs.198">
+    <gl>old</gl>
+    <hw>starŭ</hw>
+  </entry>
+  <entry id="ocs.199">
+    <gl>good</gl>
+    <hw>dobrŭ</hw>
+  </entry>
+  <entry id="ocs.200">
+    <gl>bad</gl>
+    <hw>zŭlŭ</hw>
+  </entry>
+  <entry id="ocs.201">
+    <gl>rotten</gl>
+    <hw>----</hw>
+  </entry>
+  <entry id="ocs.202">
+    <gl>dirty</gl>
+    <hw>----</hw>
+  </entry>
+  <entry id="ocs.203">
+    <gl>straight</gl>
+    <hw>pravŭ</hw>
+  </entry>
+  <entry id="ocs.204">
+    <gl>straight</gl>
+    <hw>ravĭnŭ</hw>
+  </entry>
+  <entry id="ocs.205">
+    <gl>round</gl>
+    <hw>kruglŭ</hw>
+  </entry>
+  <entry id="ocs.206">
+    <gl>sharp (as a knife)</gl>
+    <hw>ostrŭ</hw>
+  </entry>
+  <entry id="ocs.207">
+    <gl>dull (as a knife)</gl>
+    <hw>-----</hw>
+  </entry>
+  <entry id="ocs.208">
+    <gl>smooth</gl>
+    <hw>gladŭkŭ</hw>
+  </entry>
+  <entry id="ocs.209">
+    <gl>wet</gl>
+    <hw>mokrŭ</hw>
+  </entry>
+  <entry id="ocs.210">
+    <gl>dry</gl>
+    <hw>suxŭ</hw>
+  </entry>
+  <entry id="ocs.211">
+    <gl>correct</gl>
+    <hw>pravŭ</hw>
+  </entry>
+  <entry id="ocs.212">
+    <gl>near</gl>
+    <hw>blizŭ</hw>
+  </entry>
+  <entry id="ocs.213">
+    <gl>far</gl>
+    <hw>dalĭnii</hw>
+  </entry>
+  <entry id="ocs.214">
+    <gl>far</gl>
+    <hw>dalĭnŭ</hw>
+  </entry>
+  <entry id="ocs.215">
+    <gl>right</gl>
+    <hw>desnŭ</hw>
+  </entry>
+  <entry id="ocs.216">
+    <gl>right</gl>
+    <hw>pravŭ</hw>
+  </entry>
+  <entry id="ocs.217">
+    <gl>left</gl>
+    <hw>lěvŭ</hw>
+  </entry>
+  <entry id="ocs.218">
+    <gl>at</gl>
+    <hw>u</hw>
+  </entry>
+  <entry id="ocs.219">
+    <gl>at</gl>
+    <hw>pri</hw>
+  </entry>
+  <entry id="ocs.220">
+    <gl>in</gl>
+    <hw>vŭ</hw>
+  </entry>
+  <entry id="ocs.221">
+    <gl>with</gl>
+    <hw>sŭ</hw>
+  </entry>
+  <entry id="ocs.222">
+    <gl>and</gl>
+    <hw>i</hw>
+  </entry>
+  <entry id="ocs.223">
+    <gl>if</gl>
+    <hw>ašte</hw>
+  </entry>
+  <entry id="ocs.224">
+    <gl>because</gl>
+    <hw>ponʹeže</hw>
+  </entry>
+  <entry id="ocs.225">
+    <gl>name</gl>
+    <hw>imę</hw>
+  </entry>
+  <entry id="ocs.226">
+    <gl>friend</gl>
+    <hw>drugŭ</hw>
+  </entry>
+  <entry id="ocs.227">
+    <gl>other</gl>
+    <hw>drugŭ</hw>
+  </entry>
+  <entry id="ocs.228">
+    <gl>husband</gl>
+    <hw>sǫprǫgŭ</hw>
+  </entry>
+  <entry id="ocs.229">
+    <gl>wife</gl>
+    <hw>sǫprǫga</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-100-1">
+    <gl>world</gl>
+    <hw>mirŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-100-2">
+    <gl>world</gl>
+    <hw>světŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-214-1">
+    <gl>mud</gl>
+    <hw>brĭnĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-220-2">
+    <gl>mountain, hill</gl>
+    <hw>xlŭmŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-230-2">
+    <gl>plain, field</gl>
+    <hw>polje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-240-1">
+    <gl>valley</gl>
+    <hw>dĭbrĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-250-1">
+    <gl>island</gl>
+    <hw>otokŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-250-2">
+    <gl>island</gl>
+    <hw>ostrovŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-270-1">
+    <gl>shore</gl>
+    <hw>brěgŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-270-2">
+    <gl>shore</gl>
+    <hw>krajĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-350-1">
+    <gl>wave</gl>
+    <hw>vlŭna</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-350-2">
+    <gl>wave</gl>
+    <hw>valŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-360-2">
+    <gl>river, stream, brook</gl>
+    <hw>tokŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-360-3">
+    <gl>river, stream, brook</gl>
+    <hw>potokŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-370-1">
+    <gl>spring, well</gl>
+    <hw>istočĭnikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-370-2">
+    <gl>spring, well</gl>
+    <hw>studenĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-370-3">
+    <gl>spring, well</gl>
+    <hw>kladęzi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-420-2">
+    <gl>tree</gl>
+    <hw>dǫbŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-430-1">
+    <gl>wood</gl>
+    <hw>drŭva</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-440-2">
+    <gl>stone, rock</gl>
+    <hw>skala</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-550-1">
+    <gl>lightning</gl>
+    <hw>mlŭnĭjĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-550-2">
+    <gl>lightning</gl>
+    <hw>bliscanije</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-560-1">
+    <gl>thunder</gl>
+    <hw>gromŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-610-1">
+    <gl>light (noun)</gl>
+    <hw>světŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-620-1">
+    <gl>darkness</gl>
+    <hw>tĭma</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-620-2">
+    <gl>darkness</gl>
+    <hw>mrakŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-630-1">
+    <gl>shade, shadow</gl>
+    <hw>sěnĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-630-2">
+    <gl>shade, shadow</gl>
+    <hw>štěnĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-710-1">
+    <gl>air</gl>
+    <hw>vŭzduxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-820-1">
+    <gl>flame (noun)</gl>
+    <hw>plamy</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-851-1">
+    <gl>to burn</gl>
+    <hw>žešti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-1-860-1">
+    <gl>light, kindle, ignite</gl>
+    <hw>vŭžešti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-230-1">
+    <gl>male</gl>
+    <hw>mǫžiskŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-240-1">
+    <gl>female</gl>
+    <hw>ženiskŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-260-1">
+    <gl>girl</gl>
+    <hw>děvica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-260-2">
+    <gl>girl</gl>
+    <hw>otrokovica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-280-1">
+    <gl>infant, baby</gl>
+    <hw>otročę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-280-2">
+    <gl>infant, baby</gl>
+    <hw>mladĭnĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-330-1">
+    <gl>marry</gl>
+    <hw>ženiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-330-2">
+    <gl>marry</gl>
+    <hw>posagati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-340-1">
+    <gl>marriage, wedding</gl>
+    <hw>brakŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-340-2">
+    <gl>marriage, wedding</gl>
+    <hw>malŭženĭstvo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-370-1">
+    <gl>parents</gl>
+    <hw>roditeli</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-410-1">
+    <gl>son</gl>
+    <hw>synŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-420-1">
+    <gl>daughter</gl>
+    <hw>dŭšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-440-1">
+    <gl>brother</gl>
+    <hw>bratrŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-440-2">
+    <gl>brother</gl>
+    <hw>bratŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-450-1">
+    <gl>sister</gl>
+    <hw>sestra</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-460-1">
+    <gl>grandfather</gl>
+    <hw>dědŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-470-1">
+    <gl>grandmother</gl>
+    <hw>baba</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-480-1">
+    <gl>grandson</gl>
+    <hw>vŭnukŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-490-1">
+    <gl>granddaughter</gl>
+    <hw>vŭnuka</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-510-1">
+    <gl>uncle</gl>
+    <hw>stryjĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-510-2">
+    <gl>uncle</gl>
+    <hw>ujĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-520-1">
+    <gl>aunt</gl>
+    <hw>teta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-530-1">
+    <gl>nephew</gl>
+    <hw>synovĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-530-2">
+    <gl>nephew</gl>
+    <hw>synovĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-530-3">
+    <gl>nephew</gl>
+    <hw>netĭjĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-540-1">
+    <gl>niece</gl>
+    <hw>synovica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-540-2">
+    <gl>niece</gl>
+    <hw>nestera</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-550-1">
+    <gl>cousin</gl>
+    <hw>bratučędŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-550-2">
+    <gl>cousin</gl>
+    <hw>sestričištĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-610-1">
+    <gl>father-in-law (of a man)</gl>
+    <hw>svekrŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-610-2">
+    <gl>father-in-law (of a man)</gl>
+    <hw>tĭstĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-620-1">
+    <gl>mother-in-law (of a man)</gl>
+    <hw>svekry</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-620-2">
+    <gl>mother-in-law (of a man)</gl>
+    <hw>tĭšta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-630-1">
+    <gl>son-in-law (of a man)</gl>
+    <hw>zętĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-640-1">
+    <gl>daughter-in-law (of a man)</gl>
+    <hw>snuxa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-710-1">
+    <gl>stepfather</gl>
+    <hw>otĭčimŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-710-2">
+    <gl>stepfather</gl>
+    <hw>otĭčuxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-720-1">
+    <gl>stepmother</gl>
+    <hw>maštexa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-730-1">
+    <gl>stepson</gl>
+    <hw>pastorŭku</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-740-1">
+    <gl>stepdaughter</gl>
+    <hw>pastorŭka</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-740-2">
+    <gl>stepdaughter</gl>
+    <hw>padŭšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-750-1">
+    <gl>orphan</gl>
+    <hw>sirŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-750-2">
+    <gl>orphan</gl>
+    <hw>sirota</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-760-1">
+    <gl>widow</gl>
+    <hw>vĭdova</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-810-1">
+    <gl>relatives, kinsmen</gl>
+    <hw>roždenĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-2-820-1">
+    <gl>family</gl>
+    <hw>domŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-110-1">
+    <gl>animal</gl>
+    <hw>životŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-150-1">
+    <gl>livestock</gl>
+    <hw>skotŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-160-1">
+    <gl>pasture</gl>
+    <hw>pažitĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-160-3">
+    <gl>pasture</gl>
+    <hw>pasomŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-180-1">
+    <gl>herdsman</gl>
+    <hw>pastyrĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-180-2">
+    <gl>herdsman</gl>
+    <hw>pastuxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-190-1">
+    <gl>stable, stall</gl>
+    <hw>xlěvŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-200-2">
+    <gl>cattle (bovine)</gl>
+    <hw>nuta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-210-1">
+    <gl>bull</gl>
+    <hw>bykŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-220-1">
+    <gl>ox</gl>
+    <hw>volŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-230-1">
+    <gl>cow</gl>
+    <hw>krava</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-240-1">
+    <gl>calf</gl>
+    <hw>telę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-250-1">
+    <gl>sheep</gl>
+    <hw>ovĭca</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-260-1">
+    <gl>ram</gl>
+    <hw>ovĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-280-1">
+    <gl>ewe</gl>
+    <hw>ovĭca</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-290-1">
+    <gl>lamb</gl>
+    <hw>agnę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-290-2">
+    <gl>lamb</gl>
+    <hw>agnĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-340-1">
+    <gl>sow (2)</gl>
+    <hw>svinija</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-350-1">
+    <gl>pig</gl>
+    <hw>prasę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-360-1">
+    <gl>goat</gl>
+    <hw>koza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-370-1">
+    <gl>he-goat</gl>
+    <hw>kozĭlŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-380-1">
+    <gl>kid</gl>
+    <hw>kozĭlę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-410-1">
+    <gl>horse (equine)</gl>
+    <hw>konjĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-440-1">
+    <gl>mare</gl>
+    <hw>kobyla</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-450-1">
+    <gl>foal, colt</gl>
+    <hw>žrěbę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-460-1">
+    <gl>ass, donkey</gl>
+    <hw>osilŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-470-1">
+    <gl>mule</gl>
+    <hw>mĭskŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-520-1">
+    <gl>cock, rooster</gl>
+    <hw>kurŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-520-2">
+    <gl>cock, rooster</gl>
+    <hw>kokotŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-520-3">
+    <gl>cock, rooster</gl>
+    <hw>pětelŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-540-1">
+    <gl>hen</gl>
+    <hw>kokošĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-550-1">
+    <gl>chicken</gl>
+    <hw>kurę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-550-2">
+    <gl>chicken</gl>
+    <hw>pŭtenĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-560-2">
+    <gl>goose</gl>
+    <hw>gusĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-570-1">
+    <gl>duck</gl>
+    <hw>ǫty</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-581-1">
+    <gl>bird</gl>
+    <hw>pŭta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-620-1">
+    <gl>cat</gl>
+    <hw>kotŭka</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-630-1">
+    <gl>mouse, rat</gl>
+    <hw>mysĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-710-1">
+    <gl>wolf</gl>
+    <hw>vlŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-720-1">
+    <gl>lion</gl>
+    <hw>lĭvŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-730-1">
+    <gl>bear</gl>
+    <hw>medvědĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-740-1">
+    <gl>fox</gl>
+    <hw>lisŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-750-1">
+    <gl>deer</gl>
+    <hw>jelenĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-760-1">
+    <gl>monkey</gl>
+    <hw>pitikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-780-1">
+    <gl>camel</gl>
+    <hw>velĭbǫdŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-820-1">
+    <gl>bee</gl>
+    <hw>bĭčela</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-830-1">
+    <gl>fly</gl>
+    <hw>muxa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-3-840-1">
+    <gl>worm</gl>
+    <hw>črŭvĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-110-1">
+    <gl>body</gl>
+    <hw>tělo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-130-1">
+    <gl>flesh</gl>
+    <hw>plŭtĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-142-1">
+    <gl>beard</gl>
+    <hw>brada</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-150-1">
+    <gl>blood</gl>
+    <hw>krŭvĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-162-1">
+    <gl>rib</gl>
+    <hw>rebro</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-180-1">
+    <gl>tail</gl>
+    <hw>opašĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-180-2">
+    <gl>tail</gl>
+    <hw>očesŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-180-3">
+    <gl>tail</gl>
+    <hw>ošibŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-190-1">
+    <gl>back</gl>
+    <hw>xribŭtŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-202-1">
+    <gl>skull</gl>
+    <hw>kranijevŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-202-2">
+    <gl>skull</gl>
+    <hw>lŭbŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-203-1">
+    <gl>brain</gl>
+    <hw>mozgŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-204-1">
+    <gl>face</gl>
+    <hw>lice</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-205-1">
+    <gl>forehead</gl>
+    <hw>čelo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-207-1">
+    <gl>jaw</gl>
+    <hw>čeljustĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-208-1">
+    <gl>cheek</gl>
+    <hw>lanita</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-212-1">
+    <gl>eyebrow</gl>
+    <hw>brŭvĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-250-1">
+    <gl>lip</gl>
+    <hw>ustĭna</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-280-1">
+    <gl>neck</gl>
+    <hw>vyja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-280-2">
+    <gl>neck</gl>
+    <hw>šija</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-290-1">
+    <gl>throat</gl>
+    <hw>grŭlo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-300-1">
+    <gl>shoulder</gl>
+    <hw>ramo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-300-2">
+    <gl>shoulder</gl>
+    <hw>plešte</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-310-1">
+    <gl>arm</gl>
+    <hw>myšĭca</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-320-1">
+    <gl>elbow</gl>
+    <hw>lakŭlĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-340-1">
+    <gl>finger</gl>
+    <hw>prŭstŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-340-2">
+    <gl>finger</gl>
+    <hw>prĭstŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-342-1">
+    <gl>thumb</gl>
+    <hw>palĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-350-1">
+    <gl>leg</gl>
+    <hw>golěnĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-380-1">
+    <gl>toe</gl>
+    <hw>prŭstŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-393-1">
+    <gl>feather</gl>
+    <hw>pero</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-400-1">
+    <gl>chest</gl>
+    <hw>prŭsi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-400-2">
+    <gl>chest</gl>
+    <hw>grudĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-410-1">
+    <gl>breast</gl>
+    <hw>sŭsŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-410-2">
+    <gl>breast</gl>
+    <hw>sŭsĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-430-1">
+    <gl>navel</gl>
+    <hw>pǫpŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-430-2">
+    <gl>navel</gl>
+    <hw>pǫpŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-440-1">
+    <gl>heart</gl>
+    <hw>srŭdĭce</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-450-1">
+    <gl>liver</gl>
+    <hw>jętro</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-490-1">
+    <gl>testicle</gl>
+    <hw>isto</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-490-3">
+    <gl>testicle</gl>
+    <hw>lono</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-510-2">
+    <gl>breathe, breath</gl>
+    <hw>dyxanĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-510-3">
+    <gl>breathe, breath</gl>
+    <hw>duxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-520-1">
+    <gl>yawn, gape</gl>
+    <hw>zinǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-520-2">
+    <gl>yawn, gape</gl>
+    <hw>zijati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-530-1">
+    <gl>cough</gl>
+    <hw>kašĭljati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-550-1">
+    <gl>perspire</gl>
+    <hw>potŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-560-1">
+    <gl>to spit</gl>
+    <hw>pljĭvati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-570-1">
+    <gl>to vomit</gl>
+    <hw>bljĭvati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-580-1">
+    <gl>to bite</gl>
+    <hw>grysti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-580-2">
+    <gl>to bite</gl>
+    <hw>kusati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-590-1">
+    <gl>lick</gl>
+    <hw>lizati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-610-2">
+    <gl>to sleep</gl>
+    <hw>sŭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-620-1">
+    <gl>dream</gl>
+    <hw>sŭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-630-1">
+    <gl>wake up</gl>
+    <hw>buditi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-630-2">
+    <gl>wake up</gl>
+    <hw>bŭděti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-650-1">
+    <gl>urinate</gl>
+    <hw>sĭcati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-650-2">
+    <gl>urinate</gl>
+    <hw>sĭčĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-660-1">
+    <gl>defecate</gl>
+    <hw>gnojĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-660-2">
+    <gl>defecate</gl>
+    <hw>govno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-660-3">
+    <gl>defecate</gl>
+    <hw>lajĭno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-710-1">
+    <gl>beget (of father)</gl>
+    <hw>roditi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-720-1">
+    <gl>born (to be)</gl>
+    <hw>roditi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-730-1">
+    <gl>pregnant</gl>
+    <hw>neprazdĭna</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-740-2">
+    <gl>live, living, life</gl>
+    <hw>živŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-740-3">
+    <gl>live, living, life</gl>
+    <hw>životŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-740-4">
+    <gl>live, living, life</gl>
+    <hw>žiznć</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-750-1">
+    <gl>die, dead</gl>
+    <hw>mrěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-750-2">
+    <gl>die, dead</gl>
+    <hw>mrŭtvŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-750-3">
+    <gl>die, dead</gl>
+    <hw>sŭmrŭtĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-760-2">
+    <gl>to kill</gl>
+    <hw>umoriti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-770-1">
+    <gl>corpse</gl>
+    <hw>tělo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-770-2">
+    <gl>corpse</gl>
+    <hw>trupŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-770-3">
+    <gl>corpse</gl>
+    <hw>navĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-780-1">
+    <gl>bury (the dead)</gl>
+    <hw>pogreti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-790-1">
+    <gl>grave, tomb</gl>
+    <hw>grobŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-810-1">
+    <gl>strong, mighty, powerful</gl>
+    <hw>krěpŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-810-2">
+    <gl>strong, mighty, powerful</gl>
+    <hw>silĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-820-1">
+    <gl>weak</gl>
+    <hw>slabŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-830-1">
+    <gl>well, health</gl>
+    <hw>sŭdravŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-830-2">
+    <gl>well, health</gl>
+    <hw>cělŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-830-3">
+    <gl>well, health</gl>
+    <hw>sŭdravĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-840-1">
+    <gl>sick, sickness</gl>
+    <hw>bolĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-840-2">
+    <gl>sick, sickness</gl>
+    <hw>bolěznĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-840-3">
+    <gl>sick, sickness</gl>
+    <hw>nedǫgŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-840-4">
+    <gl>sick, sickness</gl>
+    <hw>jędza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-850-1">
+    <gl>wound, sore</gl>
+    <hw>strupŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-850-2">
+    <gl>wound, sore</gl>
+    <hw>jazva</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-850-3">
+    <gl>wound, sore</gl>
+    <hw>rana</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-860-1">
+    <gl>cure, heal</gl>
+    <hw>cěliti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-860-2">
+    <gl>cure, heal</gl>
+    <hw>lěčiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-870-1">
+    <gl>physician</gl>
+    <hw>balĭji</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-870-2">
+    <gl>physician</gl>
+    <hw>vračĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-870-3">
+    <gl>physician</gl>
+    <hw>lěkarĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-880-1">
+    <gl>medicine, drug</gl>
+    <hw>balĭstvo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-880-2">
+    <gl>medicine, drug</gl>
+    <hw>lěkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-890-1">
+    <gl>poison</gl>
+    <hw>jadŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-890-2">
+    <gl>poison</gl>
+    <hw>otrava</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-910-1">
+    <gl>tired, weary</gl>
+    <hw>truzdŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-910-2">
+    <gl>tired, weary</gl>
+    <hw>trudĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-920-1">
+    <gl>lazy</gl>
+    <hw>lěnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-930-1">
+    <gl>bald</gl>
+    <hw>vŭzlysŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-930-2">
+    <gl>bald</gl>
+    <hw>plěšivŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-940-1">
+    <gl>lame</gl>
+    <hw>xromŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-950-1">
+    <gl>deaf</gl>
+    <hw>gluxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-960-1">
+    <gl>mute</gl>
+    <hw>němŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-970-1">
+    <gl>blind</gl>
+    <hw>slěpŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-980-1">
+    <gl>intoxicated</gl>
+    <hw>pĭjanŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-990-1">
+    <gl>naked, bare</gl>
+    <hw>nagŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-4-990-2">
+    <gl>naked, bare</gl>
+    <hw>golŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-120-1">
+    <gl>food</gl>
+    <hw>pišta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-120-2">
+    <gl>food</gl>
+    <hw>jadĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-120-3">
+    <gl>food</gl>
+    <hw>brašĭno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-120-4">
+    <gl>food</gl>
+    <hw>krŭma</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-140-1">
+    <gl>hunger</gl>
+    <hw>gladŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-150-1">
+    <gl>thirst</gl>
+    <hw>žęžda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-210-1">
+    <gl>cook</gl>
+    <hw>variti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-220-1">
+    <gl>boil (vb)</gl>
+    <hw>variti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-220-2">
+    <gl>boil (vb)</gl>
+    <hw>vĭrěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-230-1">
+    <gl>roast, fry</gl>
+    <hw>pešti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-230-2">
+    <gl>roast, fry</gl>
+    <hw>pražiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-240-1">
+    <gl>bake</gl>
+    <hw>pešti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-250-1">
+    <gl>oven</gl>
+    <hw>peštĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-260-1">
+    <gl>pot, cooking vessel</gl>
+    <hw>grŭnĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-270-1">
+    <gl>kettle</gl>
+    <hw>kotĭlŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-280-1">
+    <gl>pan</gl>
+    <hw>skovrada</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-310-1">
+    <gl>dish</gl>
+    <hw>misa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-310-2">
+    <gl>dish</gl>
+    <hw>bljudo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-320-1">
+    <gl>plate</gl>
+    <hw>misa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-320-2">
+    <gl>plate</gl>
+    <hw>bljudo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-340-1">
+    <gl>pitcher, jug</gl>
+    <hw>krŭčagŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-340-2">
+    <gl>pitcher, jug</gl>
+    <hw>čĭvanŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-340-3">
+    <gl>pitcher, jug</gl>
+    <hw>vrŭčĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-350-1">
+    <gl>cup, drinking vessel</gl>
+    <hw>čaša</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-370-1">
+    <gl>spoon</gl>
+    <hw>lŭžica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-410-1">
+    <gl>meal (a)</gl>
+    <hw>obědŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-440-1">
+    <gl>dinner</gl>
+    <hw>obědŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-450-1">
+    <gl>supper</gl>
+    <hw>večerja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-490-1">
+    <gl>stir, mix</gl>
+    <hw>měsiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-510-1">
+    <gl>bread</gl>
+    <hw>xlěbŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-530-1">
+    <gl>dough</gl>
+    <hw>těsto</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-540-1">
+    <gl>knead</gl>
+    <hw>uměsiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-550-1">
+    <gl>meal, flour</gl>
+    <hw>mǫka</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-560-1">
+    <gl>crush, grind</gl>
+    <hw>mlěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-570-1">
+    <gl>mill</gl>
+    <hw>žrŭnŭvi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-570-2">
+    <gl>mill</gl>
+    <hw>žrŭny</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-640-1">
+    <gl>soup, broth</gl>
+    <hw>juxa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-650-1">
+    <gl>vegetables</gl>
+    <hw>zelĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-660-1">
+    <gl>bean</gl>
+    <hw>bobŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-710-1">
+    <gl>fruit</gl>
+    <hw>ovoštĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-750-1">
+    <gl>fig</gl>
+    <hw>smoky</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-760-1">
+    <gl>grape</gl>
+    <hw>grozdŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-760-2">
+    <gl>grape</gl>
+    <hw>groznŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-770-1">
+    <gl>nut</gl>
+    <hw>orěxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-780-1">
+    <gl>olive</gl>
+    <hw>maslina</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-790-1">
+    <gl>oil</gl>
+    <hw>olějĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-790-2">
+    <gl>oil</gl>
+    <hw>maslo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-820-1">
+    <gl>pepper</gl>
+    <hw>pĭperŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-840-1">
+    <gl>honey</gl>
+    <hw>medŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-860-1">
+    <gl>milk (noun)</gl>
+    <hw>mlěko</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-870-1">
+    <gl>milk (vb)</gl>
+    <hw>mlěsti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-880-1">
+    <gl>cheese</gl>
+    <hw>syrŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-910-1">
+    <gl>mead</gl>
+    <hw>medŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-920-1">
+    <gl>wine</gl>
+    <hw>vino</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-930-1">
+    <gl>beer</gl>
+    <hw>pivo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-930-2">
+    <gl>beer</gl>
+    <hw>olŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-5-970-1">
+    <gl>egg</gl>
+    <hw>ajĭce</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-110-1">
+    <gl>put on (clothes)</gl>
+    <hw>oděti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-110-2">
+    <gl>put on (clothes)</gl>
+    <hw>oblěšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-120-1">
+    <gl>clothing, clothes</gl>
+    <hw>odežda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-120-2">
+    <gl>clothing, clothes</gl>
+    <hw>riza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-210-1">
+    <gl>cloth</gl>
+    <hw>platŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-210-2">
+    <gl>cloth</gl>
+    <hw>sukno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-210-3">
+    <gl>cloth</gl>
+    <hw>rǫbŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-220-1">
+    <gl>wool</gl>
+    <hw>vlŭna</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-230-1">
+    <gl>linen, flax</gl>
+    <hw>platĭno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-230-2">
+    <gl>linen, flax</gl>
+    <hw>lĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-250-1">
+    <gl>silk</gl>
+    <hw>šelkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-250-2">
+    <gl>silk</gl>
+    <hw>godovablĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-250-3">
+    <gl>silk</gl>
+    <hw>svila</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-270-1">
+    <gl>felt</gl>
+    <hw>plŭstĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-280-1">
+    <gl>fur</gl>
+    <hw>kožuxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-280-2">
+    <gl>fur</gl>
+    <hw>krŭzno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-290-2">
+    <gl>leather</gl>
+    <hw>azno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-310-1">
+    <gl>spin</gl>
+    <hw>pręsti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-320-1">
+    <gl>spindle</gl>
+    <hw>vreteno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-330-1">
+    <gl>weave</gl>
+    <hw>tŭkati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-340-1">
+    <gl>loom</gl>
+    <hw>postavŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-350-1">
+    <gl>to sew</gl>
+    <hw>šiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-360-2">
+    <gl>needle</gl>
+    <hw>igŭlinŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-370-1">
+    <gl>awl</gl>
+    <hw>šilo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-380-1">
+    <gl>thread</gl>
+    <hw>nitĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-380-2">
+    <gl>thread</gl>
+    <hw>ništa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-410-1">
+    <gl>cloak</gl>
+    <hw>plaštĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-410-2">
+    <gl>cloak</gl>
+    <hw>riza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-430-1">
+    <gl>coat</gl>
+    <hw>riza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-430-2">
+    <gl>coat</gl>
+    <hw>sračica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-440-1">
+    <gl>shirt</gl>
+    <hw>riza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-440-2">
+    <gl>shirt</gl>
+    <hw>sračica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-440-3">
+    <gl>shirt</gl>
+    <hw>košulja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-480-1">
+    <gl>trousers</gl>
+    <hw>nadragy</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-510-1">
+    <gl>shoe</gl>
+    <hw>sapogŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-510-2">
+    <gl>shoe</gl>
+    <hw>črěvĭjĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-540-1">
+    <gl>shoemaker, cobbler</gl>
+    <hw>sapogošĭvĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-540-2">
+    <gl>shoemaker, cobbler</gl>
+    <hw>sapožĭnikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-570-1">
+    <gl>belt, girdle</gl>
+    <hw>pojasŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-580-1">
+    <gl>glove</gl>
+    <hw>rǫkavica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-710-1">
+    <gl>ornament, adornment</gl>
+    <hw>ukrašenĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-730-1">
+    <gl>ring (for finger)</gl>
+    <hw>prŭstenĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-750-1">
+    <gl>necklace</gl>
+    <hw>monisto</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-750-2">
+    <gl>necklace</gl>
+    <hw>grivĭna</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-750-3">
+    <gl>necklace</gl>
+    <hw>ožrělĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-820-1">
+    <gl>towel</gl>
+    <hw>rǫčĭnikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-910-1">
+    <gl>comb</gl>
+    <hw>grebenĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-910-2">
+    <gl>comb</gl>
+    <hw>česlŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-910-3">
+    <gl>comb</gl>
+    <hw>česalo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-930-1">
+    <gl>razor</gl>
+    <hw>britva</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-930-2">
+    <gl>razor</gl>
+    <hw>bričĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-940-1">
+    <gl>ointment</gl>
+    <hw>mastĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-6-960-1">
+    <gl>mirror</gl>
+    <hw>zrĭcalo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-110-2">
+    <gl>dwell, live</gl>
+    <hw>obitati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-120-1">
+    <gl>house</gl>
+    <hw>domŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-120-2">
+    <gl>house</gl>
+    <hw>xramŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-120-3">
+    <gl>house</gl>
+    <hw>xyzŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-140-1">
+    <gl>tent</gl>
+    <hw>skinĭji</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-140-2">
+    <gl>tent</gl>
+    <hw>kǫšta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-150-1">
+    <gl>yard, court</gl>
+    <hw>dvorŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-220-1">
+    <gl>door, gate</gl>
+    <hw>dvĭrĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-220-2">
+    <gl>door, gate</gl>
+    <hw>vrata</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-230-1">
+    <gl>lock (noun)</gl>
+    <hw>zamka</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-240-1">
+    <gl>key</gl>
+    <hw>ključĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-250-1">
+    <gl>window</gl>
+    <hw>okno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-260-1">
+    <gl>floor</gl>
+    <hw>podŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-270-1">
+    <gl>wall</gl>
+    <hw>zidŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-270-2">
+    <gl>wall</gl>
+    <hw>stěna</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-310-1">
+    <gl>fireplace</gl>
+    <hw>ognište</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-420-1">
+    <gl>bed</gl>
+    <hw>odrŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-420-2">
+    <gl>bed</gl>
+    <hw>lože</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-430-1">
+    <gl>chair</gl>
+    <hw>sědalište</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-440-1">
+    <gl>table</gl>
+    <hw>trapeza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-450-1">
+    <gl>lamp, torch</gl>
+    <hw>světilĭnikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-460-1">
+    <gl>candle</gl>
+    <hw>svěšta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-510-1">
+    <gl>roof</gl>
+    <hw>krovŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-510-2">
+    <gl>roof</gl>
+    <hw>strěxa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-550-1">
+    <gl>beam</gl>
+    <hw>brŭvŭno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-570-1">
+    <gl>board</gl>
+    <hw>dŭska</hw>
+  </entry>
+  <entry id="ocs.IDS.199-7-620-1">
+    <gl>brick</gl>
+    <hw>plinŭta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-110-1">
+    <gl>farmer</gl>
+    <hw>dělatelĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-110-2">
+    <gl>farmer</gl>
+    <hw>tęžatelĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-120-1">
+    <gl>field (for cultivation)</gl>
+    <hw>selo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-120-2">
+    <gl>field (for cultivation)</gl>
+    <hw>niva</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-130-1">
+    <gl>garden</gl>
+    <hw>vrŭtŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-130-2">
+    <gl>garden</gl>
+    <hw>vrŭtogradŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-130-3">
+    <gl>garden</gl>
+    <hw>ogradŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-150-1">
+    <gl>cultivate, till</gl>
+    <hw>dělati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-210-1">
+    <gl>plow</gl>
+    <hw>orati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-210-2">
+    <gl>plow</gl>
+    <hw>ralo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-212-1">
+    <gl>furrow</gl>
+    <hw>brazda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-220-2">
+    <gl>to dig</gl>
+    <hw>ryti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-230-1">
+    <gl>spade</gl>
+    <hw>rylo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-240-1">
+    <gl>shovel</gl>
+    <hw>lopata</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-250-1">
+    <gl>hoe</gl>
+    <hw>motyka</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-310-1">
+    <gl>sow</gl>
+    <hw>sěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-311-1">
+    <gl>seed</gl>
+    <hw>sěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-320-1">
+    <gl>mow, reap</gl>
+    <hw>žęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-330-1">
+    <gl>sickle, scythe</gl>
+    <hw>srŭpŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-330-2">
+    <gl>sickle, scythe</gl>
+    <hw>kosa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-340-1">
+    <gl>thresh</gl>
+    <hw>mlatiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-340-2">
+    <gl>thresh</gl>
+    <hw>vrěšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-350-1">
+    <gl>threshing-floor</gl>
+    <hw>gumĭno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-410-1">
+    <gl>crop, harvest</gl>
+    <hw>plodŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-410-2">
+    <gl>crop, harvest</gl>
+    <hw>žętva</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-420-1">
+    <gl>grain (barley, oats etc)</gl>
+    <hw>žito</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-430-1">
+    <gl>wheat</gl>
+    <hw>pĭšenica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-440-1">
+    <gl>barley</gl>
+    <hw>jęčĭněnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-440-2">
+    <gl>barley</gl>
+    <hw>jęčĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-450-1">
+    <gl>rye</gl>
+    <hw>rŭžĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-460-1">
+    <gl>oats</gl>
+    <hw>ovĭsŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-520-1">
+    <gl>hay</gl>
+    <hw>sěno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-530-1">
+    <gl>plant (noun)</gl>
+    <hw>sadŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-550-1">
+    <gl>branch</gl>
+    <hw>větvĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-550-2">
+    <gl>branch</gl>
+    <hw>věja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-570-2">
+    <gl>flower</gl>
+    <hw>cvětĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-640-1">
+    <gl>pine</gl>
+    <hw>borŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-650-1">
+    <gl>fir</gl>
+    <hw>jela</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-660-1">
+    <gl>acorn</gl>
+    <hw>želǫdĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-8-670-1">
+    <gl>vine</gl>
+    <hw>loza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-110-1">
+    <gl>do, make</gl>
+    <hw>tvoriti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-110-2">
+    <gl>do, make</gl>
+    <hw>dělati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-120-1">
+    <gl>work</gl>
+    <hw>trudŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-120-2">
+    <gl>work</gl>
+    <hw>dělo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-120-3">
+    <gl>work</gl>
+    <hw>dělati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-140-1">
+    <gl>bend</gl>
+    <hw>sŭlęšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-150-1">
+    <gl>fold</gl>
+    <hw>sŭgŭnǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-150-2">
+    <gl>fold</gl>
+    <hw>sŭgybati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-160-1">
+    <gl>to tie</gl>
+    <hw>sŭvęzati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-160-2">
+    <gl>to tie</gl>
+    <hw>povrěsti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-190-1">
+    <gl>rope</gl>
+    <hw>vrŭvĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-192-1">
+    <gl>knot (noun)</gl>
+    <hw>ǫzlŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-210-1">
+    <gl>strike (hit, beat)</gl>
+    <hw>biti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-210-3">
+    <gl>strike (hit, beat)</gl>
+    <hw>tlěšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-210-4">
+    <gl>strike (hit, beat)</gl>
+    <hw>uraziti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-230-1">
+    <gl>knife</gl>
+    <hw>nožĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-250-1">
+    <gl>ax</gl>
+    <hw>sěkyra</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-260-1">
+    <gl>break</gl>
+    <hw>lomiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-270-1">
+    <gl>to split</gl>
+    <hw>cěpiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-280-1">
+    <gl>tear</gl>
+    <hw>dĭrati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-290-1">
+    <gl>flay, skin</gl>
+    <hw>dĭrati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-310-1">
+    <gl>to rub</gl>
+    <hw>trěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-320-1">
+    <gl>stretch</gl>
+    <hw>rastęšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-330-1">
+    <gl>to pull</gl>
+    <hw>vlěšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-340-1">
+    <gl>spread out</gl>
+    <hw>postĭlati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-340-2">
+    <gl>spread out</gl>
+    <hw>rasypati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-342-1">
+    <gl>press</gl>
+    <hw>tiskati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-342-2">
+    <gl>press</gl>
+    <hw>žęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-342-3">
+    <gl>press</gl>
+    <hw>gnesti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-350-1">
+    <gl>pour</gl>
+    <hw>lĭjati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-360-2">
+    <gl>to wash</gl>
+    <hw>plakati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-370-1">
+    <gl>sweep</gl>
+    <hw>pomesti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-422-1">
+    <gl>tool</gl>
+    <hw>orǫdĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-430-1">
+    <gl>carpenter</gl>
+    <hw>tektonŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-430-2">
+    <gl>carpenter</gl>
+    <hw>drěvodělja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-440-1">
+    <gl>build</gl>
+    <hw>zĭdati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-440-2">
+    <gl>build</gl>
+    <hw>graditi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-480-1">
+    <gl>saw</gl>
+    <hw>pila</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-490-1">
+    <gl>hammer</gl>
+    <hw>mlatŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-500-1">
+    <gl>nail</gl>
+    <hw>gvozdĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-600-1">
+    <gl>smith, blacksmith</gl>
+    <hw>kovačĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-610-1">
+    <gl>forge</gl>
+    <hw>kovati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-620-1">
+    <gl>anvil</gl>
+    <hw>nakovalo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-640-1">
+    <gl>gold</gl>
+    <hw>zlato</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-650-1">
+    <gl>silver</gl>
+    <hw>srebro</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-660-1">
+    <gl>copper, bronze</gl>
+    <hw>mědĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-670-1">
+    <gl>iron</gl>
+    <hw>želěso</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-680-1">
+    <gl>lead (noun)</gl>
+    <hw>olovo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-690-1">
+    <gl>tin, tinplate</gl>
+    <hw>kositerŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-710-1">
+    <gl>potter</gl>
+    <hw>grĭnĭčarĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-730-1">
+    <gl>clay</gl>
+    <hw>glina</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-740-1">
+    <gl>glass</gl>
+    <hw>stĭklo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-750-1">
+    <gl>weave, plait</gl>
+    <hw>plesti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-760-1">
+    <gl>basket</gl>
+    <hw>košĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-760-2">
+    <gl>basket</gl>
+    <hw>krabĭjĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-810-1">
+    <gl>carve</gl>
+    <hw>vajati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-830-1">
+    <gl>statue</gl>
+    <hw>tělo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-840-1">
+    <gl>chisel</gl>
+    <hw>dlato</hw>
+  </entry>
+  <entry id="ocs.IDS.199-9-880-1">
+    <gl>paint (noun)</gl>
+    <hw>obrazŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-110-1">
+    <gl>move</gl>
+    <hw>dvignǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-120-1">
+    <gl>turn over</gl>
+    <hw>obratiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-130-1">
+    <gl>to turn (intransitive)</gl>
+    <hw>krǫtiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-140-1">
+    <gl>wind, wrap</gl>
+    <hw>viti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-150-1">
+    <gl>roll</gl>
+    <hw>valiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-160-1">
+    <gl>drop (vb)</gl>
+    <hw>kaplja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-210-1">
+    <gl>rise</gl>
+    <hw>vŭstaniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-220-1">
+    <gl>raise, lift</gl>
+    <hw>vŭzęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-220-2">
+    <gl>raise, lift</gl>
+    <hw>vŭzdvignǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-220-3">
+    <gl>raise, lift</gl>
+    <hw>vŭznesti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-240-1">
+    <gl>drip</gl>
+    <hw>kaplja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-250-1">
+    <gl>to throw</gl>
+    <hw>mesti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-250-2">
+    <gl>to throw</gl>
+    <hw>vrěšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-260-1">
+    <gl>shake</gl>
+    <hw>tręsti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-320-2">
+    <gl>to flow</gl>
+    <hw>pluti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-330-1">
+    <gl>sink</gl>
+    <hw>pogręznǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-330-2">
+    <gl>sink</gl>
+    <hw>pogrǫžati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-330-3">
+    <gl>sink</gl>
+    <hw>topiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-330-4">
+    <gl>sink</gl>
+    <hw>tonǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-340-1">
+    <gl>to float</gl>
+    <hw>pluti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-350-1">
+    <gl>to swim</gl>
+    <hw>pluti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-360-1">
+    <gl>sail (vb)</gl>
+    <hw>jaxati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-360-2">
+    <gl>sail (vb)</gl>
+    <hw>pluti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-370-1">
+    <gl>to fly</gl>
+    <hw>poletěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-380-2">
+    <gl>to blow</gl>
+    <hw>vějati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-410-1">
+    <gl>creep, crawl</gl>
+    <hw>plŭziti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-410-2">
+    <gl>creep, crawl</gl>
+    <hw>smykati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-430-1">
+    <gl>jump, leap</gl>
+    <hw>skočiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-440-1">
+    <gl>dance</gl>
+    <hw>plęsati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-450-1">
+    <gl>to walk</gl>
+    <hw>iti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-470-1">
+    <gl>go</gl>
+    <hw>iti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-480-1">
+    <gl>to come</gl>
+    <hw>priti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-480-2">
+    <gl>to come</gl>
+    <hw>gręsti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-490-1">
+    <gl>go away, depart</gl>
+    <hw>otiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-490-2">
+    <gl>go away, depart</gl>
+    <hw>iziti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-510-1">
+    <gl>flee</gl>
+    <hw>běžati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-520-2">
+    <gl>follow</gl>
+    <hw>poslědovati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-530-1">
+    <gl>pursue</gl>
+    <hw>izgŭnati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-530-2">
+    <gl>pursue</gl>
+    <hw>goniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-550-1">
+    <gl>reach, arrive</gl>
+    <hw>priti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-550-2">
+    <gl>reach, arrive</gl>
+    <hw>prispěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-560-1">
+    <gl>approach</gl>
+    <hw>približiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-570-1">
+    <gl>enter</gl>
+    <hw>vŭniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-610-1">
+    <gl>carry (bear)</gl>
+    <hw>nesti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-610-2">
+    <gl>carry (bear)</gl>
+    <hw>nositi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-620-1">
+    <gl>bring</gl>
+    <hw>prinesti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-630-1">
+    <gl>send</gl>
+    <hw>sŭlati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-640-1">
+    <gl>lead (vb)</gl>
+    <hw>vesti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-650-1">
+    <gl>drive</gl>
+    <hw>gŭnati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-650-2">
+    <gl>drive</gl>
+    <hw>goniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-660-1">
+    <gl>ride</gl>
+    <hw>jaxati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-660-2">
+    <gl>ride</gl>
+    <hw>voziti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-710-2">
+    <gl>road</gl>
+    <hw>cěsta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-720-1">
+    <gl>path</gl>
+    <hw>stĭza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-720-2">
+    <gl>path</gl>
+    <hw>stĭdza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-740-1">
+    <gl>bridge</gl>
+    <hw>mostŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-750-1">
+    <gl>carriage, wagon, cart</gl>
+    <hw>kola</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-750-2">
+    <gl>carriage, wagon, cart</gl>
+    <hw>kolesa</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-750-3">
+    <gl>carriage, wagon, cart</gl>
+    <hw>vozŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-760-1">
+    <gl>wheel</gl>
+    <hw>kolo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-770-1">
+    <gl>axle</gl>
+    <hw>osĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-780-1">
+    <gl>yoke</gl>
+    <hw>igo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-780-2">
+    <gl>yoke</gl>
+    <hw>jarĭmŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-810-1">
+    <gl>ship</gl>
+    <hw>korabljĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-810-2">
+    <gl>ship</gl>
+    <hw>ladĭji</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-830-1">
+    <gl>boat</gl>
+    <hw>korabljĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-850-1">
+    <gl>oar</gl>
+    <hw>veslo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-860-1">
+    <gl>rudder</gl>
+    <hw>krŭma</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-860-2">
+    <gl>rudder</gl>
+    <hw>krŭmilo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-870-1">
+    <gl>mast</gl>
+    <hw>jadro</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-880-1">
+    <gl>sail (noun)</gl>
+    <hw>jadrilo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-890-1">
+    <gl>anchor</gl>
+    <hw>kotŭka</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-890-2">
+    <gl>anchor</gl>
+    <hw>ankura</hw>
+  </entry>
+  <entry id="ocs.IDS.199-10-910-1">
+    <gl>harbor, port</gl>
+    <hw>pristanište</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-110-1">
+    <gl>have</gl>
+    <hw>iměti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-120-1">
+    <gl>own, possess</gl>
+    <hw>pritęžati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-120-2">
+    <gl>own, possess</gl>
+    <hw>sŭtęžati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-130-1">
+    <gl>take</gl>
+    <hw>vŭzęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-130-2">
+    <gl>take</gl>
+    <hw>bĭrati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-140-1">
+    <gl>seize, grasp</gl>
+    <hw>jęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-140-2">
+    <gl>seize, grasp</gl>
+    <hw>xvatiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-150-1">
+    <gl>to hold</gl>
+    <hw>drŭžati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-160-1">
+    <gl>get, obtain</gl>
+    <hw>polučiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-170-1">
+    <gl>keep, retain</gl>
+    <hw>drŭžati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-180-1">
+    <gl>thing</gl>
+    <hw>veštĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-220-3">
+    <gl>give back</gl>
+    <hw>otŭdati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-240-1">
+    <gl>preserve, look after</gl>
+    <hw>xraniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-250-1">
+    <gl>save, rescue</gl>
+    <hw>sŭpasti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-270-1">
+    <gl>destroy</gl>
+    <hw>gubiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-270-3">
+    <gl>destroy</gl>
+    <hw>razoriti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-280-1">
+    <gl>harm, injure, damage</gl>
+    <hw>vrěditi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-280-2">
+    <gl>harm, injure, damage</gl>
+    <hw>otŭštetiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-310-1">
+    <gl>seek, look for</gl>
+    <hw>iskati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-320-1">
+    <gl>find</gl>
+    <hw>obrěsti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-330-1">
+    <gl>lose</gl>
+    <hw>pogubiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-340-1">
+    <gl>release, let go</gl>
+    <hw>pustiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-340-2">
+    <gl>release, let go</gl>
+    <hw>rěšiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-430-1">
+    <gl>money</gl>
+    <hw>sĭrebro</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-440-1">
+    <gl>coin</gl>
+    <hw>sklęzĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-510-1">
+    <gl>rich</gl>
+    <hw>bogatŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-520-1">
+    <gl>poor</gl>
+    <hw>ubogŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-520-2">
+    <gl>poor</gl>
+    <hw>nebogŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-520-3">
+    <gl>poor</gl>
+    <hw>ništĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-530-1">
+    <gl>beggar</gl>
+    <hw>ništĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-540-1">
+    <gl>avaricious, stingy</gl>
+    <hw>sŭrebroljubĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-620-1">
+    <gl>borrow</gl>
+    <hw>zajęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-640-1">
+    <gl>debt</gl>
+    <hw>dlŭgŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-650-1">
+    <gl>pay (vb)</gl>
+    <hw>vŭzdati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-660-1">
+    <gl>account, reckoning</gl>
+    <hw>slovo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-690-1">
+    <gl>tax, tribute</gl>
+    <hw>danĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-770-1">
+    <gl>hire</gl>
+    <hw>najęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-780-1">
+    <gl>wages</gl>
+    <hw>mĭzda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-810-1">
+    <gl>buy</gl>
+    <hw>kupiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-820-1">
+    <gl>sell</gl>
+    <hw>prodati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-840-1">
+    <gl>merchant</gl>
+    <hw>kupĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-850-1">
+    <gl>market (place)</gl>
+    <hw>trŭgŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-850-2">
+    <gl>market (place)</gl>
+    <hw>trŭžište</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-850-3">
+    <gl>market (place)</gl>
+    <hw>kuplja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-870-1">
+    <gl>price</gl>
+    <hw>cěna</hw>
+  </entry>
+  <entry id="ocs.IDS.199-11-880-1">
+    <gl>dear (costly, expensive)</gl>
+    <hw>dragŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-110-1">
+    <gl>place</gl>
+    <hw>město</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-120-1">
+    <gl>put</gl>
+    <hw>položiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-120-2">
+    <gl>put</gl>
+    <hw>postaviti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-120-3">
+    <gl>put</gl>
+    <hw>klasti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-150-1">
+    <gl>to stand</gl>
+    <hw>stojati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-160-1">
+    <gl>remain, stay</gl>
+    <hw>prěbyti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-160-2">
+    <gl>remain, stay</gl>
+    <hw>ostati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-170-1">
+    <gl>remains, left overs</gl>
+    <hw>ostati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-210-1">
+    <gl>collect, gather</gl>
+    <hw>sŭbĭrati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-220-1">
+    <gl>join, unite</gl>
+    <hw>sŭčetati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-230-1">
+    <gl>separate</gl>
+    <hw>lǫčiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-240-1">
+    <gl>open</gl>
+    <hw>otŭvrěsti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-240-2">
+    <gl>open</gl>
+    <hw>otvoriti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-250-1">
+    <gl>shut, close</gl>
+    <hw>zatvoriti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-250-2">
+    <gl>shut, close</gl>
+    <hw>zaklenǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-250-3">
+    <gl>shut, close</gl>
+    <hw>vrěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-250-4">
+    <gl>shut, close</gl>
+    <hw>ključiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-260-1">
+    <gl>cover</gl>
+    <hw>pokryti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-270-1">
+    <gl>hide, conceal</gl>
+    <hw>sŭkryti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-310-1">
+    <gl>high</gl>
+    <hw>vysokŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-320-1">
+    <gl>low</gl>
+    <hw>nizŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-330-1">
+    <gl>top</gl>
+    <hw>vrŭxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-340-1">
+    <gl>bottom</gl>
+    <hw>dŭno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-350-1">
+    <gl>end</gl>
+    <hw>konĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-353-1">
+    <gl>edge</gl>
+    <hw>ostrĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-353-2">
+    <gl>edge</gl>
+    <hw>krajĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-353-3">
+    <gl>edge</gl>
+    <hw>vŭskrilĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-360-1">
+    <gl>side</gl>
+    <hw>rebra</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-360-2">
+    <gl>side</gl>
+    <hw>strana</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-370-1">
+    <gl>middle, center</gl>
+    <hw>srěda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-420-1">
+    <gl>left</gl>
+    <hw>šujĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-430-1">
+    <gl>near</gl>
+    <hw>blizĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-440-1">
+    <gl>far</gl>
+    <hw>daleče</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-450-1">
+    <gl>east</gl>
+    <hw>vŭstokŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-460-1">
+    <gl>west</gl>
+    <hw>zapadŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-470-1">
+    <gl>north</gl>
+    <hw>sěverŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-480-1">
+    <gl>south</gl>
+    <hw>jugŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-530-1">
+    <gl>grow</gl>
+    <hw>rasti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-540-1">
+    <gl>measure</gl>
+    <hw>měriti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-550-1">
+    <gl>big</gl>
+    <hw>velijĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-560-2">
+    <gl>small</gl>
+    <hw>xudŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-570-1">
+    <gl>long</gl>
+    <hw>dlŭgŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-620-2">
+    <gl>narrow</gl>
+    <hw>těsnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-670-1">
+    <gl>deep</gl>
+    <hw>glǫbokŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-680-1">
+    <gl>shallow</gl>
+    <hw>mělŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-710-1">
+    <gl>flat</gl>
+    <hw>ploskŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-740-1">
+    <gl>crooked</gl>
+    <hw>strŭpĭlĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-750-1">
+    <gl>hook</gl>
+    <hw>ǫkotĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-760-1">
+    <gl>corner</gl>
+    <hw>ǫgŭlŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-770-1">
+    <gl>cross</gl>
+    <hw>krĭstŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-770-2">
+    <gl>cross</gl>
+    <hw>križĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-820-1">
+    <gl>circle</gl>
+    <hw>krǫgŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-850-1">
+    <gl>hole</gl>
+    <hw>dupina</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-920-1">
+    <gl>like, similar</gl>
+    <hw>podobĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-12-930-1">
+    <gl>change</gl>
+    <hw>měniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-30-1">
+    <gl>three</gl>
+    <hw>trĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-140-1">
+    <gl>all</gl>
+    <hw>vĭsěkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-140-2">
+    <gl>all</gl>
+    <hw>kŭžĭdo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-140-3">
+    <gl>all</gl>
+    <hw>vĭsi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-160-1">
+    <gl>more</gl>
+    <hw>bolijĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-160-2">
+    <gl>more</gl>
+    <hw>mŭnožějĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-160-3">
+    <gl>more</gl>
+    <hw>vęšte</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-170-1">
+    <gl>few</gl>
+    <hw>malo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-180-1">
+    <gl>enough</gl>
+    <hw>dovolĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-190-1">
+    <gl>multitude, crowd</gl>
+    <hw>mŭnožĭstvo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-190-2">
+    <gl>multitude, crowd</gl>
+    <hw>narodŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-210-1">
+    <gl>full</gl>
+    <hw>isplŭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-220-1">
+    <gl>empty</gl>
+    <hw>tŭštĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-230-1">
+    <gl>part, piece</gl>
+    <hw>čęstĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-230-2">
+    <gl>part, piece</gl>
+    <hw>dělŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-240-1">
+    <gl>half</gl>
+    <hw>polŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-330-2">
+    <gl>alone, only</gl>
+    <hw>jedino</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-340-1">
+    <gl>first</gl>
+    <hw>prŭvŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-350-1">
+    <gl>last</gl>
+    <hw>poslědĭnĭjĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-420-1">
+    <gl>third</gl>
+    <hw>tretĭjĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-13-440-2">
+    <gl>three times</gl>
+    <hw>trišdy</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-110-1">
+    <gl>time</gl>
+    <hw>vrěmę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-110-2">
+    <gl>time</gl>
+    <hw>časŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-110-3">
+    <gl>time</gl>
+    <hw>godŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-120-1">
+    <gl>age</gl>
+    <hw>vŭzdrastŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-120-2">
+    <gl>age</gl>
+    <hw>vrŭsta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-140-1">
+    <gl>young</gl>
+    <hw>junŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-150-1">
+    <gl>old</gl>
+    <hw>vetŭxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-160-1">
+    <gl>early</gl>
+    <hw>rano</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-170-1">
+    <gl>late</gl>
+    <hw>pozdě</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-180-1">
+    <gl>now</gl>
+    <hw>nyně</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-190-1">
+    <gl>immediately</gl>
+    <hw>skoro</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-190-2">
+    <gl>immediately</gl>
+    <hw>abĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-210-1">
+    <gl>swift, fast, quick</gl>
+    <hw>skorŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-210-2">
+    <gl>swift, fast, quick</gl>
+    <hw>jędro</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-210-3">
+    <gl>swift, fast, quick</gl>
+    <hw>brĭzo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-220-1">
+    <gl>slow</gl>
+    <hw>mǫdĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-220-2">
+    <gl>slow</gl>
+    <hw>kŭsĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-230-1">
+    <gl>hasten, hurry</gl>
+    <hw>potŭštati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-230-2">
+    <gl>hasten, hurry</gl>
+    <hw>podvignǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-230-3">
+    <gl>hasten, hurry</gl>
+    <hw>spěšiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-240-1">
+    <gl>retard, delay</gl>
+    <hw>mǫditi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-240-2">
+    <gl>retard, delay</gl>
+    <hw>kŭsněti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-250-1">
+    <gl>begin, beginning</gl>
+    <hw>nacęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-250-2">
+    <gl>begin, beginning</gl>
+    <hw>načęlo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-250-3">
+    <gl>begin, beginning</gl>
+    <hw>načętŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-252-1">
+    <gl>last, endure</gl>
+    <hw>trajati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-260-1">
+    <gl>end (temporal)</gl>
+    <hw>konĭčina</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-260-2">
+    <gl>end (temporal)</gl>
+    <hw>konĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-270-1">
+    <gl>finish</gl>
+    <hw>konĭčati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-280-1">
+    <gl>cease, stop</gl>
+    <hw>prěstati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-290-1">
+    <gl>ready</gl>
+    <hw>gotovŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-310-1">
+    <gl>always</gl>
+    <hw>vĭsegda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-320-1">
+    <gl>often</gl>
+    <hw>čęsto</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-330-1">
+    <gl>sometimes</gl>
+    <hw>někŭgda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-340-1">
+    <gl>never</gl>
+    <hw>nikoliže</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-340-2">
+    <gl>never</gl>
+    <hw>nikŭgdaže</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-340-3">
+    <gl>never</gl>
+    <hw>nikŭdaže</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-350-1">
+    <gl>again</gl>
+    <hw>paky</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-430-1">
+    <gl>dawn</gl>
+    <hw>rano</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-430-3">
+    <gl>dawn</gl>
+    <hw>zorę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-440-1">
+    <gl>morning</gl>
+    <hw>utro</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-440-2">
+    <gl>morning</gl>
+    <hw>jutro</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-450-1">
+    <gl>noon, midday</gl>
+    <hw>poludĭne</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-460-1">
+    <gl>evening</gl>
+    <hw>večerŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-470-1">
+    <gl>today</gl>
+    <hw>dĭnĭsĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-480-1">
+    <gl>tomorrow</gl>
+    <hw>utrě</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-490-1">
+    <gl>yesterday</gl>
+    <hw>vĭčera</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-510-1">
+    <gl>hour</gl>
+    <hw>godina</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-510-2">
+    <gl>hour</gl>
+    <hw>časŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-610-1">
+    <gl>week</gl>
+    <hw>sobota</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-610-2">
+    <gl>week</gl>
+    <hw>nedělja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-610-3">
+    <gl>week</gl>
+    <hw>sedmica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-620-1">
+    <gl>Sunday</gl>
+    <hw>nedělja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-630-1">
+    <gl>Monday</gl>
+    <hw>ponedělŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-640-1">
+    <gl>Tuesday</gl>
+    <hw>vŭtornikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-650-1">
+    <gl>Wednesday</gl>
+    <hw>tretĭjĭnikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-650-2">
+    <gl>Wednesday</gl>
+    <hw>srěda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-660-1">
+    <gl>Thursday</gl>
+    <hw>četurĭtŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-670-1">
+    <gl>Friday</gl>
+    <hw>pętŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-670-2">
+    <gl>Friday</gl>
+    <hw>pętĭnica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-680-1">
+    <gl>Saturday</gl>
+    <hw>sobota</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-680-2">
+    <gl>Saturday</gl>
+    <hw>sǫbota</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-740-1">
+    <gl>winter</gl>
+    <hw>zima</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-750-1">
+    <gl>spring</gl>
+    <hw>vesna</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-760-1">
+    <gl>summer</gl>
+    <hw>žętva</hw>
+  </entry>
+  <entry id="ocs.IDS.199-14-770-1">
+    <gl>autumn</gl>
+    <hw>jesenĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-210-1">
+    <gl>smell (vb intrans)</gl>
+    <hw>obonjati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-210-2">
+    <gl>smell (vb intrans)</gl>
+    <hw>ǫxati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-220-1">
+    <gl>to smell</gl>
+    <hw>vonjati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-250-1">
+    <gl>fragrant, good smelling</gl>
+    <hw>blagovonĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-260-1">
+    <gl>stinking, bad smelling</gl>
+    <hw>smrŭděti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-260-2">
+    <gl>stinking, bad smelling</gl>
+    <hw>smradŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-310-1">
+    <gl>taste</gl>
+    <hw>vŭkusiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-310-2">
+    <gl>taste</gl>
+    <hw>vŭkusŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-350-1">
+    <gl>sweet</gl>
+    <hw>sladŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-360-1">
+    <gl>salty</gl>
+    <hw>slanŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-370-1">
+    <gl>bitter</gl>
+    <hw>gorĭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-380-1">
+    <gl>acid, sour</gl>
+    <hw>kyslŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-420-1">
+    <gl>listen</gl>
+    <hw>slušati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-440-1">
+    <gl>sound, noise</gl>
+    <hw>zvękŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-440-2">
+    <gl>sound, noise</gl>
+    <hw>zvǫkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-450-1">
+    <gl>loud</gl>
+    <hw>velĭjĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-460-1">
+    <gl>quiet, silence</gl>
+    <hw>tixŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-510-2">
+    <gl>to see</gl>
+    <hw>zĭrěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-520-1">
+    <gl>look, look at</gl>
+    <hw>žĭrěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-520-2">
+    <gl>look, look at</gl>
+    <hw>ględati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-520-3">
+    <gl>look, look at</gl>
+    <hw>sŭmotriti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-550-1">
+    <gl>show</gl>
+    <hw>pokazati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-550-2">
+    <gl>show</gl>
+    <hw>aviti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-560-1">
+    <gl>shine</gl>
+    <hw>světiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-560-2">
+    <gl>shine</gl>
+    <hw>blĭštati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-560-3">
+    <gl>shine</gl>
+    <hw>sijati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-560-4">
+    <gl>shine</gl>
+    <hw>lĭštati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-570-1">
+    <gl>bright</gl>
+    <hw>světĭlŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-630-1">
+    <gl>dark (in color)</gl>
+    <hw>tĭmĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-650-1">
+    <gl>black</gl>
+    <hw>črŭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-660-1">
+    <gl>red</gl>
+    <hw>črŭmĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-660-3">
+    <gl>red</gl>
+    <hw>rŭdrŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-670-1">
+    <gl>blue</gl>
+    <hw>sinĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-690-1">
+    <gl>yellow</gl>
+    <hw>žlĭtŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-710-1">
+    <gl>touch</gl>
+    <hw>kosnǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-710-2">
+    <gl>touch</gl>
+    <hw>prikasati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-710-3">
+    <gl>touch</gl>
+    <hw>prisęšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-710-4">
+    <gl>touch</gl>
+    <hw>osęzanĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-720-1">
+    <gl>feel</gl>
+    <hw>osęgnǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-720-2">
+    <gl>feel</gl>
+    <hw>osęzati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-740-1">
+    <gl>hard</gl>
+    <hw>žestokŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-740-2">
+    <gl>hard</gl>
+    <hw>tvrŭdŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-750-1">
+    <gl>soft</gl>
+    <hw>mękŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-760-1">
+    <gl>rough</gl>
+    <hw>srŭxŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-790-1">
+    <gl>dull (as a knife)</gl>
+    <hw>tǫpŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-820-1">
+    <gl>light (in weight)</gl>
+    <hw>lĭgŭkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-870-1">
+    <gl>clean</gl>
+    <hw>čistŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-15-880-1">
+    <gl>dirty</gl>
+    <hw>nečistŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-110-1">
+    <gl>soul, spirit</gl>
+    <hw>duša</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-110-2">
+    <gl>soul, spirit</gl>
+    <hw>duxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-150-1">
+    <gl>surprised, astonished</gl>
+    <hw>užasŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-180-1">
+    <gl>good fortune, luck</gl>
+    <hw>kobĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-230-1">
+    <gl>joyful, glad, happy</gl>
+    <hw>radŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-230-2">
+    <gl>joyful, glad, happy</gl>
+    <hw>veselŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-230-3">
+    <gl>joyful, glad, happy</gl>
+    <hw>radostĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-230-4">
+    <gl>joyful, glad, happy</gl>
+    <hw>blaženŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-250-1">
+    <gl>to laugh</gl>
+    <hw>smějati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-270-1">
+    <gl>love</gl>
+    <hw>ljuby</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-270-2">
+    <gl>love</gl>
+    <hw>ljubiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-290-1">
+    <gl>kiss</gl>
+    <hw>lobŭzati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-290-2">
+    <gl>kiss</gl>
+    <hw>cělovati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-310-1">
+    <gl>pain</gl>
+    <hw>bolěznĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-310-2">
+    <gl>pain</gl>
+    <hw>strastĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-320-1">
+    <gl>grief, sorrow, sadness</gl>
+    <hw>pečalĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-320-2">
+    <gl>grief, sorrow, sadness</gl>
+    <hw>skrŭbĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-320-3">
+    <gl>grief, sorrow, sadness</gl>
+    <hw>priskrŭbĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-330-1">
+    <gl>anxiety, worry</gl>
+    <hw>pečalĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-340-1">
+    <gl>regret, be sorry</gl>
+    <hw>kajati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-350-1">
+    <gl>pity</gl>
+    <hw>milostĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-350-2">
+    <gl>pity</gl>
+    <hw>milosrŭdĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-370-1">
+    <gl>cry, weep</gl>
+    <hw>plakati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-380-1">
+    <gl>tear (noun)</gl>
+    <hw>slĭza</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-390-1">
+    <gl>groan</gl>
+    <hw>stenati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-410-1">
+    <gl>hate</gl>
+    <hw>nenavistĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-420-1">
+    <gl>anger</gl>
+    <hw>gněvŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-420-2">
+    <gl>anger</gl>
+    <hw>jarostĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-440-1">
+    <gl>envy, jealousy</gl>
+    <hw>zavistĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-440-2">
+    <gl>envy, jealousy</gl>
+    <hw>rĭvĭnĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-450-1">
+    <gl>shame (noun)</gl>
+    <hw>studŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-450-2">
+    <gl>shame (noun)</gl>
+    <hw>sramŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-480-1">
+    <gl>proud</gl>
+    <hw>grŭdŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-510-1">
+    <gl>dare</gl>
+    <hw>sŭměti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-510-2">
+    <gl>dare</gl>
+    <hw>drŭzati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-520-1">
+    <gl>brave</gl>
+    <hw>drŭzŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-520-2">
+    <gl>brave</gl>
+    <hw>xrabŭrŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-530-1">
+    <gl>fear, fright</gl>
+    <hw>straxŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-530-2">
+    <gl>fear, fright</gl>
+    <hw>bojaznĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-540-1">
+    <gl>danger</gl>
+    <hw>běda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-620-1">
+    <gl>desire, want</gl>
+    <hw>želěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-630-1">
+    <gl>hope</gl>
+    <hw>upŭvanĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-630-2">
+    <gl>hope</gl>
+    <hw>nadežda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-650-1">
+    <gl>faithful</gl>
+    <hw>věrĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-660-1">
+    <gl>true</gl>
+    <hw>istina</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-670-1">
+    <gl>lie, tell lies</gl>
+    <hw>lŭža</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-680-1">
+    <gl>deceit</gl>
+    <hw>lĭstĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-680-2">
+    <gl>deceit</gl>
+    <hw>lǫka</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-690-1">
+    <gl>forgive</gl>
+    <hw>otŭpustiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-690-2">
+    <gl>forgive</gl>
+    <hw>prostiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-710-2">
+    <gl>good</gl>
+    <hw>blagŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-730-1">
+    <gl>correct</gl>
+    <hw>pravĭdĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-760-1">
+    <gl>fault</gl>
+    <hw>vina</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-770-1">
+    <gl>mistake, error</gl>
+    <hw>lĭstĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-780-1">
+    <gl>blame</gl>
+    <hw>zazĭrěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-790-1">
+    <gl>praise</gl>
+    <hw>xvala</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-810-1">
+    <gl>beautiful</gl>
+    <hw>krasĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-16-820-1">
+    <gl>ugly</gl>
+    <hw>rǫžĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-110-1">
+    <gl>mind</gl>
+    <hw>umŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-140-1">
+    <gl>think (= be of the opinion)</gl>
+    <hw>mĭněti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-140-2">
+    <gl>think (= be of the opinion)</gl>
+    <hw>měniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-150-2">
+    <gl>believe</gl>
+    <hw>věrovati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-160-1">
+    <gl>understand</gl>
+    <hw>razuměti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-170-2">
+    <gl>to know</gl>
+    <hw>razuměti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-180-1">
+    <gl>seem</gl>
+    <hw>aviti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-210-1">
+    <gl>wise</gl>
+    <hw>mǫdrŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-210-2">
+    <gl>wise</gl>
+    <hw>prěmǫdrŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-220-1">
+    <gl>foolish, stupid</gl>
+    <hw>bezumĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-220-2">
+    <gl>foolish, stupid</gl>
+    <hw>bujĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-230-1">
+    <gl>insane, crazy</gl>
+    <hw>neistovŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-240-1">
+    <gl>learn</gl>
+    <hw>učiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-250-1">
+    <gl>teach</gl>
+    <hw>učiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-260-1">
+    <gl>pupil</gl>
+    <hw>učenikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-270-1">
+    <gl>teacher</gl>
+    <hw>učitelĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-310-1">
+    <gl>remember</gl>
+    <hw>poměnǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-310-2">
+    <gl>remember</gl>
+    <hw>pomęnǫti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-310-3">
+    <gl>remember</gl>
+    <hw>pomĭněti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-320-1">
+    <gl>forget</gl>
+    <hw>zabyti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-340-1">
+    <gl>clear, plain</gl>
+    <hw>avě</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-340-2">
+    <gl>clear, plain</gl>
+    <hw>jasno</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-360-1">
+    <gl>secret</gl>
+    <hw>tajĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-380-1">
+    <gl>explain</gl>
+    <hw>sŭkazati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-410-1">
+    <gl>intention, purpose</gl>
+    <hw>pomyšlenĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-420-1">
+    <gl>cause</gl>
+    <hw>vina</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-430-1">
+    <gl>doubt</gl>
+    <hw>sǫmĭnenĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-450-1">
+    <gl>need, necessity</gl>
+    <hw>potrěba</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-450-2">
+    <gl>need, necessity</gl>
+    <hw>nǫžda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-450-3">
+    <gl>need, necessity</gl>
+    <hw>nevolja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-460-1">
+    <gl>easy</gl>
+    <hw>udobĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-480-1">
+    <gl>try, attempt</gl>
+    <hw>iskati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-480-2">
+    <gl>try, attempt</gl>
+    <hw>iskusiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-17-490-1">
+    <gl>way, manner</gl>
+    <hw>obrazŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-110-1">
+    <gl>voice</gl>
+    <hw>glasŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-130-1">
+    <gl>shout, cry out</gl>
+    <hw>vŭpiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-130-2">
+    <gl>shout, cry out</gl>
+    <hw>vŭzŭpiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-130-3">
+    <gl>shout, cry out</gl>
+    <hw>kričati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-210-1">
+    <gl>speak, talk</gl>
+    <hw>glagolati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-210-2">
+    <gl>speak, talk</gl>
+    <hw>věštati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-220-2">
+    <gl>to say</gl>
+    <hw>pověděti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-230-1">
+    <gl>silent (be)</gl>
+    <hw>mlŭčati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-260-1">
+    <gl>word</gl>
+    <hw>glagolŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-260-2">
+    <gl>word</gl>
+    <hw>slovo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-310-1">
+    <gl>ask (question, inquire)</gl>
+    <hw>vŭprositi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-320-1">
+    <gl>answer</gl>
+    <hw>otŭvěštati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-330-1">
+    <gl>admit, confess</gl>
+    <hw>ispovědati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-340-1">
+    <gl>deny</gl>
+    <hw>otŭvrěšti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-340-2">
+    <gl>deny</gl>
+    <hw>otŭmetati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-350-1">
+    <gl>ask, request</gl>
+    <hw>prositi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-350-2">
+    <gl>ask, request</gl>
+    <hw>moliti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-360-1">
+    <gl>promise</gl>
+    <hw>oběštati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-370-1">
+    <gl>refuse</gl>
+    <hw>otŭrešti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-380-1">
+    <gl>forbid</gl>
+    <hw>braniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-410-1">
+    <gl>call (=summon)</gl>
+    <hw>zŭvati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-420-1">
+    <gl>call (=name)</gl>
+    <hw>narešti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-430-1">
+    <gl>announce</gl>
+    <hw>vŭzvěstiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-430-2">
+    <gl>announce</gl>
+    <hw>pověděti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-440-1">
+    <gl>threaten</gl>
+    <hw>prětiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-440-2">
+    <gl>threaten</gl>
+    <hw>groziti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-450-1">
+    <gl>boast</gl>
+    <hw>xvaliti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-510-1">
+    <gl>write</gl>
+    <hw>pĭsati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-520-1">
+    <gl>read</gl>
+    <hw>čisti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-560-1">
+    <gl>paper</gl>
+    <hw>xartija</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-570-1">
+    <gl>pen</gl>
+    <hw>trŭstĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-18-610-1">
+    <gl>book</gl>
+    <hw>kŭnigy</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-110-1">
+    <gl>country</gl>
+    <hw>strana</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-120-1">
+    <gl>one's native country</gl>
+    <hw>otĭčĭstvĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-150-1">
+    <gl>city, town</gl>
+    <hw>gradŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-170-1">
+    <gl>boundary</gl>
+    <hw>prědělŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-210-1">
+    <gl>people (populace)</gl>
+    <hw>ljudĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-210-2">
+    <gl>people (populace)</gl>
+    <hw>narodŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-230-2">
+    <gl>tribe, clan</gl>
+    <hw>rodŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-230-3">
+    <gl>tribe, clan</gl>
+    <hw>plemę</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-310-1">
+    <gl>rule, govern</gl>
+    <hw>vlasti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-320-1">
+    <gl>king, ruler</gl>
+    <hw>cěsarʹĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-320-2">
+    <gl>king, ruler</gl>
+    <hw>kralʹĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-330-1">
+    <gl>queen</gl>
+    <hw>cěsarica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-360-1">
+    <gl>noble, nobleman</gl>
+    <hw>boljarinŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-370-1">
+    <gl>citizen, subject</gl>
+    <hw>graždaninŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-370-2">
+    <gl>citizen, subject</gl>
+    <hw>žiteljĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-410-1">
+    <gl>master</gl>
+    <hw>gospodĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-420-1">
+    <gl>slave</gl>
+    <hw>rabŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-430-1">
+    <gl>servant</gl>
+    <hw>sluga</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-440-1">
+    <gl>freeman</gl>
+    <hw>svobodĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-450-1">
+    <gl>command, order</gl>
+    <hw>velěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-450-2">
+    <gl>command, order</gl>
+    <hw>zapověděti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-460-1">
+    <gl>obey</gl>
+    <hw>poslušati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-470-1">
+    <gl>let, permit</gl>
+    <hw>povelěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-470-2">
+    <gl>let, permit</gl>
+    <hw>ostaviti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-510-2">
+    <gl>friend</gl>
+    <hw>prijateljĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-510-3">
+    <gl>friend</gl>
+    <hw>obĭštĭnikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-520-1">
+    <gl>enemy</gl>
+    <hw>vragŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-520-2">
+    <gl>enemy</gl>
+    <hw>neprijateljĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-540-1">
+    <gl>neighbor</gl>
+    <hw>sǫsědŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-550-1">
+    <gl>stranger</gl>
+    <hw>stranĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-560-1">
+    <gl>guest</gl>
+    <hw>gostĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-570-1">
+    <gl>host</gl>
+    <hw>gostinĭnikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-580-1">
+    <gl>help, aid</gl>
+    <hw>pomošti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-590-1">
+    <gl>hinder, prevent</gl>
+    <hw>braniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-610-1">
+    <gl>custom</gl>
+    <hw>obyčaj</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-610-2">
+    <gl>custom</gl>
+    <hw>nravŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-620-1">
+    <gl>strife, quarrel</gl>
+    <hw>pĭrja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-620-2">
+    <gl>strife, quarrel</gl>
+    <hw>sŭvada</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-650-1">
+    <gl>meet</gl>
+    <hw>sŭrěsti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-720-1">
+    <gl>prostitute</gl>
+    <hw>ljubodějica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-19-720-2">
+    <gl>prostitute</gl>
+    <hw>blǫdĭnica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-110-1">
+    <gl>to fight</gl>
+    <hw>pĭrěti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-130-1">
+    <gl>war, battle</gl>
+    <hw>branĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-130-2">
+    <gl>war, battle</gl>
+    <hw>ratĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-130-3">
+    <gl>war, battle</gl>
+    <hw>kotora</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-140-1">
+    <gl>peace</gl>
+    <hw>mirŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-150-1">
+    <gl>army</gl>
+    <hw>vojĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-170-1">
+    <gl>soldier</gl>
+    <hw>vojinŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-210-1">
+    <gl>weapons, arms</gl>
+    <hw>orǫžĭja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-220-1">
+    <gl>club</gl>
+    <hw>drŭkolĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-230-1">
+    <gl>sling</gl>
+    <hw>prašta</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-240-1">
+    <gl>bow</gl>
+    <hw>lǫkŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-250-1">
+    <gl>arrow</gl>
+    <hw>strěla</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-260-1">
+    <gl>spear</gl>
+    <hw>kopĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-260-2">
+    <gl>spear</gl>
+    <hw>sulica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-270-1">
+    <gl>sword</gl>
+    <hw>mečĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-270-2">
+    <gl>sword</gl>
+    <hw>korda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-310-1">
+    <gl>armor (defensive)</gl>
+    <hw>orǫžĭja</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-330-1">
+    <gl>helmet</gl>
+    <hw>šlěmŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-340-1">
+    <gl>shield</gl>
+    <hw>štitŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-350-1">
+    <gl>fortress</gl>
+    <hw>gradište</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-360-1">
+    <gl>tower</gl>
+    <hw>stlŭpŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-360-2">
+    <gl>tower</gl>
+    <hw>synŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-410-1">
+    <gl>victory</gl>
+    <hw>poběda</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-430-1">
+    <gl>attack</gl>
+    <hw>napadenĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-450-1">
+    <gl>retreat</gl>
+    <hw>běstvo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-460-1">
+    <gl>surrender</gl>
+    <hw>prědati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-470-1">
+    <gl>captive, prisoner</gl>
+    <hw>plěnĭnikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-480-1">
+    <gl>booty, spoils</gl>
+    <hw>koristĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-480-2">
+    <gl>booty, spoils</gl>
+    <hw>plěnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-20-490-1">
+    <gl>ambush</gl>
+    <hw>zasada</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-110-1">
+    <gl>law</gl>
+    <hw>zakonŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-150-1">
+    <gl>court</gl>
+    <hw>sǫdŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-160-1">
+    <gl>judge (vb)</gl>
+    <hw>sǫditi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-170-1">
+    <gl>judgment</gl>
+    <hw>sǫdŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-180-1">
+    <gl>judge (noun)</gl>
+    <hw>sǫdĭji</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-230-1">
+    <gl>witness</gl>
+    <hw>sŭvědětelĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-240-1">
+    <gl>swear</gl>
+    <hw>klęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-250-1">
+    <gl>oath</gl>
+    <hw>klętva</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-250-2">
+    <gl>oath</gl>
+    <hw>prisęga</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-310-1">
+    <gl>accuse</gl>
+    <hw>glagolati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-310-2">
+    <gl>accuse</gl>
+    <hw>vaditi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-320-1">
+    <gl>condemn</gl>
+    <hw>osǫditi</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-330-1">
+    <gl>convict (vb)</gl>
+    <hw>obličiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-340-1">
+    <gl>acquit</gl>
+    <hw>pustiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-350-1">
+    <gl>guilty</gl>
+    <hw>vinĭnŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-370-1">
+    <gl>penalty, punishment</gl>
+    <hw>kaznĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-390-1">
+    <gl>prison, jail</gl>
+    <hw>temĭnica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-420-1">
+    <gl>murder</gl>
+    <hw>ubijĭstvo</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-420-2">
+    <gl>murder</gl>
+    <hw>ubojĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-430-1">
+    <gl>adultery</gl>
+    <hw>prěljubodějanĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-470-1">
+    <gl>perjury</gl>
+    <hw>lŭžesŭvěděnĭje</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-510-1">
+    <gl>steal</gl>
+    <hw>krasti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-510-2">
+    <gl>steal</gl>
+    <hw>tatĭva</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-510-3">
+    <gl>steal</gl>
+    <hw>kradĭba</hw>
+  </entry>
+  <entry id="ocs.IDS.199-21-520-1">
+    <gl>thief</gl>
+    <hw>tatĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-110-1">
+    <gl>religion</gl>
+    <hw>věra</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-120-1">
+    <gl>God</gl>
+    <hw>bogŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-130-1">
+    <gl>temple, church</gl>
+    <hw>crŭky</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-130-2">
+    <gl>temple, church</gl>
+    <hw>xramŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-140-1">
+    <gl>altar</gl>
+    <hw>oltarĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-150-1">
+    <gl>sacrifice, offering</gl>
+    <hw>žrŭtva</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-160-1">
+    <gl>worship</gl>
+    <hw>klaněti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-160-2">
+    <gl>worship</gl>
+    <hw>pokloniti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-160-3">
+    <gl>worship</gl>
+    <hw>čisti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-170-1">
+    <gl>pray</gl>
+    <hw>moliti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-180-1">
+    <gl>priest</gl>
+    <hw>ierejĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-180-2">
+    <gl>priest</gl>
+    <hw>čistitelʹĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-180-3">
+    <gl>priest</gl>
+    <hw>žĭrĭcĭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-180-4">
+    <gl>priest</gl>
+    <hw>svęštenikŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-180-5">
+    <gl>priest</gl>
+    <hw>popŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-190-1">
+    <gl>holy, sacred</gl>
+    <hw>svętŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-220-1">
+    <gl>preach</gl>
+    <hw>propovědati</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-230-1">
+    <gl>bless</gl>
+    <hw>blagosloviti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-240-1">
+    <gl>curse</gl>
+    <hw>klęti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-260-1">
+    <gl>fast (vb)</gl>
+    <hw>postiti</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-320-1">
+    <gl>hell</gl>
+    <hw>adŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-320-2">
+    <gl>hell</gl>
+    <hw>pekle</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-350-1">
+    <gl>demon (evil spirit)</gl>
+    <hw>běsŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-370-1">
+    <gl>idol</gl>
+    <hw>kumirŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-420-1">
+    <gl>magic, witchcraft, sorcery</gl>
+    <hw>čari</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-420-2">
+    <gl>magic, witchcraft, sorcery</gl>
+    <hw>vlŭšiba</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-430-1">
+    <gl>sorcerer, witch</gl>
+    <hw>věštica</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-430-2">
+    <gl>sorcerer, witch</gl>
+    <hw>vědĭma</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-450-1">
+    <gl>ghost, phantom</gl>
+    <hw>prizrakŭ</hw>
+  </entry>
+  <entry id="ocs.IDS.199-22-470-1">
+    <gl>omen, portent</gl>
+    <hw>znamenĭje</hw>
+  </entry>
+</lexicon>

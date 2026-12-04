@@ -6,6 +6,7 @@ import RE
 import mel
 import pickle
 import json
+import presets
 from utils import *  # includes parse_spec_value, spec_display
 
 def read_correspondence_file(filename, name, mels, fuzzy_filename,
@@ -20,12 +21,14 @@ def read_correspondence_file(filename, name, mels, fuzzy_filename,
     syllable_canon = read_syllable_canon(tree.find('parameters'),
                                         context_match_type_override=context_match_type)
     norm = nfd if syllable_canon.context_match_type == 'glyphs' else nfc
+    import morphology
     return RE.Parameters(read_correspondences(tree, norm),
                          syllable_canon,
                          name,
                          mels,
                          read_fuzzy_file(fuzzy_filename, norm)
-                         if fuzzy_filename else None)
+                         if fuzzy_filename else None,
+                         morphology.read_morphology(tree, norm))
 
 
 def read_syllable_canon(parameters, context_match_type_override=None):
@@ -127,7 +130,8 @@ def read_correspondences(tree, norm=nfc):
                      norm(quirk.find('alternative').text) or '',
                      norm(quirk.find('analysis_slot').text) or '',
                      norm(quirk.find('analysis_value').text) or '',
-                     [norm(q.text) for q in quirk.findall('note')]))
+                     [norm(q.text) for q in quirk.findall('note')],
+                     type=norm(quirk.findtext('type') or '').strip()))
     return table
 
 def skip_comments(reader):
@@ -189,10 +193,23 @@ def parse_upstream(upstream_str):
         result[pl] = lgs
     return result
 
-def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy_token=None, upstream=None, context_match_type=None):
+def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy_token=None, upstream=None, context_match_type=None, preset=None, setup=None):
 # f read_settings(filename, mel=None, recon=None, fuzzy=None):
 
-    """Build RE.ProjectSettings from project directory and parameters."""
+    """Build RE.ProjectSettings from project directory and parameters.
+
+    setup (a presets.RunSetup), or else the preset it names, says which
+    languages to read, and from which lexicons; a language it does not give
+    a lexicon reads the one named after it. Its table is read if no
+    recon_token is given, and its tree if no upstream is; the setup leaves
+    languages out of the tree. upstream: text (PIWR: PWR, it, scn; ...), or
+    {proto-language: [daughters]}, the top first."""
+    if setup is None and preset:
+        setup = presets.read_preset(project_path, project_code, preset)
+    setup = setup or presets.DEFAULT
+    recon_token = recon_token or setup.table
+    if not upstream and setup.tree:
+        upstream = setup.tree
     languages = None
     # downstream = []
     proto_language = None
@@ -202,18 +219,26 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
     fuzzy_filenames = {}
     other = {}
     upstream_map = None
-    if upstream is not None:
-        upstream_map = parse_upstream(upstream)
+    if upstream:
+        upstream_map = dict(upstream) if isinstance(upstream, dict) else parse_upstream(upstream)
         proto_lang_keys = set(upstream_map.keys())
         languages = [lg for lgs in upstream_map.values() for lg in lgs if lg not in proto_lang_keys]
     # 1) correspondences
     recon_file = resolve_file(project_path, project_code, recon_token, '.correspondences.xml')
-    if recon_file is None and upstream is None:
+    if recon_file is None and upstream_map is None:
         raise Exception(f"Could not find correspondences file for -t/--recon '{recon_token}' in {project_path}")
     elif upstream_map is not None:
         proto_languages = {}
         for pl in upstream_map.keys():
-            pl_recon_file = resolve_file(project_path, project_code, pl, '.correspondences.xml')
+            if pl in setup.tables:
+                pl_recon_file = resolve_file(project_path, project_code, setup.tables[pl],
+                                             '.correspondences.xml')
+                if pl_recon_file is None:
+                    raise Exception(f"No table {setup.tables[pl]} for proto-language '{pl}' in "
+                                    f"{project_path}: expected {project_code}.{setup.tables[pl]}"
+                                    f".correspondences.xml")
+            else:
+                pl_recon_file = resolve_file(project_path, project_code, pl, '.correspondences.xml')
             if pl_recon_file is not None:
                 # Each proto-language has its own correspondences file — use it.
                 print(f'using {pl} correspondences: {pl_recon_file}')
@@ -241,14 +266,33 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
     # 2) languages / attested lexicons
     if languages is None:
         languages = list_attested_languages(project_path)
+        if setup.languages is not None:
+            unknown = [lg for lg in setup.languages if lg not in languages]
+            if unknown:
+                raise Exception(f"The languages {', '.join(unknown)} have no lexicon "
+                                f"in {project_path}")
+            languages = [lg for lg in languages if lg in setup.languages]
+    elif setup.languages is not None:
+        # the tree, without the languages the setup leaves out
+        languages = [lg for lg in languages if lg in setup.languages]
+        upstream_map = {pl: [lg for lg in lgs if lg in proto_lang_keys or lg in setup.languages]
+                        for pl, lgs in upstream_map.items()}
+        empty = [pl for pl, lgs in upstream_map.items() if not lgs]
+        if empty:
+            raise Exception(f"{', '.join(empty)} has no languages left in the tree "
+                            f"once the setup leaves some out")
+    if not languages and setup.languages is not None:
+        raise Exception('The setup leaves every language out: choose at least one to run')
     if not languages:
         raise Exception(f'No attested lexicons found in {project_path} (expected *.<LANG>.data.xml)')
 
     attested = {}
     for lg in languages:
-        fn = resolve_file(project_path, project_code, lg, '.data.xml')
-        if not fn:
-            raise Exception(f"Language '{lg}' requested, but file not found: *.{lg}.data.xml")
+        fn = (os.path.join(project_path, setup.lexicons[lg]) if lg in setup.lexicons
+              else resolve_file(project_path, project_code, lg, '.data.xml'))
+        if not fn or not os.path.isfile(fn):
+            raise Exception(f"Language '{lg}' requested, but file not found: "
+                            f"{setup.lexicons.get(lg) or f'*.{lg}.data.xml'}")
         attested[lg] = fn
 
     # 3) MEL / fuzzy
@@ -338,12 +382,13 @@ def create_lexicon_from_parms(language_forms):
     return lexicons
 
 
-def read_attested_lexicons(settings):
+def read_attested_lexicons(settings, languages=None):
+    """The lexicons of settings (of languages only, if given)."""
     norm = nfd if getattr(settings, 'context_match_type', None) == 'glyphs' else nfc
     return {language: read_lexicon(os.path.join(settings.directory_path,
                                                 settings.attested[language]),
                                    norm=norm)
-            for language in settings.attested}
+            for language in (settings.attested if languages is None else languages)}
 
 
 def read_tabular_lexicons(filename, columns, delimiter='\t'):
