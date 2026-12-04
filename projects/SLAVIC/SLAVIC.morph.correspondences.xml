@@ -1882,9 +1882,10 @@
     <note>the manuscripts write ĭj as i</note>
   </quirk>
   <morphology>
-    <canon value="PFX? ROOT SFX* THM? END?">
+    <canon value="PFX? ROOT SFX* THM? END? REFL?">
       <slot name="ROOT" min="2"/>
       <slot name="END" kind="inflection"/>
+      <slot name="REFL" kind="inflection"/>
     </canon>
     <morph id="O" slot="PFX" function="prefix o-">
       <proto>o</proto>
@@ -2055,6 +2056,12 @@
       </modern>
       <modern dialecte="rus">
         <seg>čʹ</seg>
+      </modern>
+    </morph>
+    <morph id="REFL" slot="REFL" function="reflexive">
+      <proto>sę</proto>
+      <modern dialecte="rus">
+        <seg>sʹ</seg>
       </modern>
     </morph>
   </morphology>
