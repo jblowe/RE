@@ -26,7 +26,8 @@ from gi.repository import Gdk, GLib, Gtk, Pango
 import presets
 import proto_tables
 import reconstruction_tree
-from gtk_common import Pane, make_clickable_button, problem_markup, show_message, wrapped_label
+from gtk_common import (Pane, help_button, make_clickable_button, problem_markup, show_message,
+                        wrapped_label)
 
 NONE = 'None'      # the menus' name for none: no preset, no MEL file, no fuzzy file
 NEW_TABLE = 'New empty table'       # in a proto-language's menu of tables, below them
@@ -35,6 +36,22 @@ MADE = {}           # the tables made in this session: their paths -> modificati
 SPLITS = {}         # a copy made for the stage above a subgroup split off, its path ->
                     # (the subgroup, the filename of the table the stage had before)
 COPIES, SUBGROUP_ONLY, NO_TABLES = 'copies', 'subgroup', 'none'     # see split_off
+HELP = ('<b>What a run reconstructs</b>: the proto-language at the top, with its table of '
+        'correspondences, over the languages it is reconstructed from. Untick a language to '
+        'leave it out; click a lexicon to read another one of that language.\n\n'
+        '<b>Presets</b> keep a setup in the project (<tt>PROJECT.name.preset.toml</tt>), for '
+        'anyone who has it: choose one above. Changed, it says <i>changed</i>: Save to it, Save '
+        'as Preset… a new one, or just use it as it is. With None, choose it all yourself. '
+        'The project list remembers what you chose.\n\n'
+        '<b>Subgroups</b>: select languages and click <b>Split Off…</b> to reconstruct them as a '
+        'proto-language of their own, in a stage before the one above. By default the subgroup '
+        'gets a copy of the table above, and the stage above a copy too, with a column for the '
+        'subgroup that starts as its proto-forms, as if nothing changed: edit them where they '
+        'differ. The tables you had stay as they are. Drag rows to move them, double-click a '
+        'proto-language to rename it, and Remove Proto-language to undo a split (it offers to '
+        'delete the tables made for it).\n\n'
+        '<b>Tables</b>: click a proto-language’s table to choose another, or to make one, empty '
+        'or a copy of another; a copy says what it was copied from.')
 _DRAG = [Gtk.TargetEntry.new('RE-RUN-SETUP-ROWS', Gtk.TargetFlags.SAME_WIDGET, 0)]
 
 
@@ -81,6 +98,8 @@ class RunSetupEditor(Gtk.Box):
         self.save_as_button = make_clickable_button('Save as Preset…', lambda _: self._ask_name())
         self.save_button = make_clickable_button('Save', lambda _: self.save())
         self.save_button.set_no_show_all(True)     # shown only for a preset changed
+        self.help_button = help_button(HELP, 'tree')
+        bar.pack_end(self.help_button, False, False, 0)
         bar.pack_end(self.save_as_button, False, False, 0)
         bar.pack_end(self.save_button, False, False, 0)
         self.pack_start(bar, False, False, 0)

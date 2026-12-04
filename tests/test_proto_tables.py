@@ -298,6 +298,7 @@ def test_the_split_popover_asks_for_a_name(chooser, rich):
     # with nothing selected, an empty proto-language, as before
     editor.view.get_selection().unselect_all()
     assert editor.new_proto_button.get_label() == 'New Proto-language'
+    assert 'Split Off' in editor.help_button.text.get_text()
 
 
 # ── in the main window ──────────────────────────────────────────────────────────
