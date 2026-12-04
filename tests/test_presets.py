@@ -256,18 +256,28 @@ def test_a_preset_remembered_that_is_gone_is_the_default_with_the_changes(choose
     assert dialog.get_selected()['setup'] == presets.RunSetup(['b'])
 
 
-# ── the main window: changing the languages of the project open ─────────────────
+# ── the main window: changing what the project open runs ──────────────────────
+
+MEL = ('<?xml version="1.0"?>\n<semantics><mel id="m1"><gl>water</gl><gl>rain</gl></mel>'
+       '</semantics>\n')
+FUZZY = ('<?xml version="1.0"?>\n<fuzzy><item dial="a" to="ti"><from>tu</from></item>'
+         '</fuzzy>\n')
+NOTHING = ' · MEL: none · Fuzzy: none'
+
 
 @pytest.fixture
 def window(project, tmp_path, monkeypatch):
     """The main window, with the project P open (each language's own
-    lexicon); what it would show in a message box is in window.messages."""
+    lexicon), which also has a MEL file M and a fuzzy file F; what the
+    window would show in a message box is in window.messages."""
     gi = pytest.importorskip('gi')
     gi.require_version('Gtk', '3.0')
     import sys
     import REgtk
     import gtk_projects
     import projects
+    (project / 'P.M.mel.xml').write_text(MEL)
+    (project / 'P.F.fuz.xml').write_text(FUZZY)
     monkeypatch.setattr(projects, 'projects', {'P': str(project)})
     monkeypatch.setattr(gtk_projects, '_SETTINGS_FILE', str(tmp_path / 're_settings.toml'))
     monkeypatch.setattr(REgtk.REWindow, 'open_project', lambda self, widget=None: None)
@@ -281,6 +291,7 @@ def window(project, tmp_path, monkeypatch):
     w.selection = dict(project='P', recon='T', mel=None, fuzzy=None, upstream=None,
                        preset=None, setup=None)
     w.open_from_settings(read.read_settings(str(project), 'P', 'T'))
+    w.show_selection()
     yield w
     w.destroy()
 
@@ -296,13 +307,27 @@ def edit(window, language, glyphs):
     window.status_bar.add_dirty('lexicons')
 
 
-def test_the_window_names_the_languages_it_runs(window):
-    button = window.languages_button
-    assert button.get_label() == 'Languages: Default' and button.get_sensitive()
+def use(window, preset=None, setup=None, mel=None, fuzzy=None):
+    return window.change_run_setup(preset, setup, mel, fuzzy)
+
+
+def label(window):
+    return window.run_setup_button.label.get_text()
+
+
+def test_the_window_names_what_it_runs(window):
+    button = window.run_setup_button
+    assert label(window) == 'Languages: all' + NOTHING and button.get_sensitive()
+    assert window.status_bar.project_label.get_text() == 'project: P    ToC: T'
     button._on_show(None)
     assert rows(button.editor) == [(True, 'a', 'a.data.xml'), (True, 'b', 'b.data.xml')]
+    assert [r[0] for r in button.mel_combo.get_model()] == ['None', 'M']
+    assert [r[0] for r in button.fuzzy_combo.get_model()] == ['None', 'F']
     assert not button.use_button.get_sensitive()
     button.editor._on_toggled(None, '1')
+    assert button.use_button.get_sensitive()
+    button.editor._on_toggled(None, '1')
+    button.mel_combo.set_active(1)
     assert button.use_button.get_sensitive()
 
 
@@ -313,33 +338,34 @@ def test_languages_left_out_go_and_the_tables_stay(window):
     table.add_correspondence(RE.Correspondence('1', (None, None), ['C'], 't', {'a': ['t'], 'b': ['t']}))
     window._shown_parameters().replace_rows('correspondences', table)
     window.status_bar.add_dirty('correspondences')
-    assert window.change_setup(None, presets.RunSetup(['a']))
+    window.last_proto_lexicon = last = object()
+    assert use(window, setup=presets.RunSetup(['a']))
     assert shown(window) == {'a': ['ti']}
     assert files(window.settings) == {'a': 'a.data.xml'}
     assert list(window.settings.upstream.values()) == [['a']]
     (parameters,) = window.read_tables().values()
     assert [c.id for c in parameters.table.correspondences] == ['1']
     assert window.status_bar.dirtied == {'correspondences'}
-    assert window.languages_button.get_label() == 'Languages: Default, changed'
-    assert 'languages: Default, changed' in window.status_bar.project_label.get_text()
+    assert window.last_proto_lexicon is last        # the next run is compared with it
+    assert label(window) == 'Languages: Default, changed' + NOTHING
     assert gtk_projects.load_project_ui_settings('P')['setup'] == presets.RunSetup(['a'])
 
 
 def test_a_lexicon_that_stays_keeps_its_edits(window):
     edit(window, 'a', 'tu')
-    assert window.change_setup(None, presets.RunSetup(['a']))   # b, unchanged, goes unasked
+    assert use(window, setup=presets.RunSetup(['a']))   # b, unchanged, goes unasked
     assert shown(window) == {'a': ['tu']}
     assert window.status_bar.lexicons_changed()
 
 
 def test_a_preset_swaps_the_lexicons(window):
-    assert window.change_setup('BIG', None)
+    assert use(window, 'BIG')
     assert shown(window) == {'a': ['tika'], 'b': ['tika']}
     assert files(window.settings) == {'a': 'a.BIG.data.xml', 'b': 'b.BIG.data.xml'}
-    assert window.languages_button.get_label() == 'Languages: BIG'
+    assert label(window) == 'Languages: BIG' + NOTHING
     assert not window.status_bar.dirtied
     # and back: the files are read again
-    assert window.change_setup(None, None)
+    assert use(window)
     assert shown(window) == {'a': ['ti'], 'b': ['ti']}
 
 
@@ -347,15 +373,15 @@ def test_edits_to_a_lexicon_that_goes_are_asked_about(window, project, monkeypat
     from gi.repository import Gtk
     edit(window, 'b', 'tu')
     # cancelled: nothing changes
-    monkeypatch.setattr(window, 'confirm_lexicons_left', lambda languages: Gtk.ResponseType.CANCEL)
-    assert not window.change_setup('BIG', None)
+    monkeypatch.setattr(window, 'confirm_unsaved', lambda things: Gtk.ResponseType.CANCEL)
+    assert not use(window, 'BIG')
     assert shown(window) == {'a': ['ti'], 'b': ['tu']} and window.status_bar.lexicons_changed()
     # saved first: b's file has the edit
     asked = []
-    monkeypatch.setattr(window, 'confirm_lexicons_left',
-                        lambda languages: asked.append(languages) or Gtk.ResponseType.ACCEPT)
-    assert window.change_setup('BIG', None)
-    assert asked == [['b']]
+    monkeypatch.setattr(window, 'confirm_unsaved',
+                        lambda things: asked.append(things) or Gtk.ResponseType.ACCEPT)
+    assert use(window, 'BIG')
+    assert asked == [['the lexicon of b']]
     assert 'tu' in (project / 'b.data.xml').read_text()
     assert shown(window) == {'a': ['tika'], 'b': ['tika']} and not window.status_bar.dirtied
 
@@ -363,37 +389,82 @@ def test_edits_to_a_lexicon_that_goes_are_asked_about(window, project, monkeypat
 def test_edits_to_a_lexicon_that_goes_may_be_left(window, project, monkeypatch):
     from gi.repository import Gtk
     edit(window, 'b', 'tu')
-    monkeypatch.setattr(window, 'confirm_lexicons_left', lambda languages: Gtk.ResponseType.REJECT)
-    assert window.change_setup(None, presets.RunSetup(['a']))
+    monkeypatch.setattr(window, 'confirm_unsaved', lambda things: Gtk.ResponseType.REJECT)
+    assert use(window, setup=presets.RunSetup(['a']))
     assert shown(window) == {'a': ['ti']} and not window.status_bar.dirtied
     assert 'tu' not in (project / 'b.data.xml').read_text()
 
 
-def test_the_languages_do_not_change_during_a_run_or_to_none(window):
+def test_nothing_changes_during_a_run_or_to_no_languages(window):
     window.running = True
-    assert not window.change_setup('BIG', None)
+    assert not use(window, 'BIG')
     window.running = False
-    assert not window.change_setup(None, presets.RunSetup([]))
-    assert window.messages == ['A run is under way.', 'These languages cannot be run.']
+    assert not use(window, setup=presets.RunSetup([]))
+    assert window.messages == ['A run is under way.', 'These cannot be run.']
     assert shown(window) == {'a': ['ti'], 'b': ['ti']}
 
 
-def test_use_these_languages_changes_them(window, monkeypatch):
+def test_a_mel_file_is_taken_up_and_the_sets_stay(window):
+    import gtk_projects
+    pane = window.sets_widget
+    window.last_proto_lexicon = last = object()
+    assert use(window, mel='M')
+    assert window.sets_widget is pane               # nothing made again: the last run's sets stay
+    assert window.last_proto_lexicon is last
+    assert [m.glosses for m in window.mels] == [['water', 'rain']]
+    assert window.mel_document.filename.endswith('P.M.mel.xml')
+    (parameters,) = window.read_tables().values()
+    assert parameters.mels is window.mels
+    assert label(window) == 'Languages: all · MEL: M · Fuzzy: none'
+    assert gtk_projects.load_project_ui_settings('P')['mel'] == 'M'
+    # and put away
+    assert use(window)
+    assert window.mels is None and window.mel_document is None
+
+
+def test_a_mel_file_with_changes_not_saved_is_asked_about(window, monkeypatch):
+    from gi.repository import Gtk
+    assert use(window, mel='M')
+    window.mel_document.changed = True
+    window.status_bar.add_dirty('mel')
+    asked = []
+    monkeypatch.setattr(window, 'confirm_unsaved',
+                        lambda things: asked.append(things) or Gtk.ResponseType.REJECT)
+    assert use(window)
+    assert asked == [['the MEL file']] and not window.status_bar.dirtied
+
+
+def test_a_fuzzy_file_is_taken_up(window):
+    assert use(window, fuzzy='F')
+    (page,) = window.parameters_widget
+    assert page.fuzzy == {('a', 'tu'): 'ti'}
+    (parameters,) = window.read_tables().values()
+    assert parameters.fuzzy == {('a', 'tu'): 'ti'}
+    assert use(window, setup=presets.RunSetup(['a']), fuzzy='F')     # kept when the lexicons change
+    (parameters,) = window.read_tables().values()
+    assert parameters.fuzzy == {('a', 'tu'): 'ti'}
+    assert use(window)
+    assert window.read_tables()['P'].fuzzy is None
+
+
+def test_use_these_settings_changes_them(window, monkeypatch):
     import gtk_presets
     monkeypatch.setattr(gtk_presets.GLib, 'idle_add', lambda f, *args, **kwargs: f(*args))
-    window.languages_button._on_show(None)
-    window.languages_button.editor._on_toggled(None, '1')
-    window.languages_button._use()
+    button = window.run_setup_button
+    button._on_show(None)
+    button.editor._on_toggled(None, '1')
+    button.fuzzy_combo.set_active(1)
+    button._use()
     assert shown(window) == {'a': ['ti']}
     # the button is made again, naming them
-    assert window.languages_button.get_label() == 'Languages: Default, changed'
+    assert label(window) == 'Languages: Default, changed · MEL: none · Fuzzy: F'
 
 
 def test_a_preset_saved_from_the_window_can_then_be_used(window, project, monkeypatch):
     import gtk_presets
     monkeypatch.setattr(gtk_presets.GLib, 'idle_add', lambda f, *args, **kwargs: f(*args))
-    assert window.change_setup('BIG', None)
-    button = window.languages_button
+    assert use(window, 'BIG')
+    button = window.run_setup_button
     button._on_show(None)
     button.editor._on_toggled(None, '1')
     button.editor.save()                        # BIG now reads a only
@@ -401,3 +472,4 @@ def test_a_preset_saved_from_the_window_can_then_be_used(window, project, monkey
     button._use()
     assert shown(window) == {'a': ['tika']}
     assert window.selection['preset'] == 'BIG' and window.selection['setup'] is None
+

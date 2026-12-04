@@ -30,7 +30,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
-from gtk_presets import LanguagesButton, setup_label
+from gtk_presets import RunSetupButton
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
@@ -3114,15 +3114,14 @@ class StatusBar(Gtk.Box):
         self.show_all()
         self.dirtied = set()   # what has changed since the last save
 
-    def set_project_context(self, project, recon, mel, fuzzy, upstream=None, preset=None):
-        """Set the persistent project-context line in the status bar. (The
-        match type and suprasegmentals are not repeated here: they are shown,
+    def set_project_context(self, project, recon, upstream=None):
+        """Set the persistent project-context line in the status bar: the
+        project and its tables. (The languages, MEL and fuzzy file are on
+        the run setup button; the match type and suprasegmentals are shown,
         and edited, under Syllable Canon.)"""
         def fmt(val):
             return val if val else '—'
-        text = f'project: {fmt(project)}    ToC: {fmt(recon)}    MEL: {fmt(mel)}    Fuzzy: {fmt(fuzzy)}'
-        if preset:      # how the setup is named (gtk_presets.setup_label)
-            text += f'    languages: {preset}'
+        text = f'project: {fmt(project)}    ToC: {fmt(recon)}'
         if upstream:
             text += f'    upstream: {upstream}'
         self.project_label.set_text(text)
@@ -3230,6 +3229,19 @@ class LexiconEditorWindow(Gtk.Window):
         vbox.pack_start(picker_row, False, False, 0)
 
         self.show_all()
+
+def read_mels(filename):
+    """(the MEL file filename to edit, or None if it cannot be edited, and
+    its MELs); (None, None) for no filename."""
+    if not filename:
+        return None, None
+    try:
+        document = mel_edit.MelDocument(filename)
+        return document, document.mels
+    except Exception as e:   # read as before, and not editable
+        print(f'The MEL file cannot be edited: {e}')
+        return None, read.read_mel_file(filename)
+
 
 class REWindow(Gtk.Window):
 
@@ -3505,16 +3517,17 @@ class REWindow(Gtk.Window):
         self.run_spinner = Gtk.Spinner()
         self.run_status = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
         self.run_status.connect('activate-link', self._on_run_status_link)
-        # which languages it runs: click to change them (see change_setup)
-        self.languages_button = LanguagesButton(self.change_setup)
+        # what it runs: click to change it (see change_run_setup)
+        self.run_setup_button = RunSetupButton(self.change_run_setup)
         selection = getattr(self, 'selection', None)
         if settings is not None and selection is not None:
-            self.languages_button.set_current(projects.projects[selection['project']],
-                                              selection['project'], selection.get('preset'),
-                                              selection.get('setup'))
+            self.run_setup_button.set_current(
+                projects.projects[selection['project']], selection['project'],
+                selection.get('preset'), selection.get('setup'), selection['mel'],
+                selection['fuzzy'])
         run_row = Gtk.Box(spacing=8, margin=4)
-        run_row.pack_start(self.languages_button, False, False, 0)
         run_row.pack_start(self.upstream_button, False, False, 0)
+        run_row.pack_start(self.run_setup_button, False, False, 0)
         run_row.pack_start(self.run_spinner, False, False, 0)
         run_row.pack_start(self.run_status, True, True, 0)
 
@@ -3567,14 +3580,7 @@ class REWindow(Gtk.Window):
         # Read once and share across every proto-language node, rather than
         # re-reading the same MEL file per node. The MEL window edits these
         # Mel objects, so a run uses the MELs as edited.
-        self.mel_document, self.mels = None, None
-        if settings.mel_filename:
-            try:
-                self.mel_document = mel_edit.MelDocument(settings.mel_filename)
-                self.mels = self.mel_document.mels
-            except Exception as e:   # read as before, and not editable
-                print(f'The MEL file cannot be edited: {e}')
-                self.mels = read.read_mel_file(settings.mel_filename)
+        self.mel_document, self.mels = read_mels(settings.mel_filename)
         parameter_tree = RE.parameter_tree_from_settings(settings, self.mels)
         # A table's languages are those its correspondences mention, so an
         # empty table (as in a new project) has none, and the Correspondences
@@ -3633,21 +3639,20 @@ class REWindow(Gtk.Window):
         """Name the project's choices in the status bar."""
         selection = self.selection
         self.status_bar.set_project_context(selection['project'], selection['recon'],
-                                            selection['mel'], selection['fuzzy'],
-                                            selection['upstream'],
-                                            setup_label(selection.get('preset'),
-                                                        selection.get('setup') is not None))
+                                            selection['upstream'])
 
-    def change_setup(self, preset, setup):
+    def change_run_setup(self, preset, setup, mel, fuzzy):
         """Run the languages and lexicons of setup (a presets.RunSetup), or
-        if it is None of preset (a name, or None for the default), in the
+        if it is None of preset (a name, or None for the default), with the
+        MEL file mel and the fuzzy file fuzzy (names, or None), in the
         project open. The tables stay as they are, edited or not, and so
-        does the lexicon of a language that stays with it, edits and all;
-        one that goes is asked about first if it has edits not saved (as
-        is the MEL window, which closes). The last run's sets go: the run
-        is to do again. Returns whether the languages changed."""
+        does the lexicon of a language that stays, edits and all; a lexicon
+        that goes, or a MEL file put away, is asked about first if it has
+        changes not saved. The last run is kept, to compare the next with;
+        its sets stay shown unless the lexicons change. Returns whether it
+        changed them."""
         if self.running:
-            show_message(self, 'A run is under way.', 'Change the languages when it is done.',
+            show_message(self, 'A run is under way.', 'Change what it runs when it is done.',
                          Gtk.MessageType.INFO)
             return False
         parameter_tree = self.read_tables(serialize=True)
@@ -3657,20 +3662,33 @@ class REWindow(Gtk.Window):
         try:
             settings = read.read_settings(
                 projects.projects[self.project], self.project, selection['recon'],
-                mel_token=selection['mel'], fuzzy_token=selection['fuzzy'],
-                upstream=selection['upstream'],
+                mel_token=mel, fuzzy_token=fuzzy, upstream=selection['upstream'],
                 context_match_type=self.settings.context_match_type,
                 preset=preset, setup=setup)
+            new_mel = settings.mel_filename != self.settings.mel_filename
+            new_fuzzy = settings.fuzzy_filename != self.settings.fuzzy_filename
+            mel_document, mels = (read_mels(settings.mel_filename) if new_mel
+                                  else (self.mel_document, self.mels))
+            fuzzies = {name: read.read_fuzzy_file(settings.fuzzy_filename, normalizer(
+                           parameters.syllable_canon.context_match_type))
+                       for name, parameters in parameter_tree.items()} \
+                if new_fuzzy and settings.fuzzy_filename else {}
         except Exception as e:   # e.g. a stage of the tree left with no language
-            show_message(self, 'These languages cannot be run.', str(e), Gtk.MessageType.ERROR)
+            show_message(self, 'These cannot be run.', str(e), Gtk.MessageType.ERROR)
             return False
         lexicons = self.lexicons_widget.lexicons()
+        new_lexicons = (settings.attested != self.settings.attested
+                        or settings.upstream != self.settings.upstream)
         stay = [language for language, filename in settings.attested.items()
                 if language in lexicons and self.settings.attested.get(language) == filename]
-        unsaved = [language for language in lexicons
-                   if language not in stay and self.lexicon_unsaved(language, lexicons[language])]
+        unsaved = []
+        if new_lexicons:
+            unsaved = [f'the lexicon of {language}' for language in lexicons
+                       if language not in stay and self.lexicon_unsaved(language, lexicons[language])]
+        if new_mel and self.mel_document is not None and self.mel_document.changed:
+            unsaved.append('the MEL file')
         if unsaved:
-            answer = self.confirm_lexicons_left(unsaved)
+            answer = self.confirm_unsaved(unsaved)
             if answer == Gtk.ResponseType.ACCEPT:
                 self.save_project(None)
                 if self.status_bar.dirtied:     # not saved (cancelled, or a row is wrong)
@@ -3678,26 +3696,54 @@ class REWindow(Gtk.Window):
                 lexicons = self.lexicons_widget.lexicons()     # new entries have ids now
             elif answer != Gtk.ResponseType.REJECT:
                 return False
-        stay = [language for language in stay if language in self.on_disk_lexicons]
-        read_now = read.read_attested_lexicons(
-            settings, [language for language in settings.attested if language not in stay])
-        dirtied = self.status_bar.dirtied - {'lexicons'}
-        self.on_disk_lexicons = {language: self.on_disk_lexicons[language] if language in stay
-                                 else read_now[language] for language in settings.attested}
-        lexicons = {language: lexicons[language] if language in stay else read_now[language]
-                    for language in settings.attested}
-        self.settings.attested = settings.attested
-        self.settings.upstream = settings.upstream
-        selection['preset'], selection['setup'] = preset, setup
-        self.load(lexicons, parameter_tree)
-        for thing in dirtied:
-            self.status_bar.add_dirty(thing)
-        if any(self.lexicon_unsaved(language, lexicons[language]) for language in stay):
-            self.status_bar.add_dirty('lexicons')
+
+        dirtied = set(self.status_bar.dirtied)
+        if new_mel:
+            if self.mel_window is not None:     # it shows the MEL file put away
+                self.mel_window.destroy()
+                self.mel_window = None
+            self.mel_document, self.mels = mel_document, mels
+            self.settings.mel_filename = settings.mel_filename
+            dirtied.discard('mel')
+        if new_fuzzy:
+            self.settings.fuzzy_filename = settings.fuzzy_filename
+        for page in self.parameters_widget:
+            name = page.proto_language_name
+            if new_mel:
+                page.mels = parameter_tree[name].mels = mels
+            if new_fuzzy:
+                page.fuzzy = parameter_tree[name].fuzzy = fuzzies.get(name)
+        selection.update(preset=preset, setup=setup, mel=mel, fuzzy=fuzzy)
+        if new_lexicons:
+            stay = [language for language in stay if language in self.on_disk_lexicons]
+            read_now = read.read_attested_lexicons(
+                settings, [language for language in settings.attested if language not in stay])
+            dirtied.discard('lexicons')
+            self.on_disk_lexicons = {language: self.on_disk_lexicons[language]
+                                     if language in stay else read_now[language]
+                                     for language in settings.attested}
+            lexicons = {language: lexicons[language] if language in stay else read_now[language]
+                        for language in settings.attested}
+            self.settings.attested = settings.attested
+            self.settings.upstream = settings.upstream
+            self.load(lexicons, parameter_tree)
+            for thing in dirtied:
+                self.status_bar.add_dirty(thing)
+            if any(self.lexicon_unsaved(language, lexicons[language]) for language in stay):
+                self.status_bar.add_dirty('lexicons')
+        else:
+            if dirtied != self.status_bar.dirtied:      # the MEL file's changes, left
+                self.status_bar.clear_dirty()
+                for thing in dirtied:
+                    self.status_bar.add_dirty(thing)
+            self.run_setup_button.set_current(projects.projects[self.project], self.project,
+                                              preset, setup, mel, fuzzy)
         self.remember_selection()
         self.show_selection()
-        self.status_bar.set_hint(f'Reading {len(lexicons)} languages: '
-                                 f'{", ".join(lexicons)}. Run them with Batch All Upstream.')
+        self.status_bar.set_hint(f'{len(settings.attested)} languages, '
+                                 f'{"MEL " + mel if mel else "no MEL"}, '
+                                 f'{"fuzzy " + fuzzy if fuzzy else "no fuzzy"}: '
+                                 f'run them with Batch All Upstream.')
         return True
 
     def lexicon_unsaved(self, language, lexicon):
@@ -3707,17 +3753,16 @@ class REWindow(Gtk.Window):
         rows = lambda lex: [(f.glyphs, f.gloss, f.id) for f in lex.forms]
         return on_disk is None or rows(on_disk) != rows(lexicon)
 
-    def confirm_lexicons_left(self, languages):
-        """Ask what to do with the edits not saved of the lexicons of
-        languages, about to be left out: ACCEPT (save the project first),
-        REJECT (lose them), or anything else (cancel)."""
+    def confirm_unsaved(self, things):
+        """Ask what to do with the changes not saved of things ('the
+        lexicon of cz', 'the MEL file'), about to be put away: ACCEPT (save
+        the project first), REJECT (lose them), or anything else (cancel)."""
+        named = things[0] if len(things) == 1 else ', '.join(things[:-1]) + ' and ' + things[-1]
         dialog = Gtk.MessageDialog(transient_for=self, modal=True,
                                    message_type=Gtk.MessageType.WARNING,
-                                   text=f'The lexicon{"s" if len(languages) > 1 else ""} of '
-                                        f'{", ".join(languages)} '
-                                        f'{"have" if len(languages) > 1 else "has"} changes '
-                                        f'not saved.')
-        dialog.format_secondary_text('These languages will read another lexicon, or none. '
+                                   text=f'{named[0].upper()}{named[1:]} '
+                                        f'{"have" if len(things) > 1 else "has"} changes not saved.')
+        dialog.format_secondary_text('The run will use others in their place. '
                                      'Save the project first to keep the changes.')
         dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
         dialog.add_button('Don’t Save', Gtk.ResponseType.REJECT)

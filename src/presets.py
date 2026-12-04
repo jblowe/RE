@@ -22,7 +22,7 @@ import json
 import os
 import re
 
-from utils import lexicon_language, list_attested_languages, resolve_file
+from utils import find_candidates, lexicon_language, list_attested_languages, resolve_file
 
 SUFFIX = '.preset.toml'
 
@@ -139,7 +139,6 @@ def _key(language):
 
 def preset_names(project_path, project_code):
     """The presets of a project, by name."""
-    from utils import find_candidates
     return find_candidates(project_path, SUFFIX[1:], project_code)
 
 
