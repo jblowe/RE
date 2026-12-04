@@ -684,6 +684,12 @@ MORPHOLOGY_PAGE = [
         'each <b>Occurs</b> (once, optional, any number, one or more), which levels keep it, '
         'and the <b>Fewest segments</b> of <tt>ROOT</tt>, which keeps a root from being a '
         'single segment.',
+        'A root may also be given a <b>shape</b>, in the table file: '
+        '<tt>&lt;slot name="ROOT" shape="C+VC*|VC+"/&gt;</tt>, a pattern its correspondences’ '
+        'syllable types must make, written as the syllable canon is, in the letters of the '
+        '<b>Syllable</b> column (a row of two, <tt>ŭ</tt> as <tt>Y</tt> or <tt>y</tt>, meets it '
+        'with either). SLAVIC’s, <tt>C+[VYy][CVYy]*|[VYy]C[CVYy]*</tt>, wants a vowel or yer '
+        'and a consonant. The grid does not show it yet, but keeps it.',
         '<tt>ROOT</tt> is what is left once the other slots are filled, and every level keeps '
         'it. <b>Word</b> keeps every slot; a column of boxes for each level above it (by '
         'default <b>Stem</b> and <b>Root</b>) says which it keeps. A level keeps no slot the '

@@ -135,6 +135,58 @@ def test_a_root_has_at_least_its_minimum():
     assert shown(a_morphology(minimum={ROOT: 3}), cs_of('tapati')) == ['tapa-ti', 'tapati']
 
 
+def with_shape(pattern, rows=()):
+    """a_morphology with no fewest segments but a shape for the ROOT, and the
+    table (of rows) it is used with, whose syllable types the shape is
+    matched against."""
+    t = table(rows)
+    m = a_morphology(minimum={}, shapes={ROOT: pattern})
+    m.listed_correspondences(t.correspondences)
+    return m, t
+
+
+def test_a_root_has_its_shape():
+    # C+VC*|VC+: a vowel, with a consonant before or after it; not a vowel
+    # alone, nor two vowels
+    m, t = with_shape('C+VC*|VC+')
+    assert shown(m, cs_of('pati', t)) == ['pa-ti']
+    assert shown(m, cs_of('apti', t)) == ['ap-ti']
+    assert shown(m, cs_of('ati', t)) == []
+    assert shown(a_morphology(minimum={}), cs_of('ati')) == ['a-ti', 'ati']
+
+
+def test_a_root_s_shape_is_met_by_any_of_its_rows_syllable_types():
+    # *i is a V, and a y in the row i-weak: the shape is of the proto-forms,
+    # whichever of their rows a reconstruction has
+    m, t = with_shape('C+y', [('i-weak', '', 'y', 'i', 'i', 'i')])
+    assert shown(m, cs_of('piti', t)) == ['pi-ti']
+
+
+def test_a_root_s_shape_holds_in_a_morphology_read_back_from_a_checkpoint():
+    m, t = with_shape('C+VC*|VC+')
+    back = pickle.loads(pickle.dumps(m))
+    assert back.shapes == {ROOT: 'C+VC*|VC+'}
+    assert shown(back, cs_of('ati', t)) == []
+    assert shown(back, cs_of('pati', t)) == ['pa-ti']
+
+
+def test_a_shape_must_be_a_pattern_for_a_slot_of_the_canon():
+    with pytest.raises(ValueError, match='shape of the slot ROOT'):
+        Morphology('ROOT END?', shapes={ROOT: 'C+('})
+    with pytest.raises(ValueError, match='shape for slots'):
+        Morphology('ROOT END?', shapes={'SFX': 'C'})
+
+
+def test_a_root_without_its_shape_is_in_no_family():
+    # x ta-ti and y ta-pa share a root *ta, but a root that must end in a
+    # consonant (C+VC+) cannot be *ta, and *tati and *tapa are two vowels
+    entries = {'x': [('tati', 'to ta')], 'y': [('tapa', 'ta')]}
+    _, families = run(entries, morph=a_morphology(minimum={}))
+    assert [f.display for f in families['root']] == ['√ta']
+    _, families = run(entries, morph=a_morphology(minimum={}, shapes={ROOT: 'C+VC+'}))
+    assert families['root'] == []
+
+
 def test_a_morph_boundary_the_form_marks_must_fall_between_morphs():
     m = a_morphology()
     assert shown(m, cs_of('tapakati'), breaks=(4,)) == ['tapa-ka-ti']
@@ -227,7 +279,7 @@ XML = """<tableOfCorr>
   <morphology>
     <canon value="PFX? ROOT SFX* END?">
       <slot name="END" kind="inflection"/>
-      <slot name="ROOT" min="2"/>
+      <slot name="ROOT" min="2" shape="C+VC*|VC+"/>
       <level name="base" slots="PFX ROOT"/>
     </canon>
     <morph id="O" slot="PFX" function="around"><proto>o</proto></morph>
@@ -241,7 +293,7 @@ XML = """<tableOfCorr>
 
 
 def describe(m):
-    return (m.canon, m.kinds, m.minimum,
+    return (m.canon, m.kinds, m.minimum, m.shapes,
             [(l.name, sorted(l.slots)) for l in m.declared_levels],
             [(x.id, x.slot, x.function, x.proto, x.reflexes) for x in m.morphs])
 
@@ -249,7 +301,7 @@ def describe(m):
 def test_a_morphology_section_is_read():
     m = morphology.read_morphology(ET.fromstring(XML))
     assert describe(m) == (
-        'PFX? ROOT SFX* END?', {'END': 'inflection'}, {ROOT: 2},
+        'PFX? ROOT SFX* END?', {'END': 'inflection'}, {ROOT: 2}, {ROOT: 'C+VC*|VC+'},
         [('base', ['PFX', 'ROOT'])],
         [('O', 'PFX', 'around', 'o', {}),
          ('ADJ.LONG', 'END', 'definite adj.', 'ĭjĭ', {'rus': ['ij', 'yj']}),

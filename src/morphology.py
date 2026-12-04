@@ -65,6 +65,7 @@ import RE
 ROOT = 'ROOT'
 WORD = 'word'
 MAX_ANALYSES = 64          # a word, past which the rest are not tried
+NO_SYLLABLE = frozenset([''])   # the syllable types of a place the table has no row for
 MAX_SYLLABLE_TYPES = 256   # the syllable types a listed morph's proto-form may have
 
 
@@ -154,13 +155,16 @@ class Level:
 
 
 class Morphology:
-    def __init__(self, canon, morphs=(), kinds=None, levels=None, minimum=None):
+    def __init__(self, canon, morphs=(), kinds=None, levels=None, minimum=None, shapes=None):
         self.canon = canon
         self.morphs = list(morphs)
         self.kinds = dict(kinds or {})          # slot -> kind ('inflection', ...)
         # slot -> the fewest correspondences it may have; only ROOT's is used,
         # since a listed morph has the length it has
         self.minimum = dict(minimum or {})
+        # slot -> the pattern its syllable types must make (C+VC*|VC+), as the
+        # syllable canon is written; only ROOT's is used, as with minimum
+        self.shapes = {slot: p.strip() for slot, p in (shapes or {}).items() if p and p.strip()}
         self.declared_levels = list(levels or [])
         self.slots = canon_slots(canon)
         if ROOT not in self.slots:
@@ -181,6 +185,19 @@ class Morphology:
             self._regex = regex.compile(canon_pattern(canon, self._letter))
         except regex.error as e:
             raise ValueError(f'The morph canon "{canon}" cannot be read: {e}.') from None
+        unknown = sorted(set(self.shapes) - set(self.slots))
+        if unknown:
+            raise ValueError(f'A shape for slots the morph canon "{canon}" does not have: '
+                             f'{", ".join(unknown)}.')
+        for slot, pattern in self.shapes.items():
+            try:
+                regex.compile(pattern)
+            except regex.error as e:
+                raise ValueError(f'The shape of the slot {slot}, "{pattern}", cannot be '
+                                 f'read: {e}.') from None
+        # a proto-form of the table -> the syllable types of its rows (ŭ: Y and
+        # y), which a root's shape is matched against (listed_correspondences)
+        self._syllables = {}
         self._fit_cache = {}
         self._by_proto = collections.defaultdict(list)      # proto -> [Morph]
         for m in self.morphs:
@@ -207,6 +224,9 @@ class Morphology:
         self._starts.update(self._by_proto)
         self._searched = {}     # what a word's analyses depend on -> its analyses
         self._parts = _Parts()  # a place of a shape -> its proto-segments
+        pattern = self.shapes.get(ROOT)
+        self._root_shape = regex.compile(f'(?:{pattern})') if pattern else None
+        self._root_fits = {}    # a root's places' syllable types -> whether they fit
 
     def __getstate__(self):
         # the caches are not pickled (in a checkpoint): _searched may be
@@ -214,11 +234,13 @@ class Morphology:
         # which read back would be other objects than segment gives, and keys
         # made with them unlike keys made with segment's
         state = self.__dict__.copy()
-        for cache in ('_starts', '_searched', '_parts'):
+        for cache in ('_starts', '_searched', '_parts', '_root_shape', '_root_fits'):
             state.pop(cache, None)
         return state
 
     def __setstate__(self, state):
+        state.setdefault('shapes', {})         # a checkpoint from before shapes
+        state.setdefault('_syllables', {})
         self.__dict__.update(state)
         self._caches()
 
@@ -268,6 +290,10 @@ class Morphology:
                 types[c.proto_form].update(c.syllable_types)
                 for language, reflexes in c.daughter_forms.items():
                     forms[c.proto_form][language].update(r for r in reflexes if r)
+        syllables = {proto: frozenset(t) for proto, t in types.items()}
+        if syllables != self._syllables:
+            self._syllables = syllables
+            self._searched.clear()      # a root's shape is matched against them
         languages = sorted({language for by_language in forms.values() for language in by_language})
         lengths = sorted({len(p) for p in types})
         listed, notes = [], []
@@ -391,17 +417,37 @@ class Morphology:
                         matches.append((i, m, j + 1))
             if len(matches) - first > 1:
                 matches[first:] = sorted(matches[first:], key=lambda imj: order[imj[1]])
+        # with a shape for the ROOT, a root depends on its places' syllable
+        # types too (a zero has none; a listed morph is no part of a root)
+        types = None
+        if self._root_shape is not None and self._syllables:
+            syllables = self._syllables
+            types = tuple(syllables.get(p, NO_SYLLABLE) if isinstance(p, str) else NO_SYLLABLE
+                          for p in proto)
         # the analyses depend on no more than that, which many words share
         # (BIG SLAVIC's million words, a hundred thousand)
-        case = (n, tuple(listed), tuple(matches), tuple(breaks), most)
+        case = (n, tuple(listed), tuple(matches), tuple(breaks), most, types)
         found = self._searched.get(case)
         if found is None:
-            found = self._searched[case] = tuple(self._search(n, listed, matches, breaks, most))
+            found = self._searched[case] = tuple(self._search(n, listed, matches, breaks, most,
+                                                              types))
         return list(found)
 
-    def _search(self, n, listed, matches, breaks, most):
+    def root_fits(self, types):
+        """Whether a root of places with these syllable types (each a set:
+        the types of the rows of its proto-form) has the ROOT's shape, in
+        one choice of them."""
+        found = self._root_fits.get(types)
+        if found is None:
+            shape = self._root_shape
+            found = self._root_fits[types] = any(
+                shape.fullmatch(''.join(choice)) for choice in itertools.product(*types))
+        return found
+
+    def _search(self, n, listed, matches, breaks, most, types=None):
         """The analyses of a word of n places, with these matches, listed
-        places and breaks (_word_analyses)."""
+        places and breaks (_word_analyses); types, the places' syllable
+        types, where the ROOT has a shape."""
         ends = collections.defaultdict(list)        # i -> [(morph, j)]
         for (i, m, j) in matches:
             ends[i].append((m, j))
@@ -430,6 +476,8 @@ class Morphology:
                 analysis.pop()
             if not has_root:
                 for j in range(i + shortest_root, listed_from[i] + 1):
+                    if types is not None and not self.root_fits(types[i:j]):
+                        continue
                     analysis.append((ROOT, None, i, j))
                     search(j, analysis, letters + root_letter, True)
                     analysis.pop()
@@ -720,6 +768,8 @@ def read_morphology(tree, norm=lambda x: x):
              if s.get('kind')}
     minimum = {s.get('name'): int(s.get('min')) for s in canon_el.iterfind('slot')
                if (s.get('min') or '').strip().isdigit()}
+    shapes = {s.get('name'): s.get('shape').strip() for s in canon_el.iterfind('slot')
+              if (s.get('shape') or '').strip()}
     levels = [Level(l.get('name'), (l.get('slots') or '').split())
               for l in canon_el.iterfind('level')]
     morphs = []
@@ -730,7 +780,7 @@ def read_morphology(tree, norm=lambda x: x):
         morphs.append(Morph(m.get('id') or '', m.get('slot') or '', m.get('function') or '',
                             norm((m.findtext('proto') or '').strip()), reflexes,
                             opaque=(m.get('opaque') or '').strip().lower() in ('yes', 'true')))
-    return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, minimum)
+    return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, minimum, shapes)
 
 
 def morphology_element(parent, morphology, ET):
@@ -743,6 +793,8 @@ def morphology_element(parent, morphology, ET):
             attributes['kind'] = morphology.kinds[slot]
         if slot in morphology.minimum:
             attributes['min'] = str(morphology.minimum[slot])
+        if slot in getattr(morphology, 'shapes', {}):
+            attributes['shape'] = morphology.shapes[slot]
         if attributes:
             ET.SubElement(canon_el, 'slot', name=slot, **attributes)
     for level in morphology.declared_levels:
