@@ -3,6 +3,7 @@ reconstruction into morphs, the keys of the levels above the word, reading
 and writing a table's <morphology> section, and the families made of
 reconstructions alike at a level."""
 
+import pickle
 import types
 
 import lxml.etree as ET
@@ -194,6 +195,19 @@ def test_suprasegmentals_are_left_out_of_parsing_and_keys():
     cs = tuple(by_id[i] for i in ['t', 'á', 'p', 'a', 't', 'i'])
     m = a_morphology()
     assert keys(m, cs, 'stem', supra={'́'}) == {'tapa', 'tapati'}
+
+
+def test_a_morphology_read_back_analyses_and_keys_as_before():
+    # (in a checkpoint) without what it keeps to go faster, which it makes
+    # anew: keys of the proto-segments of this program (segment), as before
+    m = a_morphology()
+    cs = cs_of('kuku tapakati')
+    stem = m.levels[1]
+    before = [(m.display(cs, a), m.key(cs, a, stem)) for a in m.analyses(cs)]
+    assert not {'_starts', '_searched', '_parts'} & set(m.__getstate__())
+    read_back = pickle.loads(pickle.dumps(m))
+    assert [(read_back.display(cs, a), read_back.key(cs, a, stem))
+            for a in read_back.analyses(cs)] == before
 
 
 def test_display_at_a_level_marks_what_it_leaves_out():

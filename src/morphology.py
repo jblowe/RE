@@ -168,8 +168,8 @@ class Morphology:
         self._caches()
 
     def _caches(self):
-        """What analysis keeps, to go faster: made anew for a morphology
-        read back from a checkpoint, which does not hold it
+        """What analysis and keys keep, to go faster: made anew for a
+        morphology read back from a checkpoint, which does not hold them
         (__getstate__)."""
         # each beginning of a morph's proto-form -> the morphs it is the whole
         # proto-form of (none if it only begins some), in their order
@@ -179,11 +179,15 @@ class Morphology:
                 self._starts.setdefault(proto[:k], [])
         self._starts.update(self._by_proto)
         self._searched = {}     # what a word's analyses depend on -> its analyses
+        self._parts = _Parts()  # a place of a shape -> its proto-segments
 
     def __getstate__(self):
-        # the caches are not pickled (in a checkpoint): _searched may be large
+        # the caches are not pickled (in a checkpoint): _searched may be
+        # large, and _parts holds this program's proto-segments (segment),
+        # which read back would be other objects than segment gives, and keys
+        # made with them unlike keys made with segment's
         state = self.__dict__.copy()
-        for cache in ('_starts', '_searched'):
+        for cache in ('_starts', '_searched', '_parts'):
             state.pop(cache, None)
         return state
 
@@ -424,7 +428,7 @@ class Morphology:
 
     def keys_of_shape(self, shape, analyses, level):
         """[key_of_shape(shape, a, level) for a in analyses]."""
-        segments = _segments(shape)
+        segments, at = self._segments(shape)
         slots = level.slots
         keys = []
         for analysis in analyses:
@@ -432,9 +436,9 @@ class Morphology:
             last_end = None
             for (slot, m, start, end) in analysis:
                 if last_end is not None and start > last_end:
-                    kept.append(segments[last_end])     # the word boundary between
+                    kept.append(segments[at[last_end]])     # the word boundary between
                 if slot in slots:
-                    kept.extend(_kept(segments[start:end]))
+                    kept += segments[at[start]:at[end]]
                 last_end = end
             keys.append(tuple(kept))
         return keys
@@ -444,7 +448,7 @@ class Morphology:
         proto-segments), words apart: how it divides its key, which two
         analyses with the same key may do differently (*o-ko and *oko are
         both the stem oko)."""
-        segments = _segments(shape)
+        segments, at = self._segments(shape)
         slots = level.slots
         structures = []
         for analysis in analyses:
@@ -452,12 +456,29 @@ class Morphology:
             last_end = None
             for (slot, m, start, end) in analysis:
                 if last_end is not None and start > last_end:
-                    kept.append(segments[last_end])     # the word boundary between
+                    kept.append(segments[at[last_end]])     # the word boundary between
                 if slot in slots:
-                    kept.append((slot, tuple(_kept(segments[start:end]))))
+                    kept.append((slot, tuple(segments[at[start]:at[end]])))
                 last_end = end
             structures.append(tuple(kept))
         return structures
+
+    def _segments(self, shape):
+        """The proto-segments of shape's places in a row (_Parts), and
+        where each place's begin in them: shape[i:j]'s are
+        segments[at[i]:at[j]]."""
+        parts = self._parts
+        segments = list(map(parts.__getitem__, shape))
+        if parts.uneven.keys().isdisjoint(shape):       # a proto-segment a place, as mostly
+            return segments, range(len(shape) + 1)
+        segments, at = [], [0]
+        for place in shape:
+            if place in parts.uneven:
+                segments += parts.uneven[place]
+            else:
+                segments.append(parts[place])
+            at.append(len(segments))
+        return segments, at
 
     def display(self, cs, analysis, level=None):
         """kortŭk-ŭjĭ; at a level, only its slots: kortŭk-, a slot left out
@@ -485,22 +506,28 @@ def _strip(proto_form, supra):
 
 _SEGMENTS = {}
 
-def _segments(shape):
-    """The proto-segment (segment) of each place of a shape, its word
-    boundaries as themselves, None for a zero."""
-    return [p if isinstance(p, RE.Boundary)
-            else tuple(segment(x) for x in p.pieces) if isinstance(p, Listed)
-            else segment(p) if p else None for p in shape]
 
+class _Parts(dict):
+    """A place of a shape -> its proto-segment (segment), a word boundary
+    as itself; or None, and uneven[place] its proto-segments, if it has
+    more or fewer: a listed morph's own (*ka: k, a, as a regular parse has
+    them), none for a zero."""
+    def __init__(self):
+        super().__init__()
+        self.uneven = {}
 
-def _kept(segments):
-    """The proto-segments of segments (a span of _segments): a listed
-    morph's own (*ka: k, a, as a regular parse has them), no zeros."""
-    for s in segments:
-        if isinstance(s, tuple):
-            yield from s
-        elif s is not None:
-            yield s
+    def __missing__(self, place):
+        if isinstance(place, RE.Boundary):
+            found = (place,)
+        elif isinstance(place, Listed):
+            found = tuple(segment(x) for x in place.pieces)
+        else:
+            found = (segment(place),) if place else ()
+        if len(found) == 1:
+            self[place] = found[0]
+        else:
+            self[place], self.uneven[place] = None, found
+        return self[place]
 
 
 def _regular(pieces, forms, language):
