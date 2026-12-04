@@ -13,7 +13,9 @@ and from how RE parses and groups forms today ([[file:../src/RE.py::1312][projec
   the whole.
 - Boundaries (~-~ affix, ~=~ clitic, space for a word) become real
   symbols that pass through Rules and the tokenizer and can be named in
-  contexts. Segmentation marked in the data wins; where there is none,
+  contexts. They say how closely a piece is bound; what it is (root,
+  affix, particle) comes from the morph table, with a designated root
+  that a particle lacks and a compound has twice (section 7, proposed). Segmentation marked in the data wins; where there is none,
   it is inferred from the morph canon.
 - In a context, =*x= names the proto side and =x= the modern side.
 - A *Morphology table*, shaped like the table of correspondences, lists
@@ -128,6 +130,10 @@ Symbols, after the Leipzig glossing rules:
 
 - They pass through Rules and the tokenizer without taking up a
   segment, and come out in the proto-form: *kortŭk-ŭjĭ.
+- (2026-12-04) A boundary says how closely a piece is bound, not what
+  it is, and the data keeps its citation: bcs se, a second-position
+  clitic, stays /smijati se/. What a piece is comes from the morph
+  table (section 7).
 - Contexts in rules and correspondences can name them beside the
   segment they condition: =_-= before a morph boundary, =k-_= after k
   and one, =_-K= before one and a member of K, ~_=~ before a clitic
@@ -488,6 +494,132 @@ different cells. Full support would mean entries with several cells
 reconstruction inside RE. It is powerful, but no project has the data
 yet.
 
+** 7. Boundaries, particles and compounds (proposed, 2026-12-04)
+
+Agreed in principle on 2026-12-04; nothing of it is built, and the
+details below are open.
+
+*** Two jobs in one symbol
+
+A boundary answers two questions today:
+
+| Question                                              | =-= | ~=~ | space |
+|-------------------------------------------------------+-----+-----+-------|
+| Do sound change and the syllable canon see across it? | yes | no  | no    |
+| Does each side need a root of its own?                | no  | yes | yes   |
+
+The data pulls the two apart:
+
+|                    | in the same phonological word  | a phonological word of its own |
+|--------------------+--------------------------------+--------------------------------|
+| no root of its own | rus smejátʹ-sja                | bcs smijati se                 |
+| a root of its own  | a solid compound, rus vodo-pád | HALE73 ˥mi ˥tsʰəm              |
+
+bcs se is a second-position clitic: it stands after whatever comes first
+in the clause, not on the verb, so =smijati=se= would give it a host it
+does not have. Yet the entry is /smijati se/: the particle belongs to
+the lexeme, while it moves freely in the sentence. HALE73's compounds
+are separate words, each with its tone, and one lexeme with two roots.
+Today the first is read as two words, se a root (√se, with every reading
+a word has: *se, *sę, *sě…), and the second makes a family of its own,
+√ᴬtʰaŋ ᴬkʰa, apart from √ᴬtʰaŋ and √ᴬkʰa.
+
+The same morph also stands at different points of the cline from word
+to clitic to affix in different languages. Proto-Slavic *sę was a
+mobile enclitic; bcs, cz, sl, pl and ocs keep it so, and rus fused it
+into -sja. A boundary that said what a morph is would make REFL one
+kind of thing in rus and another in bcs.
+
+*** The proposal
+
+- A boundary says how integrated a form is, as the language cites it ::
+  =-= inside a phonological word (sound change and the syllable canon
+  run across it), ~=~ before a clitic leaning on its host, a space
+  between words (~=~ and a space restart the canon, and =#= matches
+  there). The data keeps its citation: bcs /smijati se/ keeps its
+  space, and no ~=~ is written in by analysis. What each piece is
+  (root, affix, particle) comes from the morph table and the canon.
+- Boundaries correspond :: as a segment does, a boundary may have
+  reflexes: rus ∅ (-sja fused) beside a space elsewhere. Then the
+  proto-form's boundary is reconstructed by the comparative method,
+  not taken from a spelling: *bojati sę, with rus univerbation the
+  innovation. A rule can do it today: a rus rule, ~=~ → ∅ before sja,
+  gave the set *bojati=sę in a test (untested with a space).
+- A designated root :: the root is privileged already, by its name: the
+  code knows the slot =ROOT=, reads =min= and =shape= only for it, and
+  the root level is the one that keeps =ROOT= alone. The canon should
+  say which slot is the root, and =min= and =shape= belong to it. That
+  allows two things a word cannot have today, where each word must have
+  exactly one root (=has_root= in =Morphology._search=; the =ROOT+= of
+  section 3's TGTM example was never built):
+  - A word with no root :: a word that a particle's listed morphs fill
+    wholly: bcs se is REFL *sę, and /smijati se/ is *smĭja-ti sę, with
+    no √se. A particle's morph may be a word of its own (after a space
+    or ~=~) or fused (rus -sja). Only listed morphs may stand without a
+    root, so not every short word becomes a particle.
+  - A lexeme with more than one root :: a compound, written apart
+    (HALE73) or solid, one phonological word whose seam is =-= or
+    unmarked (rus vodopád). The canon says how many roots a lexeme may
+    have. A compound is not written with ~=~: that is a clitic's
+    boundary, and a compound's members are lexical words. A =+= for a
+    compound's seam inside a word only if a project needs the data to
+    tell it from an affix boundary.
+- A compound is in the root family of each of its roots :: as STEDT
+  tags each syllable of a compound with its own etymon. Its sets are a
+  stem family under √ᴬtʰaŋ and again under √ᴬkʰa, headed √ᴬtʰaŋ √ᴬkʰa
+  (a √ before each root). The other way, today's, is a family of its
+  own keyed by both roots and linked to neither.
+- A particle is left out of the stem :: as REFL is now (a slot after
+  END that the stem drops), so reflexive and plain verbs share a stem
+  family.
+
+*** What it would give
+
+Mostly compounds that share only some members (partial cognates).
+HALE73 today, distinct headwords:
+
+|               | headwords | in a word-level set | parse, in no set | fail |
+|---------------+-----------+---------------------+------------------+------|
+| one word      |     3,119 | 956 (31%)           |            1,395 |  452 |
+| several words |     1,506 | 20 (1%)             |              981 |  322 |
+
+A compound is in a set only if every member corresponds and the
+meanings match, and languages seldom build the same compound. The root
+level finds 52 of them, in 31 two-root families. In each root's family,
+most of the 981 would stand under the roots they share, and each root's
+reconstruction would rest on more reflexes. Whether a compound with one
+member that fails could still join under the other is not known.
+
+SLAVIC gains little until its particles are back: the small data has 4
+bcs /X se/ and 5 rus -sja verbs; BIG has 46 rus -sja verbs and no
+particle in cz, pl, sl or ocs, as slavic_big_lexicons.py dropped them
+(Not yet, below).
+
+The cost: a short word after a space may be a particle or a word with a
+root, so there are more analyses to weigh; allowing only listed
+particles keeps that in bounds.
+
+*** Open
+
+- How the canon names the root: an attribute (=<slot name="ROOT"
+  root="yes"/>=), or the name =ROOT= kept as the mark.
+- How the canon writes a particle slot and a lexeme of several words
+  (=… END? REFL?= with REFL marked a particle, say).
+- Boundaries in correspondence rows, or rules only.
+- Compounds in each root's family (proposed) or in a family of their
+  own.
+- Word-level sets stay whole-form: partial cognacy is found above the
+  word, not by sets of a compound and a simple word.
+
+*** Order of work, if agreed
+
+1. A designated root in the canon, with =min= and =shape= on it.
+2. Particles: a word that listed particle morphs fill needs no root
+   (bcs /smijati se/ as *smĭja-ti sę).
+3. Several roots in a lexeme, each in its root family, keyed with a √
+   before each root (HALE73).
+4. Boundaries that correspond (rus -sja fused, a space elsewhere).
+
 * SLAVIC, worked through
 
 | Exceptions                                   | With the module                                                 |
@@ -518,6 +650,8 @@ yet.
    with families in REgtk, the sets XML and REwww.*
 5. Relation types on merges (section 4).
 6. Inflectional paradigms (section 6).
+7. Boundaries, particles and compounds (section 7): proposed
+   2026-12-04, to come before 5 and 6.
 
 * Cost
 
@@ -861,10 +995,11 @@ then took out the vowelless roots and the stems cut short before *tʹ
   the morph (=<morph marked="yes">=, say) so that its reflexes are matched
   only after a marked boundary, inference being the fallback for the
   others (Decisions, below).
-- Clitics. bcs /smijati se/ is read as two words, /se/ with every
-  reading a word of its own has (*se, *sę, *sě…), and joins nothing;
-  slavic_big_lexicons.py drops reflexive particles from the IDS and NEL
-  forms, which it should not.
+- Clitics, particles and compounds (section 7). bcs /smijati se/ is
+  read as two words, /se/ with every reading a word of its own has
+  (*se, *sę, *sě…), and joins nothing; HALE73's compounds are families
+  of their own; slavic_big_lexicons.py drops reflexive particles from
+  the IDS and NEL forms, which it should not.
 - A warning for a headword with a comma or parentheses (sl had /roža,
   cvet/ and /(po)duhati/ until 2026-12-04).
 - A context that names which morphs meet at a boundary (a prefix's end,
@@ -884,5 +1019,9 @@ then took out the vowelless roots and the stems cut short before *tʹ
   output, and configurable in the morph canon, since TGTM and others may
   need different ones.
 - Allofams :: always the linguist's decision.
+- Boundaries (2026-12-04) :: say how closely a piece is bound, as the
+  data cites it; what each piece is comes from the morph table and a
+  designated root (section 7). Agreed in principle; the details are
+  open.
 - Listed reflexes and contexts :: a context element with =*= names the
   proto side, one without names the modern side (section 1).
