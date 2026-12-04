@@ -830,9 +830,15 @@ def summary(result):
 
 
 def subfamilies(family):
-    """The families of the level below that family holds, by their keys."""
-    return sorted((c for c in family.children if isinstance(c, Family)),
-                  key=lambda c: sort_key(c.display))
+    """The families of the level below that family holds, by their keys:
+    found once, as a stem family may hold a thousand sets, and the Sets
+    pane and the dictionary ask for each of them (set_analysis)."""
+    found = getattr(family, '_subfamilies', None)
+    if found is None or found[0] != len(family.children):
+        found = family._subfamilies = (len(family.children), sorted(
+            (c for c in family.children if isinstance(c, Family)),
+            key=lambda c: sort_key(c.display)))
+    return list(found[1])
 
 
 def one_below(family):
