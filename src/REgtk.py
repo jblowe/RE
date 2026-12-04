@@ -38,6 +38,7 @@ from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
 from gtk_dictionary import DictionaryWindow
+import app_nap
 import mel_edit
 
 class WrappedTextBuffer():
@@ -3344,6 +3345,8 @@ class REWindow(Gtk.Window):
             return
         self.running = True
         self._show_running()
+        # not slowed by App Nap behind another window, till it is shown (see _let_nap)
+        self._run_activity = app_nap.hold('Batch All Upstream')
         thread = threading.Thread(target=self._batch_upstream, daemon=True,
                                   args=(lexicons, parameter_tree,
                                         time.monotonic(), self.loads))
@@ -3385,8 +3388,18 @@ class REWindow(Gtk.Window):
         GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads,
                       parameter_tree, isolates)
 
+    def _let_nap(self, at_once=False):
+        """Let macOS nap the app again (see app_nap): once what a run made
+        is shown, the panes filled and laid out, unless at_once."""
+        activity, self._run_activity = getattr(self, '_run_activity', None), None
+        if at_once:
+            app_nap.release(activity)
+        else:
+            GLib.idle_add(lambda: app_nap.release(activity), priority=GLib.PRIORITY_LOW)
+
     def _run_done(self, proto_lexicon, seconds, loads, parameter_tree=None, isolates=None):
         self.running = False
+        self._let_nap()
         if loads != self.loads:   # another project was opened during the run
             self._show_run_status('')
             return False
@@ -3430,6 +3443,7 @@ class REWindow(Gtk.Window):
 
     def _run_failed(self, exc_info, loads):
         self.running = False
+        self._let_nap(at_once=True)
         if loads != self.loads:
             self._show_run_status('')
             return False
