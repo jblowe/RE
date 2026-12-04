@@ -490,8 +490,7 @@ yet.
 4. Levels (section 3), with families in the sets XML, the REgtk Sets
    pane and REwww. Done when SLAVIC runs without its morphology
    exceptions and those forms land in stem- or root-level sets. *Built,
-   with families in REgtk and their own files, not yet in the sets XML or
-   REwww.*
+   with families in REgtk, the sets XML and REwww.*
 5. Relation types on merges (section 4).
 6. Inflectional paradigms (section 6).
 
@@ -569,8 +568,24 @@ On the =morphology= branch:
   root √ko with bcs ko "who". A form in no family below is taken by
   any of its analyses. (Without this, SLAVIC had 323 root families, 132
   of them grouping or joining; with it, 310 and 108.)
-  REcli writes them to ={project}.{run}.families.txt= and =.xml=;
-  REgtk's run makes them too (=RE.add_families=) and shows them two
+  Every run's sets XML has them (REcli's, REwww's; 2026-12-04), in a
+  =<families>= section after =<sets>=: a =<level>= for each level above
+  the word, the finest first, saying the slots it sets aside (=drops=),
+  with its families in order, all of them (=single="yes"= on those that
+  hold one thing and no reflex outside it, which views hide). A family
+  (=id= stem.12) has its key, languages and number of reflexes, its
+  =<meaning>= (=differ="yes"=), its other keys (=<also>=), the families
+  below it as =<member ref>= (=same="yes"= for a root that is all of one
+  stem), its sets as =<set ref>= by their ids in =<sets>=, each with the
+  analyses that put it there (the first the one shown) and their
+  functions, and the reflexes it joins (=<joined>=) under their
+  reconstruction. Families are written level by level with references,
+  not nested, as a stem can be under two roots and some under none.
+  REcli also writes the families that group or join to
+  ={project}.{run}.families.txt=. REwww has a Families tab for such a
+  run (Roots | Stems, a search, "Hide … with only one …", Counts; a
+  set's id goes to the Sets tab), and its Browse tab shows the levels as
+  views of a sets file (=families2html.xsl=). REgtk's run makes them too (=RE.add_families=) and shows them two
   ways. The Sets pane's button at the end of its bar (Sets, Stem
   families, Root families) lists a level's families in place of the
   sets, each level saying what it sets aside (stem families: sets alike
@@ -694,8 +709,7 @@ fewer segments the root has.
   for rus ras-), not only that one is there.
 - A context that names a listed reflex as attested (=_-ij=), or an
   innovation: it waits on =*= in contexts.
-- Families in the sets XML and REwww; the morphology in REwww's table
-  editor; a CSV export of it.
+- The morphology in REwww's table editor; a CSV export of it.
 - Semantic control of families (above).
 - Relation types on merges (section 4); paradigms (section 6).
 
