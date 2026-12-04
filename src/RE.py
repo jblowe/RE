@@ -621,13 +621,37 @@ class Statistics:
         # print(note)
         self.debug_notes.append(note)
 
+# A context element may name a boundary (see BOUNDARY_SYMBOLS) next to the
+# segment it conditions: '-' a morph boundary, '=' a clitic boundary. In a
+# left context 'X-' is X and then a morph boundary, in a right context '-X'
+# a morph boundary and then X; '-' alone is any morph boundary. X, a segment
+# or a class, is seen past the boundary. An element that names none sees
+# through a morph boundary, as it always has.
+CONTEXT_BOUNDARIES = ('-', '=')
+
+def split_boundary(element, side):
+    """(the boundary element names next to the segment it conditions, or
+    None; the rest of it): side 0 for a left context ('X-'), 1 for a right
+    one ('-X')."""
+    if side == 0 and element[-1:] in CONTEXT_BOUNDARIES:
+        return element[-1], element[:-1]
+    if side == 1 and element[:1] in CONTEXT_BOUNDARIES:
+        return element[0], element[1:]
+    return None, element
+
+def join_boundary(boundary, rest, side):
+    if boundary is None:
+        return rest
+    return rest + boundary if side == 0 else boundary + rest
+
 def expanded_contexts(rule, i, sound_classes):
     contexts = set()
     if rule.context[i] is None:
         return None
     for context in rule.context[i]:
-        if context in sound_classes:
-            contexts.update(sound_classes[context])
+        boundary, rest = split_boundary(context, i)
+        if rest in sound_classes:
+            contexts.update(join_boundary(boundary, member, i) for member in sound_classes[rest])
         else:
             contexts.add(context)
     return contexts
@@ -981,6 +1005,35 @@ class RContextQueue:
                 new.append(new_group)
         return RContextQueue(new)
 
+    def pass_boundary(self, symbol):
+        """The queue past a boundary in the form (BOUNDARY_SYMBOLS), or False
+        if a context waiting to be met cannot pass it. A morph boundary is
+        seen through, but by a context that names it ('-k', '-'), which
+        meets it. A clitic or word boundary ends the phonological word: '#'
+        is met there, and '=' (or '=k') at a clitic boundary."""
+        new = []
+        for contexts in self.todo:
+            group, met = [], False
+            for context in contexts:
+                if context.startswith(symbol):
+                    if context == symbol:
+                        met = True
+                    else:
+                        group.append(context[len(symbol):])
+                elif symbol == '-':
+                    group.append(context)
+                elif context == '#':
+                    met = True
+            if met:
+                continue
+            if not group:
+                return False
+            new.append(group)
+        return RContextQueue(new)
+
+    def names_morph_boundary(self):
+        return any(context.startswith('-') for contexts in self.todo for context in contexts)
+
     # We are in the 'end' state if there are no outstanding contexts
     # or the only group left has an end of parse marker '#'.
     def end(self):
@@ -999,11 +1052,24 @@ class RContextQueue:
 # multiple analysis to try, and hence we just scan the form at each
 # stage and perform string substitution to get the form at a previous
 # stage.
+#
+# Boundaries the form marks (BOUNDARY_SYMBOLS) take up no segment: a
+# context sees through a morph boundary unless it names one ('-k'), and a
+# clitic or word boundary ends a phonological word, so '#' is met before it
+# and '$' after it. A context that names a morph boundary the form does not
+# mark is met, in a table with a morphology, by one the morphology must
+# find: the boundary is put in the earlier form, which the tokenizer then
+# reads as marked, and the reconstruction is made only if an analysis has a
+# morph boundary there (make_tokenizer's placed). Without a morphology, only
+# boundaries the form marks meet it.
+_INFERRED = 'inferred'
+
 def make_apply_rules(parameters, language):
     rules = parameters.table.rules
     sound_classes = parameters.syllable_canon.sound_classes
     rule_map, token_lengths, max_stage = partition_rules(rules, language)
     lost = rule_map.get('', [])   # outcome ∅: the form has nothing where the input was
+    infer = getattr(parameters, 'morphology', None) is not None
 
     # expand out the cover class abbreviations
     for rule in rules:
@@ -1012,10 +1078,40 @@ def make_apply_rules(parameters, language):
             expanded_contexts(rule, 1, sound_classes))
 
     def matches_this_left_context(rule, input):
-        return (rule.context[0] is None or
-                any(input.endswith(context) if context != '$'
-                    else input == ''
-                    for context in rule.expanded_context[0]))
+        """Whether rule's left context is met at the end of input (the
+        earlier form so far): True; _INFERRED if by a morph boundary to be
+        put there (see above); or False."""
+        if rule.context[0] is None:
+            return True
+        seen = input.replace('-', '') if '-' in input else input
+        inferred = False
+        for context in rule.expanded_context[0]:
+            boundary, rest = split_boundary(context, 0)
+            if context == '$':
+                if seen == '' or seen.endswith((' ', '=')):
+                    return True
+            elif boundary is None:
+                if seen.endswith(context):
+                    return True
+            elif input.endswith(context):
+                return True
+            elif (boundary == '-' and infer and seen and not seen.endswith((' ', '='))
+                  and not input.endswith('-') and input.endswith(rest)):
+                inferred = True
+        return _INFERRED if inferred else False
+
+    def consume(rqueue, segment):
+        """(rqueue past segment, whether a morph boundary is to be put before
+        it: see above), or None if a context waiting to be met is not."""
+        rmatch = rqueue.match_consume(segment)
+        if rmatch:
+            return rmatch, False
+        if infer and rqueue.names_morph_boundary():
+            past = rqueue.pass_boundary('-')
+            rmatch = past and past.match_consume(segment)
+            if rmatch:
+                return rmatch, True
+        return None
 
     def apply_rules(form):
         # for each stage, generate the candidate forms for the next
@@ -1027,8 +1123,12 @@ def make_apply_rules(parameters, language):
                 form_length = len(form)
                 def apply(rule, next_position, input, rqueue, applied_rules, restored):
                     segment = rule_segment(rule.input)
-                    rmatch = rqueue.match_consume(segment)
-                    if rmatch and matches_this_left_context(rule, input):
+                    left = matches_this_left_context(rule, input)
+                    consumed = consume(rqueue, segment) if left else None
+                    if consumed is not None:
+                        rmatch, boundary_before = consumed
+                        if left is _INFERRED or boundary_before:
+                            input += '-'
                         gen(next_position, input + segment,
                             rmatch.add_rule_right_contexts(rule),
                             applied_rules + [rule], restored)
@@ -1058,9 +1158,16 @@ def make_apply_rules(parameters, language):
                             if rule.stage == stage:
                                 apply(rule, next_position, input, rqueue, applied_rules, False)
                     next_token = form[position]
-                    rmatch = rqueue.match_consume(next_token)
-                    if rmatch:
-                        gen(position + 1, input + next_token, rmatch, applied_rules)
+                    if next_token in BOUNDARY_SYMBOLS:
+                        past = rqueue.pass_boundary(next_token)
+                        if past:
+                            gen(position + 1, input + next_token, past, applied_rules)
+                        return
+                    consumed = consume(rqueue, next_token)
+                    if consumed is not None:
+                        rmatch, boundary_before = consumed
+                        gen(position + 1, input + ('-' if boundary_before else '') + next_token,
+                            rmatch, applied_rules)
                 gen(0, '', RContextQueue([]), [])
             for (candidate, history) in candidates:
                 gen_next_candidates(candidate, history)
@@ -1085,12 +1192,15 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         correspondences,
         accessor)
     # a morph's listed reflexes (morphology.Listed): a parse with one is kept
-    # only if the morph canon can place it where it fell
+    # only if the morph canon can place it where it fell; and one with a
+    # morph boundary (marked in the form, or put there for a context that
+    # names one: see make_apply_rules) only if an analysis has one there
     listed = frozenset(correspondences[len(parameters.table.correspondences):])
-    morphology = getattr(parameters, 'morphology', None) if listed else None
+    morphology = getattr(parameters, 'morphology', None)
+    morph_boundary = BOUNDARIES['-']
 
     def placed(parse):
-        if not any(c in listed for c in parse):
+        if not any(c in listed or c is morph_boundary for c in parse):
             return True
         cs, breaks = without_morph_boundaries(parse)
         return morphology.can_place(cs, breaks, supra_segmentals)
@@ -1468,7 +1578,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         if blank and parses:
             parses.update([v for p in list(parses) for v in regular_as_listed(p)])
         unplaced = set()
-        if listed and parses:
+        if morphology is not None and parses:
             unplaced = {p for p in parses if not placed(p)}
             parses -= unplaced
         if not parses and not unplaced:
@@ -1508,7 +1618,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             # every parse had a listed morph where the morph canon has no place
             reasons = sorted({
                 f'*{correspondences_as_proto_form_string(p)}: the morph canon has no place for '
-                + ', '.join(dict.fromkeys(c.id for c in p if c in listed)) for p in unplaced})
+                + (', '.join(dict.fromkeys(c.id for c in p if c in listed))
+                   or 'a morph boundary where the form or a context puts one')
+                for p in unplaced})
             extra = len(reasons) - _MAX_FAILURE_REASONS
             reasons = reasons[:_MAX_FAILURE_REASONS] + ([f'… and {extra} more'] if extra > 0 else [])
             statistics._pending_failure_reasons = reasons
