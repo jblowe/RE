@@ -92,3 +92,21 @@ def test_a_word_that_cannot_end_says_so():
     _, statistics = RE.project_back([lexicon], parameters(), RE.Statistics())
     (failed,) = statistics.failed_parses
     assert failed.failure_reasons
+
+
+def test_a_reconstruction_divided_in_two_places_keeps_the_later_whatever_the_order(monkeypatch):
+    # *t is nothing in x: pa-ki is *pat-ki or *pa-tki, one reconstruction;
+    # the later division is kept, *t with the morph before, as a final
+    rows = [('t0', '', 'C', 't', '∅')]
+    params = parameters(rows, canon='(C?VC?)+')
+    make_tokenizer = RE.make_tokenizer
+    for backwards in (False, True):
+        def ordered(*args, **kw):
+            tokenize = make_tokenizer(*args, **kw)
+            return lambda form, statistics: sorted(
+                tokenize(form, statistics), reverse=backwards,
+                key=lambda parse: [i for i, c in enumerate(parse) if c is RE.BOUNDARIES['-']])
+        monkeypatch.setattr(RE, 'make_tokenizer', ordered)
+        assert ('patki', (3,)) in reconstructions('pa-ki', params)
+        assert ('patki', (2,)) not in reconstructions('pa-ki', params)
+

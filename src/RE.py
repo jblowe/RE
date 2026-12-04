@@ -1840,7 +1840,14 @@ def project_back(lexicons, parameters, statistics):
         all_failure_memo = {}   # glyphs → all-depths {pos: [reasons]} dict
 
         # glyphs → {reconstruction: where its morph boundaries are}, for the
-        # forms that mark some (see without_morph_boundaries)
+        # forms that mark some (see without_morph_boundaries). Parses of one
+        # reconstruction may divide it in more than one place, where a
+        # correspondence the form has no letters for is beside a boundary
+        # (DEMO93 tuk ⁴ʈo-sim: *ᴮgro-tsim and *ᴮgrot-sim, *t being ∅ in
+        # tuk): the latest division is kept, so such a correspondence goes
+        # with the morph before the boundary, as a final does, whatever
+        # order the parses come in. (With a morphology, a division no
+        # analysis has is gone already: see make_tokenizer's placed.)
         breaks_memo = {}
 
         def get_parses(glyphs):
@@ -1855,7 +1862,9 @@ def project_back(lexicons, parameters, statistics):
                     cs, breaks = without_morph_boundaries(x)
                     parses.append((cs, history))
                     if breaks:
-                        breaks_memo.setdefault(glyphs, {}).setdefault(cs, breaks)
+                        known = breaks_memo.setdefault(glyphs, {})
+                        if breaks > known.get(cs, ()):
+                            known[cs] = breaks
             memo[glyphs] = parses
             if not parses:
                 # Capture failure reasons left by the last tokenize call.
