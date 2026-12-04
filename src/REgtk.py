@@ -30,7 +30,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
-from gtk_presets import setup_label
+from gtk_presets import LanguagesButton, setup_label
 from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
@@ -3505,7 +3505,15 @@ class REWindow(Gtk.Window):
         self.run_spinner = Gtk.Spinner()
         self.run_status = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
         self.run_status.connect('activate-link', self._on_run_status_link)
+        # which languages it runs: click to change them (see change_setup)
+        self.languages_button = LanguagesButton(self.change_setup)
+        selection = getattr(self, 'selection', None)
+        if settings is not None and selection is not None:
+            self.languages_button.set_current(projects.projects[selection['project']],
+                                              selection['project'], selection.get('preset'),
+                                              selection.get('setup'))
         run_row = Gtk.Box(spacing=8, margin=4)
+        run_row.pack_start(self.languages_button, False, False, 0)
         run_row.pack_start(self.upstream_button, False, False, 0)
         run_row.pack_start(self.run_spinner, False, False, 0)
         run_row.pack_start(self.run_status, True, True, 0)
@@ -3629,6 +3637,95 @@ class REWindow(Gtk.Window):
                                             selection['upstream'],
                                             setup_label(selection.get('preset'),
                                                         selection.get('setup') is not None))
+
+    def change_setup(self, preset, setup):
+        """Run the languages and lexicons of setup (a presets.RunSetup), or
+        if it is None of preset (a name, or None for the default), in the
+        project open. The tables stay as they are, edited or not, and so
+        does the lexicon of a language that stays with it, edits and all;
+        one that goes is asked about first if it has edits not saved (as
+        is the MEL window, which closes). The last run's sets go: the run
+        is to do again. Returns whether the languages changed."""
+        if self.running:
+            show_message(self, 'A run is under way.', 'Change the languages when it is done.',
+                         Gtk.MessageType.INFO)
+            return False
+        parameter_tree = self.read_tables(serialize=True)
+        if parameter_tree is None:
+            return False
+        selection = self.selection
+        try:
+            settings = read.read_settings(
+                projects.projects[self.project], self.project, selection['recon'],
+                mel_token=selection['mel'], fuzzy_token=selection['fuzzy'],
+                upstream=selection['upstream'],
+                context_match_type=self.settings.context_match_type,
+                preset=preset, setup=setup)
+        except Exception as e:   # e.g. a stage of the tree left with no language
+            show_message(self, 'These languages cannot be run.', str(e), Gtk.MessageType.ERROR)
+            return False
+        lexicons = self.lexicons_widget.lexicons()
+        stay = [language for language, filename in settings.attested.items()
+                if language in lexicons and self.settings.attested.get(language) == filename]
+        unsaved = [language for language in lexicons
+                   if language not in stay and self.lexicon_unsaved(language, lexicons[language])]
+        if unsaved:
+            answer = self.confirm_lexicons_left(unsaved)
+            if answer == Gtk.ResponseType.ACCEPT:
+                self.save_project(None)
+                if self.status_bar.dirtied:     # not saved (cancelled, or a row is wrong)
+                    return False
+                lexicons = self.lexicons_widget.lexicons()     # new entries have ids now
+            elif answer != Gtk.ResponseType.REJECT:
+                return False
+        stay = [language for language in stay if language in self.on_disk_lexicons]
+        read_now = read.read_attested_lexicons(
+            settings, [language for language in settings.attested if language not in stay])
+        dirtied = self.status_bar.dirtied - {'lexicons'}
+        self.on_disk_lexicons = {language: self.on_disk_lexicons[language] if language in stay
+                                 else read_now[language] for language in settings.attested}
+        lexicons = {language: lexicons[language] if language in stay else read_now[language]
+                    for language in settings.attested}
+        self.settings.attested = settings.attested
+        self.settings.upstream = settings.upstream
+        selection['preset'], selection['setup'] = preset, setup
+        self.load(lexicons, parameter_tree)
+        for thing in dirtied:
+            self.status_bar.add_dirty(thing)
+        if any(self.lexicon_unsaved(language, lexicons[language]) for language in stay):
+            self.status_bar.add_dirty('lexicons')
+        self.remember_selection()
+        self.show_selection()
+        self.status_bar.set_hint(f'Reading {len(lexicons)} languages: '
+                                 f'{", ".join(lexicons)}. Run them with Batch All Upstream.')
+        return True
+
+    def lexicon_unsaved(self, language, lexicon):
+        """Whether lexicon (as the lexicons pane has it) differs from its
+        file as last read or saved."""
+        on_disk = self.on_disk_lexicons.get(language)
+        rows = lambda lex: [(f.glyphs, f.gloss, f.id) for f in lex.forms]
+        return on_disk is None or rows(on_disk) != rows(lexicon)
+
+    def confirm_lexicons_left(self, languages):
+        """Ask what to do with the edits not saved of the lexicons of
+        languages, about to be left out: ACCEPT (save the project first),
+        REJECT (lose them), or anything else (cancel)."""
+        dialog = Gtk.MessageDialog(transient_for=self, modal=True,
+                                   message_type=Gtk.MessageType.WARNING,
+                                   text=f'The lexicon{"s" if len(languages) > 1 else ""} of '
+                                        f'{", ".join(languages)} '
+                                        f'{"have" if len(languages) > 1 else "has"} changes '
+                                        f'not saved.')
+        dialog.format_secondary_text('These languages will read another lexicon, or none. '
+                                     'Save the project first to keep the changes.')
+        dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        dialog.add_button('Don’t Save', Gtk.ResponseType.REJECT)
+        dialog.add_button('Save Project', Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+        answer = dialog.run()
+        dialog.destroy()
+        return answer
 
     def create_checkpoint(self, widget):
         checkpoint_path = choose_file(self, 'Create Checkpoint', Gtk.FileChooserAction.SAVE,

@@ -369,12 +369,13 @@ def create_lexicon_from_parms(language_forms):
     return lexicons
 
 
-def read_attested_lexicons(settings):
+def read_attested_lexicons(settings, languages=None):
+    """The lexicons of settings (of languages only, if given)."""
     norm = nfd if getattr(settings, 'context_match_type', None) == 'glyphs' else nfc
     return {language: read_lexicon(os.path.join(settings.directory_path,
                                                 settings.attested[language]),
                                    norm=norm)
-            for language in settings.attested}
+            for language in (settings.attested if languages is None else languages)}
 
 
 def read_tabular_lexicons(filename, columns, delimiter='\t'):

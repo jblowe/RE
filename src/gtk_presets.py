@@ -3,12 +3,11 @@ lexicons (presets.RunSetup), as a list of the project's languages, each
 with a box to tick and a menu of its lexicons, under a menu of the
 project's presets. The project chooser shows it; a setup changed from its
 preset can be saved as a preset, or used as it is (the chooser remembers
-it in re_settings.toml)."""
-import os
-
+it in re_settings.toml). In the main window, LanguagesButton pops it up to
+change the languages of the project open."""
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk
+from gi.repository import GLib, Gtk
 
 import presets
 from gtk_common import Pane, make_clickable_button, show_message
@@ -34,6 +33,7 @@ class RunSetupEditor(Gtk.Box):
         self.own = {}               # language -> the lexicon named after it
         self.presets = {}           # name -> RunSetup
         self._loading = False
+        self.after_dialog = lambda: None    # called when the Save as Preset dialog closes
 
         bar = Gtk.Box(spacing=6)
         bar.pack_start(Gtk.Label(label='Languages:'), False, False, 0)
@@ -247,3 +247,71 @@ class RunSetupEditor(Gtk.Box):
                 continue
             break
         dialog.destroy()
+        self.after_dialog()
+
+
+class LanguagesButton(Gtk.MenuButton):
+    """"Languages: BIG": the languages the project open runs, as
+    setup_label names them. Clicked, it pops up a RunSetupEditor showing
+    them, to change them there, and Use These Languages calls apply(preset,
+    setup) (setup: the RunSetup, or None for the preset's), which changes
+    them in the project and returns whether it did."""
+
+    def __init__(self, apply):
+        super().__init__()
+        self.apply = apply
+        self.current = None         # (project_path, project_code, preset, setup) run now
+        self._shown = None          # (preset, setup) as the editor showed them when popped up
+        self.set_tooltip_text('Which languages a run reads, and from which lexicons')
+
+        # Not modal: a modal popover closes when a menu of its own (a
+        # lexicon's, the presets') or the Save as Preset dialog opens. So
+        # it closes with its buttons, or this one.
+        self.popover = Gtk.Popover(modal=False)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=8)
+        self.editor = RunSetupEditor(on_change=self._update)
+        self.editor.after_dialog = self.popover.popup
+        box.pack_start(self.editor, True, True, 0)
+        buttons = Gtk.Box(spacing=6)
+        self.use_button = make_clickable_button('Use These Languages', lambda _: self._use())
+        self.use_button.set_tooltip_text('Read these lexicons in place of the ones open. '
+                                         'The tables stay as they are; the run is to do again')
+        buttons.pack_end(self.use_button, False, False, 0)
+        buttons.pack_end(make_clickable_button('Cancel', lambda _: self.popover.popdown()),
+                         False, False, 0)
+        box.pack_start(buttons, False, False, 0)
+        box.show_all()
+        self.popover.add(box)
+        self.popover.set_size_request(520, 380)
+        self.popover.connect('show', self._on_show)
+        self.set_popover(self.popover)
+        self.set_current(None, None)
+
+    def set_current(self, project_path, project_code, preset=None, setup=None):
+        """The project open (None: none) and what it runs: preset (a name,
+        or None for the default) and setup (a RunSetup changed from it, or
+        None)."""
+        self.current = (project_path, project_code, preset, setup) if project_path else None
+        self.set_label(f'Languages: {setup_label(preset, setup is not None) or DEFAULT_NAME}')
+        self.set_sensitive(self.current is not None)
+
+    def _on_show(self, _popover):
+        """Show what is run now, whatever was changed and not used before."""
+        self._shown = None
+        try:
+            self.editor.load(*self.current)
+        except Exception as e:
+            print(f'The languages cannot be listed: {e}')
+        self._shown = (self.editor.preset(), self.editor.setup())
+        self._update()
+
+    def _update(self):
+        if self._shown is not None:
+            self.use_button.set_sensitive((self.editor.preset(), self.editor.setup()) != self._shown)
+
+    def _use(self):
+        preset = self.editor.preset()
+        setup = self.editor.setup() if self.editor.changed() else None
+        self.popover.popdown()
+        # later: applying them makes the window's widgets again, this one too
+        GLib.idle_add(lambda: self.apply(preset, setup) and False)
