@@ -46,7 +46,9 @@ parsing.
 """
 
 import collections
+import contextlib
 import functools
+import gc
 import itertools
 import unicodedata
 
@@ -351,7 +353,12 @@ class Morphology:
                     analysis.pop()
 
         search(0, [], '', False)
+        # search refers to itself, a cycle that would keep it, ends and the
+        # rest until the next collection: millions of objects for BIG SLAVIC,
+        # whose collecting took half the time its families did
+        search = None
         return found
+
 
     def key(self, cs, analysis, level, supra=()):
         """The proto-segments of cs in the level's slots, words apart: one
@@ -658,6 +665,23 @@ class Family:
         self.alternatives = []          # displays of other keys with the same reflexes
 
 
+@contextlib.contextmanager
+def _collector_paused():
+    """Python's cycle collector off, as it was after. families makes
+    millions of objects, most kept till it is done, and the collector,
+    going through them again and again as they grew, took a third of its
+    time (BIG SLAVIC); it makes no cycles (see _word_analyses) for the
+    collector to find."""
+    enabled = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if enabled:
+            gc.enable()
+
+
+@_collector_paused()
 def families(morphology, statistics, word_sets, associated_mels_table, only_with_mel,
              supra=()):
     """{level name: [Family]} for each level above the word, the coarsest
