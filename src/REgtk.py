@@ -709,6 +709,29 @@ class DisableableRowsMixin:
 USED_NEVER = '#f2b8b5'
 USED_ONCE = '#fbe3e1'
 
+
+def show_filled(view, store, visible, sorted_before=None, sort_funcs=None):
+    """Show store, once it is filled, in view: filtered by visible
+    (model, iter_, data) and sorted, as sorted_before (the sort model it
+    replaces) was sorted, with sort_funcs ({column: compare(model, a, b,
+    sort model)}). Returns (filter, sort model).
+
+    Fill a store before it is shown: GTK passes each row added to a store
+    through the filter and the sort model over it, which costs more the
+    more rows they hold, and BIG SLAVIC's Table index (100,000 rows) took
+    minutes to fill that way, a fresh store seconds."""
+    filtered = store.filter_new()
+    filtered.set_visible_func(visible)
+    sorted_ = Gtk.TreeModelSort(model=filtered)
+    for column, compare in (sort_funcs or {}).items():
+        sorted_.set_sort_func(column, compare, sorted_)
+    column, order = (sorted_before.get_sort_column_id() if sorted_before is not None
+                     else (None, None))
+    if column is not None:
+        sorted_.set_sort_column_id(column, order)
+    view.set_model(sorted_)
+    return filtered, sorted_
+
 def used_markup(text, count, counts=False):
     """Markup for text used by count reflexes in the sets (None: not known),
     with the count of text used more than once after it if counts."""
@@ -1512,6 +1535,8 @@ class SetsWidget(Gtk.Box):
     # ids; the number of attestations; the MEL or meaning; the
     # correspondences (or rules) the ids are of; the language; the form,
     # set or family; a note after the text, in grey
+    COLUMNS = (str, str, int, str, object, object, object, str)
+
     def __init__(self,
                  on_id_clicked=lambda l, id: None,
                  form_actions=None,
@@ -1520,7 +1545,7 @@ class SetsWidget(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
 
-        self.store = Gtk.TreeStore(str, str, int, str, object, object, object, str)
+        self.store = Gtk.TreeStore(*self.COLUMNS)
         self.mode = WORD           # or the name of a level of the families shown
         self.proto_lexicon = None
         self.families = None       # {level name: [Family]} of the last run, or None
@@ -2102,17 +2127,20 @@ class SetsWidget(Gtk.Box):
         self.mel_column.set_title('mel' if self.mode == WORD else 'Meaning')
 
     def _fill(self):
-        self.store.clear()
+        # a fresh store, shown once it is filled (see show_filled)
+        self.store = Gtk.TreeStore(*self.COLUMNS)
         self._differ = {}
-        if self.proto_lexicon is None:
-            return
-        if self.mode == WORD:
-            for form in self.proto_lexicon.forms:
-                self._form_row(None, form, None)
-        else:
-            for family in self.families[self.mode]:
-                self._family_row(family)
-        self.update_result_count()
+        if self.proto_lexicon is not None:
+            if self.mode == WORD:
+                for form in self.proto_lexicon.forms:
+                    self._form_row(None, form, None)
+            else:
+                for family in self.families[self.mode]:
+                    self._family_row(family)
+        self.filter, self.sorted = show_filled(self.view, self.store, self._filter_func,
+                                               self.sorted)
+        if self.proto_lexicon is not None:
+            self.update_result_count()
 
     def _refill_in_place(self):
         """The rows made again, the view kept where it was."""
@@ -2312,6 +2340,7 @@ class IsolatesWidget(Gtk.Box):
         self.store = Gtk.TreeStore(str, str, str, object)
 
         view = Gtk.TreeView.new_with_model(self.store)
+        self.view = view
 
         view.set_search_equal_func(all_columns_search_func, None)
         view.set_search_column(0)
@@ -2328,6 +2357,9 @@ class IsolatesWidget(Gtk.Box):
             form_actions.attach(view, object_row_key(3))
 
     def populate(self, isolates):
+        # filled while the view does not show it, as a view costs every row
+        # added to its model (see show_filled)
+        self.view.set_model(None)
         self.store.clear()
 
         def store_row(parent, form, isolate):
@@ -2368,6 +2400,7 @@ class IsolatesWidget(Gtk.Box):
                     self.store.append(parent=row, row=['...', '', '', form])
                     break
                 store_row(row, recon, form)
+        self.view.set_model(self.store)
 
 class FailedParsesWidget(Pane):
     # Columns: language, form, gloss, and the form itself (object).
@@ -2483,16 +2516,12 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
         # int = visible_refs (updated after filter)
         # object = form target (None for parent rows)
         # object = attested form the row is about (lexicon index only)
-        self.store = Gtk.TreeStore(str, int, object, object)
-        self.filter = self.store.filter_new()
-        self.filter.set_visible_func(self._filter_func)
         self.enum = EnumerationWidget(['any'] + languages, 'any',
                                       lambda: self.apply_filter())
-        self.sorted = Gtk.TreeModelSort(model=self.filter)
-        view = Gtk.TreeView.new_with_model(self.sorted)
+        view = Gtk.TreeView()
         self.view = view
-
-        self.sorted.set_sort_func(0, natural_compare, self.sorted)
+        self.sorted = None
+        self._show(self._new_store())
         view.set_search_equal_func(all_columns_search_func, None)
         view.set_search_column(0)
 
@@ -2541,19 +2570,30 @@ class IndexWidget(Gtk.Box, HyperLinkMixin):
         self.filter.refilter()
         self.update_visible_counts()
 
+    def _new_store(self):
+        return Gtk.TreeStore(str, int, object, object)
+
+    def _show(self, store):
+        """Show store, once it is filled (see show_filled); returns it."""
+        self.store = store
+        self.filter, self.sorted = show_filled(self.view, store, self._filter_func, self.sorted,
+                                               {0: natural_compare})
+        return store
+
     def populate(self, correspondence_index, rule_index, morph_index=None,
                  exception_index=None):
-        self.store.clear()
+        store = self._new_store()
         for (thing, forms) in itertools.chain(correspondence_index.items(),
                                               rule_index.items(),
                                               (morph_index or {}).items(),
                                               (exception_index or {}).items()):
-            row = self.store.append(parent=None,
-                                    row=[thing.brief_summary(),
-                                         len(forms),
-                                         None, None])
+            row = store.append(parent=None,
+                               row=[thing.brief_summary(),
+                                    len(forms),
+                                    None, None])
             for form in forms:
-                self.store.append(parent=row, row=[str(form), None, form, None])
+                store.append(parent=row, row=[str(form), None, form, None])
+        self._show(store)
         self.update_visible_counts()
 
 class TableIndexWidget(IndexWidget):
@@ -2570,21 +2610,22 @@ class LexiconIndexWidget(IndexWidget):
             form_actions.attach(self.view, object_row_key(3))
 
     def populate(self, proto_lexicon):
-        self.store.clear()
+        store = self._new_store()
         lexicon_index = collections.defaultdict(set)
         for form in proto_lexicon.forms:
             for support in form.attested_support:
                 if support.language == self.language:
                     lexicon_index[support].add(form)
         for (attested, forms) in lexicon_index.items():
-            row = self.store.append(parent=None,
-                                    row=[str(attested),
-                                         len(forms),
-                                         None,
-                                         attested])
+            row = store.append(parent=None,
+                               row=[str(attested),
+                                    len(forms),
+                                    None,
+                                    attested])
             for form in forms:
-                self.store.append(parent=row,
-                                  row=[str(form), None, form, attested])
+                store.append(parent=row,
+                             row=[str(form), None, form, attested])
+        self._show(store)
         self.update_visible_counts()
 
 class LexiconIndicesWidget(Gtk.Notebook):

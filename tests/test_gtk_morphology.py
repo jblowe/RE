@@ -705,3 +705,17 @@ def test_the_table_index_lists_the_exceptions_and_their_sets():
     index = REgtk.TableIndexWidget(lambda form: None, LANGUAGES)
     index.populate({}, {}, None, {tapu: {'*tapa'}})
     assert [(row[0], row[1]) for row in index.store] == [('Exception: y tapu (to tap) → ‡tapa', 1)]
+
+
+def test_the_panes_keep_their_sort_when_filled_again():
+    # each fill shows a fresh store (REgtk.show_filled), sorted as before
+    a = RE.Quirk('', '', 'y', 'tapu', 'to tap', 'tapa', '', '', [])
+    b = RE.Quirk('', '', 'x', 'kapi', 'to cap', 'kapa', '', '', [])
+    index = REgtk.TableIndexWidget(lambda form: None, LANGUAGES)
+    index.populate({}, {}, None, {a: set(), b: {'*kapa', '*kapi'}})
+    index.sorted.set_sort_column_id(1, Gtk.SortType.DESCENDING)
+    index.populate({}, {}, None, {a: {'*tapa'}, b: {'*kapa', '*kapi'}})
+    assert index.sorted.get_sort_column_id() == (1, Gtk.SortType.DESCENDING)
+    assert [(row[0], row[1]) for row in index.sorted] == [
+        ('Exception: x kapi (to cap) → ‡kapa', 2), ('Exception: y tapu (to tap) → ‡tapa', 1)]
+    assert index.view.get_model() is index.sorted
