@@ -261,7 +261,11 @@ matched wherever the form has the reflex, and the tokenizer keeps a
 reconstruction only if the morph canon can place each listed morph where
 it fell (=Morphology.can_place=); a form with none placed fails with
 that reason. A morph whose slot nothing may follow (an ending) has the
-context =_#=, so it is tried at the end of a word only. It is matched as
+context =_#=, so it is tried at the end of a word only. That context
+places the morph; it is no sound change, so by Panini's principle a
+listed morph blocks no row of the table and is blocked by none (NOM *i,
+listed in one language only, had kept the regular *i from ending a word
+in every language). It is matched as
 the tokenizer matches any correspondence, after the Rules, and the
 correspondences beside it see the proto-segment at its edge
 (=RE.seen_by_context=), as sound change sees through a morph boundary:
@@ -326,8 +330,8 @@ The syllable canon does not see it, as it does not see a morph boundary
 they see none in a correspondence with no proto-form: a context naming a
 segment or a class is not met across it, and the elsewhere rows apply. Its
 edges are morph boundaries, so =_-= and =-_= are met there, but not =_-K=.
-By Panini's principle it blocks, and is blocked by, nothing: only a
-correspondence with its proto-form could. In a family's key it is itself,
+By Panini's principle it blocks, and is blocked by, nothing, as a
+listed morph does not. In a family's key it is itself,
 where the level keeps its slot (the stem *mat‹USK›- is not *mat-), and is
 dropped with the slot (√mat). So a word with an innovation is in a word
 set only with words that share it (a set of the languages that made it,

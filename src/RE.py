@@ -922,9 +922,17 @@ def next_correspondence_map(parameters):
     # proto-form instead of trying every pair: with no such candidates
     # (e.g. a large generated table with no contexts) the loops cost next
     # to nothing, rather than growing with the cube of the table's size.
+    #
+    # The principle orders the rows of the table. A morph's listed reflexes
+    # (morphology.Listed) are no row: matched whole where the morph canon
+    # places the morph, they neither block a row nor are blocked by one.
+    # (NOM *i, listed in y only and so final only, _#, would else keep the
+    # regular *i from ending a word in every language.)
+    rows = parameters.table.correspondences
+    listed = frozenset(correspondences[len(rows):])
     with_left_context = collections.defaultdict(list)
     with_right_context = collections.defaultdict(list)
-    for c2 in correspondences:
+    for c2 in rows:
         if c2.context[0] is not None:
             with_left_context[c2.proto_form].append(c2)
         if c2.context[1] is not None:
@@ -934,6 +942,8 @@ def next_correspondence_map(parameters):
         nextcs_ = list(nextcs)
         nextcs_set = set(nextcs_)
         for nextc1 in nextcs_:
+            if nextc1 in listed:
+                continue
             # more_specific_left_context(nextc2, nextc1) needs a left
             # context on nextc2
             for nextc2 in with_left_context[nextc1.proto_form]:
@@ -951,7 +961,7 @@ def next_correspondence_map(parameters):
                         break
         # both cases below need more_specific_right_context(c2, c), i.e. a
         # right context on c2
-        for c2 in with_right_context[c.proto_form]:
+        for c2 in (() if c in listed else with_right_context[c.proto_form]):
             if (c != c2) and (c.proto_form == c2.proto_form):
                 # X / R_Y unconditionally blocks all rules X / R_Z where Y
                 # is more specific than Z from transitioning to
@@ -983,7 +993,7 @@ def next_correspondence_map(parameters):
     # X / V_W (Y, Z more specific than V, W) from ending the word when the
     # correspondence before it matches Y.
     final_blockers = collections.defaultdict(list)
-    for c in correspondences:
+    for c in rows:
         if not (c.context[1] is None or '#' in c.expanded_context[1]):
             continue      # c cannot end a word anyway
         for c2 in with_right_context[c.proto_form]:

@@ -309,6 +309,22 @@ def test_an_ending_s_listed_reflex_is_matched_whole_at_the_end_of_a_word():
     assert tokenizer(params, 'x')('tapasu') == set()
 
 
+def test_a_listed_morph_of_one_segment_blocks_no_row_by_panini():
+    # NOM *i, listed in y only, at the end of a word only (_#), is no row of
+    # the table: the regular *i still ends x's words, and y's
+    params = parameters(morph=a_morphology(morphs=[Morph('NOM', 'END', 'nominative', 'i',
+                                                         {'y': ['e']})]))
+    x, y = tokenizer(params, 'x'), tokenizer(params, 'y')
+    assert 't a p i' in x('tapi')
+    assert y('tape') == {'t a p NOM'}
+    assert 't a p i' in y('tapi')
+    # nor does a row of the table block the morph (k1 / t_#, more specific)
+    params = parameters(rows=[('i2', 't_#', 'V', 'i', 'u', 'u')],
+                        morph=a_morphology(morphs=[Morph('NOM', 'END', 'nominative', 'i',
+                                                         {'y': ['e']})]))
+    assert tokenizer(params, 'y')('tate') == {'t a t NOM'}
+
+
 def test_a_blank_cell_s_reading_of_a_listed_morph_aligns_by_its_regular_reflexes():
     # the usage counts align each reflex of a set to its reconstruction: x's
     # tapati, read as *t a p a INF, shows INF as the correspondences make *ti
