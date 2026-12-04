@@ -1844,7 +1844,7 @@
         <seg>yi</seg>
       </modern>
     </morph>
-    <morph id="ADJ.LONG.1" slot="END" function="definite adj.">
+    <morph id="ADJ.LONG" slot="END" function="definite adj.">
       <proto>ĭjĭ</proto>
       <modern dialecte="cz">
         <seg>í</seg>
@@ -1880,7 +1880,7 @@
         <seg>tʹ</seg>
       </modern>
     </morph>
-    <morph id="INF.1" slot="END" function="infinitive">
+    <morph id="INF" slot="END" function="infinitive">
       <proto>tʹi</proto>
       <modern dialecte="pl">
         <seg>c</seg>
