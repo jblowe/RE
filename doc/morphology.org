@@ -298,12 +298,17 @@ the others regular: the run is the same, 925 sets, 308 stem families,
 one set, *da-ti.
 
 An allomorph is a row of its own, in the same slot with the same
-function, and an id of its own. The engine knows nothing of allomorphy,
-and needs nothing: a gloss is the function, and a reconstruction's IDs
-say which allomorph it has. So SLAVIC's =tʹi-inf= (*tʹi# for cz -ci, pl
--c, bcs -ći, sl -či, rus -čʹ, ocs -šti: the infinitive of velar stems,
-*tek-ti > *tetʹi) became INF.1, *tʹi, listing only pl -c and rus -čʹ.
-The sets are the same, 925, with *retʹi and *tetʹi ending in INF.1; but
+function and the same id as its morph: a gloss is the function, and a
+reconstruction's proto-form says which allomorph it has. The stem
+decides which allomorph a morph takes (*tek-ti > *tetʹi), so a family
+holds only one (section 3). Variants any stem may take are not
+allomorphs in this sense but morphs of their own: ids of their own, the
+same function, and they block nothing. So SLAVIC's =tʹi-inf= (*tʹi# for
+cz -ci, pl -c, bcs -ći, sl -či, rus -čʹ, ocs -šti: the infinitive of
+velar stems) became a second INF row, *tʹi, listing only pl -c and rus
+-čʹ (first as INF.1, an id of its own, until families came to block on
+allomorphs, 2026-12-04). The sets are the same, 925, with *retʹi and
+*tetʹi ending in *tʹi; but
 what is left of such a word for its root lacks the velar (*te-, not
 *tek-), and those roots join unrelated short ones: *te- 'flow' with ta,
 *tu- 'beat' with tu 'here', *že- 'burn' with žíti 'live'. So 311 stem
@@ -414,6 +419,19 @@ ocs, bcs) and *stop-alo (bcs, sl) instead of flattening them:
 Shown as a grid, derivatives down the side and languages across the top,
 a family is a comparative derivational paradigm. The gaps show which
 language never formed, or lost, which derivative.
+
+A family takes one allomorph (rows of one id, section 2) of each morph
+in the slots its level sets aside and the level below keeps: a stem its
+ending's, a root its prefixes' and suffixes'. The reconstructions of a
+key that have two are two stems, and the key is split, a family each:
+*tě- (INF *ti) holds cz títi 'cut', *tě- (INF *tʹi) bcs teći, cz téci,
+pl ciec, rus tečʹ 'flow'; a form with neither allomorph (ocs ta) may be
+in both. A root's stems choose their own endings, so a root family may
+hold stems with different ones (√pek: *pek-tʹi, *pek-nǫ-ti). A split key
+whose families are one after all, as when a set's readings have either
+allomorph (*bliz-ŭk-ŭjĭ ~ *bliz-ŭk-ĭjĭ), or whose other allomorph's
+family is gone into a larger one, is shown as the key, without its
+allomorph (=morphology.families=).
 
 MEL matching stays per form, as now. =filter_subsets= and
 =pick_derivation= work within each level; the word-level sets inside a
@@ -634,6 +652,17 @@ On the =morphology= branch:
 - Innovations :: (2026-12-04) a morph with no proto-form is parsed, as
   section 2 says: *‹E›to, *mat‹USK›a. No table in =projects/= has one yet.
 
+- Allomorphs :: (2026-12-04) rows with one id are allomorphs of one
+  morph, and a family holds only one of each (sections 2 and 3). SLAVIC's
+  INF.1 *tʹi and ADJ.LONG.1 *ĭjĭ became rows of INF and ADJ.LONG. The
+  sets are the same, 943; stem families 313 (315), roots 341 (343). The
+  stems that had joined the two infinitives are split: *te- 'flow'
+  (*tetʹi) no longer holds cz títi 'cut' (*te-ti), nor *tę̄- 'cut' bcs
+  teći, sl teči 'flow'; *śě- no longer joins bcs seći 'cut' with cz
+  šíti 'sew', nor *že- rus žečʹ 'burn' with cz žíti 'live'. ADJ.LONG
+  splits nothing: a set's readings have either ending. REgtk's click on
+  a listed morph goes to its allomorph's row.
+
 ** SLAVIC with a morphology
 
 =SLAVIC.morph.correspondences.xml= is the standard table plus a
@@ -680,7 +709,8 @@ pl krągły, długi out of their sets, as *r and *l before a front *ĭ must
 be soft: seen whole, the ending had hidden a wrong proto-form. So it is
 two allomorphs, ADJ.LONG *ŭjĭ (cz -ý; pl -y, -i; rus -yj, -ij, -ój, -oj;
 ocs -yi) after hard stems and ADJ.LONG.1 *ĭjĭ (cz -í, pl -i, rus -ij,
-ocs -ii) after soft ones. That keeps every form, opaque or transparent,
+ocs -ii) after soft ones (since 2026-12-04 a second ADJ.LONG row: see
+Allomorphs under Built). That keeps every form, opaque or transparent,
 and reconstructs *dobrŭjĭ, *starŭjĭ, *kortŭkŭjĭ, as Proto-Slavic had
 them: 943 sets (941), the same 1,472 forms in sets. The two new sets
 are readings of ocs dalĭnii, rus dálʹnij with *ň before the soft ending
