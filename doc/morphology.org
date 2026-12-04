@@ -128,10 +128,15 @@ Symbols, after the Leipzig glossing rules:
 
 - They pass through Rules and the tokenizer without taking up a
   segment, and come out in the proto-form: *kortŭk-ŭjĭ.
-- Contexts in rules and correspondences can name them (=_*-=, =*-_=), as
-  they can already name =#= for the word end ([[file:../src/RE.py::750][next_correspondence_map]]).
-  That is where sound changes conditioned by morphology go, e.g.
-  *s > š / _-j (pis-ati ~ piš-ǫ).
+- Contexts in rules and correspondences can name them beside the
+  segment they condition: =_-= before a morph boundary, =k-_= after k
+  and one, =_-K= before one and a member of K, ~_=~ before a clitic
+  boundary (alone, in a correspondence), as they can already name =#=
+  for the word end ([[file:../src/RE.py::750][next_correspondence_map]]). That is where sound changes
+  conditioned by morphology go, e.g. *s > š / _-j (pis-ati ~ piš-ǫ).
+  Where the form marks no morph boundary, a table with a morphology
+  lets the analysis supply one: the reconstruction is made only if an
+  analysis has a morph boundary there, as for one the form marks.
 - The reader keeps =<suffix>= elements, joined to the headword with
   their =-=, instead of dropping them.
 - A headword with a comma ("roža, cvet", "s, z" in SLAVIC) is two
@@ -444,7 +449,8 @@ yet.
    canon, and =*= in contexts with the reading of older tables
    (section 1). Done when TGTM parses with its suffixes kept, SLAVIC's
    =smijati se= parses, and every project's sets are unchanged. *Built
-   in the tokenizer and the canon only* (see below).
+   in the tokenizer, the canon, Rules and contexts* (see below); =*= in
+   contexts and =<suffix>= set aside (2026-12-04).
 3. The Morphology table and morph canon (section 2). Done when SLAVIC's
    reconstructions come out segmented, e.g. *kortŭk-ŭjĭ. *Built, with
    listed reflexes, without innovations.*
@@ -481,7 +487,22 @@ On the =morphology= branch:
   boundary there. A clitic or word boundary ends a phonological word,
   restarts the canon and stays in the reconstruction, so a phrase is
   only cognate with a phrase. SLAVIC and ROMANCE keep exactly the sets
-  they had.
+  they had. (2026-12-04) Rules see boundaries as the tokenizer does:
+  through a morph boundary, and =#= and =$= at the end and start of
+  each word of a phrase (bcs /pepeo se/ did not parse, its l > o before
+  =#= meeting a space; pl /wąs-k-i/ lost its *z, its z > s before k
+  meeting the =-=). A context may name a boundary (section 1). Where the
+  form marks none, in a table with a morphology, a rule puts a morph
+  boundary in the form it rebuilds and a correspondence one in the
+  parse, and the analysis must have one there. Every form with a
+  boundary in =projects/= parses as it did under each of its tables
+  (3,254), and so does every form of SLAVIC, ROMANCE, GERMANIC and DIS.
+  On a copy of SLAVIC's morph table, a row for rus ʺ (*ŭ =/_-=) and a
+  rule for rus z > s =/_-p,-t,-k,…= do what SŬ's and RAZ's listed sʺ
+  and ras did: /sʺjestʹ/ *sŭ-jesti, /raspevátʹ/ *orz-pěvati, /rasskáz/
+  *orz-sŭkazŭ. The rule also reads /kostʹ/ as *koz-ti (*koz and the
+  infinitive): a context can say that a morph boundary is there, not
+  which morphs meet at it.
 - Morphology table and morph canon :: the =<morphology>= section as in
   section 2 (with =<slot name="ROOT" min="2"/>= for the fewest segments
   a root may have), read with the table and written back when REgtk or
@@ -627,9 +648,14 @@ fewer segments the root has.
 
 ** Not yet
 
-- =*= in contexts for the proto side, with the reading of older tables;
-  contexts that name a boundary (=_*-=); boundaries as zero-width tokens
-  in Rules; =<suffix>= kept by the reader (TGTM).
+- =*= in contexts for the proto side, with the reading of older tables
+  (set aside, 2026-12-04).
+- =<suffix>= kept by the reader (TGTM). Kept, none of a sample of 75
+  suffixed TGTM forms parses under C2023 (47 do without the suffix):
+  TGTM needs a morphology of its suffixes first.
+- A warning for a headword with a comma (sl /roža, cvet/).
+- A context that names which morphs meet at a boundary (a prefix's end,
+  for rus ras-), not only that one is there.
 - Innovations (a morph with no =<proto>=) in parsing: they are read and
   kept, not used (the run notes them). A context that names a listed
   reflex as attested (=_-ij=).
