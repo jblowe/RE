@@ -397,9 +397,10 @@ def test_listed_reflexes_that_are_not_parsed_say_why():
                    [Morph('DIM', 'SFX', '', '', {'y': ['ka']}),
                     Morph('END.E', 'END', '', 'e', {'y': ['ej']}),
                     Morph('INF', 'END', '', 'ti', {'y': []})])
-    assert m.listed_correspondences(table().correspondences) == []
+    # DIM, an innovation, is parsed (see the innovations below)
+    assert [(type(c).__name__, c.id) for c in m.listed_correspondences(table().correspondences)] == \
+        [('Innovation', 'DIM')]
     assert m.listed_notes == [
-        'DIM: an innovation; its listed reflexes are not yet parsed',
         'END.E: *e cannot be written with the proto-forms of the correspondences; '
         'its listed reflexes are not parsed']
 
@@ -680,3 +681,130 @@ def test_saving_a_table_on_the_web_keeps_its_morphology(client, tmp_path):
             routes._runs.pop('morph-test', None)
     saved = morphology.read_morphology(ET.parse(str(path)).getroot())
     assert describe(saved) == describe(morphology.read_morphology(ET.fromstring(XML)))
+
+
+# ── innovations ─────────────────────────────────────────────────────────────────
+
+USU = Morph('USU', 'SFX', 'hypocoristic', '', {'y': ['-su-']})     # y only; s is no segment
+SA = Morph('SA', 'PFX', 'demonstrative', '', {'y': ['sa-']})
+SO = Morph('SO', 'END', 'vocative', '', {'y': ['-so']})
+NOM = Morph('NOM', 'END', 'nominative', 'a', {})                   # regular
+
+
+def innovating(*morphs, rows=()):
+    """PFX? ROOT SFX? END?: the regular SFX *ka and END *ti (inflection), and
+    morphs, innovations; ROOT at least two segments."""
+    m = Morphology('PFX? ROOT SFX? END?',
+                   [Morph('DIM', 'SFX', '', 'ka', {}), Morph('INF', 'END', '', 'ti', {})]
+                   + list(morphs), {'END': 'inflection'}, minimum={ROOT: 2})
+    return parameters(rows, morph=m)
+
+
+def reconstructions(params, language, form):
+    """{proto-form string} of form."""
+    next_map, blocked = RE.next_correspondence_map(params)
+    tokenize = RE.make_tokenizer(params, lambda c: c.daughter_forms[language], next_map, blocked)
+    return {RE.correspondences_as_proto_form_string(cs) for cs in tokenize(form, RE.Statistics())}
+
+
+def test_an_innovation_is_read_where_the_canon_places_it_and_adds_nothing_to_the_proto_form():
+    params = innovating(USU, SA)
+    y = tokenizer(params, 'y')
+    assert y('tapasuti') == {'t a p a USU t i'}
+    assert reconstructions(params, 'y', 'tapasuti') == {'tapa‹USU›ti'}
+    assert y('satapa') == {'SA t a p a'}
+    assert reconstructions(params, 'y', 'satapa') == {'‹SA›tapa'}
+    assert y('sutapa') == set() and y('tapasa') == set()     # where no suffix, no prefix goes
+    # only in the languages that list it
+    assert tokenizer(params, 'x')('tapasuti') == set()
+
+
+def test_an_innovation_is_a_morph_of_its_slot_in_an_analysis():
+    params = innovating(USU)
+    m = params.morphology
+    (usu,) = [c for c in RE.parsing_correspondences(params) if c.id == 'USU']
+    cs = cs_of('tapa', params.table) + (usu,) + cs_of('ti', params.table)
+    assert shown(m, cs) == ['tapa-‹USU›-ti']
+    stem, root = [level for level in m.levels if level.name != morphology.WORD]
+    assert shown(m, cs, stem) == ['tapa-‹USU›-'] and shown(m, cs, root) == ['√tapa']
+    assert morphology.sort_key('tapa-‹USU›-')[0] == 'tapausu'
+
+
+def test_the_syllable_canon_does_not_see_an_innovation():
+    # (CV)+: *tap‹USU›-a is checked as *tapa, which fits; were USU seen as
+    # the CV its reflex is, it would be CVC CV V
+    assert tokenizer(innovating(USU, NOM), 'y')('tapsua') == {'t a p USU a'}
+
+
+def test_an_innovation_s_neighbours_see_no_segment_there():
+    # *t before *a is c in y; before USU the t is not before an *a
+    params = innovating(USU, NOM, rows=[('t-a', '_a', 'C', 't', 'c', 'c')])
+    y = tokenizer(params, 'y')
+    assert y('paca') == {'p a t-a a'}
+    assert y('pacsua') == set()
+    assert y('patsua') == {'p a t USU a'}
+
+
+def test_a_context_that_names_a_morph_boundary_is_met_at_an_innovation_s_edges():
+    # *t before a morph boundary is c in y: an innovation is a morph
+    params = innovating(USU, NOM, rows=[('t-', '_-', 'C', 't', 'c', 'c')])
+    next_map, blocked = RE.next_correspondence_map(params)
+    tokenize = RE.make_tokenizer(params, lambda c: c.daughter_forms['y'], next_map, blocked)
+    assert {' '.join(c.id for c in cs) for cs in tokenize('pacsua', RE.Statistics())} == \
+        {'p a t- - USU a'}
+    # and after it: *a after a morph boundary is e in y
+    params = innovating(USU, NOM, rows=[('a-', '-_', 'V', 'a', 'e', 'e')])
+    next_map, blocked = RE.next_correspondence_map(params)
+    tokenize = RE.make_tokenizer(params, lambda c: c.daughter_forms['y'], next_map, blocked)
+    assert {' '.join(c.id for c in cs) for cs in tokenize('patsue', RE.Statistics())} == \
+        {'p a t USU - a-'}
+    # but not one that names a segment past the boundary: USU has none
+    params = innovating(USU, NOM, rows=[('t-a', '_-a', 'C', 't', 'c', 'c')])
+    assert tokenizer(params, 'y')('pacsua') == set()
+
+
+def test_an_innovation_blocks_and_is_blocked_by_nothing():
+    # by Panini's principle a correspondence blocks only one with its
+    # proto-form: h, y's h after *a with none, does not keep USU from
+    # following an *a, nor SO, an ending (_#), USU from ending a word
+    params = innovating(USU, SO, rows=[('h', 'a_', '', '', 'h', 'h')])
+    y = tokenizer(params, 'y')
+    assert y('tapasuti') == {'t a p a USU t i'}
+    assert y('tapasu') == {'t a p a USU'}
+    assert y('tapaso') == {'t a p a SO'}
+
+
+def test_the_run_notes_an_innovation_s_reflexes():
+    params = innovating(USU, SO)
+    notes = [RE.listed_note(c) for c in RE.parsing_correspondences(params)[len(params.table.correspondences):]]
+    assert notes == ['listed reflexes of USU (an innovation, no proto-form), where the morph '
+                     'canon places it: y su',
+                     'listed reflexes of SO (an innovation, no proto-form), at the end of a word: y so']
+
+
+def test_an_innovation_is_matched_after_the_rules():
+    # y z may be an earlier s: the innovation is read in the form the Rules rebuild
+    params = innovating(USU)
+    params.table.add_rule(RE.Rule.from_row(['z', '', 's', 'z', 'y', '1']))
+    lexicon = RE.Lexicon('y', [RE.ModernForm('y', 'tapazuti', 'to tap', 'y.0')])
+    projections, _ = RE.project_back([lexicon], params, RE.Statistics())
+    assert {RE.correspondences_as_proto_form_string(cs) for cs in projections} == {'tapa‹USU›ti'}
+
+
+def test_an_innovation_of_one_language_is_found_again_where_its_slot_is_dropped():
+    entries = {'x': [('tapati', 'to tap')], 'y': [('tapasuti', 'to tap gently')]}
+    words, families = run(entries, innovating(USU).morphology)
+    assert words == []          # *tapati and *tapa‹USU›ti are not one word
+    assert family_of(families, 'stem', 'y tapasuti') == []
+    (root,) = family_of(families, 'root', 'y tapasuti')
+    assert root.display == '√tapa' and members(root) == ['x tapati', 'y tapasuti']
+
+
+def test_an_innovation_languages_share_makes_a_set_of_them():
+    shared = Morph('USU', 'SFX', 'hypocoristic', '', {'x': ['si'], 'y': ['su']})
+    entries = {'x': [('tapasiti', 'to tap gently')], 'y': [('tapasuti', 'to tap gently')]}
+    words, families = run(entries, innovating(shared).morphology)
+    assert [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
+            for w in words] == [('tapa‹USU›ti', ['x tapasiti', 'y tapasuti'])]
+    (stem,) = family_of(families, 'stem', 'y tapasuti')
+    assert stem.display == 'tapa-‹USU›-'

@@ -33,6 +33,15 @@ at its edge, as sound change sees through a morph boundary, unless the
 morph is opaque (<morph opaque="yes">): then they see only its whole
 proto-form, as when analogy levelled the stem before it.
 
+A morph with no <proto> is an innovation: an affix of the languages that
+list reflexes for it, with no ancestor. It is read as a listed morph is
+(Innovation), where the canon can place it, and only in those languages. It
+adds nothing to the proto-form, which writes it as its id in ‹ › (*‹E›to,
+*mat‹USK›a); the syllable canon does not see it, and its neighbours'
+contexts see no segment there, only the morph boundaries at its edges. A
+level that keeps its slot keeps it in a family's key (the stem *mat‹USK›-
+is not *mat-); one that drops the slot drops it (√to).
+
 Each level keeps some of the slots: word all of them, stem all but those of
 kind inflection, root ROOT alone, unless the canon declares its own levels.
 At each level above the word, reconstructions with the same morphs in the
@@ -40,9 +49,6 @@ level's slots are grouped, and sets are made of the groups as they are of
 reconstructions (create_sets, filter_subsets, pick_derivation): these are
 the level's families. A family holds the families of the level below it
 whose reflexes it has, and at the lowest level the word-level sets.
-
-Not yet: innovations (a morph with no <proto>) are read and kept, not used in
-parsing.
 """
 
 import collections
@@ -113,8 +119,29 @@ class Listed(RE.Correspondence):
         # a form whose cell is blank shows the morph (see RE.reflexes_of)
         self.regular = {}
 
+    innovation = False
+
     def __repr__(self):
         return f'<Listed({self.morph.id}, *{self.proto_form})>'
+
+
+class Innovation(Listed):
+    """A morph with no proto-form (an innovation), as the tokenizer reads
+    it: matched whole where the languages that list reflexes for it have
+    them, as a Listed is. Its proto-form is its id in ‹ › (‹USK›), which
+    writes it in a reconstruction (*mat‹USK›a) and is no segment: a context
+    naming a segment or a class does not see one there, and by Panini's
+    principle it blocks, and is blocked by, no other correspondence (only
+    one with its proto-form could). The syllable canon does not see it
+    (syllable type ''), as it does not see a morph boundary."""
+    innovation = True
+
+    def __init__(self, morph, final):
+        super().__init__(morph, [''], final, ())
+        self.proto_form = f'‹{morph.id}›'
+
+    def __repr__(self):
+        return f'<Innovation({self.morph.id})>'
 
 
 class Level:
@@ -226,11 +253,11 @@ class Morphology:
         return found
 
     def listed_correspondences(self, correspondences):
-        """A Listed for each morph with a proto-form and listed reflexes, for
-        a table of these correspondences: the same objects each time for the
-        same table, as the tokenizer and next_correspondence_map must share
-        them. listed_notes says which morphs' listed reflexes are not used,
-        and why."""
+        """A Listed for each morph with listed reflexes, for a table of these
+        correspondences (an Innovation for one with no proto-form): the same
+        objects each time for the same table, as the tokenizer and
+        next_correspondence_map must share them. listed_notes says which
+        morphs' listed reflexes are not used, and why."""
         table = tuple((c.proto_form, tuple(c.syllable_types)) for c in correspondences)
         if self._listed is not None and self._listed[0] == table:
             return self._listed[1]
@@ -248,7 +275,7 @@ class Morphology:
             if not any(r.strip('-') for rs in m.reflexes.values() for r in rs):
                 continue
             if not m.proto:
-                notes.append(f'{m.id}: an innovation; its listed reflexes are not yet parsed')
+                listed.append(Innovation(m, not self.followed(m.slot)))
             else:
                 found = _syllable_types(m.proto, types, lengths)
                 if found:
@@ -520,15 +547,16 @@ class _Places(dict):
 
 class _Parts(dict):
     """A place of a shape -> its proto-segment (segment), a word boundary
-    as itself; or None, and uneven[place] its proto-segments, if it has
-    more or fewer: a listed morph's own (*ka: k, a, as a regular parse has
-    them), none for a zero."""
+    or an innovation as itself (a key that keeps an innovation's slot has
+    it, though it has no segments); or None, and uneven[place] its
+    proto-segments, if it has more or fewer: a listed morph's own (*ka: k,
+    a, as a regular parse has them), none for a zero."""
     def __init__(self):
         super().__init__()
         self.uneven = {}
 
     def __missing__(self, place):
-        if isinstance(place, RE.Boundary):
+        if isinstance(place, (RE.Boundary, Innovation)):
             found = (place,)
         elif isinstance(place, Listed):
             found = tuple(segment(x) for x in place.pieces)
@@ -616,10 +644,11 @@ def key_text(display):
 @functools.lru_cache(maxsize=None)
 def sort_key(display):
     """The order of displays in a dictionary: by their letters, without
-    their diacritics, the hyphens, * and √: √krǫgl among the kr's (before
-    krug-, though ǫ comes after u), o-krǫgl- among the o's."""
+    their diacritics, the hyphens, * and √, and the ‹ › of an innovation:
+    √krǫgl among the kr's (before krug-, though ǫ comes after u), o-krǫgl-
+    among the o's, mat-‹USK›- as matusk."""
     letters = ''.join(ch for ch in unicodedata.normalize('NFD', display)
-                      if not unicodedata.combining(ch) and ch not in '-*' + RADICAL)
+                      if not unicodedata.combining(ch) and ch not in '-*‹›' + RADICAL)
     return (letters.casefold(), display)
 
 

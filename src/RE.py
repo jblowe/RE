@@ -737,8 +737,9 @@ def without_morph_boundaries(cs):
 
 def parsing_correspondences(parameters):
     """The correspondences forms are parsed by: the table's, and one for
-    each ending of its morphology with listed reflexes (morphology.Listed),
-    matched whole at the end of a word."""
+    each morph of its morphology with listed reflexes (morphology.Listed,
+    morphology.Innovation for one with no proto-form), matched whole where
+    the morph canon can place it."""
     morphology = getattr(parameters, 'morphology', None)
     if morphology is None:
         return parameters.table.correspondences
@@ -1304,10 +1305,11 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
 
     # a listed morph whose cell is blank in this language: its reflexes are
     # the regular ones, so the correspondences that spell its proto-form are
-    # it too (regular_as_listed), and the reconstruction meets the listed one
+    # it too (regular_as_listed), and the reconstruction meets the listed one;
+    # an innovation (no proto-form to spell) has none
     blank = collections.defaultdict(list)       # proto-form -> [Listed]
     for c in listed:
-        if not accessor(c):
+        if not accessor(c) and not c.innovation:
             blank[c.proto_form].append(c)
     longest_blank = max((len(proto) for proto in blank), default=0)
     MAX_VARIANTS = 16
@@ -2148,7 +2150,8 @@ def listed_note(c):
     and where they are matched: an ending's at the end of a word only."""
     where = ('at the end of a word' if c.context[1] == ['#']
              else 'where the morph canon places it')
-    return (f'listed reflexes of {c.id} (*{c.proto_form}), {where}: '
+    what = 'an innovation, no proto-form' if c.innovation else f'*{c.proto_form}'
+    return (f'listed reflexes of {c.id} ({what}), {where}: '
             + '; '.join(f'{language} {", ".join(reflexes)}'
                         for language, reflexes in c.daughter_forms.items()))
 
