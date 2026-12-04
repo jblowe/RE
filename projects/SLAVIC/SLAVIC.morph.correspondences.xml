@@ -624,6 +624,27 @@
       <seg>lj</seg>
     </modern>
   </corr>
+  <corr num="K">
+    <proto syll="C">K</proto>
+    <modern dialecte="cz">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>K</seg>
+    </modern>
+  </corr>
   <corr num="k">
     <proto syll="C">k</proto>
     <modern dialecte="cz">
@@ -1628,6 +1649,34 @@
     <input contextR="t">j</input>
     <outcome languages="cz">jí</outcome>
   </rule>
+  <rule num="kt-bcs" stage="1">
+    <input contextR="i,#">Kt</input>
+    <outcome languages="bcs">ć</outcome>
+  </rule>
+  <rule num="kt-cz" stage="1">
+    <input contextR="i">Kt</input>
+    <outcome languages="cz">c</outcome>
+  </rule>
+  <rule num="kt-cz-final" stage="1">
+    <input contextR="#">Kť</input>
+    <outcome languages="cz">c</outcome>
+  </rule>
+  <rule num="kt-ocs" stage="1">
+    <input contextR="i,ĭ">Kt</input>
+    <outcome languages="ocs">št</outcome>
+  </rule>
+  <rule num="kt-pl" stage="1">
+    <input contextR="#">Kć</input>
+    <outcome languages="pl">c</outcome>
+  </rule>
+  <rule num="kt-rus" stage="1">
+    <input contextR="ʹ">Kt</input>
+    <outcome languages="rus">č</outcome>
+  </rule>
+  <rule num="kt-sl" stage="1">
+    <input contextR="i,#">Kt</input>
+    <outcome languages="sl">č</outcome>
+  </rule>
   <rule num="l-vocalization-bcs" stage="2">
     <input contextR="#">l</input>
     <outcome languages="bcs">o</outcome>
@@ -2047,15 +2096,6 @@
       </modern>
       <modern dialecte="rus">
         <seg>tʹ</seg>
-      </modern>
-    </morph>
-    <morph id="INF" slot="END" function="infinitive">
-      <proto>tʹi</proto>
-      <modern dialecte="pl">
-        <seg>c</seg>
-      </modern>
-      <modern dialecte="rus">
-        <seg>čʹ</seg>
       </modern>
     </morph>
     <morph id="REFL" slot="REFL" function="reflexive">
