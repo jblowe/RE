@@ -95,6 +95,32 @@ class TestApiPoll:
         assert 'error' in data
 
 
+class TestNewRunId:
+    """Run ids are 8 hex digits and never repeat a live or historical id."""
+
+    def test_is_8_lowercase_hex_digits(self):
+        import re, routes
+        for _ in range(50):
+            assert re.fullmatch(r'[0-9a-f]{8}', routes._new_run_id())
+
+    def test_skips_an_id_held_by_a_live_run(self, monkeypatch):
+        import routes, uuid
+        ids = iter(['aaaaaaaa' + 'b' * 24, 'cccccccc' + 'd' * 24])
+        monkeypatch.setattr(uuid, 'uuid4', lambda: uuid.UUID(next(ids)))
+        monkeypatch.setattr(routes, '_runs', {'aaaaaaaa': {}})
+        monkeypatch.setattr(routes.runlog, 'get_run', lambda rid: None)
+        assert routes._new_run_id() == 'cccccccc'
+
+    def test_skips_an_id_in_the_history(self, monkeypatch):
+        import routes, uuid
+        ids = iter(['aaaaaaaa' + 'b' * 24, 'cccccccc' + 'd' * 24])
+        monkeypatch.setattr(uuid, 'uuid4', lambda: uuid.UUID(next(ids)))
+        monkeypatch.setattr(routes, '_runs', {})
+        monkeypatch.setattr(routes.runlog, 'get_run',
+                            lambda rid: {'run_id': rid} if rid == 'aaaaaaaa' else None)
+        assert routes._new_run_id() == 'cccccccc'
+
+
 class TestApiHistory:
     """api_history returns { "runs": [...] } — a dict with a 'runs' key."""
 

@@ -1,0 +1,1314 @@
+<?xml version="1.0" ?>
+<lexicon dialecte="drg">
+   <entry id="4">
+      <hw>k͡pʷaːɣ</hw>
+      <gl>throw, cast s.th.; throw away</gl>
+   </entry>
+   <entry id="5">
+      <hw>βut</hw>
+      <gl>pull &lt;s.th.&gt; out</gl>
+   </entry>
+   <entry id="6">
+      <hw>ɛᵐb</hw>
+      <gl>sail</gl>
+   </entry>
+   <entry id="7">
+      <hw>ᵐbɪ</hw>
+      <gl>body</gl>
+   </entry>
+   <entry id="8">
+      <hw>ɪs</hw>
+      <gl>live, be alive</gl>
+   </entry>
+   <entry id="9">
+      <hw>aɪ</hw>
+      <gl>Locative anaphoric (there); inanimate oblique anaphoric
+(at/about… it); Existential predicate</gl>
+   </entry>
+   <entry id="10">
+      <hw>la</hw>
+      <gl>take, receive; give</gl>
+   </entry>
+   <entry id="11">
+      <hw>walaːs</hw>
+      <gl>Semecarpus vitiensis</gl>
+   </entry>
+   <entry id="12">
+      <hw>lŋaː</hw>
+      <gl>my voice</gl>
+   </entry>
+   <entry id="13">
+      <hw>lɔ</hw>
+      <gl>sun</gl>
+   </entry>
+   <entry id="14">
+      <hw>aːm</hw>
+      <gl>seek</gl>
+   </entry>
+   <entry id="16">
+      <hw>ŋa</hw>
+      <gl>Canarium almond</gl>
+   </entry>
+   <entry id="17">
+      <hw>ar</hw>
+      <gl>fence</gl>
+   </entry>
+   <entry id="18">
+      <hw>araːs</hw>
+      <gl>far, remote</gl>
+   </entry>
+   <entry id="20">
+      <hw>ⁿdarmɛ</hw>
+      <gl>Scarus blochi</gl>
+   </entry>
+   <entry id="24">
+      <hw>aːs</hw>
+      <gl>song</gl>
+   </entry>
+   <entry id="27">
+      <hw>aːsi</hw>
+      <gl>smoke</gl>
+   </entry>
+   <entry id="28">
+      <hw>sʊr</hw>
+      <gl>abode of the Dead</gl>
+   </entry>
+   <entry id="29">
+      <hw>taŋ͡mʷnɪ</hw>
+      <gl>soul; spirit of a deceased person</gl>
+   </entry>
+   <entry id="31">
+      <hw>aːt</hw>
+      <gl>thither, towards non-speaker (you ~ him)</gl>
+   </entry>
+   <entry id="34">
+      <hw>ʊw</hw>
+      <gl>turtle</gl>
+   </entry>
+   <entry id="36">
+      <hw>ᵐbaɣᵐbaɣlɔ</hw>
+      <gl>swallow, Collocalia sp.</gl>
+   </entry>
+   <entry id="37">
+      <hw>ᵐbɣɔ</hw>
+      <gl>shark</gl>
+   </entry>
+   <entry id="38">
+      <hw>ᵐbɣʊr</hw>
+      <gl>Callophyllum inophyllum</gl>
+   </entry>
+   <entry id="39">
+      <hw>ᵐblak</hw>
+      <gl>squirrelfish, Sargocentron spiniferum</gl>
+   </entry>
+   <entry id="40">
+      <hw>ᵐbla</hw>
+      <gl>skinny</gl>
+   </entry>
+   <entry id="43">
+      <hw>ᵐblaːt</hw>
+      <gl>take (stones+) with tongs</gl>
+   </entry>
+   <entry id="44">
+      <hw>ᵐbaːl</hw>
+      <gl>steal</gl>
+   </entry>
+   <entry id="45">
+      <hw>ᵐbuᵐbra</hw>
+      <gl>long; tall</gl>
+   </entry>
+   <entry id="46">
+      <hw>ᵐbsa</hw>
+      <gl>seal, put together (two planks+); assemble, mount</gl>
+   </entry>
+   <entry id="47">
+      <hw>ᵐbas</hw>
+      <gl>finish; do completely; then; all</gl>
+   </entry>
+   <entry id="49">
+      <hw>ᵐbta</hw>
+      <gl>breadfruit, Artocarpus</gl>
+   </entry>
+   <entry id="53">
+      <hw>ᵐbɪ</hw>
+      <gl>fresh water</gl>
+   </entry>
+   <entry id="55">
+      <hw>ᵐbiɣ</hw>
+      <gl>eat meat</gl>
+   </entry>
+   <entry id="57">
+      <hw>ᵐbraβ</hw>
+      <gl>k.o. fish, Acanthurus lineatus</gl>
+   </entry>
+   <entry id="58">
+      <hw>ᵐbirᵐbir</hw>
+      <gl>k.o. shore tree, Hernandia nymphaefolia</gl>
+   </entry>
+   <entry id="59">
+      <hw>ᵐbriŋ</hw>
+      <gl>help, join (s.o.)</gl>
+   </entry>
+   <entry id="60">
+      <hw>ᵐbɔr</hw>
+      <gl>laugh, smile</gl>
+   </entry>
+   <entry id="61">
+      <hw>ᵐbʊn</hw>
+      <gl>its smell</gl>
+   </entry>
+   <entry id="63">
+      <hw>ᵐbʊ</hw>
+      <gl>bamboo</gl>
+   </entry>
+   <entry id="65">
+      <hw>ᵐbɣɔr</hw>
+      <gl>woven food-chest standing above fire for storing almonds and dried breadfruit</gl>
+   </entry>
+   <entry id="66">
+      <hw>ᵐblʊ</hw>
+      <gl>Possessive Classifier for farming valuables (pig, garden+)</gl>
+   </entry>
+   <entry id="76">
+      <hw>ᵐbʊᵐblʊ</hw>
+      <gl>dirty, filthy</gl>
+   </entry>
+   <entry id="78">
+      <hw>ᵐbulsal</hw>
+      <gl>[n] friend, companion; partner</gl>
+   </entry>
+   <entry id="83">
+      <hw>k͡pʷɣar</hw>
+      <gl>porcupine fish, Diodon sp.</gl>
+   </entry>
+   <entry id="84">
+      <hw>nɣarta</hw>
+      <gl>my knee</gl>
+   </entry>
+   <entry id="87">
+      <hw>k͡pʷarŋa</hw>
+      <gl>hole</gl>
+   </entry>
+   <entry id="89">
+      <hw>k͡pʷraːt</hw>
+      <gl>flying-fox</gl>
+   </entry>
+   <entry id="90">
+      <hw>k͡pʷri</hw>
+      <gl>today</gl>
+   </entry>
+   <entry id="91">
+      <hw>k͡pʷʊrk͡pʷʊrʊ</hw>
+      <gl>grave</gl>
+   </entry>
+   <entry id="92">
+      <hw>wa</hw>
+      <gl>Myzomela cardinalis</gl>
+   </entry>
+   <entry id="94">
+      <hw>k͡pʷɛr</hw>
+      <gl>mushroom; (slang) glans</gl>
+   </entry>
+   <entry id="95">
+      <hw>k͡pʷɛt</hw>
+      <gl>taro (generic term)</gl>
+   </entry>
+   <entry id="97">
+      <hw>ɣaːrɣɪr͡pʷɪl</hw>
+      <gl>mangrove, Rhizophora</gl>
+   </entry>
+   <entry id="99">
+      <hw>k͡pʷɔ</hw>
+      <gl>pig</gl>
+   </entry>
+   <entry id="100">
+      <hw>wa</hw>
+      <gl>surgeon fish, Acanthurus sp.</gl>
+   </entry>
+   <entry id="101">
+      <hw>k͡pʷɔn</hw>
+      <gl>Ducula pacifica, k.o. dove</gl>
+   </entry>
+   <entry id="102">
+      <hw>k͡pʷɔr</hw>
+      <gl>dream</gl>
+   </entry>
+   <entry id="103">
+      <hw>k͡pʷrʊ</hw>
+      <gl>my ears</gl>
+   </entry>
+   <entry id="111">
+      <hw>βkɪ</hw>
+      <gl>my thigh</gl>
+   </entry>
+   <entry id="112">
+      <hw>βlaː</hw>
+      <gl>my (inner) mouth</gl>
+   </entry>
+   <entry id="113">
+      <hw>βna</hw>
+      <gl>Thespesia populnea</gl>
+   </entry>
+   <entry id="117">
+      <hw>βrak</hw>
+      <gl>Pangium edule; dance rattles</gl>
+   </entry>
+   <entry id="117">
+      <hw>βrak</hw>
+      <gl>Pangium edule; dance rattles</gl>
+   </entry>
+   <entry id="118">
+      <hw>βraː</hw>
+      <gl>my chest; my liver</gl>
+   </entry>
+   <entry id="120">
+      <hw>βar</hw>
+      <gl>call out; call (s.o./s.th.) so and so</gl>
+   </entry>
+   <entry id="121">
+      <hw>βaːr</hw>
+      <gl>stingray, Dasyatidae spp.</gl>
+   </entry>
+   <entry id="122">
+      <hw>βa</hw>
+      <gl>reciprocal action; plural action</gl>
+   </entry>
+   <entry id="123">
+      <hw>βaːr</hw>
+      <gl>Hibiscus tiliaceus</gl>
+   </entry>
+   <entry id="124">
+      <hw>βaːrus</hw>
+      <gl>ask, enquire</gl>
+   </entry>
+   <entry id="125">
+      <hw>βsʊɣ</hw>
+      <gl>to plant (taro+)</gl>
+   </entry>
+   <entry id="126">
+      <hw>βsɔɣ</hw>
+      <gl>read</gl>
+   </entry>
+   <entry id="129">
+      <hw>s</hw>
+      <gl>four</gl>
+   </entry>
+   <entry id="130">
+      <hw>wβarβar</hw>
+      <gl>Twin apple, Ochrosia ~ Neisosperma oppositifolia</gl>
+   </entry>
+   <entry id="131">
+      <hw>ββɪ</hw>
+      <gl>my mother</gl>
+   </entry>
+   <entry id="134">
+      <hw>βtaːl</hw>
+      <gl>banana (generic term)</gl>
+   </entry>
+   <entry id="135">
+      <hw>βit</hw>
+      <gl>say, tell</gl>
+   </entry>
+   <entry id="136">
+      <hw>βɪ</hw>
+      <gl>Alocasia taro</gl>
+   </entry>
+   <entry id="138">
+      <hw>ⁿdaː</hw>
+      <gl>umbrella leaf, Licuala sp.</gl>
+   </entry>
+   <entry id="139">
+      <hw>βɛn</hw>
+      <gl>shoot (arrow)</gl>
+   </entry>
+   <entry id="140">
+      <hw>βni</hw>
+      <gl>skin; bark</gl>
+   </entry>
+   <entry id="142">
+      <hw>βtɪ</hw>
+      <gl>(put, throw) away</gl>
+   </entry>
+   <entry id="145">
+      <hw>wɔs</hw>
+      <gl>canoe paddle</gl>
+   </entry>
+   <entry id="146">
+      <hw>βu</hw>
+      <gl>higher spirit, deity</gl>
+   </entry>
+   <entry id="149">
+      <hw>ββʊr</hw>
+      <gl>full; abundant, plenty; many</gl>
+   </entry>
+   <entry id="151">
+      <hw>ʊr</hw>
+      <gl>volcano</gl>
+   </entry>
+   <entry id="152">
+      <hw>βirβir ᵐblaɣ</hw>
+      <gl>Plectorhynchus orientalis</gl>
+   </entry>
+   <entry id="154">
+      <hw>βus</hw>
+      <gl>hit; kill</gl>
+   </entry>
+   <entry id="155">
+      <hw>βʊtβʊt</hw>
+      <gl>puffer fish, Tetraodontidae spp.</gl>
+   </entry>
+   <entry id="157">
+      <hw>wis</hw>
+      <gl>owl</gl>
+   </entry>
+   <entry id="158">
+      <hw>βnʊ</hw>
+      <gl>Macaranga spp.</gl>
+   </entry>
+   <entry id="159">
+      <hw>ⁿdɪr</hw>
+      <gl>coconut crab, Birgus latro</gl>
+   </entry>
+   <entry id="160">
+      <hw>ⁿdaw</hw>
+      <gl>do, make</gl>
+   </entry>
+   <entry id="162">
+      <hw>ⁿdaːm</hw>
+      <gl>yam (generic term)</gl>
+   </entry>
+   <entry id="163">
+      <hw>ⁿdɪn</hw>
+      <gl>ablative Prep./Conjunction: from; away; because; lest; than</gl>
+   </entry>
+   <entry id="164">
+      <hw>ⁿdar</hw>
+      <gl>blood</gl>
+   </entry>
+   <entry id="166">
+      <hw>ⁿdaːr</hw>
+      <gl>rot, rotten</gl>
+   </entry>
+   <entry id="167">
+      <hw>βlʊ</hw>
+      <gl>fan palm, Licuala spp.</gl>
+   </entry>
+   <entry id="169">
+      <hw>ⁿdɛrŋ͡mʷʊt</hw>
+      <gl>tasting good, delicious, sweet</gl>
+   </entry>
+   <entry id="174">
+      <hw>ⁿdɪŋ</hw>
+      <gl>reach; until</gl>
+   </entry>
+   <entry id="176">
+      <hw>ⁿdʊm</hw>
+      <gl>think; worry</gl>
+   </entry>
+   <entry id="177">
+      <hw>ⁿdlʊm</hw>
+      <gl>swallow</gl>
+   </entry>
+   <entry id="180">
+      <hw>ⁿdɔŋ͡mʷin</hw>
+      <gl>link between tens and units</gl>
+   </entry>
+   <entry id="181">
+      <hw>ɔn</hw>
+      <gl>lie down</gl>
+   </entry>
+   <entry id="182">
+      <hw>kal</hw>
+      <gl>go up, climb up; crawl; enter, exit; upwards</gl>
+   </entry>
+   <entry id="183">
+      <hw>kmaːr</hw>
+      <gl>1st excl. Dual (indep. pronoun)</gl>
+   </entry>
+   <entry id="184">
+      <hw>kmi</hw>
+      <gl>2nd Plural (indep. pronoun)</gl>
+   </entry>
+   <entry id="186">
+      <hw>kɪl</hw>
+      <gl>back, backwards, again; Reflexive</gl>
+   </entry>
+   <entry id="188">
+      <hw>wkɔr</hw>
+      <gl>horizontal slit drum</gl>
+   </entry>
+   <entry id="189">
+      <hw>kʊr</hw>
+      <gl>(plant) dry</gl>
+   </entry>
+   <entry id="195">
+      <hw>ɣaβ</hw>
+      <gl>fly with flapping wings</gl>
+   </entry>
+   <entry id="197">
+      <hw>wir</hw>
+      <gl>squeeze</gl>
+   </entry>
+   <entry id="198">
+      <hw>ɣβur</hw>
+      <gl>house</gl>
+   </entry>
+   <entry id="199">
+      <hw>ɣal</hw>
+      <gl>lie, deceive</gl>
+   </entry>
+   <entry id="200">
+      <hw>ɣnas</hw>
+      <gl>mullet fish, Valamugil sp.</gl>
+   </entry>
+   <entry id="201">
+      <hw>ɣrak͡pʷ</hw>
+      <gl>new, in new condition</gl>
+   </entry>
+   <entry id="203">
+      <hw>ɣaːr</hw>
+      <gl>bivalve sp., scraper</gl>
+   </entry>
+   <entry id="205">
+      <hw>ɣrʊw</hw>
+      <gl>k.o. mudcrab</gl>
+   </entry>
+   <entry id="209">
+      <hw>ɣatɣʊ</hw>
+      <gl>my back</gl>
+   </entry>
+   <entry id="210">
+      <hw>waɣɛt.ɣa</hw>
+      <gl>liana, vine; rope</gl>
+   </entry>
+   <entry id="212">
+      <hw>ɣɛ</hw>
+      <gl>kava</gl>
+   </entry>
+   <entry id="213">
+      <hw>ɣraːt</hw>
+      <gl>bite; itch (lit., fig.)</gl>
+   </entry>
+   <entry id="216">
+      <hw>kɔβ</hw>
+      <gl>reef heron, Ardea sacra</gl>
+   </entry>
+   <entry id="217">
+      <hw>krɪ</hw>
+      <gl>Cordyline terminalis</gl>
+   </entry>
+   <entry id="218">
+      <hw>ɣar</hw>
+      <gl>scratch</gl>
+   </entry>
+   <entry id="219">
+      <hw>ⁿdaːr</hw>
+      <gl>1incl:Dual</gl>
+   </entry>
+   <entry id="222">
+      <hw>ɣari</hw>
+      <gl>root</gl>
+   </entry>
+   <entry id="225">
+      <hw>ɣɔr</hw>
+      <gl>[adv.] (so as to) surround, cover, obstruct, prevent, protect…</gl>
+   </entry>
+   <entry id="226">
+      <hw>ɣʊt</hw>
+      <gl>wooden knife for cutting pudding</gl>
+   </entry>
+   <entry id="230">
+      <hw>wrɪt</hw>
+      <gl>octopus</gl>
+   </entry>
+   <entry id="233">
+      <hw>ɪl</hw>
+      <gl>see</gl>
+   </entry>
+   <entry id="236">
+      <hw>sɔ</hw>
+      <gl>six</gl>
+   </entry>
+   <entry id="238">
+      <hw>laklak</hw>
+      <gl>dance, esp. village dance</gl>
+   </entry>
+   <entry id="241">
+      <hw>lam</hw>
+      <gl>deep sea, open sea, ocean</gl>
+   </entry>
+   <entry id="243">
+      <hw>law</hw>
+      <gl>blenny fish, Ecsenius sp.</gl>
+   </entry>
+   <entry id="245">
+      <hw>lɪs</hw>
+      <gl>change; translate; replace</gl>
+   </entry>
+   <entry id="246">
+      <hw>lɛᵐb</hw>
+      <gl>(cultivable piece of) ground; soil</gl>
+   </entry>
+   <entry id="247">
+      <hw>lɛŋ</hw>
+      <gl>women's dance</gl>
+   </entry>
+   <entry id="250">
+      <hw>liŋraːɣ</hw>
+      <gl>hide</gl>
+   </entry>
+   <entry id="252">
+      <hw>lwɔ</hw>
+      <gl>big</gl>
+   </entry>
+   <entry id="255">
+      <hw>llɔmraːn</hw>
+      <gl>be intelligent; remember, understand, know</gl>
+   </entry>
+   <entry id="256">
+      <hw>llɔn</hw>
+      <gl>its inside; his/her mind</gl>
+   </entry>
+   <entry id="257">
+      <hw>lʊt</hw>
+      <gl>mashed breadfruit</gl>
+   </entry>
+   <entry id="258">
+      <hw>lʊmɣaːβ</hw>
+      <gl>young unmarried boy</gl>
+   </entry>
+   <entry id="260">
+      <hw>maβtɔ</hw>
+      <gl>name of a dance</gl>
+   </entry>
+   <entry id="261">
+      <hw>mɔmɣɔr</hw>
+      <gl>split, broken</gl>
+   </entry>
+   <entry id="263">
+      <hw>mⁿdu</hw>
+      <gl>my nose</gl>
+   </entry>
+   <entry id="264">
+      <hw>maɣβis</hw>
+      <gl>painful; hurt</gl>
+   </entry>
+   <entry id="264">
+      <hw>māwis</hw>
+      <gl>hurt</gl>
+   </entry>
+   <entry id="264">
+      <hw>maɣmaɣβis</hw>
+      <gl>painful; hurt</gl>
+   </entry>
+   <entry id="264">
+      <hw>mawmawis</hw>
+      <gl>too much</gl>
+   </entry>
+   <entry id="265">
+      <hw>maɣsɪ</hw>
+      <gl>myself, on my own</gl>
+   </entry>
+   <entry id="266">
+      <hw>maɣtɛ</hw>
+      <gl>old woman</gl>
+   </entry>
+   <entry id="270">
+      <hw>mumɣu</hw>
+      <gl>work, make effort</gl>
+   </entry>
+   <entry id="271">
+      <hw>lat</hw>
+      <gl>break in two pieces; (with prefix °ma-) broken</gl>
+   </entry>
+   <entry id="277">
+      <hw>mamrir</hw>
+      <gl>cold</gl>
+   </entry>
+   <entry id="280">
+      <hw>mmaːt</hw>
+      <gl>heavy</gl>
+   </entry>
+   <entry id="284">
+      <hw>maːntaːᵐb</hw>
+      <gl>Ptilinopus tannensis</gl>
+   </entry>
+   <entry id="285">
+      <hw>mnɔɣ</hw>
+      <gl>(food) done, cooked, ready to eat</gl>
+   </entry>
+   <entry id="287">
+      <hw>mraːβ</hw>
+      <gl>mist</gl>
+   </entry>
+   <entry id="287">
+      <hw>mraβrʊβ</hw>
+      <gl>hazy; blurred</gl>
+   </entry>
+   <entry id="288">
+      <hw>mranɣa</hw>
+      <gl>village chief</gl>
+   </entry>
+   <entry id="290">
+      <hw>maru</hw>
+      <gl>(my) maternal uncle; (my) nephew</gl>
+   </entry>
+   <entry id="291">
+      <hw>mraw</hw>
+      <gl>spider; name of a spirit</gl>
+   </entry>
+   <entry id="292">
+      <hw>mrɛ</hw>
+      <gl>moray, eel</gl>
+   </entry>
+   <entry id="293">
+      <hw>mrɛ k͡pʷɔ</hw>
+      <gl>giant moray, Gymnothorax sp.</gl>
+   </entry>
+   <entry id="294">
+      <hw>marmar</hw>
+      <gl>hard, strong; stubborn</gl>
+   </entry>
+   <entry id="297">
+      <hw>mrʊs</hw>
+      <gl>want, like</gl>
+   </entry>
+   <entry id="298">
+      <hw>maːs</hw>
+      <gl>fish</gl>
+   </entry>
+   <entry id="298">
+      <hw>maːs</hw>
+      <gl>fish</gl>
+   </entry>
+   <entry id="301">
+      <hw>mtɛ</hw>
+      <gl>funeral ceremonies</gl>
+   </entry>
+   <entry id="302">
+      <hw>mtɪl</hw>
+      <gl>in vain</gl>
+   </entry>
+   <entry id="305">
+      <hw>mtʊ</hw>
+      <gl>dry coconut, coconut tree</gl>
+   </entry>
+   <entry id="306">
+      <hw>wa</hw>
+      <gl>Areca catechu</gl>
+   </entry>
+   <entry id="307">
+      <hw>mumul</hw>
+      <gl>take a long time</gl>
+   </entry>
+   <entry id="309">
+      <hw>mɛ</hw>
+      <gl>Bixa orellana, plant used for its red dye</gl>
+   </entry>
+   <entry id="311">
+      <hw>mmɛ</hw>
+      <gl>red</gl>
+   </entry>
+   <entry id="312">
+      <hw>mnar</hw>
+      <gl>clever, smart</gl>
+   </entry>
+   <entry id="313">
+      <hw>mu</hw>
+      <gl>General Possessive Classifier</gl>
+   </entry>
+   <entry id="314">
+      <hw>mlɪ</hw>
+      <gl>too; again</gl>
+   </entry>
+   <entry id="315">
+      <hw>mru</hw>
+      <gl>semen</gl>
+   </entry>
+   <entry id="317">
+      <hw>mak</hw>
+      <gl>Tahitian chestnut, Inocarpus edulis/fagifer</gl>
+   </entry>
+   <entry id="319">
+      <hw>maːᵐbsɪɣ</hw>
+      <gl>breathe; take rest</gl>
+   </entry>
+   <entry id="320">
+      <hw>ŋ͡mʷsa</hw>
+      <gl>empty space, place; moment</gl>
+   </entry>
+   <entry id="321">
+      <hw>βa</hw>
+      <gl>light in weight</gl>
+   </entry>
+   <entry id="323">
+      <hw>ŋ͡mʷkaːr</hw>
+      <gl>flying-fish, Exocetus</gl>
+   </entry>
+   <entry id="324">
+      <hw>wɔ</hw>
+      <gl>sea snake, Laticauda semifasciata</gl>
+   </entry>
+   <entry id="326">
+      <hw>ŋ͡mʷalŋ͡mʷal</hw>
+      <gl>young unmarried girl</gl>
+   </entry>
+   <entry id="328">
+      <hw>ŋ͡mʷraːɣ</hw>
+      <gl>Chalcophaps indica, k.o. dove</gl>
+   </entry>
+   <entry id="332">
+      <hw>ŋ͡mʷsɪk</hw>
+      <gl>purple swamphen, Porphyrio porphyrio</gl>
+   </entry>
+   <entry id="333">
+      <hw>ŋ͡mʷɛl</hw>
+      <gl>cycad palm, Cycas circinnalis</gl>
+   </entry>
+   <entry id="334">
+      <hw>sɔ</hw>
+      <gl>hundred</gl>
+   </entry>
+   <entry id="335">
+      <hw>ŋ͡mʷɛrŋ͡mʷɛr</hw>
+      <gl>those two</gl>
+   </entry>
+   <entry id="336">
+      <hw>ŋ͡mʷɔ</hw>
+      <gl>before, coming first</gl>
+   </entry>
+   <entry id="340">
+      <hw>nnar</hw>
+      <gl>Pterocarpus indicus</gl>
+   </entry>
+   <entry id="342">
+      <hw>nannɔ</hw>
+      <gl>yesterday</gl>
+   </entry>
+   <entry id="343">
+      <hw>nʊt</hw>
+      <gl>Burckella obovata</gl>
+   </entry>
+   <entry id="344">
+      <hw>na</hw>
+      <gl>1st sg free pronoun</gl>
+   </entry>
+   <entry id="345">
+      <hw>nɪk</hw>
+      <gl>2nd sg free pronoun</gl>
+   </entry>
+   <entry id="346">
+      <hw>nnɔt</hw>
+      <gl>(fire) burn down, burn in a low manner to facilitate cooking</gl>
+   </entry>
+   <entry id="348">
+      <hw>ⁿdanir</hw>
+      <gl>sheath around base of coconut frond, used as strainer</gl>
+   </entry>
+   <entry id="353">
+      <hw>ŋɔr</hw>
+      <gl>sleep</gl>
+   </entry>
+   <entry id="355">
+      <hw>ŋsi</hw>
+      <gl>snout; lips</gl>
+   </entry>
+   <entry id="356">
+      <hw>ɔβ</hw>
+      <gl>canoe tree, Gyrocarpus americanus</gl>
+   </entry>
+   <entry id="358">
+      <hw>ɔn</hw>
+      <gl>sand, beach</gl>
+   </entry>
+   <entry id="360">
+      <hw>ɔrɔr</hw>
+      <gl>play; game</gl>
+   </entry>
+   <entry id="361">
+      <hw>wa</hw>
+      <gl>Spondias cythera</gl>
+   </entry>
+   <entry id="363">
+      <hw>rɛβ</hw>
+      <gl>[vt] pull; fish, go angling; draw, write</gl>
+   </entry>
+   <entry id="364">
+      <hw>rkaːt</hw>
+      <gl>(v.) open &lt;oven&gt; (by lifting up the leaves that cover it)</gl>
+   </entry>
+   <entry id="365">
+      <hw>rɣa</hw>
+      <gl>wood; stick; tree</gl>
+   </entry>
+   <entry id="367">
+      <hw>raŋ</hw>
+      <gl>pull, drag; bend (bow); (s.th.) affect s.o.</gl>
+   </entry>
+   <entry id="370">
+      <hw>rŋʊ</hw>
+      <gl>my legs, my feet</gl>
+   </entry>
+   <entry id="371">
+      <hw>w</hw>
+      <gl>Acalypha spp.</gl>
+   </entry>
+   <entry id="372">
+      <hw>rraːβ</hw>
+      <gl>coral tree, Erythrina indica</gl>
+   </entry>
+   <entry id="374">
+      <hw>ra</hw>
+      <gl>Dracontomelon</gl>
+   </entry>
+   <entry id="379">
+      <hw>rɪ</hw>
+      <gl>rain</gl>
+   </entry>
+   <entry id="380">
+      <hw>βriɣtɪɣ</hw>
+      <gl>near, close; almost</gl>
+   </entry>
+   <entry id="381">
+      <hw>rɪɣ</hw>
+      <gl>?</gl>
+   </entry>
+   <entry id="382">
+      <hw>rriɣ</hw>
+      <gl>whale</gl>
+   </entry>
+   <entry id="383">
+      <hw>rir</hw>
+      <gl>earthquake</gl>
+   </entry>
+   <entry id="388">
+      <hw>rʊβaːl</hw>
+      <gl>carry on shoulder a stick with burdens on both ends</gl>
+   </entry>
+   <entry id="389">
+      <hw>rɔn</hw>
+      <gl>lazy, listless, tired</gl>
+   </entry>
+   <entry id="392">
+      <hw>rɔr</hw>
+      <gl>(direc.) down; out, seawards; towards northwest</gl>
+   </entry>
+   <entry id="395">
+      <hw>rɔŋ</hw>
+      <gl>quiet, silent; sacred</gl>
+   </entry>
+   <entry id="398">
+      <hw>rɔw</hw>
+      <gl>[vi] dash, rush out; fly away; jump</gl>
+   </entry>
+   <entry id="401">
+      <hw>rwʊ</hw>
+      <gl>bonito, Thunnus sp.</gl>
+   </entry>
+   <entry id="402">
+      <hw>wa</hw>
+      <gl>Charmosyna palmarum, k.o. parrot</gl>
+   </entry>
+   <entry id="403">
+      <hw>rɪβ</hw>
+      <gl>rising tide</gl>
+   </entry>
+   <entry id="404">
+      <hw>rir</hw>
+      <gl>earthquake</gl>
+   </entry>
+   <entry id="405">
+      <hw>ⁿda</hw>
+      <gl>leaf</gl>
+   </entry>
+   <entry id="405">
+      <hw>ⁿdaː</hw>
+      <gl>leaf</gl>
+   </entry>
+   <entry id="406">
+      <hw>ⁿda</hw>
+      <gl>Lutjanus gibbus, k.o. snapper</gl>
+   </entry>
+   <entry id="407">
+      <hw>ttaːs</hw>
+      <gl>bad</gl>
+   </entry>
+   <entry id="408">
+      <hw>sawi</hw>
+      <gl>(n.) steam</gl>
+   </entry>
+   <entry id="413">
+      <hw>saɣ</hw>
+      <gl>up, upward; upwind, towards southeast</gl>
+   </entry>
+   <entry id="415">
+      <hw>saɣ</hw>
+      <gl>sit, stay</gl>
+   </entry>
+   <entry id="416">
+      <hw>salɣɔr</hw>
+      <gl>secret; secret meeting place in the bush for men during initiation rituals</gl>
+   </entry>
+   <entry id="419">
+      <hw>saːl</hw>
+      <gl>angle fish</gl>
+   </entry>
+   <entry id="421">
+      <hw>salɪn</hw>
+      <gl>ashore</gl>
+   </entry>
+   <entry id="422">
+      <hw>sar</hw>
+      <gl>clearing in middle of village</gl>
+   </entry>
+   <entry id="423">
+      <hw>sraːβ</hw>
+      <gl>rub, stroke</gl>
+   </entry>
+   <entry id="424">
+      <hw>sri</hw>
+      <gl>[n] spear</gl>
+   </entry>
+   <entry id="428">
+      <hw>saːr</hw>
+      <gl>put on, wear (clothes+)</gl>
+   </entry>
+   <entry id="432">
+      <hw>ssaː</hw>
+      <gl>my name</gl>
+   </entry>
+   <entry id="433">
+      <hw>ssaːŋ</hw>
+      <gl>lift up s.th. heavy; (two people) carry s.th. heavy, esp. with
+wooden sticks on their shoulders</gl>
+   </entry>
+   <entry id="435">
+      <hw>tatrɪs</hw>
+      <gl>sufficient, appropriate; equal; identical</gl>
+   </entry>
+   <entry id="435">
+      <hw>saːr</hw>
+      <gl>be appropriate</gl>
+   </entry>
+   <entry id="436">
+      <hw>sʊŋ</hw>
+      <gl>parrotfish, Scarus sp.</gl>
+   </entry>
+   <entry id="439">
+      <hw>sɛŋ͡mʷ</hw>
+      <gl>sick</gl>
+   </entry>
+   <entry id="439">
+      <hw>n</hw>
+      <gl>sick</gl>
+   </entry>
+   <entry id="440">
+      <hw>slat</hw>
+      <gl>nettle tree, Dendrocnide sp.</gl>
+   </entry>
+   <entry id="444">
+      <hw>sil</hw>
+      <gl>darkness</gl>
+   </entry>
+   <entry id="445">
+      <hw>sim</hw>
+      <gl>sip, sup; drink</gl>
+   </entry>
+   <entry id="447">
+      <hw>sŋaːr</hw>
+      <gl>moon; month</gl>
+   </entry>
+   <entry id="448">
+      <hw>sir</hw>
+      <gl>grate coconut</gl>
+   </entry>
+   <entry id="449">
+      <hw>sriβ</hw>
+      <gl>waterfall</gl>
+   </entry>
+   <entry id="451">
+      <hw>sɔk͡pʷsɔk͡pʷ</hw>
+      <gl>excessively, very much</gl>
+   </entry>
+   <entry id="452">
+      <hw>sʊβ</hw>
+      <gl>fall</gl>
+   </entry>
+   <entry id="457">
+      <hw>sʊm</hw>
+      <gl>shell money</gl>
+   </entry>
+   <entry id="459">
+      <hw>sɔs</hw>
+      <gl>rub strongly; (esp.) light (fire) by rubbing wood</gl>
+   </entry>
+   <entry id="461">
+      <hw>sʊ</hw>
+      <gl>(v) paddle, travel on canoe</gl>
+   </entry>
+   <entry id="463">
+      <hw>β</hw>
+      <gl>pig-killing ceremony in graded society</gl>
+   </entry>
+   <entry id="468">
+      <hw>sri</hw>
+      <gl>bone</gl>
+   </entry>
+   <entry id="469">
+      <hw>srɪɣ</hw>
+      <gl>[conj.] because</gl>
+   </entry>
+   <entry id="470">
+      <hw>swɪl</hw>
+      <gl>downwards; towards northwest</gl>
+   </entry>
+   <entry id="471">
+      <hw>ssɛr</hw>
+      <gl>(blade+) sharp</gl>
+   </entry>
+   <entry id="478">
+      <hw>tᵐbɪ</hw>
+      <gl>wooden dish</gl>
+   </entry>
+   <entry id="479">
+      <hw>taːᵐb</hw>
+      <gl>[adj] taboo, sacred, forbidden</gl>
+   </entry>
+   <entry id="480">
+      <hw>tk͡pʷal</hw>
+      <gl>Grouper fish</gl>
+   </entry>
+   <entry id="482">
+      <hw>wtak͡pʷnaːɣ</hw>
+      <gl>cuttlefish, Sepia sp.</gl>
+   </entry>
+   <entry id="485">
+      <hw>ta</hw>
+      <gl>shit, faeces</gl>
+   </entry>
+   <entry id="485">
+      <hw>tɪ</hw>
+      <gl>shit, faeces</gl>
+   </entry>
+   <entry id="486">
+      <hw>tkʊr</hw>
+      <gl>sago palm, Metroxylon warburgii; house roof made of
+sago-leaves</gl>
+   </entry>
+   <entry id="489">
+      <hw>wtakɣɛrɣɛr</hw>
+      <gl>swiftlet, Rhipidura fuliginosa</gl>
+   </entry>
+   <entry id="492">
+      <hw>twur</hw>
+      <gl>behind; afterwards</gl>
+   </entry>
+   <entry id="492">
+      <hw>tawri</hw>
+      <gl>behind; afterwards</gl>
+   </entry>
+   <entry id="493">
+      <hw>tla</hw>
+      <gl>giant clam, Tridacna</gl>
+   </entry>
+   <entry id="496">
+      <hw>talʊw</hw>
+      <gl>tomorrow</gl>
+   </entry>
+   <entry id="497">
+      <hw>tmarɣa</hw>
+      <gl>old man</gl>
+   </entry>
+   <entry id="498">
+      <hw>tŋ͡mʷɛ</hw>
+      <gl>(be) like</gl>
+   </entry>
+   <entry id="498">
+      <hw>ŋ͡mʷraɣ</hw>
+      <gl>(be) like</gl>
+   </entry>
+   <entry id="499">
+      <hw>tniniɣ</hw>
+      <gl>straight; right</gl>
+   </entry>
+   <entry id="500">
+      <hw>taːnɛ</hw>
+      <gl>place for (s.th.)</gl>
+   </entry>
+   <entry id="501">
+      <hw>taːŋtaːŋ</hw>
+      <gl>goatfish, Mullidae spp.</gl>
+   </entry>
+   <entry id="502">
+      <hw>tar</hw>
+      <gl>cut, chop</gl>
+   </entry>
+   <entry id="504">
+      <hw>taːr</hw>
+      <gl>thousand</gl>
+   </entry>
+   <entry id="506">
+      <hw>wa</hw>
+      <gl>small bird, prob. Lichmera incana</gl>
+   </entry>
+   <entry id="507">
+      <hw>tsʊŋ</hw>
+      <gl>sharpen &lt;wood&gt;, carve</gl>
+   </entry>
+   <entry id="511">
+      <hw>tatar</hw>
+      <gl>pray</gl>
+   </entry>
+   <entry id="512">
+      <hw>taːw</hw>
+      <gl>year, season</gl>
+   </entry>
+   <entry id="514">
+      <hw>tur</hw>
+      <gl>hold in o.'s hands</gl>
+   </entry>
+   <entry id="517">
+      <hw>tʊw</hw>
+      <gl>conch shell, Charonia tritonis</gl>
+   </entry>
+   <entry id="519">
+      <hw>tʊw</hw>
+      <gl>mountain</gl>
+   </entry>
+   <entry id="520">
+      <hw>twaːs</hw>
+      <gl>flower</gl>
+   </entry>
+   <entry id="521">
+      <hw>tɛβ</hw>
+      <gl>cut with blade (food, fruit), slice</gl>
+   </entry>
+   <entry id="525">
+      <hw>trit</hw>
+      <gl>porcupine fish, Diodon spp.</gl>
+   </entry>
+   <entry id="533">
+      <hw>tɔ</hw>
+      <gl>hen, chicken</gl>
+   </entry>
+   <entry id="534">
+      <hw>na tk͡pʷa</hw>
+      <gl>belly</gl>
+   </entry>
+   <entry id="535">
+      <hw>tʊ</hw>
+      <gl>sugarcane, Saccharum</gl>
+   </entry>
+   <entry id="536">
+      <hw>wa</hw>
+      <gl>wild cane, Miscanthus floridulus</gl>
+   </entry>
+   <entry id="538">
+      <hw>wa</hw>
+      <gl>sweet yam, Dioscorea esculenta</gl>
+   </entry>
+   <entry id="543">
+      <hw>tʊ</hw>
+      <gl>my fellow; me and X</gl>
+   </entry>
+   <entry id="545">
+      <hw>attua</hw>
+      <gl>long ago, ancient</gl>
+   </entry>
+   <entry id="546">
+      <hw>tuar</hw>
+      <gl>another; one… the other one; a, Indefinite Article</gl>
+   </entry>
+   <entry id="547">
+      <hw>tutaː</hw>
+      <gl>my opposite-sex sibling</gl>
+   </entry>
+   <entry id="551">
+      <hw>tᵐbu</hw>
+      <gl>my grandparent; my grandchild</gl>
+   </entry>
+   <entry id="556">
+      <hw>smut</hw>
+      <gl>picot, Siganus sp.</gl>
+   </entry>
+   <entry id="558">
+      <hw>tru</hw>
+      <gl>true</gl>
+   </entry>
+   <entry id="558">
+      <hw>turɣi</hw>
+      <gl>body</gl>
+   </entry>
+   <entry id="560">
+      <hw>ttun</hw>
+      <gl>hot, warm</gl>
+   </entry>
+   <entry id="561">
+      <hw>su</hw>
+      <gl>one</gl>
+   </entry>
+   <entry id="563">
+      <hw>tuk͡pʷa</hw>
+      <gl>not yet; wait!</gl>
+   </entry>
+   <entry id="564">
+      <hw>uw</hw>
+      <gl>blow (pipe, conch shell)</gl>
+   </entry>
+   <entry id="566">
+      <hw>ʊr</hw>
+      <gl>crayfish, lobster+</gl>
+   </entry>
+   <entry id="569">
+      <hw>lʊs</hw>
+      <gl>top of (tree); end</gl>
+   </entry>
+   <entry id="570">
+      <hw>um</hw>
+      <gl>stone oven</gl>
+   </entry>
+   <entry id="573">
+      <hw>srɪɣ</hw>
+      <gl>(vt) follow; (postv) following, after</gl>
+   </entry>
+   <entry id="576">
+      <hw>ak</hw>
+      <gl>boat, esp. canoe</gl>
+   </entry>
+   <entry id="578">
+      <hw>waːr</hw>
+      <gl>(pig tusk) come out in circle</gl>
+   </entry>
+   <entry id="581">
+      <hw>wawsɪɣ</hw>
+      <gl>k.o. fish, Lethrinus harak</gl>
+   </entry>
+   <entry id="583">
+      <hw>wsʊl</hw>
+      <gl>Lethrinus miniatus</gl>
+   </entry>
+   <entry id="585">
+      <hw>wɪ</hw>
+      <gl>good</gl>
+   </entry>
+   <entry id="588">
+      <hw>wɔr</hw>
+      <gl>just, only;  Restrictive</gl>
+   </entry>
+   <entry id="590">
+      <hw>wɔt</hw>
+      <gl>be born</gl>
+   </entry>
+   <entry id="591">
+      <hw>wtaɣ</hw>
+      <gl>Barringtonia edulis</gl>
+   </entry>
+   <entry id="593">
+      <hw>wʊn</hw>
+      <gl>find, discover</gl>
+   </entry>
+   <entry id="594">
+      <hw>wⁿdʊŋ</hw>
+      <gl>take out (?) &lt;cooking stones&gt; from stone oven</gl>
+   </entry>
+</lexicon>

@@ -43,7 +43,6 @@ __pycache__
 TEMP.*.data.xml
 DIS.*.data.xml
 */POLYNESIAN/*.data.xml
-*/VANUATU/*.data.xml
 */HMONGMIEN/*.data.xml
 */HMONGMIEN/*.correspondences.xml
 */LOLOISH/*.data.xml

@@ -1,3 +1,36 @@
+"""Make the VANUATU RE files from the sources in this directory.
+
+Normally you run this through pipeline_manual.sh (see README.md), which adds RE's
+src/ to the Python path.  The generated files are checked in, so RE needs none of
+this to run the project; use it only to regenerate them.
+
+Reads : AlexF_NorthVan-reconstructions_01.txt  (SIL Toolbox format)
+        *.correspondences.csv                  (the tables of correspondences)
+Writes: <lg>.data.xml                  one lexicon per language
+        *.correspondences.xml          one per .correspondences.csv, each with
+                                       <protolanguage>PNV</protolanguage>
+                                       (Proto-North-Vanuatu)
+        VANUATU.toolbox.mel.xml        the MEL as the Toolbox file gives it, for
+                                       comparison; RE uses the hand-edited
+                                       VANUATU.hand.mel.xml, which is NOT touched
+
+Uses the SIL Toolbox File Module by Michael Goodman (MIT licence), kept in the
+toolbox/ folder next to this script.  It is not the "toolbox" package on PyPI.
+"""
+
+import os
+import sys
+
+# The Toolbox module in toolbox/ comes first, ahead of anything installed.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'toolbox'))
+
+# Goodmami's module still imports Sequence from `collections`, where Python 3.10
+# and later no longer have it.  Put it back so the module can be used unchanged.
+import collections
+import collections.abc
+if not hasattr(collections, 'Sequence'):
+    collections.Sequence = collections.abc.Sequence
+
 print('preprocessing Vanuatu data')
 
 import toolbox
@@ -125,6 +158,31 @@ def read_vanuatu_csv(filename):
                     sound_classes[type].append(c.proto_form)
     return table, sound_classes
 
+# The proto-language of these reconstructions: Proto-North-Vanuatu.
+PROTOLANGUAGE = 'PNV'
+
+
+def add_protolanguage(filename, name=PROTOLANGUAGE):
+    """Put <protolanguage>name</protolanguage> after <createdat> in a ToC file
+    (RE reads the proto-language's name from there).  The serializer does not
+    write it, so it is added here."""
+    from lxml import etree as LET
+    tree = LET.parse(filename, LET.XMLParser(remove_blank_text=True))
+    root = tree.getroot()
+    for old in root.findall('protolanguage'):
+        root.remove(old)
+    element = LET.Element('protolanguage')
+    element.text = name
+    createdat = root.find('createdat')
+    if createdat is not None:
+        createdat.addnext(element)
+    else:
+        root.insert(0, element)
+    # same layout as the serializer's: no XML declaration, 2-space indent
+    with open(filename, 'w', encoding='utf-8') as f:
+        f.write(LET.tostring(root, pretty_print=True, encoding='unicode'))
+
+
 for corr_file in correspondence_filenames:
     correspondence_filename = os.path.join(base_dir, corr_file)
     table, sound_classes = read_vanuatu_csv(correspondence_filename)
@@ -132,10 +190,11 @@ for corr_file in correspondence_filenames:
     if 'standard' in corr_file: canon = '(c?v)?(C?Vc?w)+'
     elif 'experimental' in corr_file: canon = '(c?vc?)?(C?Vc?)+'
     else: canon = '(c?v)?(C?Vc?w)+'
+    toc_filename = os.path.join(base_dir, corr_file.replace('.csv', '.xml'))
     RE.Parameters(table,
                   RE.SyllableCanon(sound_classes, canon, [], 'glyphs'),
-                  'pnv', None, None).serialize(
-                      os.path.join(base_dir, corr_file.replace('.csv','.xml')))
+                  PROTOLANGUAGE, None, None).serialize(toc_filename)
+    add_protolanguage(toc_filename)
     print(f'made correspondence xml from {corr_file}')
 
 def xml_name(x):
@@ -159,36 +218,15 @@ def write_vanuatu_data(zipped, mels):
         if mel == 0: continue
         for gloss in sorted(mels[mel]):
             ET.SubElement(entry, 'gl').text = gloss
-    with open(os.path.join(base_dir, 'VANUATU.hand.mel.xml'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(base_dir, 'VANUATU.toolbox.mel.xml'), 'w', encoding='utf-8') as f:
         f.write(minidom.parseString(ET.tostring(root))
                 .toprettyxml(indent='   '))
     print('conversion complete')
 
-def write_parameters_file():
-    root = ET.Element('params')
-    for language in languages:
-        ET.SubElement(root, 'attested', attrib={'name': language,
-                                                'file': xml_name(language)})
-
-    ET.SubElement(root, 'mel', attrib={'name': 'clics', 'file': 'VANUATU.clics.mel.xml'})
-    ET.SubElement(root, 'mel', attrib={'name': 'hand', 'file': 'VANUATU.hand.mel.xml'})
-    ET.SubElement(root, 'mel', attrib={'name': 'wordnet', 'file': 'VANUATU.wordnet.mel.xml'})
-    for corr_file in correspondence_filenames:
-        recon = ET.SubElement(root, 'reconstruction', attrib={'name': corr_file.replace('.correspondences.csv','').replace('VANUATU.','')})
-        ET.SubElement(recon, 'proto_language',
-                      attrib={'name': 'pvn',
-                              'correspondences': corr_file.replace('.csv','.xml')})
-        ET.SubElement(recon, 'action', attrib={'name': 'upstream',
-                                               'target': 'pvn'})
-        ET.SubElement(recon, 'action', attrib={'name': 'upstream',
-                                               'from': ','.join(languages),
-                                               'to': 'pvn'})
-    with open(os.path.join(base_dir, 'VANUATU.generated.parameters.xml'), 'w', encoding='utf-8') as f:
-        f.write(minidom.parseString(ET.tostring(root))
-                .toprettyxml(indent='   '))
-    print('parameters file written')
-
 def run_load_hooks():
     print('running these')
     write_vanuatu_data(*read_toolbox_file())
-    write_parameters_file()
+
+
+if __name__ == '__main__':
+    run_load_hooks()

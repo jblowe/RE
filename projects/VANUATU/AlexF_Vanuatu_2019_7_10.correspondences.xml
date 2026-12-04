@@ -1,0 +1,5944 @@
+<tableOfCorr>
+  <createdat>2026-12-03 11:24:35 UTC</createdat>
+  <protolanguage>PNV</protolanguage>
+  <parameters>
+    <class name="C" value="ᵐbʷ,ᵐb,ⁿd,ᵑg,β,t,s,ɣ,mʷ,m,n,ŋ,r,l,w,p,k"/>
+    <class name="c" value="ᵐbʷ,ᵐb,ⁿd,ᵑg,β,t,s,ɣ,mʷ,m,n,ŋ,r,l,w"/>
+    <class name="V" value="i,e,a,o,u"/>
+    <class name="v" value="i,e,a,o,u"/>
+    <canon name="syllabe" value="(c?v)?(C?Vc?w)+"/>
+    <spec name="supra_segmentals" value=""/>
+    <context_match_type name="context_match_type" value="glyphs"/>
+  </parameters>
+  <corr num="1">
+    <proto syll="C">ᵐbʷ</proto>
+    <modern dialecte="hiw">
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ᵑg͡bʷ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>kʷ</seg>
+    </modern>
+  </corr>
+  <corr num="2">
+    <proto syll="c">ᵐbʷ</proto>
+    <modern dialecte="hiw">
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>k</seg>
+    </modern>
+  </corr>
+  <corr num="3">
+    <proto syll="C&#10;" contextR="o,u">ᵐb</proto>
+    <modern dialecte="hiw">
+      <seg>k</seg>
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ᵑg͡bʷ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ᵐb</seg>
+    </modern>
+  </corr>
+  <corr num="4">
+    <proto syll="C" contextR="o,u">ᵐb</proto>
+    <modern dialecte="hiw">
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>kʷ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>k͡pʷ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>m</seg>
+    </modern>
+  </corr>
+  <corr num="5">
+    <proto syll="C">ᵐb</proto>
+    <modern dialecte="hiw">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ᵐb</seg>
+    </modern>
+  </corr>
+  <corr num="6">
+    <proto syll="c">ᵐb</proto>
+    <modern dialecte="hiw">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ᵐb</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>m</seg>
+    </modern>
+  </corr>
+  <corr num="7">
+    <proto syll="C">ⁿd</proto>
+    <modern dialecte="hiw">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>t̻</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʧ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ʧ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ⁿd</seg>
+    </modern>
+  </corr>
+  <corr num="8">
+    <proto syll="c">ⁿd</proto>
+    <modern dialecte="hiw">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ⁿd</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʧ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ʧ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>n</seg>
+    </modern>
+  </corr>
+  <corr num="9">
+    <proto syll="C">ᵑg</proto>
+    <modern dialecte="hiw">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ᵑg</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>k</seg>
+    </modern>
+  </corr>
+  <corr num="10">
+    <proto syll="c">ᵑg</proto>
+    <modern dialecte="hiw">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>k</seg>
+    </modern>
+  </corr>
+  <corr num="11">
+    <proto syll="C">β</proto>
+    <modern dialecte="hiw">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>f</seg>
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>f</seg>
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>f</seg>
+      <seg>β</seg>
+    </modern>
+  </corr>
+  <corr num="12">
+    <proto syll="c">β</proto>
+    <modern dialecte="hiw">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>p</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>f</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɸ</seg>
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>β</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>p</seg>
+    </modern>
+  </corr>
+  <corr num="13">
+    <proto syll="C,c" contextR="i">t</proto>
+    <modern dialecte="hiw">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʧ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>t</seg>
+      <seg>ʔ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>t</seg>
+      <seg>ʔ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>t</seg>
+    </modern>
+  </corr>
+  <corr num="14">
+    <proto syll="C,c">t</proto>
+    <modern dialecte="hiw">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>t</seg>
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʧ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>t</seg>
+      <seg>ʔ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>t</seg>
+      <seg>ʔ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>t</seg>
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>t</seg>
+    </modern>
+  </corr>
+  <corr num="15">
+    <proto syll="C,c" contextR="a,o,u">t</proto>
+    <modern dialecte="hiw">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>t</seg>
+      <seg>ʔ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>t</seg>
+      <seg>ʔ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>t</seg>
+    </modern>
+  </corr>
+  <corr num="16">
+    <proto syll="C,c">s</proto>
+    <modern dialecte="hiw">
+      <seg>s</seg>
+      <seg>t</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>h</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>s</seg>
+      <seg>h</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>s</seg>
+      <seg>h</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>s</seg>
+      <seg>h</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>s</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>s</seg>
+      <seg>h</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>s</seg>
+    </modern>
+  </corr>
+  <corr num="17">
+    <proto syll="C">ɣ</proto>
+    <modern dialecte="hiw">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɣ</seg>
+    </modern>
+  </corr>
+  <corr num="18">
+    <proto syll="c">ɣ</proto>
+    <modern dialecte="hiw">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ː</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɣ</seg>
+    </modern>
+  </corr>
+  <corr num="19">
+    <proto syll="C">mʷ</proto>
+    <modern dialecte="hiw">
+      <seg>ŋʷ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ŋʷ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ŋʷ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ŋʷ</seg>
+    </modern>
+  </corr>
+  <corr num="20">
+    <proto syll="c">mʷ</proto>
+    <modern dialecte="hiw">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ŋʷ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ŋ͡mʷ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ŋ</seg>
+    </modern>
+  </corr>
+  <corr num="21">
+    <proto syll="C,c">m</proto>
+    <modern dialecte="hiw">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>m</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>m</seg>
+    </modern>
+  </corr>
+  <corr num="22">
+    <proto syll="C,c">n</proto>
+    <modern dialecte="hiw">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>n</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>n</seg>
+    </modern>
+  </corr>
+  <corr num="23">
+    <proto syll="C,c">ŋ</proto>
+    <modern dialecte="hiw">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ŋ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ŋ</seg>
+    </modern>
+  </corr>
+  <corr num="24">
+    <proto syll="C,c">r</proto>
+    <modern dialecte="hiw">
+      <seg>ᶢʟ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>r</seg>
+    </modern>
+  </corr>
+  <corr num="25">
+    <proto syll="C,c">r</proto>
+    <modern dialecte="hiw">
+      <seg>ᶢʟ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>r</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ː</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>r</seg>
+    </modern>
+  </corr>
+  <corr num="26">
+    <proto syll="C,c">l</proto>
+    <modern dialecte="hiw">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>l</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>l</seg>
+    </modern>
+  </corr>
+  <corr num="27">
+    <proto syll="C,c">w</proto>
+    <modern dialecte="hiw">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>w</seg>
+    </modern>
+  </corr>
+  <corr num="28">
+    <proto syll="C,c">w</proto>
+    <modern dialecte="hiw">
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="29">
+    <proto syll="C" contextR="o,u">p</proto>
+    <modern dialecte="hiw">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>β</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>β</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>β</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>β</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>f</seg>
+      <seg>β</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>f</seg>
+      <seg>β</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>β</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>β</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>β</seg>
+      <seg>f</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>β</seg>
+      <seg>f</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>β</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>β</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>β</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>β</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>f</seg>
+      <seg>β</seg>
+      <seg>w</seg>
+    </modern>
+  </corr>
+  <corr num="30">
+    <proto syll="C" contextR="o">k</proto>
+    <modern dialecte="hiw">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+      <seg>ː</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɣ</seg>
+    </modern>
+  </corr>
+  <corr num="31">
+    <proto syll="C" contextR="u">k</proto>
+    <modern dialecte="hiw">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɣ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+      <seg>ː</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɣ</seg>
+      <seg>w</seg>
+    </modern>
+  </corr>
+  <corr num="32">
+    <proto syll="V">i</proto>
+    <modern dialecte="hiw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>i</seg>
+    </modern>
+  </corr>
+  <corr num="33">
+    <proto syll="V">i</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i͡ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɛ͡a</seg>
+    </modern>
+  </corr>
+  <corr num="34">
+    <proto syll="V">i</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>e</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i͡ɛ</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɛ͡a</seg>
+    </modern>
+  </corr>
+  <corr num="35">
+    <proto syll="V">i</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i͡ɛ</seg>
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɛ͡a</seg>
+    </modern>
+  </corr>
+  <corr num="36">
+    <proto syll="V">i</proto>
+    <modern dialecte="hiw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>i</seg>
+    </modern>
+  </corr>
+  <corr num="37">
+    <proto syll="V">e</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="38">
+    <proto syll="V">e</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="39">
+    <proto syll="V">e</proto>
+    <modern dialecte="hiw">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>e</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i͡a</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="40">
+    <proto syll="V">e</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɛ</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="41">
+    <proto syll="V">e</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="42">
+    <proto syll="V">a</proto>
+    <modern dialecte="hiw">
+      <seg>ɔ</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɛ</seg>
+      <seg>i͡ɛ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>a</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɛ</seg>
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a </seg>
+      <seg> ɛ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>aː</seg>
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɛ͡a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>ɛ͡a</seg>
+    </modern>
+  </corr>
+  <corr num="43">
+    <proto syll="V">a</proto>
+    <modern dialecte="hiw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i͡a</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɛ</seg>
+    </modern>
+  </corr>
+  <corr num="44">
+    <proto syll="V">a</proto>
+    <modern dialecte="hiw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɒ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>a</seg>
+    </modern>
+  </corr>
+  <corr num="45">
+    <proto syll="V">a</proto>
+    <modern dialecte="hiw">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>a</seg>
+    </modern>
+  </corr>
+  <corr num="46">
+    <proto syll="V">a</proto>
+    <modern dialecte="hiw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɔ</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɒ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɪ</seg>
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>œ</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɛ</seg>
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>aː</seg>
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɛ͡a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɞ</seg>
+      <seg>ɔ͡ɞ</seg>
+    </modern>
+  </corr>
+  <corr num="47">
+    <proto syll="V">o</proto>
+    <modern dialecte="hiw">
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>o</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʊ</seg>
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="48">
+    <proto syll="V">o</proto>
+    <modern dialecte="hiw">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɞ</seg>
+    </modern>
+  </corr>
+  <corr num="49">
+    <proto syll="V">o</proto>
+    <modern dialecte="hiw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɔ</seg>
+      <seg>o͡ɔ</seg>
+      <seg>i͡ɔ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɒ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɔ</seg>
+    </modern>
+  </corr>
+  <corr num="50">
+    <proto syll="V">o</proto>
+    <modern dialecte="hiw">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɔ</seg>
+    </modern>
+  </corr>
+  <corr num="51">
+    <proto syll="V">o</proto>
+    <modern dialecte="hiw">
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>o</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+      <seg>ɵ͡ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="52">
+    <proto syll="V">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>y</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>u</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>y</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>u</seg>
+    </modern>
+  </corr>
+  <corr num="53">
+    <proto syll="V">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="54">
+    <proto syll="V">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="55">
+    <proto syll="V">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="56">
+    <proto syll="V">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>y</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>y</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>u</seg>
+    </modern>
+  </corr>
+  <corr num="57">
+    <proto syll="V" contextR="i">i</proto>
+    <modern dialecte="hiw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>i</seg>
+    </modern>
+  </corr>
+  <corr num="58">
+    <proto syll="V" contextR="e">i</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i͡ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɛ͡a</seg>
+    </modern>
+  </corr>
+  <corr num="59">
+    <proto syll="V" contextR="a">i</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>e</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i͡ɛ</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɛ͡a</seg>
+    </modern>
+  </corr>
+  <corr num="60">
+    <proto syll="V" contextR="o">i</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i͡ɛ</seg>
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɛ͡a</seg>
+    </modern>
+  </corr>
+  <corr num="61">
+    <proto syll="V" contextR="u">i</proto>
+    <modern dialecte="hiw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>i</seg>
+    </modern>
+  </corr>
+  <corr num="62">
+    <proto syll="V" contextR="i">e</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="63">
+    <proto syll="V" contextR="e">e</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="64">
+    <proto syll="V" contextR="a">e</proto>
+    <modern dialecte="hiw">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>e</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="65">
+    <proto syll="V" contextR="o">e</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɛ</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="66">
+    <proto syll="V" contextR="u">e</proto>
+    <modern dialecte="hiw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+    </modern>
+  </corr>
+  <corr num="67">
+    <proto syll="V" contextR="i">a</proto>
+    <modern dialecte="hiw">
+      <seg>ɔ</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɛ</seg>
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a </seg>
+      <seg> ɛ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+    </modern>
+  </corr>
+  <corr num="68">
+    <proto syll="V" contextR="e">a</proto>
+    <modern dialecte="hiw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i͡a</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>æ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɛ</seg>
+    </modern>
+  </corr>
+  <corr num="69">
+    <proto syll="V" contextR="a">a</proto>
+    <modern dialecte="hiw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>a</seg>
+    </modern>
+  </corr>
+  <corr num="70">
+    <proto syll="V" contextR="o">a</proto>
+    <modern dialecte="hiw">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>a</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>a</seg>
+    </modern>
+  </corr>
+  <corr num="71">
+    <proto syll="V" contextR="u">a</proto>
+    <modern dialecte="hiw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɔ</seg>
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɒ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɪ</seg>
+      <seg>ø </seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɛ</seg>
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="72">
+    <proto syll="V" contextR="i">o</proto>
+    <modern dialecte="hiw">
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>o</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʊ</seg>
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="73">
+    <proto syll="V" contextR="e">o</proto>
+    <modern dialecte="hiw">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɞ</seg>
+    </modern>
+  </corr>
+  <corr num="74">
+    <proto syll="V" contextR="a">o</proto>
+    <modern dialecte="hiw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɒ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɔ</seg>
+    </modern>
+  </corr>
+  <corr num="75">
+    <proto syll="V" contextR="o">o</proto>
+    <modern dialecte="hiw">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>œ</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ɔ</seg>
+    </modern>
+  </corr>
+  <corr num="76">
+    <proto syll="V" contextR="u">o</proto>
+    <modern dialecte="hiw">
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>o</seg>
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ø</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ/ɵ͡ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="77">
+    <proto syll="V" contextR="i">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>y</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>y</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>u</seg>
+    </modern>
+  </corr>
+  <corr num="78">
+    <proto syll="V" contextR="e">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="79">
+    <proto syll="V" contextR="a">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="80">
+    <proto syll="V" contextR="o">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+      <seg>ɵ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="81">
+    <proto syll="V" contextR="u">u</proto>
+    <modern dialecte="hiw">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>ʉ</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>y</seg>
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>y</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>u</seg>
+    </modern>
+  </corr>
+  <corr num="82">
+    <proto syll="w" contextR="#">i</proto>
+    <modern dialecte="hiw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="83">
+    <proto syll="w" contextR="#">e</proto>
+    <modern dialecte="hiw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="84">
+    <proto syll="w" contextR="#">e</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="85">
+    <proto syll="w" contextR="#">a</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="86">
+    <proto syll="w" contextR="#">a</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɛ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="87">
+    <proto syll="w" contextR="#">a</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="88">
+    <proto syll="w" contextR="#">a</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="89">
+    <proto syll="w" contextR="#">a</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɔ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="90">
+    <proto syll="w" contextR="#">a</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="91">
+    <proto syll="w" contextR="#">o</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>ɪ</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="92">
+    <proto syll="w" contextR="#">o</proto>
+    <modern dialecte="hiw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="93">
+    <proto syll="w" contextR="#">u</proto>
+    <modern dialecte="hiw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>∅</seg>
+    </modern>
+  </corr>
+  <corr num="94">
+    <proto syll="v">i</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ə</seg>
+      <seg>ɒ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ɒ</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɞ</seg>
+      <seg>ɵ</seg>
+      <seg>ʉ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="95">
+    <proto syll="v">e</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ə</seg>
+      <seg>ɒ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ɒ</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>e</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɞ</seg>
+      <seg>ɵ</seg>
+      <seg>ʉ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="96">
+    <proto syll="v">a</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ə</seg>
+      <seg>ɒ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ɒ</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>a</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɞ</seg>
+      <seg>ɵ</seg>
+      <seg>ʉ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="97">
+    <proto syll="v">o</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ə</seg>
+      <seg>ɒ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ɒ</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>o</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɞ</seg>
+      <seg>ɵ</seg>
+      <seg>ʉ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+  <corr num="98">
+    <proto syll="v">u</proto>
+    <modern dialecte="hiw">
+      <seg>ə</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="ltg">
+      <seg>ə</seg>
+    </modern>
+    <modern dialecte="lhi">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ə</seg>
+      <seg>ɒ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="lyp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="vlw">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mtp">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lmg">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>æ</seg>
+      <seg>a</seg>
+      <seg>ɒ</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vra">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="vrs">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>œ</seg>
+      <seg>ø</seg>
+      <seg>y</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+    <modern dialecte="msn">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mta">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="num">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="drg">
+      <seg>∅</seg>
+    </modern>
+    <modern dialecte="kro">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="olr">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="lkn">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="mrl">
+      <seg>i</seg>
+      <seg>ɪ</seg>
+      <seg>ɛ</seg>
+      <seg>a</seg>
+      <seg>ɞ</seg>
+      <seg>ɵ</seg>
+      <seg>ʉ</seg>
+      <seg>ɔ</seg>
+      <seg>ʊ</seg>
+    </modern>
+  </corr>
+</tableOfCorr>

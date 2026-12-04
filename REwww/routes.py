@@ -41,6 +41,20 @@ _runs: dict = {}
 _runs_lock  = threading.Lock()
 
 
+def _new_run_id() -> str:
+    """A short random run id: 8 hex digits (about 4 billion values), enough
+    for the runs one install makes. It appears in every API URL, so it is kept
+    short. A value already used by a live run or by the history (runs.toml) is
+    never reused. Only this format is supported: runs saved with the old
+    full-UUID ids are not a concern."""
+    while True:
+        rid = uuid.uuid4().hex[:8]
+        with _runs_lock:
+            taken = rid in _runs
+        if not taken and runlog.get_run(rid) is None:
+            return rid
+
+
 # ── PROJECTS_TOML path (set by app.py after import) ───────────────────────────
 PROJECTS_TOML: str = ''
 
@@ -700,7 +714,7 @@ def api_run():
 
     project_path = proj_module.projects[project]
     run_name     = time.strftime('%Y%m%d-%H%M%S')
-    run_id       = str(uuid.uuid4())
+    run_id       = _new_run_id()
 
     run_info = {
         'id':       run_id,

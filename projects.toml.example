@@ -1,8 +1,19 @@
-# projects.toml — local project registry for the Reconstruction Engine web app
+# Reconstruction Engine — project registry
 #
-# Copy this file to projects.toml and add your own project paths.
-# projects.toml is listed in .gitignore so your personal paths are never
-# committed.  Paths may be absolute or relative to the repository root.
+# Each entry maps a short project name to the directory containing that
+# project's files.  Paths are relative to this file, or absolute (use forward
+# slashes on Windows).
+#
+# In a source checkout, copy this file to projects.toml and edit that copy:
+# projects.toml is listed in .gitignore, so your personal paths are never
+# committed.  (Until then, RE reads this file.)  The Windows installer makes
+# projects.toml for you.
+#
+# To add your own projects, append lines like:
+#   MYPROJECT = "/home/you/linguistics/MYPROJECT"
+#   MYPROJECT = "C:/Users/you/Documents/linguistics/MYPROJECT"
+#
+# After editing, click Reload in the RE web interface (or restart the app).
 
 DIS        = "projects/DIS"
 HMONGMIEN  = "projects/HMONGMIEN"
@@ -10,3 +21,4 @@ LOLOISH    = "projects/LOLOISH"
 POLYNESIAN = "projects/POLYNESIAN"
 ROMANCE    = "projects/ROMANCE"
 SLAVIC     = "projects/SLAVIC"
+VANUATU    = "projects/VANUATU"
