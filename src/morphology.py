@@ -785,29 +785,30 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     breaks_of = statistics.morph_breaks
     # each reconstruction, with its supporting forms grouped by where they
     # mark morph boundaries (mostly nowhere)
-    parses = []
-    shapes = {}
+    parses = []                      # (cs, breaks, way, forms)
+    ways = {}                        # (shape, breaks) -> its number: the parses of a way are analysed once
     places = _Places(supra)
     for cs, support in statistics.keys.items():
         shape = tuple(map(places.__getitem__, cs))
-        shape = shapes.setdefault(shape, shape)
         if not breaks_of:
             if support:
-                parses.append((cs, shape, (), list(support)))
+                parses.append((cs, (), ways.setdefault((shape, ()), len(ways)), list(support)))
             continue
         by_breaks = collections.defaultdict(list)
         for form in support:
             breaks = next((breaks_of[(a, cs)] for a in form.attested_support
                            if (a, cs) in breaks_of), ())
             by_breaks[breaks].append(form)
-        parses.extend((cs, shape, breaks, forms) for breaks, forms in by_breaks.items())
+        parses.extend((cs, breaks, ways.setdefault((shape, breaks), len(ways)), forms)
+                      for breaks, forms in by_breaks.items())
     # statistics.keys comes in no fixed order; the first reconstruction to give
     # a key is the one shown for it, so take the shortest first, then by the
     # ids of its correspondences (a letter each, in the order of the ids)
     letter = dict(zip(sorted({c.id for c in places}), map(chr, itertools.count())))
     letter = {c: letter[c.id] for c in places}
-    parses.sort(key=lambda p: (len(p[0]), ''.join(map(letter.__getitem__, p[0])), p[2]))
-    analysed = {}                    # (shape, breaks) -> analyses
+    parses.sort(key=lambda p: (len(p[0]), ''.join(map(letter.__getitem__, p[0])), p[1]))
+    ways = list(ways)                # way -> (shape, breaks)
+    analysed = [None] * len(ways)    # way -> analyses
     shown = {}                       # (level, key) -> display
     how = {}                         # (level, key, supporting form) -> (cs, analysis)
     by_cs = collections.defaultdict(dict)   # (level, key) -> {cs: the analysis with the most morphs}
@@ -816,8 +817,8 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     below = None          # the level below, if it made families
     agreeing = None       # form -> how the families below that have it divide their keys
     for level in morphology.levels[1:]:
-        keyed = {}                                      # (shape, breaks) -> [key]
-        structured = {}                                 # (shape, breaks) -> [structure below]
+        keyed = [None] * len(ways)                      # way -> [key]
+        structured = [None] * len(ways)                 # way -> [structure below]
 
         def projected(wanted=None, level=level, keyed=keyed, structured=structured,
                       below=below, agreeing=agreeing):
@@ -825,21 +826,21 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             in their order, that puts forms in a key of the level (of those
             in wanted, if given): a form in a family below only by an
             analysis that agrees with that family."""
-            for cs, shape, breaks, forms in parses:
-                analyses = analysed.get((shape, breaks))
+            for cs, _, way, forms in parses:
+                analyses = analysed[way]
                 if analyses is None:
-                    analyses = analysed[(shape, breaks)] = morphology.analyses_of_shape(
-                        shape, breaks)
-                keys = keyed.get((shape, breaks))
+                    analyses = analysed[way] = morphology.analyses_of_shape(*ways[way])
+                keys = keyed[way]
                 if keys is None:
-                    keys = keyed[(shape, breaks)] = morphology.keys_of_shape(
-                        shape, analyses, level)
+                    keys = keyed[way] = morphology.keys_of_shape(ways[way][0], analyses, level)
+                if wanted is not None and wanted.isdisjoint(keys):
+                    continue        # (as most parses are, in the second pass)
                 structures = None
-                if agreeing and any(form in agreeing for form in forms):
-                    structures = structured.get((shape, breaks))
+                if agreeing and not agreeing.keys().isdisjoint(forms):
+                    structures = structured[way]
                     if structures is None:
-                        structures = structured[(shape, breaks)] = morphology.structures_of_shape(
-                            shape, analyses, below)
+                        structures = structured[way] = morphology.structures_of_shape(
+                            ways[way][0], analyses, below)
                 for i, (analysis, key) in enumerate(zip(analyses, keys)):
                     if not key or (wanted is not None and key not in wanted):
                         continue
@@ -851,15 +852,13 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                             continue
                     yield cs, analysis, key, taken
 
-        projections = collections.defaultdict(dict)     # key -> {form: None}
+        projections = collections.defaultdict(list)     # key -> [form], each once
         for cs, analysis, key, taken in projected():
-            forms_of = projections[key]
-            for form in taken:
-                if form not in forms_of:
-                    forms_of[form] = None
+            projections[key] += taken
         projections.default_factory = None
         for key, forms in projections.items():
-            projections[key] = list(forms)
+            if len(forms) > 1:
+                projections[key] = list(dict.fromkeys(forms))
         scratch = RE.Statistics()
         made, scratch = RE.create_sets(projections, scratch, associated_mels_table,
                                        only_with_mel, root=True)
