@@ -317,7 +317,10 @@ what is left of such a word for its root lacks the velar (*te-, not
 *tek-), and those roots join unrelated short ones: *te- 'flow' with ta,
 *tu- 'beat' with tu 'here', *že- 'burn' with žíti 'live'. So 311 stem
 families, 314 roots. The root *tek- would take morphophonology (a
-segment two morphs made, *k + *t > *tʹ), which is not built.
+segment two morphs made, *k + *t > *tʹ), which is not built. SLAVIC has
+done without INF *tʹi since: a cover segment K for the velar the
+reflexes no longer tell, rebuilt by rules, keeps it in the root, *teK-ti
+(Cover segment K, under Built).
 
 An innovation (a morph with no proto-form) is read as a listed morph is
 (=morphology.Innovation=): matched whole, where the canon can place it,
@@ -429,8 +432,8 @@ in the slots its level sets aside and the level below keeps: a stem its
 ending's, a root its prefixes' and suffixes'. The reconstructions of a
 key that have two are two stems, and the key is split, a family each:
 *tě- (INF *ti) holds cz títi 'cut', *tě- (INF *tʹi) bcs teći, cz téci,
-pl ciec, rus tečʹ 'flow'; a form with neither allomorph (ocs ta) may be
-in both. A root's stems choose their own endings, so a root family may
+pl ciec, rus tečʹ 'flow' (as SLAVIC's did until K kept the velar of
+*teK-ti); a form with neither allomorph (ocs ta) may be in both. A root's stems choose their own endings, so a root family may
 hold stems with different ones (√pek: *pek-tʹi, *pek-nǫ-ti). A split key
 whose families are one after all, as when a set's readings have either
 allomorph (*bliz-ŭk-ŭjĭ ~ *bliz-ŭk-ĭjĭ), or whose other allomorph's
@@ -675,6 +678,8 @@ On the =morphology= branch:
   velíkij joins as *vedlik-ŭjĭ, by the first ADJ.LONG, as it did as
   ADJ.LONG before ADJ.LONG.1, and a run's families are the same each
   time. REgtk's click on a listed morph goes to its allomorph's row.
+  Since K (below) SLAVIC's INF has one row, *ti, and ADJ.LONG alone has
+  two.
 - Root shape :: (2026-12-04) a slot may have a shape,
   =<slot name="ROOT" shape="C+VC*|VC+"/>=: a pattern the syllable types
   of its correspondences must make, written as the syllable canon is,
@@ -697,13 +702,37 @@ On the =morphology= branch:
   depends on its places' syllable types, so fewer words share their
   analyses.
 
+- Cover segment K :: (2026-12-04) Proto-Slavic *k and *g before *t
+  (*tek-ti 'flow', *mog-ti 'can') came out alike in every language:
+  bcs ć, sl č, cz c, pl c, rus č, ocs št. The reflexes do not say which
+  velar a stem had, so SLAVIC writes it as an archiphoneme, a row K
+  (type C) whose reflex is K, and a rule for each language rebuilds the
+  cluster: bcs ć is Kt before i or at the end of the word, sl č the
+  same; cz c is Kt before i and Kť at the end, where *ĭ and *i went
+  after making *t soft; pl c at the end is Kć; ocs št before i, ĭ is Kt;
+  rus č before ʹ is Kt. No engine change: K is a segment like any
+  other, reached only through the rules. So the velar stays in the
+  root, √teK (bcs teći, cz téci, ocs tešti, pl ciec, rus tečʹ, sl
+  teči), and INF *tʹi is gone. With it go the roots that lacked the
+  velar and joined short words that only look alike: *sě- (bcs seći
+  'cut' with cz se 'self'), *tu- and *tǫ- (bcs tući 'beat' with tu
+  'here'), √jĭt (pl ojciec as *o-jĭt-ě-tʹi), √vo (pl owoc as
+  *o-vo-tʹi), √že (bcs uže 'rope' with rus sžečʹ). *reKti and *teKti
+  replace *retʹi and *tetʹi; *noKtĭ (all six "night") and *sěKti stand
+  beside *notʹĭ and *sětʹi, which the rows of *tʹ still make. 996 sets
+  (993), the same forms in sets and 9 failures, 302 stem families, 326
+  roots (329). rus žečʹ and sžečʹ are *žeK-ti and *sŭ-žeK-ti but in no
+  family, since a family takes two languages. Families compare K as
+  written: a √peK and a √pek would be two roots (SLAVIC has no such
+  pair yet).
+
 ** SLAVIC with a morphology
 
 =SLAVIC.morph.correspondences.xml= is the standard table plus a
 morphology (=PFX? ROOT SFX* THM? END?=; the prefixes o-, po-, u-, za-,
 vy-, pri-, na-, do-, raz- (*orz-), sŭ-, otŭ-, jĭz-, ob-, pro-; the
 suffixes -adl-, -ŭk-, -ĭk-, -ĭn-; the themes -ě-, -i-, -a-, -nǫ-; the
-endings -ŭjĭ, -ĭjĭ, -y, -ŭ, -a, -o, -ti, -tʹi) and without the 23 exceptions
+endings -ŭjĭ, -ĭjĭ, -y, -ŭ, -a, -o, -ti; -tʹi until K) and without the 23 exceptions
 it is to account for. The 12 it keeps have types.
 
 #+begin_src sh
@@ -808,6 +837,11 @@ loans (cz foukati, šňůra; rus frukt), a vowel after a prefix's vowel
 (rus po-igrátʹ, which the syllable canon has no place for), pl ze (*sŭ
 with a strong yer), pl polować and ocs šię. pl wiać and śmiać parse,
 but as *vjati, *smjati: their contracted *ěja is not in the table.
+
+The root shape (C+[VYy][CVYy]*|[VYy]C[CVYy]*) and the cover segment K
+then took out the vowelless roots and the stems cut short before *tʹ
+(Root shape and Cover segment K, under Built): 996 sets, 9 failures,
+302 stem families, 326 roots.
 
 ** Not yet
 
