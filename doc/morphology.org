@@ -496,10 +496,10 @@ yet.
 
 ** 7. Boundaries, particles and compounds (proposed, 2026-12-04)
 
-Agreed in principle on 2026-12-04, with four decisions on 2026-12-05
+Agreed in principle on 2026-12-04, with five decisions on 2026-12-05
 (the root keeps its name, every entry has a head, only the morph table
-reanalyses, a compound is in each of its roots' families); nothing of
-it is built, and the rest below is open.
+reanalyses, a compound is in each of its roots' families, a slot is
+bound or free); nothing of it is built, and the rest below is open.
 
 *** Two jobs in one symbol
 
@@ -567,7 +567,14 @@ kind of thing in rus and another in bcs.
     the word is *smĭja-ti sę, with no √se. A particle's morph may be a
     word of its own (after a space or ~=~) or fused (rus -sja). Only
     listed morphs may stand without a root, so not every short word
-    becomes a particle.
+    becomes a particle. (2026-12-05) A slot is bound, as every slot is
+    today, or free: =<slot name="REFL" kind="inflection" free="yes"/>=.
+    A bound slot's morph is inside its word; a free slot's may also be
+    a word of its own, where a language cites it so, and stays fused
+    where one cites it fused. Free here means written as a word, not
+    the textbook's able to stand alone: bcs se is a clitic, which
+    cannot. Where the slot is placed is the canon's, as for any slot
+    (=… END? REFL?=); the canon has no boundaries in it.
   - A lexeme with more than one root :: a compound, written apart
     (HALE73) or solid, one phonological word whose seam is =-= or
     unmarked (rus vodopád). The canon says how many roots a lexeme may
@@ -635,8 +642,7 @@ particles keeps that in bounds.
 
 *** Open
 
-- How the canon writes a particle slot and a lexeme of several words
-  (=… END? REFL?= with REFL marked a particle, say).
+- How the canon says how many roots a lexeme may have (compounds).
 - Boundaries in correspondence rows, or rules only.
 - Word-level sets stay whole-form: partial cognacy is found above the
   word, not by sets of a compound and a simple word.
@@ -1062,6 +1068,8 @@ then took out the vowelless roots and the stems cut short before *tʹ
   has a head: its roots, or, for a grammatical morph cited alone, the
   morph itself. Only the morph table reanalyses other words; a cited
   affix is read as itself. A compound is in the family of each of its
-  roots, as in STEDT (section 7).
+  roots, as in STEDT. A slot is bound (the default) or free
+  (=free="yes"=): a free slot's morph may be a word of its own (section
+  7).
 - Listed reflexes and contexts :: a context element with =*= names the
   proto side, one without names the modern side (section 1).
