@@ -5,9 +5,10 @@ morph canon), and the levels above the word at which RE also makes sets
 A table of correspondences may have a <morphology> section:
 
     <morphology>
-      <canon value="PFX* ROOT SFX* THM? END?">
+      <canon value="PFX* ROOT SFX* THM? END? REFL?">
         <slot name="END" kind="inflection"/>
         <slot name="ROOT" min="2"/>                 (at least 2 segments)
+        <slot name="REFL" bound="affix word"/>      (see below)
         <level name="root" slots="ROOT"/>          (optional; see levels)
       </canon>
       <morph id="ADJ.LONG" slot="END" function="definite adj.">   (opaque="yes": see below)
@@ -32,6 +33,14 @@ correspondences, as any other. Its neighbours' contexts see the segment
 at its edge, as sound change sees through a morph boundary, unless the
 morph is opaque (<morph opaque="yes">): then they see only its whole
 proto-form, as when analogy levelled the stem before it.
+
+A slot says how bound its morph may be (bound), in the degrees the
+boundaries mark: inside its word (affix, every slot's by default), beyond
+a = (clitic), beyond a space (word). A word of an entry beyond a = or a
+space that morphs of slots allowing that boundary fill wholly (bcs se in
+"bojati se") is part of the word it leans on, the one before it or the one
+after, and has no ROOT of its own; the canon places its slots as any
+(*boj-a-ti sę). A word that has a root fits the canon by itself.
 
 A morph with no <proto> is an innovation: an affix of the languages that
 list reflexes for it, with no ancestor. It is read as a listed morph is
@@ -64,6 +73,10 @@ import RE
 
 ROOT = 'ROOT'
 WORD = 'word'
+# how bound a slot's morph may be (Morphology.bounds): inside its word, beyond
+# a = (RE.Boundary kind 'clitic'), beyond a space (kind 'word')
+BOUNDS = ('affix', 'clitic', 'word')
+AFFIX = frozenset(['affix'])
 MAX_ANALYSES = 64          # a word, past which the rest are not tried
 NO_SYLLABLE = frozenset([''])   # the syllable types of a place the table has no row for
 MAX_SYLLABLE_TYPES = 256   # the syllable types a listed morph's proto-form may have
@@ -155,7 +168,8 @@ class Level:
 
 
 class Morphology:
-    def __init__(self, canon, morphs=(), kinds=None, levels=None, minimum=None, shapes=None):
+    def __init__(self, canon, morphs=(), kinds=None, levels=None, minimum=None, shapes=None,
+                 bounds=None):
         self.canon = canon
         self.morphs = list(morphs)
         self.kinds = dict(kinds or {})          # slot -> kind ('inflection', ...)
@@ -165,6 +179,13 @@ class Morphology:
         # slot -> the pattern its syllable types must make (C+VC*|VC+), as the
         # syllable canon is written; only ROOT's is used, as with minimum
         self.shapes = {slot: p.strip() for slot, p in (shapes or {}).items() if p and p.strip()}
+        # slot -> how bound its morph may be, of BOUNDS, where not affix alone
+        # (as every slot's is unless it says otherwise)
+        self.bounds = {}
+        for slot, bound in (bounds or {}).items():
+            found = frozenset(bound.split() if isinstance(bound, str) else bound)
+            if found and found != AFFIX:
+                self.bounds[slot] = found
         self.declared_levels = list(levels or [])
         self.slots = canon_slots(canon)
         if ROOT not in self.slots:
@@ -195,6 +216,18 @@ class Morphology:
             except regex.error as e:
                 raise ValueError(f'The shape of the slot {slot}, "{pattern}", cannot be '
                                  f'read: {e}.') from None
+        unknown = sorted(set(self.bounds) - set(self.slots))
+        if unknown:
+            raise ValueError(f'How bound the morphs of slots the morph canon "{canon}" does '
+                             f'not have are: {", ".join(unknown)}.')
+        for slot, bound in self.bounds.items():
+            wrong = sorted(bound - set(BOUNDS))
+            if wrong:
+                raise ValueError(f'The slot {slot} is bound as {", ".join(wrong)}: a slot is '
+                                 f'bound as {", ".join(BOUNDS)}.')
+        if ROOT in self.bounds:
+            raise ValueError(f'The {ROOT} is no morph that leans on a word: it is bound as an '
+                             f'affix only.')
         # a proto-form of the table -> the syllable types of its rows (ŭ: Y and
         # y), which a root's shape is matched against (listed_correspondences)
         self._syllables = {}
@@ -227,6 +260,11 @@ class Morphology:
         pattern = self.shapes.get(ROOT)
         self._root_shape = regex.compile(f'(?:{pattern})') if pattern else None
         self._root_fits = {}    # a root's places' syllable types -> whether they fit
+        # the slots whose morphs are never inside a word, and whether any slot's
+        # may stand beyond a = or a space
+        self._apart_only = frozenset(slot for slot, bound in self.bounds.items()
+                                     if 'affix' not in bound)
+        self._apart = any(bound - AFFIX for bound in self.bounds.values())
 
     def __getstate__(self):
         # the caches are not pickled (in a checkpoint): _searched may be
@@ -234,15 +272,21 @@ class Morphology:
         # which read back would be other objects than segment gives, and keys
         # made with them unlike keys made with segment's
         state = self.__dict__.copy()
-        for cache in ('_starts', '_searched', '_parts', '_root_shape', '_root_fits'):
+        for cache in ('_starts', '_searched', '_parts', '_root_shape', '_root_fits',
+                      '_apart_only', '_apart'):
             state.pop(cache, None)
         return state
 
     def __setstate__(self, state):
         state.setdefault('shapes', {})         # a checkpoint from before shapes
+        state.setdefault('bounds', {})         # ... or bounds
         state.setdefault('_syllables', {})
         self.__dict__.update(state)
         self._caches()
+
+    def bound(self, slot):
+        """How bound slot's morph may be: a set of BOUNDS."""
+        return self.bounds.get(slot, AFFIX)
 
     def followed(self, slot):
         """Whether the canon lets another morph come after one in slot."""
@@ -374,33 +418,130 @@ class Morphology:
         words.append((start, len(shape)))
         if len(words) == 1:
             return self._word_analyses(shape, breaks, most)
-        per_word = []
+        per_word, word_breaks = [], []
         for (first, last) in words:
-            word_breaks = tuple(b - first for b in breaks if first < b < last)
-            found = self._word_analyses(shape[first:last], word_breaks, most)
-            if not found:
+            word_breaks.append(tuple(b - first for b in breaks if first < b < last))
+            found = self._word_analyses(shape[first:last], word_breaks[-1], most)
+            if not found and not self._apart:
                 return []
             per_word.append([tuple((slot, m, s + first, e + first) for (slot, m, s, e) in a)
                              for a in found])
+        if self._apart:
+            found = self._entry_analyses(shape, words, word_breaks, per_word, most)
+            if found:
+                return found
+            if not all(per_word):
+                return []
         return [sum(combo, ()) for combo in
                 itertools.islice(itertools.product(*per_word), most)]
 
-    def _word_analyses(self, proto, breaks, most=MAX_ANALYSES):
+    def _entry_analyses(self, shape, words, word_breaks, hosts, most):
+        """The analyses of an entry of several words (words: (first, last)
+        of each in shape) in which a word beyond a = or a space is wholly
+        morphs of slots that may stand there (bound): it leans on the word
+        before it or the one after, the canon placing its slots after that
+        word's or before them, and has no ROOT; a word that may be such is
+        not also a word with a root of its own. hosts: each word's analyses
+        with its root (_word_analyses), placed in shape. [] if no word is
+        such, or no analysis of the entry fits the canon so."""
+        k = len(words)
+        pieces = []             # word -> [(analysis placed in shape, -1 or 1: leans before, after)]
+        for w, (first, last) in enumerate(words):
+            proto, found = shape[first:last], []
+            if w > 0:
+                found += [(a, -1) for a in self._piece_analyses(
+                    proto, shape[first - 1].kind, word_breaks[w], most)]
+            if w < k - 1:
+                found += [(a, 1) for a in self._piece_analyses(
+                    proto, shape[last].kind, word_breaks[w], most)]
+            pieces.append([(tuple((slot, m, s + first, e + first) for (slot, m, s, e) in a),
+                            leans) for a, leans in found])
+        if not any(pieces):
+            return []
+        letter, fits, found = self._letter, self._fits, []
+
+        def search(w, done, letters, rooted):
+            """done: the morphs of the words before w; letters: the slots of
+            the words that lean together so far, rooted whether one has its
+            root."""
+            if len(found) >= most:
+                return
+            if w == k:
+                if rooted and fits(letters, False):
+                    found.append(done)
+                return
+            for analysis, leans in pieces[w] or [(a, 0) for a in hosts[w]]:
+                own = ''.join(letter[slot] for (slot, _, _, _) in analysis)
+                if leans < 0:                       # on the word before
+                    if not rooted:
+                        continue
+                    more, now_rooted = letters + own, True
+                elif rooted:                        # a word of its own begins
+                    if not fits(letters, False):
+                        continue
+                    more, now_rooted = own, leans == 0
+                else:                               # the word it leans on is to come
+                    more, now_rooted = letters + own, leans == 0
+                if fits(more, True):
+                    search(w + 1, done + analysis, more, now_rooted)
+
+        search(0, (), '', False)
+        search = None           # (a cycle: see _search)
+        return found
+
+    def _piece_analyses(self, proto, bound, breaks=(), most=MAX_ANALYSES):
+        """The ways a word beyond a boundary of this kind ('clitic', a =, or
+        'word', a space) is wholly morphs of slots that may stand there
+        (bound): each a tuple of (slot, morph, start, end) over proto, with
+        no ROOT. breaks as for _word_analyses."""
+        n, listed, matches = self._matches(proto)
+        case = ('apart', bound, n, tuple(listed), tuple(matches), tuple(breaks), most)
+        found = self._searched.get(case)
+        if found is not None:
+            return list(found)
+        ends = collections.defaultdict(list)
+        for (i, m, j) in matches:
+            if bound in self.bound(m.slot):
+                ends[i].append((m, j))
+        found, analysis, breaks = [], [], set(breaks)
+
+        def search(i):
+            if len(found) >= most:
+                return
+            if i == n:
+                if breaks <= {e for (_, _, _, e) in analysis[:-1]}:
+                    found.append(tuple(analysis))
+                return
+            for (m, j) in ends[i]:
+                analysis.append((m.slot, m, i, j))
+                search(j)
+                analysis.pop()
+
+        if ends:
+            search(0)
+        search = None           # (a cycle: see _search)
+        self._searched[case] = tuple(found)
+        return found
+
+    def _matches(self, proto, skip=frozenset()):
+        """(n, listed, matches) of a word's places (proto): matches (i,
+        morph, j) for each morph whose proto-form is proto[i:j], from the
+        last i back, those from one i in the order of the morphs (a zero, a
+        correspondence with no proto-form, is the morph's at its start, not
+        at its end), but those of the slots in skip; listed, the places
+        that are a listed morph's correspondence (Listed), the last first:
+        that morph and no other, and no other morph, nor the ROOT, has a
+        part of it."""
         n = len(proto)
-        # (i, morph, j) for each morph whose proto-form is proto[i:j], from
-        # the last i back, those from one i in the order of the morphs; a zero
-        # (a correspondence with no proto-form) is the morph's at its start,
-        # not at its end
-        # a listed morph's correspondence (Listed) is that morph and no other,
-        # and no other morph, nor the ROOT, has a part of it
         matches = []
-        listed = []             # the places that are Listed, the last first
+        listed = []
         starts, order = self._starts, self._order
         last = n                # the first place from i on that is Listed
         for i in range(n - 1, -1, -1):
             piece = proto[i]
             if isinstance(piece, Listed):
-                matches.append((i, piece.morph, i + 1))
+                if piece.morph.slot not in skip:
+                    matches.append((i, piece.morph, i + 1))
                 listed.append(i)
                 last = i
                 continue
@@ -414,9 +555,15 @@ class Morphology:
                     if morphs is None:          # no morph's proto-form begins so
                         break
                     for m in morphs:
-                        matches.append((i, m, j + 1))
+                        if m.slot not in skip:
+                            matches.append((i, m, j + 1))
             if len(matches) - first > 1:
                 matches[first:] = sorted(matches[first:], key=lambda imj: order[imj[1]])
+        return n, listed, matches
+
+    def _word_analyses(self, proto, breaks, most=MAX_ANALYSES):
+        # the morphs of a slot that is never inside a word are not taken here
+        n, listed, matches = self._matches(proto, self._apart_only)
         # with a shape for the ROOT, a root depends on its places' syllable
         # types too (a zero has none; a listed morph is no part of a root)
         types = None
@@ -502,17 +649,23 @@ class Morphology:
         return self.keys_of_shape(shape, [analysis], level)[0]
 
     def keys_of_shape(self, shape, analyses, level):
-        """[key_of_shape(shape, a, level) for a in analyses]."""
+        """[key_of_shape(shape, a, level) for a in analyses]. A word
+        boundary is kept only between morphs the level keeps: not before a
+        word that leans on another (bound) and that the level sets aside
+        (the stem *boj-a- of *boj-a-ti sę)."""
         segments, at = self._segments(shape)
         slots = level.slots
         keys = []
         for analysis in analyses:
             kept = []
-            last_end = None
+            last_end = between = None
             for (slot, m, start, end) in analysis:
                 if last_end is not None and start > last_end:
-                    kept.append(segments[at[last_end]])     # the word boundary between
+                    between = segments[at[last_end]]        # the word boundary before it
                 if slot in slots:
+                    if between is not None and kept:
+                        kept.append(between)
+                    between = None
                     kept += segments[at[start]:at[end]]
                 last_end = end
             keys.append(tuple(kept))
@@ -528,11 +681,14 @@ class Morphology:
         structures = []
         for analysis in analyses:
             kept = []
-            last_end = None
+            last_end = between = None
             for (slot, m, start, end) in analysis:
                 if last_end is not None and start > last_end:
-                    kept.append(segments[at[last_end]])     # the word boundary between
+                    between = segments[at[last_end]]        # as keys_of_shape
                 if slot in slots:
+                    if between is not None and kept:
+                        kept.append(between)
+                    between = None
                     kept.append((slot, tuple(segments[at[start]:at[end]])))
                 last_end = end
             structures.append(tuple(kept))
@@ -559,18 +715,23 @@ class Morphology:
         """kortŭk-ŭjĭ; at a level, only its slots: kortŭk-, a slot left out
         marked by a hyphen; at a root's (see bare), the root after a √:
         √krǫgl, not -krǫgl-, which reads as an infix."""
-        words, word, last_end = [], [], None
+        # [boundary before it, its morphs, whether the level keeps one], a word
+        # each; a word the level keeps nothing of (one that leans on another,
+        # set aside) is left out, with the boundary before it
+        words, last_end = [['', [], False]], None
         for (slot, m, start, end) in analysis:
             if last_end is not None and start > last_end:
-                words.append((word, cs[last_end].proto_form))
-                word = []
+                words.append([cs[last_end].proto_form, [], False])
+            word = words[-1]
             if level is None or slot in level.slots:
-                word.append(RE.correspondences_as_proto_form_string(cs[start:end]))
-            elif not bare(level) and (not word or word[-1] != ''):
-                word.append('')
+                word[1].append(RE.correspondences_as_proto_form_string(cs[start:end]))
+                word[2] = True
+            elif not bare(level) and (not word[1] or word[1][-1] != ''):
+                word[1].append('')
             last_end = end
-        words.append((word, ''))
-        text = ''.join('-'.join(w) + sep for w, sep in words)
+        shown = [(sep, morphs) for sep, morphs, kept in words if kept] or [('', [])]
+        text = ''.join((sep if n else '') + '-'.join(morphs)
+                       for n, (sep, morphs) in enumerate(shown))
         return RADICAL + text if level is not None and bare(level) else text
 
 
@@ -700,6 +861,11 @@ def sort_key(display):
     return (letters.casefold(), display)
 
 
+def bound_text(bound):
+    """A slot's bound as it is written: affix word, in the order of BOUNDS."""
+    return ' '.join(b for b in BOUNDS if b in bound)
+
+
 def default_levels(slots, kinds):
     """The levels above the word of a morphology that declares none: stem,
     every slot but those of kind inflection, and root, ROOT alone."""
@@ -770,6 +936,8 @@ def read_morphology(tree, norm=lambda x: x):
                if (s.get('min') or '').strip().isdigit()}
     shapes = {s.get('name'): s.get('shape').strip() for s in canon_el.iterfind('slot')
               if (s.get('shape') or '').strip()}
+    bounds = {s.get('name'): s.get('bound') for s in canon_el.iterfind('slot')
+              if (s.get('bound') or '').strip()}
     levels = [Level(l.get('name'), (l.get('slots') or '').split())
               for l in canon_el.iterfind('level')]
     morphs = []
@@ -780,7 +948,8 @@ def read_morphology(tree, norm=lambda x: x):
         morphs.append(Morph(m.get('id') or '', m.get('slot') or '', m.get('function') or '',
                             norm((m.findtext('proto') or '').strip()), reflexes,
                             opaque=(m.get('opaque') or '').strip().lower() in ('yes', 'true')))
-    return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, minimum, shapes)
+    return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, minimum, shapes,
+                      bounds)
 
 
 def morphology_element(parent, morphology, ET):
@@ -795,6 +964,8 @@ def morphology_element(parent, morphology, ET):
             attributes['min'] = str(morphology.minimum[slot])
         if slot in getattr(morphology, 'shapes', {}):
             attributes['shape'] = morphology.shapes[slot]
+        if slot in getattr(morphology, 'bounds', {}):
+            attributes['bound'] = bound_text(morphology.bounds[slot])
         if attributes:
             ET.SubElement(canon_el, 'slot', name=slot, **attributes)
     for level in morphology.declared_levels:

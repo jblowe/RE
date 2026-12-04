@@ -1080,8 +1080,10 @@ class SlotGrid(Gtk.Box):
         self.on_slots_changed = lambda names: None   # the slots' names, in order
         self.on_rename = lambda old, new: None
         self._kinds = dict(morph.kinds) if morph is not None else {}
-        # a slot's shape (<slot shape="…">), which the grid does not show: kept
+        # a slot's shape (<slot shape="…">) and how bound its morph is (<slot
+        # bound="…">), which the grid does not show: kept
         self._shapes = dict(getattr(morph, 'shapes', {})) if morph is not None else {}
+        self._bounds = dict(getattr(morph, 'bounds', {})) if morph is not None else {}
         self._pattern = None       # the canon typed in, when the rows cannot say it
         self._loading = True
         self.store = Gtk.ListStore(str, str, str, object)
@@ -1221,10 +1223,11 @@ class SlotGrid(Gtk.Box):
             self._pattern = re.sub(rf'(?<![\w.]){re.escape(old)}(?![\w.])', new, self._pattern)
             self._show_canon()
         self.store[path][self.NAME] = new
-        if old in self._shapes:
-            shape = self._shapes.pop(old)
-            if new:
-                self._shapes[new] = shape
+        for kept in (self._shapes, self._bounds):
+            if old in kept:
+                value = kept.pop(old)
+                if new:
+                    kept[new] = value
         if old and new:
             self.on_rename(old, new)
 
@@ -1361,7 +1364,8 @@ class SlotGrid(Gtk.Box):
             kinds.update(inflection)
             levels = None
         shapes = {slot: shape for slot, shape in self._shapes.items() if slot in slots}
-        return morphology.Morphology(canon, morphs, kinds, levels, minimum, shapes)
+        bounds = {slot: bound for slot, bound in self._bounds.items() if slot in slots}
+        return morphology.Morphology(canon, morphs, kinds, levels, minimum, shapes, bounds)
 
 
 class MorphologyWidget(Gtk.Expander):

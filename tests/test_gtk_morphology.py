@@ -195,6 +195,15 @@ def test_a_slot_renamed_renames_its_morphs():
     assert 'already' in w.slot_grid.message.get_text()
 
 
+def test_a_slot_renamed_keeps_its_shape_and_how_bound_it_is():
+    # (which the grid does not show)
+    w = widget(a_morphology(shapes={'ROOT': 'C+V'}, bounds={'SFX': 'affix word'}))
+    w.slot_grid._rename_slot('1', 'DIM')
+    m = w.morphology()
+    assert m.shapes == {'ROOT': 'C+V'}
+    assert m.bounds == {'DIM': frozenset({'affix', 'word'})}
+
+
 def test_a_slot_added_and_removed():
     w = widget(a_morphology())
     grid = w.slot_grid

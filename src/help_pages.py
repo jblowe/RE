@@ -690,6 +690,16 @@ MORPHOLOGY_PAGE = [
         '<b>Syllable</b> column (a row of two, <tt>ŭ</tt> as <tt>Y</tt> or <tt>y</tt>, meets it '
         'with either). SLAVIC’s, <tt>C+[VYy][CVYy]*|[VYy]C[CVYy]*</tt>, wants a vowel or yer '
         'and a consonant. The grid does not show it yet, but keeps it.',
+        'A slot may also say how <b>bound</b> its morph is, in the table file: '
+        '<tt>&lt;slot name="REFL" bound="affix word"/&gt;</tt>, of <tt>affix</tt> (inside its '
+        'word, as every slot’s is unless it says otherwise), <tt>clitic</tt> (beyond a '
+        '<tt>=</tt>) and <tt>word</tt> (beyond a space). A word of a form beyond a <tt>=</tt> or '
+        'a space that morphs of such slots fill wholly leans on the word before it, or the '
+        'one after if the canon puts its slot first, and has no root of its own: SLAVIC’s '
+        'bcs <tt>bojati se</tt> is *boj-a-ti sę, in the stem family *boj-a- with rus '
+        '<tt>bojátʹsja</tt>, not a word *se. It says how the languages write the morph, not '
+        'what a grammar calls it: bcs se is a clitic, but bcs writes it after a space. The '
+        'grid does not show it yet, but keeps it.',
         '<tt>ROOT</tt> is what is left once the other slots are filled, and every level keeps '
         'it. <b>Word</b> keeps every slot; a column of boxes for each level above it (by '
         'default <b>Stem</b> and <b>Root</b>) says which it keeps. A level keeps no slot the '

@@ -202,6 +202,100 @@ def test_each_word_is_analysed_by_itself():
     assert shown(a_morphology(minimum={ROOT: 3}), cs_of('ti tapati')) == []
 
 
+# ── how bound a slot's morph is ─────────────────────────────────────────────────
+
+def with_refl(bound='affix word', canon='ROOT SFX? END? REFL?'):
+    """a_morphology with REFL *ku after the ending, as bound as bound, and
+    left out of the stem as END is."""
+    return a_morphology(canon=canon,
+                        morphs=[Morph('DIM', 'SFX', 'diminutive', 'ka', {}),
+                                Morph('INF', 'END', 'infinitive', 'ti', {}),
+                                Morph('NOM', 'END', 'nominative', 'pa', {}),
+                                Morph('REFL', 'REFL', 'reflexive', 'ku', {})],
+                        kinds={'END': 'inflection', 'REFL': 'inflection'},
+                        bounds={'REFL': bound})
+
+
+def slots(m, cs):
+    """The slots of each analysis of cs."""
+    return sorted(tuple(slot for (slot, _, _, _) in a) for a in m.analyses(cs))
+
+
+def test_a_morph_bound_as_a_word_stands_beyond_a_space_with_no_root():
+    # bcs bojati se: REFL a word of its own, leaning on the word before; as
+    # an affix too, fused (rus bojatʹsja)
+    m = with_refl('affix word')
+    assert slots(m, cs_of('tapati ku')) == [(ROOT, 'END', 'REFL'), (ROOT, 'REFL')]
+    assert shown(m, cs_of('tapati ku')) == ['tapa-ti ku', 'tapati ku']
+    assert (ROOT, 'END', 'REFL') in slots(m, cs_of('tapatiku'))
+    # bound as an affix only, as every slot is unless it says otherwise, *ku
+    # beyond a space is a word with its root
+    assert slots(with_refl('affix'), cs_of('tapati ku')) == \
+        [(ROOT, 'END', ROOT), (ROOT, ROOT)]
+
+
+def test_a_slot_bound_only_beyond_a_boundary_is_not_read_inside_a_word():
+    m = with_refl('word')
+    assert all('REFL' not in a for a in slots(m, cs_of('tapatiku')))
+    assert slots(m, cs_of('tapati ku')) == [(ROOT, 'END', 'REFL'), (ROOT, 'REFL')]
+
+
+def test_a_clitic_is_read_beyond_an_equals_sign_and_not_beyond_a_space():
+    m = with_refl('clitic')
+    assert slots(m, cs_of('tapati=ku')) == [(ROOT, 'END', 'REFL'), (ROOT, 'REFL')]
+    assert all('REFL' not in a for a in slots(m, cs_of('tapati ku')))
+
+
+def test_a_morph_whose_slot_comes_first_leans_on_the_word_after_it():
+    # a proclitic, as Limbu kha=: the canon puts its slot before the root
+    m = with_refl('clitic', canon='REFL? ROOT SFX? END?')
+    assert slots(m, cs_of('ku=tapati')) == [('REFL', ROOT), ('REFL', ROOT, 'END')]
+    # where the canon cannot place it, the word has its root, as it would
+    # with no morph bound so
+    assert slots(with_refl('affix word'), cs_of('ku tapati')) == \
+        [(ROOT, ROOT), (ROOT, ROOT, 'END')]
+
+
+def test_a_word_that_leans_on_another_is_left_out_of_a_level_that_sets_its_slot_aside():
+    m = with_refl('affix word')
+    cs = cs_of('tapati ku')
+    assert keys(m, cs, 'stem') == {'tapa', 'tapati'}
+    assert keys(m, cs, 'root') == {'tapa', 'tapati'}
+    stem, root = m.levels[1:]
+    assert shown(m, cs, stem) == ['tapa-', 'tapati']
+    assert shown(m, cs, root) == ['√tapa', '√tapati']
+    # the word level keeps it, with the boundary
+    assert keys(m, cs, 'word') == {'tapati ku'}
+
+
+def test_a_word_that_leans_on_another_joins_its_stem_family():
+    # x's REFL is a word of its own, y has none: one stem, *tapa-
+    entries = {'x': [('tapati ku', 'to tapa oneself')], 'y': [('tapati', 'to tapa')]}
+    _, families = run(entries, morph=with_refl('affix word'))
+    assert ['x tapati ku', 'y tapati'] in [members(f) for f in families['stem']]
+    _, families = run(entries, morph=with_refl('affix'))
+    assert ['x tapati ku', 'y tapati'] not in [members(f) for f in families['stem']]
+
+
+def test_how_bound_a_slot_is_must_be_said_in_its_degrees_for_a_slot_of_the_canon():
+    with pytest.raises(ValueError, match='bound as loose'):
+        with_refl('affix loose')
+    with pytest.raises(ValueError, match='slots the morph canon'):
+        Morphology('ROOT END?', bounds={'REFL': 'word'})
+    with pytest.raises(ValueError, match='affix only'):
+        Morphology('ROOT END?', bounds={ROOT: 'word'})
+    # affix alone is as every slot is, and not kept
+    assert Morphology('ROOT END?', bounds={'END': 'affix'}).bounds == {}
+
+
+def test_a_morphology_read_back_keeps_how_bound_its_slots_are():
+    m = with_refl('affix word')
+    cs = cs_of('tapati ku')
+    read_back = pickle.loads(pickle.dumps(m))
+    assert read_back.bounds == {'REFL': frozenset({'affix', 'word'})}
+    assert slots(read_back, cs) == slots(m, cs)
+
+
 def test_the_same_morph_may_be_more_than_one_correspondence():
     # *ti written as one correspondence, as a table may
     t = table([('ti', '', 'C', 'ti', 'ti', 'ti')])
@@ -280,6 +374,7 @@ XML = """<tableOfCorr>
     <canon value="PFX? ROOT SFX* END?">
       <slot name="END" kind="inflection"/>
       <slot name="ROOT" min="2" shape="C+VC*|VC+"/>
+      <slot name="SFX" bound="clitic affix"/>
       <level name="base" slots="PFX ROOT"/>
     </canon>
     <morph id="O" slot="PFX" function="around"><proto>o</proto></morph>
@@ -293,7 +388,7 @@ XML = """<tableOfCorr>
 
 
 def describe(m):
-    return (m.canon, m.kinds, m.minimum, m.shapes,
+    return (m.canon, m.kinds, m.minimum, m.shapes, m.bounds,
             [(l.name, sorted(l.slots)) for l in m.declared_levels],
             [(x.id, x.slot, x.function, x.proto, x.reflexes) for x in m.morphs])
 
@@ -302,6 +397,7 @@ def test_a_morphology_section_is_read():
     m = morphology.read_morphology(ET.fromstring(XML))
     assert describe(m) == (
         'PFX? ROOT SFX* END?', {'END': 'inflection'}, {ROOT: 2}, {ROOT: 'C+VC*|VC+'},
+        {'SFX': frozenset({'affix', 'clitic'})},
         [('base', ['PFX', 'ROOT'])],
         [('O', 'PFX', 'around', 'o', {}),
          ('ADJ.LONG', 'END', 'definite adj.', 'ĭjĭ', {'rus': ['ij', 'yj']}),
@@ -323,6 +419,8 @@ def test_what_is_written_is_read_back():
     root = ET.Element('tableOfCorr')
     morphology.morphology_element(root, m, ET)
     assert describe(morphology.read_morphology(root)) == describe(m)
+    # how bound a slot is, in the order of the degrees
+    assert root.find('morphology/canon/slot[@name="SFX"]').get('bound') == 'affix clitic'
 
 
 def test_a_table_keeps_its_morphology_when_saved(tmp_path):
