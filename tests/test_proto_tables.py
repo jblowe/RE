@@ -11,8 +11,8 @@ import pytest
 import presets
 import proto_tables
 import serialize
-from tests.test_presets import (chooser, choose, path, project, rows, select, tables, use,  # noqa: F401
-                                window, write)
+from tests.test_presets import (chooser, choose, path, project, rows, select, tables, toggle,  # noqa: F401
+                                use, window, write)
 
 RICH = ('<tableOfCorr><parameters><class name="V" value="a,i"/><canon value="(C*V)+C*"/>'
         '</parameters>'
@@ -299,6 +299,54 @@ def test_the_split_popover_asks_for_a_name(chooser, rich):
     editor.view.get_selection().unselect_all()
     assert editor.new_proto_button.get_label() == 'New Proto-language'
     assert 'Split Off' in editor.help_button.text.get_text()
+
+
+def test_after_a_split_save_as_preset_comes_first(chooser, rich, monkeypatch):
+    from gi.repository import Gtk
+    from gtk_presets import COPIES
+    dialog = chooser()
+    dialog.show_all()
+    editor = dialog.setup_editor
+
+    def suggested():
+        return editor.save_as_button.get_style_context().has_class('suggested-action')
+    editor.preset_combo.set_active(1)       # BIG
+    toggle(editor, 'b')     # an ordinary change: Save to BIG, as before
+    assert editor.save_button.get_visible() and editor.save_button.get_label() == 'Save to BIG'
+    assert not suggested() and editor._suggested_name() == 'BIG'
+    toggle(editor, 'b')
+    select(editor, 'a', 'b')
+    editor.split_off('Sub', COPIES)
+    # saved to BIG, the split would take its place: Save as Preset… instead, as Sub
+    assert editor.changed() and not editor.save_button.get_visible() and suggested()
+    assert 'BIG stays as it is' in editor.save_as_button.get_tooltip_text()
+    asked = []
+
+    def run(dialog_):
+        asked.append([w.get_text() for w in dialog_.get_content_area().get_children()
+                      if hasattr(w, 'get_text')])
+        return Gtk.ResponseType.CANCEL
+    monkeypatch.setattr(Gtk.Dialog, 'run', run)
+    editor._ask_name()
+    assert asked[0][1] == 'Sub' and 'BIG stays as it is' in asked[0][2]
+    editor.save_as('Sub')       # saved, nothing is new to it
+    assert editor.preset() == 'Sub' and not editor.changed() and not suggested()
+    # BIG again, split the same way: a preset Sub there is, so Sub-2
+    editor.preset_combo.set_active(1)
+    select(editor, 'a', 'b')
+    editor.split_off('Sub', COPIES)
+    assert editor._suggested_name() == 'Sub-2'
+
+
+def test_a_new_table_for_a_preset_that_names_one_is_saved_as_a_preset_of_its_own(chooser, rich):
+    presets.write_preset(str(rich), 'P', 'TT', presets.RunSetup(table='T'))
+    editor = chooser().setup_editor
+    editor.preset_combo.set_active(2)       # TT
+    choose(editor, 'P', 'Copy of S')
+    assert editor.changed() and not editor.save_button.get_visible()
+    assert editor._suggested_name() == 'P'      # the copy's name: named after P
+    choose(editor, 'P', 'P.S.correspondences.xml')      # the project's own: Save to TT
+    assert editor.save_button.get_visible() and editor._suggested_name() == 'TT'
 
 
 # ── in the main window ──────────────────────────────────────────────────────────

@@ -18,6 +18,7 @@ shows the editor, and remembers what a person chose in re_settings.toml;
 in the main window, RunSetupButton pops it up, with the MEL and fuzzy
 files, to change what the project open runs."""
 import os
+import re
 
 import gi
 gi.require_version('Gtk', '3.0')
@@ -41,7 +42,9 @@ HELP = ('<b>What a run reconstructs</b>: the proto-language at the top, with its
         'leave it out; click a lexicon to read another one of that language.\n\n'
         '<b>Presets</b> keep a setup in the project (<tt>PROJECT.name.preset.toml</tt>), for '
         'anyone who has it: choose one above. Changed, it says <i>changed</i>: Save to it, Save '
-        'as Preset… a new one, or just use it as it is. With None, choose it all yourself. '
+        'as Preset… a new one, or just use it as it is. After a split or a new table, Save to '
+        'it steps aside: Save as Preset… keeps the experiment as a preset of its own, and the '
+        'one you started from stays as it is. With None, choose it all yourself. '
         'The project list remembers what you chose.\n\n'
         '<b>Subgroups</b>: select languages and click <b>Split Off…</b> to reconstruct them as a '
         'proto-language of their own, in a stage before the one above. By default the subgroup '
@@ -724,10 +727,21 @@ class RunSetupEditor(Gtk.Box):
     def _refresh(self):
         changed = bool(self.project_path) and self.changed()
         preset = self.preset()
+        experiment = changed and self._experiment()
         self.changed_label.set_markup('<i>changed</i>' if changed else '')
-        self.save_button.set_visible(bool(changed and preset))
+        # Saved to the preset, an experiment would take its place: Save as Preset… instead
+        self.save_button.set_visible(bool(changed and preset and not experiment))
         self.save_button.set_label(f'Save to {preset}' if preset else 'Save')
         self.save_as_button.set_sensitive(bool(self.project_path))
+        style = self.save_as_button.get_style_context()
+        if experiment:
+            style.add_class('suggested-action')
+            self.save_as_button.set_tooltip_text(
+                f'Keep this as a preset of its own: {preset} stays as it is' if preset
+                else 'Keep this as a preset')
+        else:
+            style.remove_class('suggested-action')
+            self.save_as_button.set_tooltip_text(None)
         self.name_column.set_title('Tree' if self.is_tree() else 'Language')
         problems = self.problems()
         tableless = self._tableless()
@@ -740,6 +754,53 @@ class RunSetupEditor(Gtk.Box):
         self._refresh_buttons()
         if not self._loading:
             self.on_change()
+
+    def _experiment(self):
+        """Whether the rows try something the preset chosen (or none) does
+        not have: a proto-language its tree has none of (a subgroup split
+        off, say), or a table made in this session that it does not run."""
+        if self.project_path is None:
+            return False
+        before = self._preset_setup(self.preset())
+        known = set(before.tree or ())
+        return any(row[self.PROTO] and (
+            (self.is_tree() and row[self.NAME] not in known)
+            or (self._made(row[self.VALUE])
+                and not _uses(before, self._table_name(row[self.VALUE]))))
+            for row in self._walk(self.store))
+
+    def _suggested_name(self):
+        """The name Save as Preset… starts with: for an experiment (see
+        _experiment), the new subgroup whose table was made last, or with none,
+        the new table made last (-2, -3, ... if a preset has that name); else
+        the preset chosen."""
+        preset = self.preset() or ''
+        if not self._experiment():
+            return preset
+        before = self._preset_setup(self.preset())
+        known = set(before.tree or ())
+        protos = [row for row in self._walk(self.store) if row[self.PROTO]]
+        subgroups = [row for row in protos
+                     if row.path.get_depth() > 1 and row[self.NAME] not in known]
+        tables = [row for row in protos if self._made(row[self.VALUE])
+                  and not _uses(before, self._table_name(row[self.VALUE]))]
+        made = list(MADE)
+
+        def when(row):
+            filename = os.path.join(self.project_path, row[self.VALUE]) if row[self.VALUE] else None
+            return made.index(filename) if filename in MADE else -1
+        if subgroups:
+            name = max(subgroups, key=when)[self.NAME]
+        elif tables:
+            name = self._table_name(max(tables, key=when)[self.VALUE])
+        else:
+            return preset
+        base = re.sub(r'[^\w-]', '_', name) or 'subgroup'
+        name, n = base, 1
+        while name in self.presets:
+            n += 1
+            name = f'{base}-{n}'
+        return name
 
     # --- tables made for a proto-language ---------------------------------
 
@@ -896,9 +957,11 @@ class RunSetupEditor(Gtk.Box):
         box.add(Gtk.Label(label=f'Saved as {self.project_code}.name.preset.toml in the project, '
                                 f'for anyone who has it.', xalign=0))
         entry = Gtk.Entry(activates_default=True, placeholder_text='noOCS')
-        if self.preset():
-            entry.set_text(self.preset())
+        entry.set_text(self._suggested_name())
         box.add(entry)
+        if self.preset() and entry.get_text() != self.preset():
+            box.add(wrapped_label(f'<small>{GLib.markup_escape_text(self.preset())} stays as it '
+                                  f'is; give its name to save over it.</small>'))
         error = Gtk.Label(xalign=0)
         box.add(error)
         dialog.show_all()
