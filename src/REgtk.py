@@ -3501,7 +3501,9 @@ class REWindow(Gtk.Window):
 
     def on_batch_all_upstream(self):
         """Run the batch process in a thread. Beside the button, a spinner
-        shows it running, and a line says what it made when it is done."""
+        shows it running, with what it is doing (Parsing cz…, Making sets…,
+        Stem families…), and a line says when it was done, in how long, and
+        how many sets it gained and lost since the last run."""
         if self.running or getattr(self, 'upstream_button', None) is None:
             return      # running, or no project open
         # read the widgets here: GTK may only be used from its own thread
@@ -3521,9 +3523,14 @@ class REWindow(Gtk.Window):
     def _batch_upstream(self, lexicons, parameter_tree, started, loads):
         out = sys.stdout
         sys.stdout = self.log_widget.get_buffer()
+
+        def progress(text):     # what the run is doing, beside the spinner
+            GLib.idle_add(self._show_phase, text, loads)
         try:
             # Rebuilt each run (not cached) since glosses may have been
             # edited in the lexicon widgets since the last run.
+            if self.mels:
+                progress('Matching MELs')
             with NORMALIZE_LOCK:   # the MEL window may be matching glosses
                 associated_mels_table = mel.compile_associated_mels(
                     self.mels, all_glosses(lexicons))
@@ -3534,15 +3541,17 @@ class REWindow(Gtk.Window):
                 lexicons,
                 True,   # only_with_mel — strict mode is the default for REgtk
                 associated_mels_table,
+                progress=progress,
             )
             # the families of the root's morphology, if it has one
             RE.add_families(proto_lexicon, parameter_tree.get(self.settings.upstream_target),
-                            associated_mels_table, True)
+                            associated_mels_table, True, progress)
             # The isolates as their pane shows them; then every reconstruction
             # of every form (keys) and of every isolate (singleton_support) can
             # go, read by nothing here once the families and the isolates are
             # made, while the run is kept (to compare the next with): they are
             # most of a big run (BIG SLAVIC: 450 MB of its 480).
+            progress('Finding isolates')
             isolates = RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1)
             proto_lexicon.statistics.keys = None
             proto_lexicon.statistics.singleton_support = None
@@ -3551,8 +3560,13 @@ class REWindow(Gtk.Window):
             return
         finally:
             sys.stdout = out
-        GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads,
-                      parameter_tree, isolates)
+        # the panes are filled on GTK's thread, which shows nothing till they
+        # are: the label is drawn first (a frame is a sixtieth of a second),
+        # and what the run said before is shown before it (at an idle's
+        # priority, a timeout comes after the idles before it)
+        progress('Showing results')
+        GLib.timeout_add(50, self._run_done, proto_lexicon, time.monotonic() - started, loads,
+                         parameter_tree, isolates, priority=GLib.PRIORITY_DEFAULT_IDLE)
 
     def _let_nap(self, at_once=False):
         """Let macOS nap the app again (see app_nap): once what a run made
@@ -3597,12 +3611,10 @@ class REWindow(Gtk.Window):
         self._give_overlaps()
         self.dictionary_result = (families, morph, proto_lexicon.forms)
         self._give_dictionary()
-        made_families = (' ' + ', '.join(f'{len(fams)} {level}' for level, fams in families.items())
-                         + ' families.' if families else '')
+        # what it made is counted in the Log
         self._show_run_status(
             f'<span foreground="#26a269">✓</span> Done at {datetime.now():%H:%M:%S} '
-            f'in {seconds:.1f} s: {plural(len(proto_lexicon.forms), "set")}, '
-            f'{plural(len(statistics.failed_parses), "failed parse")}.{made_families}{compared}')
+            f'in {seconds:.1f} s.{compared}')
         if not self.is_active():   # in the background: flash it in the taskbar
             self.set_urgency_hint(True)
         return False
@@ -3623,6 +3635,14 @@ class REWindow(Gtk.Window):
         self.upstream_button.set_sensitive(False)
         self.run_spinner.start()
         self.run_status.set_markup('Running…')
+        self.run_status.set_tooltip_markup(None)
+
+    def _show_phase(self, text, loads):
+        """What the run is doing (text, from its progress), beside the
+        spinner while it runs."""
+        if self.running and loads == self.loads:
+            self.run_status.set_markup(f'{GLib.markup_escape_text(text)}…')
+        return False
 
     def _show_run_status(self, markup):
         self.upstream_button.set_sensitive(True)

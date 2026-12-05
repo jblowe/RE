@@ -489,9 +489,10 @@ START = [
         '<b>Batch All Upstream</b> (<b>Run ▸ Batch All Upstream</b>, Ctrl-R) reconstructs: '
         'every form of every lexicon is parsed into correspondences, and forms whose parses '
         'give the same proto-form make a set (Correspondences has an example). While it runs, '
-        'the button is greyed out; when it is done, the line beside it says when, how many '
-        'sets it made, and how many were gained and lost since the previous run (click that '
-        'to compare).',
+        'the button is greyed out, and the line beside it says what it is doing '
+        '(<i>Parsing cz…</i>, <i>Making sets…</i>, <i>Stem families…</i>); when it is done, '
+        'when, in how long, and how many sets were gained and lost since the previous run '
+        '(click that to compare). What it made is counted in the Log.',
         'Change the tables, run again, and compare: <b>Run ▸ Compare with Previous Run…</b> '
         'lists the sets lost and gained since the previous run (also after changing the '
         'languages, MEL or fuzzy file). The last run is kept, so the next one is compared '

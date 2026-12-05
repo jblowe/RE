@@ -484,6 +484,39 @@ def label(window):
     return window.run_setup_button.label.get_text()
 
 
+def run_in(window):
+    """Batch All Upstream in the window, as a click does, till it is done
+    (after any run going, as opening the project starts one): the texts
+    the line beside the spinner said while it ran."""
+    import time
+    from gi.repository import Gtk
+
+    def finish():
+        deadline = time.monotonic() + 60
+        while window.running and time.monotonic() < deadline:
+            Gtk.main_iteration_do(True)
+        assert not window.running
+    finish()
+    said = []
+    show = window._show_phase
+    window._show_phase = lambda text, loads: (said.append(text), show(text, loads))[1]
+    window.on_batch_all_upstream()
+    finish()
+    del window._show_phase
+    return said
+
+
+def test_a_run_says_what_it_is_doing_then_when_it_was_done(window):
+    said = run_in(window)
+    making = said.index('Making sets')
+    assert making and all(text.startswith('Parsing ') for text in said[:making])
+    assert said[making:] == ['Making sets', 'Finding isolates', 'Showing results']
+    done = window.run_status.get_text()
+    assert done.startswith('✓ Done at ') and done.endswith(' s.')     # what it made: the Log
+    run_in(window)
+    assert window.run_status.get_text().endswith(' s. Since the last run: 0 sets gained, 0 lost.')
+
+
 def test_the_window_names_what_it_runs(window):
     button = window.run_setup_button
     assert label(window) == 'Preset: none' + NOTHING and button.get_sensitive()
