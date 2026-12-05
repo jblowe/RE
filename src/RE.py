@@ -1625,8 +1625,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         else:
                             next_last, next_lastlast = c, last
                         for syllable_type in c.syllable_types:
-                            gen(position, parse, next_last, next_lastlast,
-                                syllable_parse + syllable_type)
+                            # most steps (BIG SLAVIC: two in three) are ones the
+                            # syllable canon ends, which are quicker not taken
+                            # than taken to stop (but tracked, for the failures)
+                            next_syllables = syllable_parse + syllable_type
+                            if track or partial_regex_match(next_syllables) is not None:
+                                gen(position, parse, next_last, next_lastlast,
+                                    next_syllables)
                         parse.pop()
                         if need:
                             parse.pop()
@@ -1654,8 +1659,10 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                             else:
                                 next_last, next_lastlast = c, last
                             for syllable_type in c.syllable_types:
-                                gen(next_position, parse, next_last, next_lastlast,
-                                    syllable_parse + syllable_type)
+                                next_syllables = syllable_parse + syllable_type
+                                if track or partial_regex_match(next_syllables) is not None:
+                                    gen(next_position, parse, next_last, next_lastlast,
+                                        next_syllables)
                             parse.pop()
                             if need:
                                 parse.pop()
