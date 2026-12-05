@@ -524,8 +524,9 @@ class DictionaryWindow(Gtk.Window):
         self._folds.append((start, self._offset(), fold))
 
     def _key(self, family, entry, tags, meanings, keys=None):
-        """A family's key, or a set's reconstruction, the others folded (a
-        set's each a link to it; a family's keys, if not all of them: keys),
+        """A family's key, or a set's reconstruction, the others folded, each
+        a link to the family or the set (a family's keys, if not all of them:
+        keys),
         its meaning, and its counts when Counts is ticked: written then (see _show_counts), not hidden till then, as
         GTK, finding the place under the pointer in a line with hidden text,
         could take a byte past the end of the line, and abort (Stems after
@@ -535,7 +536,7 @@ class DictionaryWindow(Gtk.Window):
         else:
             first, *rest = keys or [family.display] + family.alternatives
             first = (morphology.key_text(first), family)
-            others = [(morphology.key_text(a), None) for a in rest]
+            others = [(morphology.key_text(a), family) for a in rest]
         self._fold(first, others, tags, ('alternative',))
         if meanings:
             self._put(f'   ‘{meanings}’', *tags, 'meaning')

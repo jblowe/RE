@@ -693,9 +693,16 @@ def test_word_families_folds_a_key_s_other_reconstructions_behind_an_ellipsis():
     window._toggle(fold)
     assert '√kuku ~ √kukku ~ √kokku «   ‘cuckoo’' in text_of(window)
     spans_are_their_text(window)
+    # each a link to the family, as each of a set's reconstructions is to the set
+    assert [text_of_span(window, start, end) for start, end, target in window._links
+            if target is kuku] == ['√kuku', '√kukku', '√kokku']
     window._toggle(fold)
     assert text_of(window) == before
     spans_are_their_text(window)
+    # the Sets pane shows them as it shows a set's reconstructions
+    pane = sets_pane(result)
+    pane.set_mode('root')
+    assert (0, '√kuku ~ √kukku ~ …', '') in rows(pane.sorted)
 
 
 def spans_are_their_text(window):
@@ -707,8 +714,9 @@ def spans_are_their_text(window):
         assert text_of_span(window, start, end) == f'{form.language} {form.glyphs}'
     for start, end, target in window._links:
         text = text_of_span(window, start, end)
-        if isinstance(target, morphology.Family):
-            assert text == morphology.key_text(target.display)
+        if isinstance(target, morphology.Family):     # any of its keys
+            assert text in {morphology.key_text(key)
+                            for key in [target.display] + list(target.alternatives)}
         else:
             assert text.startswith('*') and len(text) > 1
 

@@ -2491,9 +2491,13 @@ class SetsWidget(Gtk.Box):
                                        if in_sets is None or morphology.kept(child, in_sets))
         count = ', '.join(([plural(held - compounds, *what)] if held > compounds else []) +
                           ([plural(compounds, 'compound')] if compounds else []))
-        key = (family.display if above is None else
-               morphology.keys_under(family, above, self.morphology)[0])
-        row = self._rows.append(parent, [morphology.key_text(key), '', len(family.attested),
+        # its keys, as a set's reconstructions are shown: its other
+        # reconstructions after the first (√ᴬalje ~ √ᴬaʰlje), as the
+        # dictionary has them
+        keys = ([family.display] + list(family.alternatives) if above is None else
+                morphology.keys_under(family, above, self.morphology))
+        key = ' ~ '.join(map(morphology.key_text, keys[:2])) + (' ~ …' if len(keys) > 2 else '')
+        row = self._rows.append(parent, [key, '', len(family.attested),
                                          morphology.meaning_text(meanings), None, None,
                                          family, count if held > 1 else ''])
         meaning = morphology.meaning_text(meanings)

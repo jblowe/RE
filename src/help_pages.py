@@ -922,6 +922,8 @@ FAMILIES_PAGE = [
     Bullets([
         'The button at the end of the bar (<b>Sets ▾</b>) shows a level’s families instead of '
         'the sets, each level saying what it sets aside.',
+        'A family’s row gives its key and, after a ~, its other reconstructions, as a set’s '
+        'row does (<tt>√ᴬalje ~ √ᴬaʰlje</tt>; a … where there are more).',
         '<b>Hide stem families that have only one set</b> (in the same popover, off at first; '
         'among roots, <b>Hide root families that have only one stem family</b>) leaves out a '
         'family that holds one thing and no reflex outside it, as it says no more than that.',
@@ -942,7 +944,8 @@ FAMILIES_PAGE = [
          'gloss only where it is not the entry’s meaning); a root’s entry holds its stem '
          'families, each with its sets. A reflex in none of a family’s sets has a line as a set '
          'does, under the reconstruction it joins by (not a link: it is no set). A <b>…</b> '
-         'unfolds a key’s other reconstructions (<b>«</b> folds them again). Tick '
+         'unfolds a key’s other reconstructions (<b>«</b> folds them again), each a link as the '
+         'first is. Tick '
          '<b>Counts</b> for how many reflexes each entry has, in how many languages. '
          '<b>Hide ▾</b> leaves out families of one thing, and reflexes found in only one '
          'language, as in the Sets pane.'),
