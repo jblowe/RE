@@ -78,14 +78,16 @@ def test_a_listed_ending_in_the_ids_shows_its_morph():
     assert sheet.store[path][0] == 'INF'
 
 
-def test_no_slots_no_morphology():
-    assert widget().morphology() is None
+def test_a_new_morphology_has_root_and_root_alone_is_no_morphology():
+    w = widget()
+    assert grid_rows(w.slot_grid) == [('ROOT', '', '', ['root', 'stem'])]
+    assert w.morphology() is None
 
 
 def test_morphs_need_slots():
     w = widget()
     w.morph_sheet.store.append(['INF', 'END', '', 'ti', '', '', '', True])
-    with pytest.raises(ValueError, match='slots'):
+    with pytest.raises(ValueError, match='slots the morph canon "ROOT" does not have: END'):
         w.morphology()
 
 
@@ -218,12 +220,26 @@ def test_a_slot_added_and_removed():
     assert 'PFX' not in w.morphology().bounds
 
 
+def test_root_is_always_there_once_in_every_level():
+    w = widget(a_morphology())
+    grid = w.slot_grid
+    grid._rename_slot('0', 'BASE')
+    grid._set_occurs(None, '0', 'optional')
+    grid.view.get_selection().select_path('0')
+    assert not grid.remove_button.get_sensitive()
+    grid.remove_slot()
+    assert grid_rows(grid)[0] == ('ROOT', '', '2', ['root', 'stem'])
+    assert describe(w.morphology()) == describe(a_morphology())
+    grid.view.get_selection().select_path('1')
+    assert grid.remove_button.get_sensitive()
+
+
 def test_the_form_shows_root_s_shape_and_how_bound_the_other_slots_are():
     grid = widget(a_morphology(shapes={'ROOT': 'C+V<C>'}, bounds={'SFX': 'word affix'})).slot_grid
     assert grid.form_markup('ROOT', '2') == 'at least 2 segments · <tt>C+V&lt;C&gt;</tt>'
     assert grid.form_markup('SFX') == 'affix · word'
     assert grid.form_markup('END') == '<span foreground="#767676">affix</span>'   # as most are
-    grid = widget(a_morphology(minimum={})).slot_grid
+    grid = widget().slot_grid
     assert grid.form_markup('ROOT') == '<span foreground="#767676">any</span>'
 
 

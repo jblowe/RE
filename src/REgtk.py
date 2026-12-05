@@ -1070,7 +1070,9 @@ class SlotGrid(Gtk.Box):
     """The slots of a morphology, a row each in the order they come: how
     often each occurs, which levels keep it (a column of boxes a level),
     and its Form: for ROOT its fewest segments and shape, for another slot
-    how bound its morphs are (edited in a popover). The morph canon is made from the rows and shown below them; a table's
+    how bound its morphs are (edited in a popover). ROOT is always there:
+    it occurs once, every level keeps it, and it is not renamed or removed.
+    The morph canon is made from the rows and shown below them; a table's
     canon that is a pattern (groups, alternatives) is kept as it is, the
     rows then only listing its slots."""
     NAME, OCCURS, FEWEST, KEPT = range(4)
@@ -1091,7 +1093,7 @@ class SlotGrid(Gtk.Box):
         self.store = Gtk.ListStore(str, str, str, object)
         if morph is None:
             self.levels = [_GridLevel(level.name) for level in morphology.default_levels([], {})]
-            kept_by = {}
+            self.store.append([morphology.ROOT, '', '', set(self.levels)])
         else:
             declared = [l for l in morph.declared_levels if l.name != morphology.WORD]
             levels = declared or morphology.default_levels(morph.slots, morph.kinds)
@@ -1119,7 +1121,9 @@ class SlotGrid(Gtk.Box):
 
         buttons = Gtk.Box(spacing=4)
         buttons.add(make_clickable_button('Add slot', lambda _: self.add_slot()))
-        buttons.add(make_clickable_button('Remove slot', lambda _: self.remove_slot()))
+        self.remove_button = make_clickable_button('Remove slot', lambda _: self.remove_slot())
+        buttons.add(self.remove_button)
+        self.view.get_selection().connect('changed', self._selected)
         buttons.add(make_clickable_button('Add level', lambda _: self.add_level()))
         self.pack_start(buttons, False, False, 0)
 
@@ -1138,7 +1142,8 @@ class SlotGrid(Gtk.Box):
         for column in self.view.get_columns():
             self.view.remove_column(column)
         name = editable_text_cell(self._rename_slot, value=lambda path: self.store[path][self.NAME])
-        column = Gtk.TreeViewColumn('Slot', name, text=self.NAME)
+        column = Gtk.TreeViewColumn('Slot', name)
+        column.set_cell_data_func(name, self._name_cell)
         self.view.append_column(column)
 
         choices = Gtk.ListStore(str, str)
@@ -1180,10 +1185,18 @@ class SlotGrid(Gtk.Box):
             'Form to change it')
         self._form_column = column
 
+    def _name_cell(self, column, cell, model, iter_, data=None):
+        slot = model[iter_][self.NAME]
+        root = slot == morphology.ROOT
+        cell.set_property('markup', f'<b>√ {slot}</b>' if root else GLib.markup_escape_text(slot))
+        cell.set_property('editable', not root)
+
     def _occurs_cell(self, column, cell, model, iter_, data=None):
         labels = dict(self.HOW_OFTEN)
+        root = model[iter_][self.NAME] == morphology.ROOT
         cell.set_property('text', '' if self._pattern else labels.get(model[iter_][self.OCCURS], ''))
-        cell.set_property('editable', self._pattern is None)
+        cell.set_property('editable', self._pattern is None and not root)
+        cell.set_property('sensitive', not root)
 
     def _kept_cell(self, column, cell, model, iter_, level):
         root = model[iter_][self.NAME] == morphology.ROOT
@@ -1234,7 +1247,7 @@ class SlotGrid(Gtk.Box):
 
     def _rename_slot(self, path, text):
         new, old = text.strip(), self.store[path][self.NAME]
-        if new == old:
+        if new == old or old == morphology.ROOT:
             return
         if new and not re.fullmatch(morphology.SLOT_NAME, new):
             self.message.set_text(f'A slot\'s name is letters, digits, _ and . : not "{new}"')
@@ -1257,6 +1270,8 @@ class SlotGrid(Gtk.Box):
 
     def _set_occurs(self, cell, path, label):
         keys = {label: key for key, label in self.HOW_OFTEN}
+        if self.store[path][self.NAME] == morphology.ROOT:
+            return                              # once, in every word
         if label in keys and self.store[path][self.OCCURS] != keys[label]:
             self.store[path][self.OCCURS] = keys[label]
 
@@ -1313,10 +1328,18 @@ class SlotGrid(Gtk.Box):
         if selected is None:
             return
         slot = self.store[selected][self.NAME].strip()
+        if slot == morphology.ROOT:
+            return                              # always there
         self.store.remove(selected)
         if slot not in self.slot_names():
             self._shapes.pop(slot, None)
             self._bounds.pop(slot, None)
+
+    def _selected(self, selection):
+        _, selected = selection.get_selected()
+        root = selected is not None and self.store[selected][self.NAME] == morphology.ROOT
+        self.remove_button.set_sensitive(not root)
+        self.remove_button.set_tooltip_text('ROOT is in every morphology' if root else None)
 
     def add_level(self, name=None):
         """A level above the others, keeping ROOT alone; its name is asked."""
@@ -1483,9 +1506,12 @@ class SlotGrid(Gtk.Box):
              if row[self.NAME].strip()])
 
     def morphology(self, morphs):
-        """The Morphology of the grid and morphs, or None if it has no slots;
-        a ValueError says what cannot be read."""
+        """The Morphology of the grid and morphs, or None if it has no slot
+        but ROOT and there are no morphs; a ValueError says what cannot be
+        read."""
         names = self.slot_names()
+        if self._pattern is None and names == [morphology.ROOT] and not morphs:
+            return None                         # what a new one starts with
         if not names and self._pattern is None:
             if morphs:
                 raise ValueError('The morphs need slots, to say in what order they come: '
