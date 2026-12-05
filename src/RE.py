@@ -1288,7 +1288,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     def placed(parse):
         if not any(c in listed or c is morph_boundary for c in parse):
             return True
-        cs, breaks = without_morph_boundaries(parse)
+        cs, breaks = without_morph_boundaries(parse) if morph_boundary in parse else (parse, ())
         return morphology.can_place(cs, breaks, supra_segmentals)
 
     def crossed_morph_boundary(parse):
@@ -1844,6 +1844,7 @@ def project_back(lexicons, parameters, statistics, progress=None):
         for note in morphology.listed_notes:
             statistics.add_note(note)
     number_of_forms = 0
+    morph_boundary = BOUNDARIES['-']
     for lexicon in lexicons:
         # we don't want to tokenize the same glyphs more than once, so
         # memoize each parse
@@ -1900,7 +1901,8 @@ def project_back(lexicons, parameters, statistics, progress=None):
             parses = []
             for (stage_0_form, history) in apply_rules(boundary_text(glyphs)):
                 for x in tokenize(stage_0_form, statistics):
-                    cs, breaks = without_morph_boundaries(x)
+                    cs, breaks = (without_morph_boundaries(x) if morph_boundary in x
+                                  else (x, ()))
                     parses.append((cs, history))
                     if breaks:
                         known = breaks_memo.setdefault(glyphs, {})
