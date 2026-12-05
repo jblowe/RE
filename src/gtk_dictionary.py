@@ -569,6 +569,8 @@ class DictionaryWindow(Gtk.Window):
         in_sets = self._in_sets()
         subfamilies = [child for child in morphology.subfamilies(family)
                        if in_sets is None or morphology.kept(child, in_sets)]
+        compounds = [child for child in subfamilies if child.compound]
+        subfamilies = [child for child in subfamilies if not child.compound]
         if subfamilies and morphology.one_below(family) is not None:
             # a root that is its one stem: the stem's sets are the root's
             reflexes = morphology.in_no_set(family)
@@ -586,17 +588,38 @@ class DictionaryWindow(Gtk.Window):
             self._key(child, child_entry, ('subhead',), meanings,
                       keys=morphology.keys_under(child, family, self.morph))
             self._sets(child, child_entry, 2, under=family)
-        self._sets(family, entry, 1, own_only=bool(subfamilies))
+        self._sets(family, entry, 1, own_only=bool(subfamilies), compounds=compounds)
 
-    def _sets(self, family, entry, depth, own_only=False, joined=None, under=None):
+    def _compound(self, compound, family, entry):
+        """A compound's family in that of one of its roots (family, its
+        entry): a subhead, its roots each after a √ (√ᴬbalje √ᴮbjaː), and
+        its sets by the analyses that put them in both."""
+        compound_entry = self._entry(compound)
+        self._put('\n', 'subhead')
+        if id(compound) not in self._marks:     # (show_entry: in the first root's)
+            self._marks[id(compound)] = self.buffer.create_mark(
+                None, self.buffer.get_end_iter(), True)
+        meanings = (morphology.meaning_text(compound_entry.meanings, 2)
+                    if compound_entry.meanings and compound_entry.meanings != entry.meanings
+                    else '')
+        self._key(compound, compound_entry, ('subhead',), meanings,
+                  keys=morphology.keys_under(compound, family, self.morph))
+        self._sets(compound, compound_entry, 2, under=family)
+
+    def _sets(self, family, entry, depth, own_only=False, joined=None, under=None,
+              compounds=()):
         """family's sets, and the reconstructions it joins reflexes in none
         of them by (joined: those, from morphology.joined_sets), a line each
         as a set's, in the order of their analyses; own_only: no sets, and
         only the reflexes no family below it has (a root's, beside its
         stems); under: the family it is shown in, each by the analysis that
-        puts it in both (morphology.set_shown)."""
+        puts it in both (morphology.set_shown); compounds: the compound
+        families it holds, each among its lines by its roots."""
         line = f'line{depth}'
         lines = []
+        for compound in compounds:
+            key = morphology.keys_under(compound, family, self.morph)[0]
+            lines.append((key.replace(morphology.RADICAL, ''), 0, 'compound', compound))
         if not own_only:
             for attested, proto_forms in morphology.word_sets(family):
                 shown = morphology.set_shown(family, proto_forms, self.morph, under)
@@ -610,6 +633,9 @@ class DictionaryWindow(Gtk.Window):
             lines.append((reconstructions[0][0], len(reconstructions), 'joined',
                           (attested, reconstructions)))
         for display, n, kind, item in sorted(lines, key=lambda l: (l[0], l[1], l[2])):
+            if kind == 'compound':
+                self._compound(item, family, entry)
+                continue
             self._put('\n', line)
             if kind == 'joined':
                 # reconstructions in no set: as a set's are, but not links

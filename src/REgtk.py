@@ -2148,9 +2148,15 @@ class SetsWidget(Gtk.Box):
                 items.append((f'Show its {other.level} family {morphology.key_text(other.display)}',
                               lambda other=other: self.show_family(other, obj)))
             for child in morphology.subfamilies(obj)[:12]:
-                items.append((f'Show its {child.level} family {morphology.key_text(child.display)}',
-                              lambda child=child: self.show_family(child)))
-            return (f'{obj.level.capitalize()} family {morphology.key_text(obj.display)}', items)
+                if child.compound:      # (shown inside obj, as in each of its roots)
+                    items.append((f'Show its compound {morphology.key_text(child.display)}',
+                                  lambda child=child: self.show_family(obj, child)))
+                else:
+                    items.append((f'Show its {child.level} family '
+                                  f'{morphology.key_text(child.display)}',
+                                  lambda child=child: self.show_family(child)))
+            title = ('Compound' if obj.compound else f'{obj.level.capitalize()} family')
+            return (f'{title} {morphology.key_text(obj.display)}', items)
         if isinstance(obj, RE.ProtoForm):
             items = []
             if self.on_entry_activated:
@@ -2169,6 +2175,9 @@ class SetsWidget(Gtk.Box):
         selected, or member in it (a set or a family below it) if given."""
         if not self.families or family.level not in self.families:
             return False
+        holders = getattr(self, '_above', {}).get(id(family))
+        if family.compound and member is None and holders:
+            return self.show_family(holders[0], family)     # (in each of its roots' families)
         for entry in (self.lang_entry, self.form_entry, self.gloss_entry):
             entry.set_text('')
         self.set_mode(family.level)
@@ -2369,16 +2378,22 @@ class SetsWidget(Gtk.Box):
         meanings, differ = morphology.family_meaning(family)
         self._differ[id(family)] = differ
         below = morphology.subfamilies(family)
-        flat = bool(below) and not self.nest.get_active()
+        lower = [child for child in below if not child.compound]
+        flat = bool(lower) and not self.nest.get_active()
+        in_sets = self._unshared_hidden()
         held = (len(morphology.family_sets(family)) if flat
-                else morphology.groups(family, self._unshared_hidden()))
-        what = ((f'{below[0].level} family', f'{below[0].level} families') if below and not flat
+                else morphology.groups(family, in_sets))
+        what = ((f'{lower[0].level} family', f'{lower[0].level} families') if lower and not flat
                 else ('set', 'sets'))
+        compounds = 0 if flat else sum(1 for child in morphology.compounds_in(family)
+                                       if in_sets is None or morphology.kept(child, in_sets))
+        count = ', '.join(([plural(held - compounds, *what)] if held > compounds else []) +
+                          ([plural(compounds, 'compound')] if compounds else []))
         key = (family.display if above is None else
                morphology.keys_under(family, above, self.morphology)[0])
         row = self._rows.append(parent, [morphology.key_text(key), '', len(family.attested),
                                          morphology.meaning_text(meanings), None, None,
-                                         family, plural(held, *what) if held > 1 else ''])
+                                         family, count if held > 1 else ''])
         meaning = morphology.meaning_text(meanings)
         if flat:
             self._family_contents(family, row, meaning, flat=True)
@@ -2398,11 +2413,16 @@ class SetsWidget(Gtk.Box):
         below = [] if own_only or flat else [
             child for child in morphology.subfamilies(family)
             if in_sets is None or morphology.kept(child, in_sets)]
-        sets = ([] if below or own_only else
+        sets = ([] if own_only else
                 morphology.family_sets(family) if flat else morphology.word_sets(family))
         for child in below:
-            self._family_row(child, row, above=family)
+            if not child.compound:
+                self._family_row(child, row, above=family)
         rows = []
+        for child in below:     # a compound among the sets, by its roots: √ᴬbalje √ᴮbjaː
+            if child.compound:
+                key = morphology.keys_under(child, family, self.morphology)[0]
+                rows.append((key.replace(morphology.RADICAL, ''), 0, 'compound', child))
         for attested, proto_forms in sets:
             shown = morphology.set_shown(family, proto_forms, self.morphology, above)
             rows.append((shown[0][0], len(proto_forms), 'set',
@@ -2413,6 +2433,9 @@ class SetsWidget(Gtk.Box):
         for attested, joined in morphology.joined_sets(family, self.morphology, reflexes, above):
             rows.append((joined[0][0], len(joined), 'joined', (attested, joined)))
         for _, _, kind, item in sorted(rows, key=lambda r: (r[0], r[1], r[2])):
+            if kind == 'compound':
+                self._family_row(item, row, above=family)
+                continue
             if kind == 'joined':
                 self._joined_set_row(row, *item, family_meaning=family_meaning)
                 continue

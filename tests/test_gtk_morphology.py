@@ -465,6 +465,42 @@ def test_a_stem_in_a_root_is_shown_by_the_analysis_that_puts_it_there():
     assert '√tapa   ‘eye’\n*tapa-pa  nominative   x tapapa, y tapapa' in text
 
 
+def test_a_compound_is_shown_in_the_family_of_each_of_its_roots():
+    # kapa tiku "stamp" (HALE73 ³pali ⁴pjoba): in √kapa and in √tiku, headed
+    # by its roots, a √ before each, among their sets by its key, in the
+    # Sets pane and the dictionary; its menu leads to each root's family
+    morph = a_morphology(canon='ROOT SFX?', kinds={},
+                         morphs=[morphology.Morph('DIM', 'SFX', 'diminutive', 'ka', {})])
+    result = run({'x': [('kapa', 'foot'), ('kapa tiku', 'stamp'), ('tiku', 'fall')],
+                  'y': [('kapa', 'foot'), ('kapa tiku', 'stamp'), ('kapa puti', 'knee')]},
+                 morph=morph)
+    pane = sets_pane(result)
+    pane.set_mode('root')
+    shown = [row for row in rows(pane.sorted, deepest=2) if '\t' not in row[1]]
+    assert shown == [(0, '√kapa', '1 set, 1 compound'), (1, '*kapa', ''), (1, '*kapa puti', ''),
+                     (1, '√kapa √tiku', ''), (2, '*kapa tiku', ''),
+                     (0, '√tiku', ''), (1, '√kapa √tiku', ''), (2, '*kapa tiku', ''),
+                     (1, '*tiku', '')]
+    (compound,) = morphology.compounds_in(result.statistics.families['root'][0])
+    it = pane.sorted.get_iter(pane._find(lambda obj: obj is compound))
+    title, items = pane._row_items(pane.sorted, it)
+    assert title == 'Compound √kapa √tiku'
+    assert [text for text, _ in items] == ['Show its root family √kapa', 'Show its root family √tiku']
+    assert pane.show_family(compound)
+    # a compound's meaning is its own: its roots' families are no look-alikes for it
+    assert morphology.family_meaning(result.statistics.families['root'][0]) == (
+        ['foot', 'stamp', 'knee'], False)
+    window = DictionaryWindow(None)
+    window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
+    text = text_of(window)
+    assert ("√kapa   ‘foot, stamp, knee’\n*kapa   x kapa, y kapa\n"
+            "*kapa puti   y kapa puti ‘knee’\n√kapa √tiku   ‘stamp’\n"
+            "*kapa tiku   x kapa tiku, y kapa tiku\n") in text
+    assert ("√tiku   ‘stamp, fall’\n√kapa √tiku   ‘stamp’\n*kapa tiku   x kapa tiku, y kapa tiku\n"
+            "*tiku   x tiku ‘fall’") in text
+    assert window.show_entry(compound)
+
+
 def test_a_root_family_may_hold_its_sets_and_not_its_stem_families():
     result = run(ENTRIES)
     pane = sets_pane(result)

@@ -839,12 +839,23 @@ FAMILIES_PAGE = [
          'chooses its own. A key whose sets could have either allomorph is one family, shown '
          'without one.'),
     ALLOMORPH_FAMILIES,
+    Heading('Compounds'),
+    Para('A compound, a lexeme of words apart each with its root (HALE73 ³pali ⁴pjoba '
+         '‘stamp’, of ‘foot’ and ‘fall’), is in the root family of each of its roots, as STEDT '
+         'lists a compound under each etymon. Where more than one language has it, it has a '
+         'family of its own, held in each of its roots’ families and shown there with a √ '
+         'before each root (<tt>√ᴬbalje √ᴮbjaː</tt>), among the sets by its key; a compound of '
+         'one language is a reflex the root families join. A word that one reading of an '
+         'entry has as a particle is no root’s in another: bcs bojati se, *boj-a-ti sę, is in '
+         'no √se as *boj-a-ti se. Right-click a compound for the families of its roots; in the '
+         'Etymological Dictionary it is a subhead in the entry of each.'),
     Heading('What a family shows'),
     Bullets([
         'Its key, and its meaning: its MEL’s glosses, or else its reflexes’ glosses, the '
         'commonest first. “Meanings differ” marks words that only look alike: a stem family '
         'whose sets, and reflexes in no set, fall into groups that share no gloss (*my-: '
-        '*my ‘we’, *myti ‘to wash’), and a root family no two of whose reflexes share one. '
+        '*my ‘we’, *myti ‘to wash’), and a root family (or one holding compounds, whose '
+        'meanings are their own) no two of whose reflexes share one. '
         'Glosses are compared by their senses: split at commas, a remark in parentheses '
         'aside (‘long (time)’ is ‘long’).',
         'Its stem families, or its sets, each set as its analysis into morphs '
