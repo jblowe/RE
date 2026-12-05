@@ -259,6 +259,7 @@ class Morphology:
                 self._starts.setdefault(proto[:k], [])
         self._starts.update(self._by_proto)
         self._searched = {}     # what a word's analyses depend on -> its analyses
+        self._places = {}       # suprasegmentals -> their _Places, for can_place
         self._parts = _Parts()  # a place of a shape -> its proto-segments
         self._texts = _Texts(self._parts)   # ... as the text of a key (_code)
         pattern = self.shapes.get(ROOT)
@@ -277,7 +278,7 @@ class Morphology:
         # which read back would be other objects than segment gives, and keys
         # made with them unlike keys made with segment's
         state = self.__dict__.copy()
-        for cache in ('_starts', '_searched', '_parts', '_texts', '_root_shape',
+        for cache in ('_starts', '_searched', '_places', '_parts', '_texts', '_root_shape',
                       '_root_fits', '_types_of', '_apart_only', '_apart'):
             state.pop(cache, None)
         return state
@@ -317,11 +318,17 @@ class Morphology:
         """Whether an analysis of cs fits the canon: one that has each of its
         listed morphs (Listed) as that morph. A reconstruction with a listed
         morph the canon cannot place where it fell is not made."""
-        shape = self.shape(cs, supra)
+        if not isinstance(supra, frozenset):
+            supra = frozenset(supra)
+        places = self._places.get(supra)
+        if places is None:
+            places = self._places[supra] = _Places(supra)
+        shape = tuple(map(places.__getitem__, cs))
         key = (shape, tuple(breaks))
         found = self._placed.get(key)
         if found is None:
-            found = self._placed[key] = bool(self.analyses_of_shape(shape, tuple(breaks), 1))
+            # all its analyses, as families will want them
+            found = self._placed[key] = bool(self._analyses_of_shape(shape, tuple(breaks)))
         return found
 
     def listed_correspondences(self, correspondences):

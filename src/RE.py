@@ -1285,11 +1285,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     for (c, nextc), symbol in getattr(next_map, 'across', {}).items():
         across_after.setdefault(c, {})[nextc] = symbol
 
+    listed_or_boundary = listed | {morph_boundary}
+
     def placed(parse):
-        if not any(c in listed or c is morph_boundary for c in parse):
+        if listed_or_boundary.isdisjoint(parse):
             return True
         cs, breaks = without_morph_boundaries(parse) if morph_boundary in parse else (parse, ())
-        return morphology.can_place(cs, breaks, supra_segmentals)
+        return morphology.can_place(cs, breaks, supra)
 
     def crossed_morph_boundary(parse):
         """Whether parse ends in a morph boundary (but suprasegmentals)."""
