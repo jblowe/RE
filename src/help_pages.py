@@ -867,6 +867,11 @@ FAMILIES_PAGE = [
         '<b>Hide stem families that have only one set</b> (in the same popover, off at first; '
         'among roots, <b>Hide root families that have only one stem family</b>) leaves out a '
         'family that holds one thing and no reflex outside it, as it says no more than that.',
+        '<b>Hide words found in only one language</b> (among roots, <b>Hide stems found in only '
+        'one language</b>; in the same popover, off at first) leaves out the reflexes in no '
+        'set that a family has: their exact word (or stem) reconstruction is only supported by '
+        '1 language, but matches more when parsing the stem (or root). A family is then '
+        'judged without them: on SLAVIC, 51 of the 374 root families are left out.',
         'Untick <b>Show stem families inside root families</b> for a root family to hold its '
         'sets as a stem family does, without the stem families between.',
         'Double-click a family to read its entry in the Etymological Dictionary. Right-click a '
@@ -880,8 +885,9 @@ FAMILIES_PAGE = [
          'families, each with its sets. A reflex in none of a family’s sets has a line as a set '
          'does, under the reconstruction it joins by (not a link: it is no set). A <b>…</b> '
          'unfolds a key’s other reconstructions (<b>«</b> folds them again). Tick '
-         '<b>Counts</b> for how many reflexes each entry has, in how many languages, and hide '
-         'the families of one thing as in the Sets pane.'),
+         '<b>Counts</b> for how many reflexes each entry has, in how many languages. '
+         '<b>Hide ▾</b> leaves out families of one thing, and reflexes found in only one '
+         'language, as in the Sets pane.'),
     Heading('Elsewhere'),
     Bullets([
         'Every run’s sets XML has them, in a <tt>&lt;families&gt;</tt> section after '

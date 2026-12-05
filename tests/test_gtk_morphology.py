@@ -486,6 +486,45 @@ def test_a_root_family_may_hold_its_sets_and_not_its_stem_families():
     assert (1, '*tapa-ka-', '') in rows(pane.sorted)
 
 
+def test_the_reflexes_in_no_set_may_be_hidden():
+    # x tapati and y tapapa are in no set, each the only language with its
+    # word, but share the stem *tapa- (and *tapa-ka- has x tapakati, y
+    # tapakapa): hidden, those families hold nothing, and √tapa, all of
+    # them, nothing either; √kuku, a set, stays
+    result = run(ENTRIES)
+    in_sets = morphology.in_sets(result.forms)
+    families = result.statistics.families
+    tapa = next(f for f in families['root'] if f.display == '√tapa')
+    assert morphology.interesting(tapa) and morphology.groups(tapa) == 2
+    assert not morphology.kept(tapa, in_sets) and morphology.groups(tapa, in_sets) == 0
+    pane = sets_pane(result)
+    pane.set_mode('stem')
+    assert pane.hide_unshared.get_label() == 'Hide words found in only one language'
+    assert pane.unshared_note.get_text() == (
+        'Their exact word reconstruction is only supported by 1 language, '
+        'but matches more when parsing the stem.')
+    pane.hide_unshared.set_active(True)
+    assert [text for depth, text, _ in rows(pane.sorted) if depth == 0] == ['*kuku']
+    pane.set_mode('root')
+    assert pane.hide_unshared.get_label() == 'Hide stems found in only one language'
+    assert pane.unshared_note.get_text().endswith('exact stem reconstruction is only supported '
+                                                  'by 1 language, but matches more when parsing the root.')
+    assert [text for depth, text, _ in rows(pane.sorted) if depth == 0] == ['√kuku']
+    pane.hide_unshared.set_active(False)
+    assert {text for depth, text, _ in rows(pane.sorted) if depth == 0} == {'√kuku', '√tapa'}
+    # the dictionary has the same option, in its Hide popover
+    window = DictionaryWindow(None)
+    window.set_result(families, result.statistics.morphology, ['x', 'y'], sets=result.forms)
+    assert window.hide_unshared.get_label() == 'Hide stems found in only one language'
+    assert '√tapa' in text_of(window)
+    window.hide_unshared.set_active(True)
+    assert '√tapa' not in text_of(window) and '√kuku' in text_of(window)
+    window.set_level('stem')
+    assert '*tapa-' not in text_of(window) and window.count.get_text() == '1 / 3'
+    # a family asked for is shown, the option unticked
+    assert window.show_entry(tapa) and not window.hide_unshared.get_active()
+
+
 def test_show_set_finds_a_set_in_its_family_or_else_in_the_sets():
     result = run(ENTRIES)
     pane = sets_pane(result)
@@ -703,7 +742,7 @@ def test_the_dictionary_has_an_entry_for_each_set():
     # the sets after the families, the coarsest first
     assert [b.get_label() for b in window.level_buttons.get_children()] == ['Roots', 'Stems', 'Words']
     window.set_level(WORD)
-    assert not window.hide_single.get_visible()         # no set is hidden
+    assert not window.hide_button.get_visible()         # no set is hidden
     assert window.count.get_text() == f'{len(result.forms)} / {len(result.forms)}'
     # a set's reconstruction, its meaning, and its reflexes below them
     assert '*kuku   ‘cuckoo’\nx kuku, y kuku' in text_of(window)
@@ -718,7 +757,7 @@ def test_the_dictionary_has_an_entry_for_each_set():
     assert title == 'Set *kuku' and [label for label, _ in items] == ['Read its dictionary entry']
     dict(items)['Read its dictionary entry']()
     window.set_level('root')
-    assert window.hide_single.get_visible()             # among families, it is back
+    assert window.hide_button.get_visible()             # among families, it is back
     assert activated == [kuku] and window.show_entry(kuku) and window.level == WORD
 
 

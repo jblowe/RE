@@ -27,6 +27,7 @@ import re
 import regex
 from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
+                        unshared_option, name_unshared,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
                         sort_indicators, CharacterPicker, WrappingRow, link_color, help_button,
@@ -1734,12 +1735,17 @@ class SetsWidget(Gtk.Box):
             'the set does: tick to hide those')
         self.hide_single.connect('toggled', lambda _: (self.filter.refilter(),
                                                       self.update_result_count()))
+        # reflexes in no set, in a family only as their stem (or root) matches
+        self.hide_unshared, self.unshared_note = unshared_option(
+            lambda: (self._refill_in_place(), self.update_result_count()))
         self.nest = Gtk.CheckButton(label='Show stem families inside root families', active=True)
         self.nest.connect('toggled', lambda _: self._refill_in_place())
         choices = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=10)
         choices.pack_start(Gtk.Label(label='Show', xalign=0), False, False, 0)
         choices.pack_start(self.level_buttons, False, False, 0)
         choices.pack_start(Gtk.Separator(), False, False, 0)
+        choices.pack_start(self.hide_unshared, False, False, 0)
+        choices.pack_start(self.unshared_note, False, False, 0)
         choices.pack_start(self.hide_single, False, False, 0)
         choices.pack_start(self.nest, False, False, 0)
         choices.show_all()
@@ -2003,8 +2009,8 @@ class SetsWidget(Gtk.Box):
 
     def _filter_func(self, model, iter_, data=None):
         form = model.get_value(iter_, 6)
-        if (isinstance(form, morphology.Family) and self.hide_single.get_active()
-                and model.iter_parent(iter_) is None and not self._worth(form)):
+        if (isinstance(form, morphology.Family) and model.iter_parent(iter_) is None
+                and not self._shown_family(form)):
             return False
 
         lang_query = self.lang_entry.get_text().strip().lower()
@@ -2166,6 +2172,8 @@ class SetsWidget(Gtk.Box):
         for entry in (self.lang_entry, self.form_entry, self.gloss_entry):
             entry.set_text('')
         self.set_mode(family.level)
+        if self.hide_unshared.get_active() and not morphology.kept(family, self._in_sets()):
+            self.hide_unshared.set_active(False)
         if self.hide_single.get_active() and not self._worth(family):
             self.hide_single.set_active(False)
         self.filter.refilter()
@@ -2272,7 +2280,12 @@ class SetsWidget(Gtk.Box):
         if button is not None and not button.get_active():
             button.set_active(True)
         self.hide_single.set_sensitive(self.mode != WORD)
+        self.hide_unshared.set_sensitive(self.mode != WORD)
+        self.unshared_note.set_sensitive(self.mode != WORD)
         if self.mode != WORD:
+            depth = self._depth(self.mode)
+            name_unshared(self.hide_unshared, self.unshared_note,
+                          'word' if depth == 0 else list(self.families)[depth - 1], self.mode)
             held = self._held(self.mode)
             self.hide_single.set_label(f'Hide {self.mode} families that have only one {held}')
             self.hide_single.set_tooltip_text(
@@ -2319,8 +2332,30 @@ class SetsWidget(Gtk.Box):
 
     def _worth(self, family):
         """Whether family holds more than one thing of the level below (a
-        set, or a family), or reflexes none of them has."""
-        return morphology.interesting(family)
+        set, or a family), or reflexes none of them has (but for those in
+        no set, if they are hidden)."""
+        return morphology.interesting(family, self._unshared_hidden())
+
+    def _in_sets(self):
+        """The attested forms of the run's sets (morphology.in_sets)."""
+        found = getattr(self, '_in_sets_of', (None, None))
+        if found[0] is not self.proto_lexicon:
+            found = self._in_sets_of = (self.proto_lexicon, morphology.in_sets(
+                getattr(self.proto_lexicon, 'forms', ())))
+        return found[1]
+
+    def _unshared_hidden(self):
+        """The attested forms of the run's sets if the reflexes in no set
+        are hidden (see unshared_option), else None."""
+        return self._in_sets() if self.hide_unshared.get_active() else None
+
+    def _shown_family(self, family):
+        """Whether a family of the level shown is shown, as the Hide options
+        have it."""
+        in_sets = self._unshared_hidden()
+        if in_sets is not None and not morphology.kept(family, in_sets):
+            return False
+        return not self.hide_single.get_active() or self._worth(family)
 
     def _family_row(self, family, parent=None, above=None):
         """A family, then what it holds: the families of the level below,
@@ -2335,7 +2370,8 @@ class SetsWidget(Gtk.Box):
         self._differ[id(family)] = differ
         below = morphology.subfamilies(family)
         flat = bool(below) and not self.nest.get_active()
-        held = len(morphology.family_sets(family)) if flat else morphology.groups(family)
+        held = (len(morphology.family_sets(family)) if flat
+                else morphology.groups(family, self._unshared_hidden()))
         what = ((f'{below[0].level} family', f'{below[0].level} families') if below and not flat
                 else ('set', 'sets'))
         key = (family.display if above is None else
@@ -2358,7 +2394,10 @@ class SetsWidget(Gtk.Box):
         reflexes it joins if own_only; flat: the sets of the families
         below it, not them, and its reflexes in none of those; above: the
         family it is in, as in _family_row."""
-        below = [] if own_only or flat else morphology.subfamilies(family)
+        in_sets = self._unshared_hidden()
+        below = [] if own_only or flat else [
+            child for child in morphology.subfamilies(family)
+            if in_sets is None or morphology.kept(child, in_sets)]
         sets = ([] if below or own_only else
                 morphology.family_sets(family) if flat else morphology.word_sets(family))
         for child in below:
@@ -2368,7 +2407,9 @@ class SetsWidget(Gtk.Box):
             shown = morphology.set_shown(family, proto_forms, self.morphology, above)
             rows.append((shown[0][0], len(proto_forms), 'set',
                          (shown, sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)))))
-        reflexes = morphology.in_no_set(family) if flat else None
+        reflexes = morphology.in_no_set(family) if flat else family.joined
+        if in_sets is not None:
+            reflexes = reflexes & in_sets
         for attested, joined in morphology.joined_sets(family, self.morphology, reflexes, above):
             rows.append((joined[0][0], len(joined), 'joined', (attested, joined)))
         for _, _, kind, item in sorted(rows, key=lambda r: (r[0], r[1], r[2])):
