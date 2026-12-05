@@ -1622,17 +1622,41 @@ def alternatives(family, others, best, show):
     return found
 
 
-def groups(family):
+def groups(family, in_sets=None):
     """How many sets or families (by their reflexes) a family groups; a
-    set's several reconstructions are one."""
+    set's several reconstructions are one. Given in_sets, the families
+    below that hold nothing without the reflexes in no set are not
+    counted (see kept)."""
     return len({c.attested if isinstance(c, Family) else c.attested_support
-                for c in family.children})
+                for c in family.children
+                if in_sets is None or not isinstance(c, Family) or kept(c, in_sets)})
 
 
-def interesting(family):
+def interesting(family, in_sets=None):
     """A family that groups more than one thing below it, or reflexes that
-    are in nothing below it."""
-    return groups(family) > 1 or bool(family.joined)
+    are in nothing below it; given in_sets, as it is with the reflexes in
+    no set left out (see kept)."""
+    if in_sets is None:
+        return groups(family) > 1 or bool(family.joined)
+    return groups(family, in_sets) > 1 or bool(family.joined & in_sets)
+
+
+def in_sets(proto_forms):
+    """The attested forms of a run's sets (its proto-forms). A reflex a
+    family joins that is not among them is in no set: among the stems, a
+    word whose exact reconstruction only one language supports, in a
+    family as its stem matches more; among the roots, such a stem, in a
+    family as its root does."""
+    return frozenset().union(*(proto_form.attested_support for proto_form in proto_forms))
+
+
+def kept(family, in_sets):
+    """Whether family holds anything with the reflexes in no set left out
+    (in_sets: the attested forms of the run's sets): a set, a family below
+    it that holds something, or a reflex it joins that is in a set."""
+    return bool(family.joined & in_sets) or any(
+        kept(child, in_sets) if isinstance(child, Family) else True
+        for child in family.children)
 
 
 def summary(result):
