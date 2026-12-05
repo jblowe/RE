@@ -29,6 +29,13 @@ A proto-language of a tree uses the table named after it
 
 A preset with no table or tree uses the table chosen beside it.
 
+A language may read another language's column of its table, as a dialect
+with no column of its own yet may be tried with a sister dialect's
+correspondences (see proto_tables.borrow_columns):
+
+    [columns]                           # language = the one whose column it reads
+    syang = "tuk"
+
 A preset of before, a list of lexicons (lexicons = ["cz.BIG.data.xml",
 ...]), is read as their languages each reading that lexicon.
 
@@ -52,24 +59,29 @@ class RunSetup:
     setup; tree: {proto-language: [daughters]}, the top first, to
     reconstruct in stages (None: no tree, one proto-language from the
     table); tables: {proto-language: table name} where a proto-language of
-    the tree uses another table than the one named after it."""
-    def __init__(self, languages=None, lexicons=None, table=None, tree=None, tables=None):
+    the tree uses another table than the one named after it; columns:
+    {language: the language whose column of its table it reads}, where a
+    language reads another's column than its own."""
+    def __init__(self, languages=None, lexicons=None, table=None, tree=None, tables=None,
+                 columns=None):
         self.languages = list(languages) if languages is not None else None
         self.lexicons = dict(lexicons or {})
         self.table = table or None
         self.tree = {proto: list(daughters) for proto, daughters in tree.items()} if tree else None
         self.tables = dict(tables or {})
+        self.columns = dict(columns or {})
 
     def _key(self):
         return (self.languages, self.lexicons, self.table,
-                list(self.tree.items()) if self.tree else None, self.tables)
+                list(self.tree.items()) if self.tree else None, self.tables, self.columns)
 
     def __eq__(self, other):
         return isinstance(other, RunSetup) and self._key() == other._key()
 
     def __repr__(self):
         extra = ''.join(f', {name}={value!r}' for name, value in
-                        (('table', self.table), ('tree', self.tree), ('tables', self.tables))
+                        (('table', self.table), ('tree', self.tree), ('tables', self.tables),
+                         ('columns', self.columns))
                         if value)
         return f'RunSetup({self.languages!r}, {self.lexicons!r}{extra})'
 
@@ -86,12 +98,14 @@ class RunSetup:
             d['tables'] = dict(self.tables)
         if self.lexicons:
             d['lexicons'] = dict(self.lexicons)
+        if self.columns:
+            d['columns'] = dict(self.columns)
         return d
 
     @classmethod
     def from_dict(cls, d):
         return cls(d.get('languages'), d.get('lexicons'), d.get('table'), d.get('tree'),
-                   d.get('tables'))
+                   d.get('tables'), d.get('columns'))
 
     def upstream_text(self):
         """The tree as the upstream setting writes it ('' for none)."""
@@ -123,6 +137,7 @@ def read_preset(project_path, project_code, name):
     lexicons = data.get('lexicons', {})
     languages = data.get('languages')
     table, tree, tables = data.get('table'), data.get('tree'), data.get('tables', {})
+    columns = data.get('columns', {})
     if isinstance(lexicons, list):      # a preset of before: a list of lexicons
         listed = {}
         for name_ in lexicons:
@@ -150,10 +165,29 @@ def read_preset(project_path, project_code, name):
                     not resolve_file(project_path, project_code, proto, TABLE_SUFFIX):
                 raise Exception(f'{shown}: the proto-language {proto} has no table '
                                 f'({project_code}.{proto}{TABLE_SUFFIX}, or one in [tables])')
-    if languages is None and not lexicons and not table and not tree:
-        raise Exception(f'{shown} gives no table, tree, languages or lexicons '
-                        f'(table = "...", a [tree] table, languages = [...], or a [lexicons] table)')
-    return RunSetup(languages, lexicons, table, tree, tables)
+    problem = columns_problem(columns, list_attested_languages(project_path))
+    if problem:
+        raise Exception(f'{shown}: {problem}')
+    if languages is None and not lexicons and not table and not tree and not columns:
+        raise Exception(f'{shown} gives no table, tree, languages, lexicons or columns '
+                        f'(table = "...", a [tree] table, languages = [...], or a [lexicons] '
+                        f'or [columns] table)')
+    return RunSetup(languages, lexicons, table, tree, tables, columns)
+
+
+def columns_problem(columns, languages):
+    """Why columns ({language: the language whose column it reads}) cannot
+    be read, the project having languages; None if it can."""
+    if not isinstance(columns, dict):
+        return 'columns must be a table: language = "the language whose column it reads"'
+    for language, source in columns.items():
+        if not isinstance(source, str) or not source:
+            return f'{language} must name the language whose column it reads'
+        if language not in languages:
+            return f'{language} is to read the column of {source}, but has no lexicon'
+        if source == language:
+            return f'{language} is to read the column of {source}, its own'
+    return None
 
 
 def ordered_tree(tree):
@@ -211,7 +245,7 @@ def write_preset(project_path, project_code, name, setup):
     if setup.languages is not None:
         lines.append(f'languages = {strings(setup.languages)}')
     for title, table in (('tree', setup.tree), ('tables', setup.tables),
-                         ('lexicons', setup.lexicons)):
+                         ('lexicons', setup.lexicons), ('columns', setup.columns)):
         if table:
             lines += ['', f'[{title}]']
             lines += [f'{_key(key)} = {strings(value) if isinstance(value, list) else json.dumps(value, ensure_ascii=False)}'

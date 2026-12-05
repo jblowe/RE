@@ -553,7 +553,7 @@ class FuzzyForm(AlternateForm):
 class ProjectSettings:
     def __init__(self, directory_path, mel_filename, attested, proto_languages,
                  target, upstream, downstream, other, fuzzy_filename=None,
-                 context_match_type=None, merges_filename=None):
+                 context_match_type=None, merges_filename=None, columns=None):
         self.mel_filename = (os.path.join(directory_path,
                                           mel_filename)
                              if mel_filename else None)
@@ -572,6 +572,9 @@ class ProjectSettings:
         # cognate sets (see merges.py).
         self.merges_filename = (os.path.join(directory_path, merges_filename)
                                 if merges_filename else None)
+        # {language: the language whose column of its table it reads}, where
+        # not its own (see proto_tables.borrow_columns)
+        self.columns = dict(columns or {})
 
 class Statistics:
     def __init__(self):
@@ -2482,6 +2485,8 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
         attested_lexicons = read.read_attested_lexicons(settings)
     mels, associated_mels_table = semantic_setup(settings, attested_lexicons)
     param_tree = parameter_tree_from_settings(settings, mels)
+    import proto_tables
+    proto_tables.borrow_columns(param_tree, settings.upstream, getattr(settings, 'columns', None))
     result = upstream_tree(settings.upstream_target,
                            settings.upstream,
                            param_tree,
