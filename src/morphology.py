@@ -7,7 +7,7 @@ A table of correspondences may have a <morphology> section:
     <morphology>
       <canon value="PFX* ROOT SFX* THM? END? REFL?">
         <slot name="END" kind="inflection"/>
-        <slot name="ROOT" min="2"/>                 (at least 2 segments)
+        <slot name="ROOT" shape="C+VC*|VC+"/>       (see below)
         <slot name="REFL" bound="affix word"/>      (see below)
         <level name="root" slots="ROOT"/>          (optional; see levels)
       </canon>
@@ -21,6 +21,11 @@ Reconstructions are made as they always are, from whole words. Each is then
 analysed into morphs: listed morphs where the canon allows them, and one
 ROOT, which is what is left. A morph boundary the form marks must fall
 between two morphs of an analysis (the data wins over the inference).
+The ROOT may have a shape, a pattern the syllable types of its
+correspondences must make, written as the syllable canon is: C+VC*|VC+,
+a vowel and a consonant; ..+, two segments or more. It keeps a short
+morph, matched wherever the form has it, from leaving a root of one
+consonant.
 
 A morph's listed reflexes (its <modern> cells, where analogy has made an
 affix what sound change would not) are matched whole: the tokenizer reads
@@ -168,16 +173,13 @@ class Level:
 
 
 class Morphology:
-    def __init__(self, canon, morphs=(), kinds=None, levels=None, minimum=None, shapes=None,
-                 bounds=None):
+    def __init__(self, canon, morphs=(), kinds=None, levels=None, shapes=None, bounds=None):
         self.canon = canon
         self.morphs = list(morphs)
         self.kinds = dict(kinds or {})          # slot -> kind ('inflection', ...)
-        # slot -> the fewest correspondences it may have; only ROOT's is used,
-        # since a listed morph has the length it has
-        self.minimum = dict(minimum or {})
         # slot -> the pattern its syllable types must make (C+VC*|VC+), as the
-        # syllable canon is written; only ROOT's is used, as with minimum
+        # syllable canon is written; only ROOT's is used, since a listed morph
+        # has the form it has
         self.shapes = {slot: p.strip() for slot, p in (shapes or {}).items() if p and p.strip()}
         # slot -> how bound its morph may be, of BOUNDS, where not affix alone
         # (as every slot's is unless it says otherwise)
@@ -279,6 +281,7 @@ class Morphology:
 
     def __setstate__(self, state):
         state.setdefault('shapes', {})         # a checkpoint from before shapes
+        state.pop('minimum', None)              # ... or with the retired min
         state.setdefault('bounds', {})         # ... or bounds
         state.setdefault('_syllables', {})
         self.__dict__.update(state)
@@ -605,7 +608,6 @@ class Morphology:
         found = []
         letter = self._letter
         root_letter = letter[ROOT]
-        shortest_root = max(1, self.minimum.get(ROOT, 1))
 
         breaks = set(breaks)
 
@@ -622,7 +624,7 @@ class Morphology:
                 search(j, analysis, letters + letter[m.slot], has_root)
                 analysis.pop()
             if not has_root:
-                for j in range(i + shortest_root, listed_from[i] + 1):
+                for j in range(i + 1, listed_from[i] + 1):
                     if types is not None and not self.root_fits(types[i:j]):
                         continue
                     analysis.append((ROOT, None, i, j))
@@ -932,8 +934,11 @@ def read_morphology(tree, norm=lambda x: x):
         raise ValueError('The <morphology> section has no <canon value="…">.')
     kinds = {s.get('name'): s.get('kind') for s in canon_el.iterfind('slot')
              if s.get('kind')}
-    minimum = {s.get('name'): int(s.get('min')) for s in canon_el.iterfind('slot')
-               if (s.get('min') or '').strip().isdigit()}
+    for s in canon_el.iterfind('slot'):
+        if s.get('min') is not None:
+            raise ValueError(f'The slot {s.get("name")} says min="{s.get("min")}", which is no '
+                             f'longer read: give the {ROOT} a shape instead, as '
+                             f'shape="..+" for two segments or more.')
     shapes = {s.get('name'): s.get('shape').strip() for s in canon_el.iterfind('slot')
               if (s.get('shape') or '').strip()}
     bounds = {s.get('name'): s.get('bound') for s in canon_el.iterfind('slot')
@@ -948,8 +953,7 @@ def read_morphology(tree, norm=lambda x: x):
         morphs.append(Morph(m.get('id') or '', m.get('slot') or '', m.get('function') or '',
                             norm((m.findtext('proto') or '').strip()), reflexes,
                             opaque=(m.get('opaque') or '').strip().lower() in ('yes', 'true')))
-    return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, minimum, shapes,
-                      bounds)
+    return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, shapes, bounds)
 
 
 def morphology_element(parent, morphology, ET):
@@ -960,8 +964,6 @@ def morphology_element(parent, morphology, ET):
         attributes = {}
         if slot in morphology.kinds:
             attributes['kind'] = morphology.kinds[slot]
-        if slot in morphology.minimum:
-            attributes['min'] = str(morphology.minimum[slot])
         if slot in getattr(morphology, 'shapes', {}):
             attributes['shape'] = morphology.shapes[slot]
         if slot in getattr(morphology, 'bounds', {}):

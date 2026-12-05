@@ -80,7 +80,7 @@ def test_a_listed_ending_in_the_ids_shows_its_morph():
 
 def test_a_new_morphology_has_root_and_root_alone_is_no_morphology():
     w = widget()
-    assert grid_rows(w.slot_grid) == [('ROOT', '', '', ['root', 'stem'])]
+    assert grid_rows(w.slot_grid) == [('ROOT', '', ['root', 'stem'])]
     assert w.morphology() is None
 
 
@@ -117,15 +117,15 @@ def test_what_cannot_be_read_says_why():
     with pytest.raises(ValueError, match='THM'):
         w.morphology()
     w = widget(a_morphology())
-    w.slot_grid.store[0][REgtk.SlotGrid.FEWEST] = 'two'
-    with pytest.raises(ValueError, match='not a number'):
+    w.slot_grid.set_shape('ROOT', 'C+(')
+    with pytest.raises(ValueError, match='shape of the slot ROOT'):
         w.morphology()
 
 
 # ── the slot grid ──
 
 def grid_rows(grid):
-    return [(row[0], row[1], row[2], sorted(level.name for level in row[3])) for row in grid.store]
+    return [(row[0], row[1], sorted(level.name for level in row[2])) for row in grid.store]
 
 
 def test_the_grid_has_a_row_a_slot_and_a_column_a_level():
@@ -133,8 +133,8 @@ def test_the_grid_has_a_row_a_slot_and_a_column_a_level():
     grid = w.slot_grid
     assert [c.get_title() for c in grid.view.get_columns()] == [
         'Slot', 'Occurs', 'Word', 'Stem', 'Root', 'Form']
-    assert grid_rows(grid) == [('ROOT', '', '2', ['root', 'stem']), ('SFX', '?', '', ['stem']),
-                               ('END', '?', '', [])]
+    assert grid_rows(grid) == [('ROOT', '', ['root', 'stem']), ('SFX', '?', ['stem']),
+                               ('END', '?', [])]
     assert grid.canon() == 'ROOT SFX? END?'
     assert grid.canon_label.get_text() == 'Canon   ROOT SFX? END?'     # shown, not typed in
     # the slots have an expander of their own in the Morphology sheet
@@ -157,9 +157,9 @@ def test_a_level_keeps_no_slot_the_level_below_drops():
     grid = widget(a_morphology()).slot_grid
     stem, root = grid.levels
     grid._toggle(None, '2', root)              # END at the root: at the stem too
-    assert grid_rows(grid)[2][3] == ['root', 'stem']
+    assert grid_rows(grid)[2][2] == ['root', 'stem']
     grid._toggle(None, '2', stem)              # and not at the stem: nor at the root
-    assert grid_rows(grid)[2][3] == []
+    assert grid_rows(grid)[2][2] == []
 
 
 def test_stem_and_root_are_saved_as_kinds_other_levels_as_levels():
@@ -210,7 +210,7 @@ def test_a_slot_added_and_removed():
     grid = w.slot_grid
     grid.view.get_selection().select_path('0')
     grid.add_slot('PFX')                       # after ROOT, kept by the stem
-    assert grid_rows(grid)[1] == ('PFX', '?', '', ['stem'])
+    assert grid_rows(grid)[1] == ('PFX', '?', ['stem'])
     assert grid.canon() == 'ROOT PFX? SFX? END?'
     grid.set_bound('PFX', {'word'})
     grid.view.get_selection().select_path('1')
@@ -228,7 +228,7 @@ def test_root_is_always_there_once_in_every_level():
     grid.view.get_selection().select_path('0')
     assert not grid.remove_button.get_sensitive()
     grid.remove_slot()
-    assert grid_rows(grid)[0] == ('ROOT', '', '2', ['root', 'stem'])
+    assert grid_rows(grid)[0] == ('ROOT', '', ['root', 'stem'])
     assert describe(w.morphology()) == describe(a_morphology())
     grid.view.get_selection().select_path('1')
     assert grid.remove_button.get_sensitive()
@@ -236,7 +236,7 @@ def test_root_is_always_there_once_in_every_level():
 
 def test_the_form_shows_root_s_shape_and_how_bound_the_other_slots_are():
     grid = widget(a_morphology(shapes={'ROOT': 'C+V<C>'}, bounds={'SFX': 'word affix'})).slot_grid
-    assert grid.form_markup('ROOT', '2') == 'at least 2 segments · <tt>C+V&lt;C&gt;</tt>'
+    assert grid.form_markup('ROOT') == '<tt>C+V&lt;C&gt;</tt>'
     assert grid.form_markup('SFX') == 'affix · word'
     assert grid.form_markup('END') == '<span foreground="#767676">affix</span>'   # as most are
     grid = widget().slot_grid
@@ -254,18 +254,15 @@ def popover_widgets(popover, kind):
     return found
 
 
-def test_root_s_fewest_segments_and_shape_are_edited_in_its_popover():
+def test_root_s_shape_is_edited_in_its_popover():
     bar = StatusBar()
     w = REgtk.MorphologyWidget(a_morphology(), LANGUAGES, bar)
     popover = w.slot_grid.edit_form('0')
-    entries = popover_widgets(popover, Gtk.Entry)
-    fewest, shape = sorted(entries, key=lambda e: e.get_placeholder_text() != '1')
-    assert fewest.get_text() == '2' and shape.get_text() == ''
+    (shape,) = popover_widgets(popover, Gtk.Entry)
+    assert shape.get_text() == '..+'
     shape.set_text('C+VC*')
     assert bar.dirty == {'morphology'}
-    fewest.set_text('3')
-    m = w.morphology()
-    assert m.minimum == {'ROOT': 3} and m.shapes == {'ROOT': 'C+VC*'}
+    assert w.morphology().shapes == {'ROOT': 'C+VC*'}
     shape.set_text('C+(')
     assert [label for label in popover_widgets(popover, Gtk.Label)
             if label.get_visible() and 'cannot be read' in label.get_text()]

@@ -549,7 +549,7 @@ kind of thing in rus and another in bcs.
   innovation. A rule can do it today: a rus rule, ~=~ → ∅ before sja,
   gave the set *bojati=sę in a test (untested with a space).
 - The root is the lexical slot, and keeps its name :: (2026-12-05) the
-  code knows the slot =ROOT=, reads =min= and =shape= only for it, and
+  code knows the slot =ROOT=, reads =shape= only for it, and
   the root level is the one that keeps =ROOT= alone. What sets it apart
   is that the morph table does not fill it ("=ROOT= is what is left once
   the other slots are filled", section 2): the morph table is where the
@@ -746,18 +746,19 @@ On the =morphology= branch:
   infinitive): a context can say that a morph boundary is there, not
   which morphs meet at it.
 - Morphology table and morph canon :: the =<morphology>= section as in
-  section 2 (with =<slot name="ROOT" min="2"/>= for the fewest segments
-  a root may have, and =shape="…"= for the shape it must have: see Root
-  shape, below), read with the table and written back when REgtk or
+  section 2 (with =<slot name="ROOT" shape="…"/>= for the shape a root
+  must have: see Root shape, below), read with the table and written
+  back when REgtk or
   the web saves it. REgtk edits it, as the Morphology sheet under the
   Exceptions: the Slot Canon, a grid of the slots, a row each in the
   order they come (dragged to move), with how often each occurs, a
   column of boxes for each level saying whether it keeps the slot (a
-  level keeps none the one below drops), and its Form: ROOT's fewest
-  segments and shape, another slot's =bound=, each edited in a popover.
-  √ ROOT is always there: it occurs once, every level keeps it, it is
-  not renamed or removed, a new morphology starts with it, and ROOT
-  alone with no morphs is no morphology. Below them the canon, made from them (a table's canon that is a
+  level keeps none the one below drops), and its Form: ROOT's shape,
+  another slot's =bound=, each edited in a popover. √ ROOT is always
+  there: it occurs once, every level keeps it, it is not renamed or
+  removed, a new morphology starts with it, and ROOT alone with no
+  morphs is no morphology. Below them the canon, made from them (a
+  table's canon that is a
   pattern, with groups or alternatives, is kept as it is); then Morphs,
   a column for each language, the slot chosen from the grid's. Stem and
   root that are the defaults are saved as the inflection kind, other
@@ -871,8 +872,8 @@ On the =morphology= branch:
 - Root shape :: (2026-12-04) a slot may have a shape,
   =<slot name="ROOT" shape="C+VC*|VC+"/>=: a pattern the syllable types
   of its correspondences must make, written as the syllable canon is,
-  in the letters of the Syllable column. Only ROOT's is used, as with
-  =min=; a proto-form whose rows have different types (SLAVIC's ŭ, Y
+  in the letters of the Syllable column. Only ROOT's is used; a
+  proto-form whose rows have different types (SLAVIC's ŭ, Y
   in ŭ-strong and y in ŭ-weak) meets it with any of them, so the
   reconstructions with one shape (Morphology.shape) still parse alike.
   The types come from the table (listed_correspondences); REgtk's grid
@@ -889,6 +890,15 @@ On the =morphology= branch:
   BIG SLAVIC takes 9% longer (51 s) and 250 MB more (1.9 GB): a root
   depends on its places' syllable types, so fewer words share their
   analyses.
+- Fewest segments retired :: (2026-12-05) =<slot name="ROOT" min="2"/>=,
+  the fewest correspondences a root may have, is no longer read: every
+  table has a syllable canon and every correspondence its syllable
+  types, which the parse needs, so a shape says all =min= said (=..+=,
+  two segments or more) and more. The reader refuses =min=, saying what
+  to write instead, and REgtk's grid has only the shape. HALE73's
+  =min="2"= is now =shape="..+"=, with the same families. A shape only
+  counts places with a syllable type, so a zero (∅) is no segment of a
+  root, where =min= counted it as one.
 
 - Cover segment K :: (2026-12-04) Proto-Slavic *k and *g before *t
   (*tek-ti 'flow', *mog-ti 'can') came out alike in every language:
@@ -1067,9 +1077,12 @@ Built): 305 stem families, 327 roots.
   boundary, so a short affix splits roots: in the Hale 1973 TGTM lists the
   genitive and additive *e (T -i, G, Th -e; Th -je) make T ¹pʰe-pa
   "separate" *ᴬpʰ-e-pa, and Th ˥sje "cooked rice" *s-je, though Hale marks
-  every such suffix with "-". A slot minimum (=<slot name="ROOT" min="3"/>)
-  would keep them out only by losing the roots that are a tone and a rhyme
-  (T ²eː "thou", Th ²oŋ-lə "enter": 77 words there). Wanted: a switch on
+  every such suffix with "-". A root of three segments or more
+  (=shape="...+"=) would keep them out only by losing the roots that are
+  a tone and a rhyme (T ²eː "thou", Th ²oŋ-lə "enter": 77 words there). A
+  root with a vowel (=shape=".*[RVY].*"=) loses 22 of their root families
+  (√ᴬb, √ᴬpʰ, √ᴮs, …: a tone and a consonant), and changes three of the
+  word-level sets, not yet looked into. Wanted: a switch on
   the morph (=<morph marked="yes">=, say) so that its reflexes are matched
   only after a marked boundary, inference being the fallback for the
   others (Decisions, below).

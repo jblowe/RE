@@ -687,9 +687,8 @@ MORPHOLOGY_PAGE = [
         'it: it occurs once, every level keeps it, and it is not renamed or removed. A new '
         'morphology starts with it, and with no other slot and no morphs the table has no '
         'morphology.',
-        'ROOT’s Form is its <b>fewest segments</b>, which keeps a root from being a single '
-        'segment, and its <b>shape</b>, a pattern its correspondences’ syllable types must '
-        'make, written as the syllable canon is, in the letters of the <b>Syllable</b> column '
+        'ROOT’s Form is its <b>shape</b>, a pattern its correspondences’ syllable types must '
+        'make (<tt>..+</tt>: two segments or more), written as the syllable canon is, in the letters of the <b>Syllable</b> column '
         '(a row of two, <tt>ŭ</tt> as <tt>Y</tt> or <tt>y</tt>, meets it with either). '
         'SLAVIC’s, <tt>C+[VYy][CVYy]*|[VYy]C[CVYy]*</tt>, wants a vowel or yer and a '
         'consonant. The table file has it as <tt>&lt;slot name="ROOT" shape="…"/&gt;</tt>.',

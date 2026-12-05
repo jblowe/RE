@@ -32,15 +32,18 @@ def table(rows=()):
 
 
 def a_morphology(**kw):
-    """ROOT SFX? END?: SFX *ka, END (inflection) *ti and *pa; ROOT at least
-    two segments."""
+    """ROOT SFX? END?: SFX *ka, END (inflection) *ti and *pa; ROOT of the
+    shape ..+, two segments or more, matched against the syllable types of
+    table() (a run gives it its own table's)."""
     args = dict(canon='ROOT SFX? END?',
                 morphs=[Morph('DIM', 'SFX', 'diminutive', 'ka', {}),
                         Morph('INF', 'END', 'infinitive', 'ti', {}),
                         Morph('NOM', 'END', 'nominative', 'pa', {})],
-                kinds={'END': 'inflection'}, minimum={ROOT: 2})
+                kinds={'END': 'inflection'}, shapes={ROOT: '..+'})
     args.update(kw)
-    return Morphology(**args)
+    m = Morphology(**args)
+    m.listed_correspondences(table().correspondences)
+    return m
 
 
 def parameters(rows=(), morph=None):
@@ -129,18 +132,17 @@ def test_a_word_is_a_root_and_the_listed_morphs_the_canon_allows():
     assert shown(m, cs_of('tapatika')) == ['tapati-ka', 'tapatika']
 
 
-def test_a_root_has_at_least_its_minimum():
+def test_a_root_s_shape_may_say_how_many_segments_it_has_at_least():
     assert shown(a_morphology(), cs_of('tati')) == ['ta-ti', 'tati']
-    assert shown(a_morphology(minimum={ROOT: 3}), cs_of('tati')) == ['tati']
-    assert shown(a_morphology(minimum={ROOT: 3}), cs_of('tapati')) == ['tapa-ti', 'tapati']
+    assert shown(a_morphology(shapes={ROOT: '...+'}), cs_of('tati')) == ['tati']
+    assert shown(a_morphology(shapes={ROOT: '...+'}), cs_of('tapati')) == ['tapa-ti', 'tapati']
 
 
 def with_shape(pattern, rows=()):
-    """a_morphology with no fewest segments but a shape for the ROOT, and the
-    table (of rows) it is used with, whose syllable types the shape is
-    matched against."""
+    """a_morphology with this shape for the ROOT, and the table (of rows) it
+    is used with, whose syllable types the shape is matched against."""
     t = table(rows)
-    m = a_morphology(minimum={}, shapes={ROOT: pattern})
+    m = a_morphology(shapes={ROOT: pattern})
     m.listed_correspondences(t.correspondences)
     return m, t
 
@@ -152,7 +154,7 @@ def test_a_root_has_its_shape():
     assert shown(m, cs_of('pati', t)) == ['pa-ti']
     assert shown(m, cs_of('apti', t)) == ['ap-ti']
     assert shown(m, cs_of('ati', t)) == []
-    assert shown(a_morphology(minimum={}), cs_of('ati')) == ['a-ti', 'ati']
+    assert shown(a_morphology(shapes={}), cs_of('ati')) == ['a-ti', 'ati']
 
 
 def test_a_root_s_shape_is_met_by_any_of_its_rows_syllable_types():
@@ -181,9 +183,9 @@ def test_a_root_without_its_shape_is_in_no_family():
     # x ta-ti and y ta-pa share a root *ta, but a root that must end in a
     # consonant (C+VC+) cannot be *ta, and *tati and *tapa are two vowels
     entries = {'x': [('tati', 'to ta')], 'y': [('tapa', 'ta')]}
-    _, families = run(entries, morph=a_morphology(minimum={}))
+    _, families = run(entries, morph=a_morphology(shapes={}))
     assert [f.display for f in families['root']] == ['√ta']
-    _, families = run(entries, morph=a_morphology(minimum={}, shapes={ROOT: 'C+VC+'}))
+    _, families = run(entries, morph=a_morphology(shapes={ROOT: 'C+VC+'}))
     assert families['root'] == []
 
 
@@ -199,7 +201,7 @@ def test_each_word_is_analysed_by_itself():
     m = a_morphology()
     assert shown(m, cs_of('kuku tapati')) == ['kuku tapa-ti', 'kuku tapati']
     # each word must have an analysis: with roots of three or more, *ti has none
-    assert shown(a_morphology(minimum={ROOT: 3}), cs_of('ti tapati')) == []
+    assert shown(a_morphology(shapes={ROOT: '...+'}), cs_of('ti tapati')) == []
 
 
 # ── how bound a slot's morph is ─────────────────────────────────────────────────
@@ -373,7 +375,7 @@ XML = """<tableOfCorr>
   <morphology>
     <canon value="PFX? ROOT SFX* END?">
       <slot name="END" kind="inflection"/>
-      <slot name="ROOT" min="2" shape="C+VC*|VC+"/>
+      <slot name="ROOT" shape="C+VC*|VC+"/>
       <slot name="SFX" bound="clitic affix"/>
       <level name="base" slots="PFX ROOT"/>
     </canon>
@@ -388,7 +390,7 @@ XML = """<tableOfCorr>
 
 
 def describe(m):
-    return (m.canon, m.kinds, m.minimum, m.shapes, m.bounds,
+    return (m.canon, m.kinds, m.shapes, m.bounds,
             [(l.name, sorted(l.slots)) for l in m.declared_levels],
             [(x.id, x.slot, x.function, x.proto, x.reflexes) for x in m.morphs])
 
@@ -396,12 +398,18 @@ def describe(m):
 def test_a_morphology_section_is_read():
     m = morphology.read_morphology(ET.fromstring(XML))
     assert describe(m) == (
-        'PFX? ROOT SFX* END?', {'END': 'inflection'}, {ROOT: 2}, {ROOT: 'C+VC*|VC+'},
+        'PFX? ROOT SFX* END?', {'END': 'inflection'}, {ROOT: 'C+VC*|VC+'},
         {'SFX': frozenset({'affix', 'clitic'})},
         [('base', ['PFX', 'ROOT'])],
         [('O', 'PFX', 'around', 'o', {}),
          ('ADJ.LONG', 'END', 'definite adj.', 'ĭjĭ', {'rus': ['ij', 'yj']}),
          ('NEW', 'SFX', '', '', {})])
+
+
+def test_a_slot_s_retired_min_is_refused_and_says_what_to_write():
+    with pytest.raises(ValueError, match=r'min="2", which is no longer read.*shape="\.\.\+"'):
+        morphology.read_morphology(ET.fromstring(XML.replace(
+            '<slot name="ROOT" shape="C+VC*|VC+"/>', '<slot name="ROOT" min="2"/>')))
 
 
 def test_a_table_without_one_has_no_morphology():
@@ -590,7 +598,7 @@ def affixes(**listed):
                       [Morph('PA', 'PFX', '', 'pa', reflexes('PA')),
                        Morph('DIM', 'SFX', '', 'ka', reflexes('DIM')),
                        Morph('INF', 'END', '', 'ti', reflexes('INF'))],
-                      {'END': 'inflection'}, minimum={ROOT: 2})
+                      {'END': 'inflection'}, shapes={ROOT: '..+'})
 
 
 def test_the_run_notes_where_a_listed_morph_is_matched():
@@ -821,7 +829,7 @@ def test_a_root_family_takes_a_form_by_the_analysis_of_its_stem_family():
     morph = a_morphology(canon='PFX? ROOT END?',
                          morphs=[Morph('TA', 'PFX', 'prefix ta-', 'ta', {}),
                                  Morph('NOM', 'END', 'nominative', 'pa', {})],
-                         minimum={ROOT: 3})
+                         shapes={ROOT: '...+'})
     _, families = run({'x': [('tapapa', 'eye'), ('papa', 'father')],
                        'y': [('tapapa', 'eye')]}, morph=morph)
     (stem,) = family_of(families, 'stem', 'x tapapa')
@@ -1157,10 +1165,10 @@ NOM = Morph('NOM', 'END', 'nominative', 'a', {})                   # regular
 
 def innovating(*morphs, rows=()):
     """PFX? ROOT SFX? END?: the regular SFX *ka and END *ti (inflection), and
-    morphs, innovations; ROOT at least two segments."""
+    morphs, innovations; ROOT two segments or more."""
     m = Morphology('PFX? ROOT SFX? END?',
                    [Morph('DIM', 'SFX', '', 'ka', {}), Morph('INF', 'END', '', 'ti', {})]
-                   + list(morphs), {'END': 'inflection'}, minimum={ROOT: 2})
+                   + list(morphs), {'END': 'inflection'}, shapes={ROOT: '..+'})
     return parameters(rows, morph=m)
 
 

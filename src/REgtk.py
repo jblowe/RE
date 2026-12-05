@@ -961,7 +961,7 @@ class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
 # The table's morphology (see morphology.py and doc/morphology.org): its
 # slots (SlotGrid), in the order they come, with how often each occurs,
 # the levels above the word that keep it, at which families are made, and
-# ROOT's fewest segments; the morph canon made from them; and the morphs.
+# its form (ROOT's shape); the morph canon made from them; and the morphs.
 # It is saved with the table, as its <morphology> section. With no slots
 # the table has none.
 class MorphSheet(ExpandableSheet, DisableableRowsMixin):
@@ -1069,13 +1069,13 @@ class _GridLevel:
 class SlotGrid(Gtk.Box):
     """The slots of a morphology, a row each in the order they come: how
     often each occurs, which levels keep it (a column of boxes a level),
-    and its Form: for ROOT its fewest segments and shape, for another slot
+    and its Form: for ROOT its shape, for another slot
     how bound its morphs are (edited in a popover). ROOT is always there:
     it occurs once, every level keeps it, and it is not renamed or removed.
     The morph canon is made from the rows and shown below them; a table's
     canon that is a pattern (groups, alternatives) is kept as it is, the
     rows then only listing its slots."""
-    NAME, OCCURS, FEWEST, KEPT = range(4)
+    NAME, OCCURS, KEPT = range(3)
     HOW_OFTEN = [('', 'once'), ('?', 'optional'), ('*', 'any number'), ('+', 'one or more')]
 
     def __init__(self, morph, on_change=lambda: None):
@@ -1090,10 +1090,10 @@ class SlotGrid(Gtk.Box):
         self._bounds = dict(getattr(morph, 'bounds', {})) if morph is not None else {}
         self._pattern = None       # the canon typed in, when the rows cannot say it
         self._loading = True
-        self.store = Gtk.ListStore(str, str, str, object)
+        self.store = Gtk.ListStore(str, str, object)
         if morph is None:
             self.levels = [_GridLevel(level.name) for level in morphology.default_levels([], {})]
-            self.store.append([morphology.ROOT, '', '', set(self.levels)])
+            self.store.append([morphology.ROOT, '', set(self.levels)])
         else:
             declared = [l for l in morph.declared_levels if l.name != morphology.WORD]
             levels = declared or morphology.default_levels(morph.slots, morph.kinds)
@@ -1106,8 +1106,7 @@ class SlotGrid(Gtk.Box):
                 self._pattern = morph.canon
                 sequence = [(slot, '') for slot in morph.slots]
             for slot, occurs in sequence:
-                self.store.append([slot, occurs, str(morph.minimum.get(slot, '')),
-                                   set(kept_by.get(slot, ()))])
+                self.store.append([slot, occurs, set(kept_by.get(slot, ()))])
 
         self.view = Gtk.TreeView(model=self.store, reorderable=True)
         self.view.set_tooltip_text('Drag a slot up or down to change the order the slots come in')
@@ -1181,7 +1180,7 @@ class SlotGrid(Gtk.Box):
         self.view.append_column(column)
         column.get_button().set_tooltip_text(
             'How a slot\'s morphs stand: inside their word (affix), beyond a = (clitic), '
-            'beyond a space (word). ROOT\'s: its fewest segments and its shape. Click a slot\'s '
+            'beyond a space (word). ROOT\'s: the shape of its syllable types. Click a slot\'s '
             'Form to change it')
         self._form_column = column
 
@@ -1205,21 +1204,17 @@ class SlotGrid(Gtk.Box):
         cell.set_property('sensitive', not root)
 
     def _form_cell(self, column, cell, model, iter_, data=None):
-        cell.set_property('markup', self.form_markup(model[iter_][self.NAME].strip(),
-                                                     model[iter_][self.FEWEST].strip()))
+        cell.set_property('markup', self.form_markup(model[iter_][self.NAME].strip()))
 
-    def form_markup(self, slot, fewest=''):
-        """What a slot's Form cell shows: ROOT's fewest segments and shape,
-        another slot's degrees of how bound its morphs are, greyed as an
-        affix alone, which every slot is unless it says otherwise."""
+    def form_markup(self, slot):
+        """What a slot's Form cell shows: ROOT's shape, another slot's
+        degrees of how bound its morphs are, greyed as an affix alone,
+        which every slot is unless it says otherwise."""
         if not slot:
             return ''
         if slot == morphology.ROOT:
-            parts = [f'at least {GLib.markup_escape_text(fewest)} segments'] if fewest else []
             shape = self._shapes.get(slot, '')
-            if shape:
-                parts.append(f'<tt>{GLib.markup_escape_text(shape)}</tt>')
-            return ' · '.join(parts) or dim_markup('any')
+            return f'<tt>{GLib.markup_escape_text(shape)}</tt>' if shape else dim_markup('any')
         bound = self._bounds.get(slot, morphology.AFFIX)
         text = ' · '.join(degree for degree in morphology.BOUNDS if degree in bound)
         return dim_markup(text) if bound == morphology.AFFIX else GLib.markup_escape_text(text)
@@ -1275,10 +1270,6 @@ class SlotGrid(Gtk.Box):
         if label in keys and self.store[path][self.OCCURS] != keys[label]:
             self.store[path][self.OCCURS] = keys[label]
 
-    def _set_fewest(self, path, text):
-        if self.store[path][self.FEWEST] != text.strip():
-            self.store[path][self.FEWEST] = text.strip()
-
     def set_shape(self, slot, text):
         text = text.strip()
         if text != self._shapes.get(slot, ''):
@@ -1316,7 +1307,7 @@ class SlotGrid(Gtk.Box):
         """A slot after the one selected (or last), kept by every level but
         the coarsest, its name being typed."""
         _, selected = self.view.get_selection().get_selected()
-        row = [name, '?', '', set(self.levels[:-1])]
+        row = [name, '?', set(self.levels[:-1])]
         iter_ = (self.store.insert_after(selected, row) if selected is not None
                  else self.store.append(row))
         if not name and self.get_realized():
@@ -1383,7 +1374,7 @@ class SlotGrid(Gtk.Box):
         return False
 
     def edit_form(self, path):
-        """A popover at a slot's Form: ROOT's fewest segments and shape,
+        """A popover at a slot's Form: ROOT's shape,
         another slot's degrees of how bound its morphs are. None for a
         slot with no name yet."""
         iter_ = self.store.get_iter(path)
@@ -1401,8 +1392,8 @@ class SlotGrid(Gtk.Box):
         title = Gtk.Label(xalign=0)
         box.pack_start(title, False, False, 0)
         if slot == morphology.ROOT:
-            title.set_markup(dim_markup(f'√ {slot}’s form'))
-            shape = self._root_form(box, iter_)
+            title.set_markup(dim_markup(f'√ {slot}’s shape'))
+            shape = self._root_form(box)
         else:
             title.set_markup(dim_markup(f'{slot}’s morphs may stand'))
             shape = self._bound_form(box, slot)
@@ -1415,48 +1406,33 @@ class SlotGrid(Gtk.Box):
                 shape.set_position(-1)
         return popover
 
-    def _root_form(self, box, iter_):
-        grid = Gtk.Grid(row_spacing=6, column_spacing=8)
-        fewest = Gtk.Entry(text=self.store[iter_][self.FEWEST], width_chars=4,
-                           placeholder_text='1', halign=Gtk.Align.START)
-        fewest.set_tooltip_text('The fewest correspondences a root may have, which keeps it '
-                                'from being a single segment')
+    def _root_form(self, box):
         shape = Gtk.Entry(text=self._shapes.get(morphology.ROOT, ''), width_chars=36,
-                          placeholder_text='C+VC*')
-        shape.set_tooltip_text('The syllable types its correspondences must make, written as '
-                               'the syllable canon is, in the letters of the Syllable column: '
-                               'C+[VYy][CVYy]*|[VYy]C[CVYy]* wants a vowel or yer and a '
-                               'consonant')
+                          placeholder_text='C+VC*|VC+')
+        shape.set_tooltip_text('The pattern the syllable types of a root\'s correspondences '
+                               'must make, written as the syllable canon is, in the letters of '
+                               'the Syllable column: ..+ is two segments or more, C+VC*|VC+ a '
+                               'vowel and a consonant')
         monospace = Gtk.CssProvider()
         monospace.load_from_data(b'entry { font-family: monospace; }')
         shape.get_style_context().add_provider(monospace,
                                                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        for row, (label, entry) in enumerate([('Fewest segments', fewest), ('Shape', shape)]):
-            grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
-            grid.attach(entry, 1, row, 1, 1)
-        box.pack_start(grid, False, False, 0)
+        box.pack_start(shape, False, False, 0)
         message = Gtk.Label(xalign=0, wrap=True, max_width_chars=48, no_show_all=True)
         box.pack_start(message, False, False, 0)
 
-        def check():
-            """What cannot be read is said, and kept as typed (the table is
-            not saved with it)."""
-            wrong = []
-            n = fewest.get_text().strip()
-            if n and not n.isdigit():
-                wrong.append(f'The fewest segments is a number: not "{n}"')
-            pattern = shape.get_text().strip()
+        def changed(_=None):
+            """A shape that cannot be read says so, and is kept as typed
+            (the table is not saved with it)."""
+            self.set_shape(morphology.ROOT, shape.get_text())
             try:
-                regex.compile(pattern)
+                regex.compile(shape.get_text().strip())
+                message.set_text('')
             except regex.error as e:
-                wrong.append(f'The shape cannot be read: {e}')
-            message.set_text('\n'.join(wrong))
-            message.set_visible(bool(wrong))
-        fewest.connect('changed', lambda entry: (
-            self._set_fewest(self.store.get_path(iter_), entry.get_text()), check()))
-        shape.connect('changed', lambda entry: (
-            self.set_shape(morphology.ROOT, entry.get_text()), check()))
-        check()
+                message.set_text(f'The shape cannot be read: {e}')
+            message.set_visible(bool(message.get_text()))
+        shape.connect('changed', changed)
+        changed()
         return shape
 
     def _bound_form(self, box, slot):
@@ -1522,14 +1498,6 @@ class SlotGrid(Gtk.Box):
         if missing:
             raise ValueError(f'The canon "{canon}" has no slot {", ".join(missing)}, which '
                              f'the slots list.')
-        minimum = {}
-        for row in self.store:
-            name, fewest = row[self.NAME].strip(), row[self.FEWEST].strip()
-            if name and fewest:
-                if not fewest.isdigit():
-                    raise ValueError(f'The fewest segments of the slot {name} is not a '
-                                     f'number: {fewest}')
-                minimum[name] = int(fewest)
         levels = [morphology.Level(level.name,
                                    {row[self.NAME].strip() for row in self.store
                                     if row[self.NAME].strip() and (
@@ -1545,7 +1513,7 @@ class SlotGrid(Gtk.Box):
             levels = None
         shapes = {slot: shape for slot, shape in self._shapes.items() if slot in slots}
         bounds = {slot: bound for slot, bound in self._bounds.items() if slot in slots}
-        return morphology.Morphology(canon, morphs, kinds, levels, minimum, shapes, bounds)
+        return morphology.Morphology(canon, morphs, kinds, levels, shapes, bounds)
 
 
 class MorphologyWidget(Gtk.Expander):
