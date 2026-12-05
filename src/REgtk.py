@@ -24,13 +24,15 @@ import traceback
 import collections
 import itertools
 import re
+import regex
 from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
+                        unshared_option, name_unshared,
                         make_clickable_button, make_labeled_entry, plural,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
                         sort_indicators, CharacterPicker, WrappingRow, link_color, help_button,
                         link_markup, dim_markup, use_light_selection, TreeRows,
-                        project_characters as characters_in)
+                        wrapped_label, project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_presets import RunSetupButton
@@ -765,13 +767,29 @@ def set_context_tooltip(sheet):
         if column.get_title() == 'Context':
             column.get_button().set_tooltip_markup(CONTEXT_TOOLTIP)
 
+def with_column_copied(names, rows, lead, source, target):
+    """(names, rows) of a sheet whose columns are lead others then a
+    language's each (names), once target's column is a copy of source's:
+    a new one after source's, if target has none. rows: lists of a row's
+    values, the language columns' and those after them."""
+    if target in names:
+        i, j = lead + names.index(source), lead + names.index(target)
+        return list(names), [row[:j] + [row[i]] + row[j + 1:] for row in rows]
+    at = lead + names.index(source) + 1
+    return (names[:at - lead] + [target] + names[at - lead:],
+            [row[:at] + [row[at - 1]] + row[at:] for row in rows])
+
+
 class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
-    def __init__(self, table, status_bar):
+    def __init__(self, table, status_bar, rows=None):
+        """The correspondences of table, or rows (lists of a row's values,
+        whether it is enabled last) under table's columns."""
         store = Gtk.ListStore(*([str, str, str, str] +
                                 len(table.daughter_languages) * [str]
                                 + [bool]))
-        for c in table.correspondences:
-            store.append(c.as_row(table.daughter_languages) + [True])
+        for row in (rows if rows is not None else
+                    (c.as_row(table.daughter_languages) + [True] for c in table.correspondences)):
+            store.append(row)
         self.names = table.daughter_languages
         super().__init__(table.correspondence_header_row(),
                          store,
@@ -781,6 +799,11 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
         set_context_tooltip(self.sheet)
         self.setup_duplicate_rows()
+        # a language's column header: right-click to duplicate the column
+        self._header_menu = None
+        for language, column in zip(self.names, self.sheet.view.get_columns()[4:]):
+            column.get_button().connect('button-press-event', self._on_header_press, language)
+            column.get_button().set_tooltip_text('Right-click to duplicate the column')
 
         # how often the last run's sets used each row and variant (set_usage)
         self.uses, self.usage_norm = None, None
@@ -840,6 +863,28 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 
     def scroll_to_correspondence(self, correspondence):
         return self.scroll_to_row_matching(lambda row: (row[0] == correspondence.id))
+
+    def header_menu(self, language):
+        """The menu language's column header pops up on a right-click."""
+        menu = Gtk.Menu()
+        item = Gtk.MenuItem(label='Duplicate Column…')
+        item.connect('activate', lambda _item: self.duplicate_column(language))
+        menu.append(item)
+        menu.show_all()
+        self._header_menu = menu    # kept, as a menu dropped is gone before it is used
+        return menu
+
+    def _on_header_press(self, _button, event, language):
+        if event.type != Gdk.EventType.BUTTON_PRESS or event.button != 3:
+            return False
+        self.header_menu(language).popup_at_pointer(event)
+        return True
+
+    def duplicate_column(self, language):
+        """Ask the window to duplicate language's column (see REWindow.duplicate_column)."""
+        window = self.get_toplevel()
+        if hasattr(window, 'duplicate_column'):
+            window.duplicate_column(source=language, sheet=self)
 
 class RuleSheet(ExpandableSheet, DisableableRowsMixin):
     def __init__(self, table, status_bar):
@@ -960,14 +1005,16 @@ class QuirksSheet(ExpandableSheet, DisableableRowsMixin):
 # The table's morphology (see morphology.py and doc/morphology.org): its
 # slots (SlotGrid), in the order they come, with how often each occurs,
 # the levels above the word that keep it, at which families are made, and
-# ROOT's fewest segments; the morph canon made from them; and the morphs.
+# its form (ROOT's shape); the morph canon made from them; and the morphs.
 # It is saved with the table, as its <morphology> section. With no slots
 # the table has none.
 class MorphSheet(ExpandableSheet, DisableableRowsMixin):
     HEADER = ['ID', 'Slot', 'Function', '*', 'Opaque']
     OPAQUE = 4          # the Opaque column: 'yes' where ticked, shown as a box
 
-    def __init__(self, morph, languages, status_bar):
+    def __init__(self, morph, languages, status_bar, rows=None):
+        """The morphs of morph, or rows (lists of a row's values, whether
+        it is enabled last) under languages."""
         morphs = morph.morphs if morph is not None else []
         # a language a morph lists reflexes for, but no correspondence does
         others = [language for m in morphs for language in m.reflexes if language not in languages]
@@ -977,6 +1024,8 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
             store.append([m.id, m.slot, m.function, m.proto, 'yes' if m.opaque else '']
                          + [', '.join(m.reflexes.get(language, [])) for language in self.names]
                          + [True])
+        for row in rows or ():
+            store.append(row)
         super().__init__(self.HEADER + self.names, store, 'Morphs',
                          lambda: status_bar.add_dirty('morphology'))
         self._dirty = lambda: status_bar.add_dirty('morphology')
@@ -1068,10 +1117,13 @@ class _GridLevel:
 class SlotGrid(Gtk.Box):
     """The slots of a morphology, a row each in the order they come: how
     often each occurs, which levels keep it (a column of boxes a level),
-    and for ROOT the fewest segments. The morph canon is made from them
-    and shown below them; a table's canon that is a pattern (groups,
-    alternatives) is kept as it is, the rows then only listing its slots."""
-    NAME, OCCURS, FEWEST, KEPT = range(4)
+    and its Form: for ROOT its shape, for another slot
+    how bound its morphs are (edited in a popover). ROOT is always there:
+    it occurs once, every level keeps it, and it is not renamed or removed.
+    The morph canon is made from the rows and shown below them; a table's
+    canon that is a pattern (groups, alternatives) is kept as it is, the
+    rows then only listing its slots."""
+    NAME, OCCURS, KEPT = range(3)
     HOW_OFTEN = [('', 'once'), ('?', 'optional'), ('*', 'any number'), ('+', 'one or more')]
 
     def __init__(self, morph, on_change=lambda: None):
@@ -1080,12 +1132,16 @@ class SlotGrid(Gtk.Box):
         self.on_slots_changed = lambda names: None   # the slots' names, in order
         self.on_rename = lambda old, new: None
         self._kinds = dict(morph.kinds) if morph is not None else {}
+        # a slot's shape (<slot shape="…">) and how bound its morphs are (<slot
+        # bound="…">: only what is not an affix alone), shown in the Form column
+        self._shapes = dict(getattr(morph, 'shapes', {})) if morph is not None else {}
+        self._bounds = dict(getattr(morph, 'bounds', {})) if morph is not None else {}
         self._pattern = None       # the canon typed in, when the rows cannot say it
         self._loading = True
-        self.store = Gtk.ListStore(str, str, str, object)
+        self.store = Gtk.ListStore(str, str, object)
         if morph is None:
             self.levels = [_GridLevel(level.name) for level in morphology.default_levels([], {})]
-            kept_by = {}
+            self.store.append([morphology.ROOT, '', set(self.levels)])
         else:
             declared = [l for l in morph.declared_levels if l.name != morphology.WORD]
             levels = declared or morphology.default_levels(morph.slots, morph.kinds)
@@ -1098,19 +1154,23 @@ class SlotGrid(Gtk.Box):
                 self._pattern = morph.canon
                 sequence = [(slot, '') for slot in morph.slots]
             for slot, occurs in sequence:
-                self.store.append([slot, occurs, str(morph.minimum.get(slot, '')),
-                                   set(kept_by.get(slot, ()))])
+                self.store.append([slot, occurs, set(kept_by.get(slot, ()))])
 
         self.view = Gtk.TreeView(model=self.store, reorderable=True)
         self.view.set_tooltip_text('Drag a slot up or down to change the order the slots come in')
         self._build_columns()
+        self.view.connect('button-release-event', self._clicked)
+        self.view.connect('row-activated', lambda view, path, column:
+                          column is self._form_column and self.edit_form(path))
         frame = Gtk.Frame()      # a few rows: all shown, not scrolled
         frame.add(self.view)
         self.pack_start(frame, False, False, 0)
 
         buttons = Gtk.Box(spacing=4)
         buttons.add(make_clickable_button('Add slot', lambda _: self.add_slot()))
-        buttons.add(make_clickable_button('Remove slot', lambda _: self.remove_slot()))
+        self.remove_button = make_clickable_button('Remove slot', lambda _: self.remove_slot())
+        buttons.add(self.remove_button)
+        self.view.get_selection().connect('changed', self._selected)
         buttons.add(make_clickable_button('Add level', lambda _: self.add_level()))
         self.pack_start(buttons, False, False, 0)
 
@@ -1129,7 +1189,8 @@ class SlotGrid(Gtk.Box):
         for column in self.view.get_columns():
             self.view.remove_column(column)
         name = editable_text_cell(self._rename_slot, value=lambda path: self.store[path][self.NAME])
-        column = Gtk.TreeViewColumn('Slot', name, text=self.NAME)
+        column = Gtk.TreeViewColumn('Slot', name)
+        column.set_cell_data_func(name, self._name_cell)
         self.view.append_column(column)
 
         choices = Gtk.ListStore(str, str)
@@ -1160,17 +1221,29 @@ class SlotGrid(Gtk.Box):
                 f'Whether {level.name} families keep the slot. Click to rename or remove '
                 f'the level')
 
-        fewest = editable_text_cell(self._set_fewest, value=lambda path: self.store[path][self.FEWEST])
-        column = Gtk.TreeViewColumn('Fewest segments', fewest)
-        column.set_cell_data_func(fewest, self._fewest_cell)
+        form = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
+        column = Gtk.TreeViewColumn('Form', form)
+        column.set_cell_data_func(form, self._form_cell)
+        column.set_expand(True)
         self.view.append_column(column)
         column.get_button().set_tooltip_text(
-            'The fewest correspondences ROOT may have, which is what is left')
+            'How a slot\'s morphs stand: inside their word (affix), beyond a = (clitic), '
+            'beyond a space (word). ROOT\'s: the shape of its syllable types. Click a slot\'s '
+            'Form to change it')
+        self._form_column = column
+
+    def _name_cell(self, column, cell, model, iter_, data=None):
+        slot = model[iter_][self.NAME]
+        root = slot == morphology.ROOT
+        cell.set_property('markup', f'<b>√ {slot}</b>' if root else GLib.markup_escape_text(slot))
+        cell.set_property('editable', not root)
 
     def _occurs_cell(self, column, cell, model, iter_, data=None):
         labels = dict(self.HOW_OFTEN)
+        root = model[iter_][self.NAME] == morphology.ROOT
         cell.set_property('text', '' if self._pattern else labels.get(model[iter_][self.OCCURS], ''))
-        cell.set_property('editable', self._pattern is None)
+        cell.set_property('editable', self._pattern is None and not root)
+        cell.set_property('sensitive', not root)
 
     def _kept_cell(self, column, cell, model, iter_, level):
         root = model[iter_][self.NAME] == morphology.ROOT
@@ -1178,10 +1251,21 @@ class SlotGrid(Gtk.Box):
         cell.set_property('activatable', not root)
         cell.set_property('sensitive', not root)
 
-    def _fewest_cell(self, column, cell, model, iter_, data=None):
-        root = model[iter_][self.NAME] == morphology.ROOT
-        cell.set_property('text', model[iter_][self.FEWEST] if root else '')
-        cell.set_property('editable', root)
+    def _form_cell(self, column, cell, model, iter_, data=None):
+        cell.set_property('markup', self.form_markup(model[iter_][self.NAME].strip()))
+
+    def form_markup(self, slot):
+        """What a slot's Form cell shows: ROOT's shape, another slot's
+        degrees of how bound its morphs are, greyed as an affix alone,
+        which every slot is unless it says otherwise."""
+        if not slot:
+            return ''
+        if slot == morphology.ROOT:
+            shape = self._shapes.get(slot, '')
+            return f'<tt>{GLib.markup_escape_text(shape)}</tt>' if shape else dim_markup('any')
+        bound = self._bounds.get(slot, morphology.AFFIX)
+        text = ' · '.join(degree for degree in morphology.BOUNDS if degree in bound)
+        return dim_markup(text) if bound == morphology.AFFIX else GLib.markup_escape_text(text)
 
     def _show_canon(self):
         self.canon_label.set_markup(dim_markup('Canon') + '   '
@@ -1206,7 +1290,7 @@ class SlotGrid(Gtk.Box):
 
     def _rename_slot(self, path, text):
         new, old = text.strip(), self.store[path][self.NAME]
-        if new == old:
+        if new == old or old == morphology.ROOT:
             return
         if new and not re.fullmatch(morphology.SLOT_NAME, new):
             self.message.set_text(f'A slot\'s name is letters, digits, _ and . : not "{new}"')
@@ -1219,17 +1303,41 @@ class SlotGrid(Gtk.Box):
             self._pattern = re.sub(rf'(?<![\w.]){re.escape(old)}(?![\w.])', new, self._pattern)
             self._show_canon()
         self.store[path][self.NAME] = new
+        for kept in (self._shapes, self._bounds):
+            if old in kept:
+                value = kept.pop(old)
+                if new:
+                    kept[new] = value
         if old and new:
             self.on_rename(old, new)
 
     def _set_occurs(self, cell, path, label):
         keys = {label: key for key, label in self.HOW_OFTEN}
+        if self.store[path][self.NAME] == morphology.ROOT:
+            return                              # once, in every word
         if label in keys and self.store[path][self.OCCURS] != keys[label]:
             self.store[path][self.OCCURS] = keys[label]
 
-    def _set_fewest(self, path, text):
-        if self.store[path][self.FEWEST] != text.strip():
-            self.store[path][self.FEWEST] = text.strip()
+    def set_shape(self, slot, text):
+        text = text.strip()
+        if text != self._shapes.get(slot, ''):
+            if text:
+                self._shapes[slot] = text
+            else:
+                self._shapes.pop(slot, None)
+            self._changed()
+            self.view.queue_draw()
+
+    def set_bound(self, slot, degrees):
+        """How bound a slot's morphs are: of morphology.BOUNDS, one or more."""
+        degrees = frozenset(degrees)
+        if degrees != self._bounds.get(slot, morphology.AFFIX):
+            if degrees == morphology.AFFIX:
+                self._bounds.pop(slot, None)
+            else:
+                self._bounds[slot] = degrees
+            self._changed()
+            self.view.queue_draw()
 
     def _toggle(self, cell, path, level):
         """Keep or drop a slot at a level: a level keeps no slot the one
@@ -1247,7 +1355,7 @@ class SlotGrid(Gtk.Box):
         """A slot after the one selected (or last), kept by every level but
         the coarsest, its name being typed."""
         _, selected = self.view.get_selection().get_selected()
-        row = [name, '?', '', set(self.levels[:-1])]
+        row = [name, '?', set(self.levels[:-1])]
         iter_ = (self.store.insert_after(selected, row) if selected is not None
                  else self.store.append(row))
         if not name and self.get_realized():
@@ -1256,8 +1364,21 @@ class SlotGrid(Gtk.Box):
 
     def remove_slot(self):
         _, selected = self.view.get_selection().get_selected()
-        if selected is not None:
-            self.store.remove(selected)
+        if selected is None:
+            return
+        slot = self.store[selected][self.NAME].strip()
+        if slot == morphology.ROOT:
+            return                              # always there
+        self.store.remove(selected)
+        if slot not in self.slot_names():
+            self._shapes.pop(slot, None)
+            self._bounds.pop(slot, None)
+
+    def _selected(self, selection):
+        _, selected = selection.get_selected()
+        root = selected is not None and self.store[selected][self.NAME] == morphology.ROOT
+        self.remove_button.set_sensitive(not root)
+        self.remove_button.set_tooltip_text('ROOT is in every morphology' if root else None)
 
     def add_level(self, name=None):
         """A level above the others, keeping ROOT alone; its name is asked."""
@@ -1293,6 +1414,95 @@ class SlotGrid(Gtk.Box):
         self._build_columns()
         self._changed()
 
+    def _clicked(self, view, event):
+        if event.button == 1 and event.window == view.get_bin_window():
+            hit = view.get_path_at_pos(int(event.x), int(event.y))
+            if hit is not None and hit[1] is self._form_column:
+                self.edit_form(hit[0])
+        return False
+
+    def edit_form(self, path):
+        """A popover at a slot's Form: ROOT's shape,
+        another slot's degrees of how bound its morphs are. None for a
+        slot with no name yet."""
+        iter_ = self.store.get_iter(path)
+        slot = self.store[iter_][self.NAME].strip()
+        if not slot:
+            return None
+        popover = Gtk.Popover(relative_to=self.view)
+        if self.view.get_realized():
+            area = self.view.get_cell_area(self.store.get_path(iter_), self._form_column)
+            at = Gdk.Rectangle()
+            at.x, at.y = self.view.convert_bin_window_to_widget_coords(area.x, area.y)
+            at.width, at.height = area.width, area.height
+            popover.set_pointing_to(at)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=10)
+        title = Gtk.Label(xalign=0)
+        box.pack_start(title, False, False, 0)
+        if slot == morphology.ROOT:
+            title.set_markup(dim_markup(f'√ {slot}’s shape'))
+            shape = self._root_form(box)
+        else:
+            title.set_markup(dim_markup(f'{slot}’s morphs may stand'))
+            shape = self._bound_form(box, slot)
+        popover.add(box)
+        box.show_all()
+        if self.view.get_realized():
+            popover.popup()
+            if shape is not None:   # the cursor at its end: a key typed adds to it
+                shape.grab_focus_without_selecting()
+                shape.set_position(-1)
+        return popover
+
+    def _root_form(self, box):
+        shape = Gtk.Entry(text=self._shapes.get(morphology.ROOT, ''), width_chars=36,
+                          placeholder_text='C+VC*|VC+')
+        shape.set_tooltip_text('The pattern the syllable types of a root\'s correspondences '
+                               'must make, written as the syllable canon is, in the letters of '
+                               'the Syllable column: ..+ is two segments or more, C+VC*|VC+ a '
+                               'vowel and a consonant')
+        monospace = Gtk.CssProvider()
+        monospace.load_from_data(b'entry { font-family: monospace; }')
+        shape.get_style_context().add_provider(monospace,
+                                               Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        box.pack_start(shape, False, False, 0)
+        message = Gtk.Label(xalign=0, wrap=True, max_width_chars=48, no_show_all=True)
+        box.pack_start(message, False, False, 0)
+
+        def changed(_=None):
+            """A shape that cannot be read says so, and is kept as typed
+            (the table is not saved with it)."""
+            self.set_shape(morphology.ROOT, shape.get_text())
+            try:
+                regex.compile(shape.get_text().strip())
+                message.set_text('')
+            except regex.error as e:
+                message.set_text(f'The shape cannot be read: {e}')
+            message.set_visible(bool(message.get_text()))
+        shape.connect('changed', changed)
+        changed()
+        return shape
+
+    def _bound_form(self, box, slot):
+        bound = self._bounds.get(slot, morphology.AFFIX)
+        boxes = {}
+        for degree, where in zip(morphology.BOUNDS,
+                                 ('inside their word', 'beyond a =', 'beyond a space')):
+            label = Gtk.Label()
+            label.set_markup(f'{GLib.markup_escape_text(where)}   {dim_markup(degree)}')
+            boxes[degree] = Gtk.CheckButton(active=degree in bound)
+            boxes[degree].add(label)
+            box.pack_start(boxes[degree], False, False, 0)
+
+        def toggled(_=None):
+            chosen = frozenset(d for d, b in boxes.items() if b.get_active())
+            for degree, b in boxes.items():     # one at least
+                b.set_sensitive(chosen != {degree})
+            self.set_bound(slot, chosen)
+        for b in boxes.values():
+            b.connect('toggled', toggled)
+        toggled()
+
     def _edit_level(self, column, level):
         """A popover under a level's header, to rename or remove it."""
         popover = Gtk.Popover(relative_to=column.get_button())
@@ -1320,9 +1530,12 @@ class SlotGrid(Gtk.Box):
              if row[self.NAME].strip()])
 
     def morphology(self, morphs):
-        """The Morphology of the grid and morphs, or None if it has no slots;
-        a ValueError says what cannot be read."""
+        """The Morphology of the grid and morphs, or None if it has no slot
+        but ROOT and there are no morphs; a ValueError says what cannot be
+        read."""
         names = self.slot_names()
+        if self._pattern is None and names == [morphology.ROOT] and not morphs:
+            return None                         # what a new one starts with
         if not names and self._pattern is None:
             if morphs:
                 raise ValueError('The morphs need slots, to say in what order they come: '
@@ -1333,14 +1546,6 @@ class SlotGrid(Gtk.Box):
         if missing:
             raise ValueError(f'The canon "{canon}" has no slot {", ".join(missing)}, which '
                              f'the slots list.')
-        minimum = {}
-        for row in self.store:
-            name, fewest = row[self.NAME].strip(), row[self.FEWEST].strip()
-            if name and fewest:
-                if not fewest.isdigit():
-                    raise ValueError(f'The fewest segments of the slot {name} is not a '
-                                     f'number: {fewest}')
-                minimum[name] = int(fewest)
         levels = [morphology.Level(level.name,
                                    {row[self.NAME].strip() for row in self.store
                                     if row[self.NAME].strip() and (
@@ -1354,7 +1559,9 @@ class SlotGrid(Gtk.Box):
         if inflection is not None:
             kinds.update(inflection)
             levels = None
-        return morphology.Morphology(canon, morphs, kinds, levels, minimum)
+        shapes = {slot: shape for slot, shape in self._shapes.items() if slot in slots}
+        bounds = {slot: bound for slot, bound in self._bounds.items() if slot in slots}
+        return morphology.Morphology(canon, morphs, kinds, levels, shapes, bounds)
 
 
 class MorphologyWidget(Gtk.Expander):
@@ -1378,6 +1585,25 @@ class MorphologyWidget(Gtk.Expander):
         """The morphology of the sheets, or None if it has no slots; a
         ValueError says what cannot be read."""
         return self.slot_grid.morphology(self.morph_sheet.morphs(serialize, norm))
+
+    def copy_column(self, source, target, status_bar):
+        """Make target's listed reflexes of each morph a copy of source's
+        (see with_column_copied); rows disabled stay so."""
+        old = self.morph_sheet
+        if source not in old.names:
+            return
+        names, rows = with_column_copied(old.names, [list(row) for row in old.store],
+                                         len(MorphSheet.HEADER), source, target)
+        new = MorphSheet(None, names, status_bar, rows)
+        new.set_expanded(old.get_expanded())
+        new.set_slots(self.slot_grid.slot_names())
+        self.slot_grid.on_slots_changed = new.set_slots
+        self.slot_grid.on_rename = new.rename_slot
+        box = old.get_parent()
+        box.remove(old)
+        box.add(new)
+        new.show_all()
+        self.morph_sheet = new
 
 
 class ParameterWidget(Gtk.Box):
@@ -1420,10 +1646,14 @@ class ParameterWidget(Gtk.Box):
             self.fuzzy,
             self.morphology_widget.morphology(serialize=serialize, norm=norm))
 
-    def show_usage(self, parameters, toc_usage):
+    def show_usage(self, parameters, toc_usage, columns=None):
         """Colour the correspondences by how often the cognate sets of a run
         with parameters (this table as the run had it) used them; toc_usage
-        is the run's statistics.toc_usage (see RE.tally_set_usage)."""
+        is the run's statistics.toc_usage (see RE.tally_set_usage). The
+        reflexes of a language read with another's column (columns:
+        {language: the language whose column it read}) count for that
+        column."""
+        columns = columns or {}
         usage = (toc_usage or {}).get(self.proto_language_name)
         classes = self.canon_widget.sound_class_widget
         if parameters is None or usage is None:
@@ -1436,9 +1666,11 @@ class ParameterWidget(Gtk.Box):
             uses[(c.id,)] = usage['rows'][c.id]
             by_proto[c.proto_form] += usage['rows'][c.id]
             for language, variants in c.daughter_forms.items():
+                shown = columns.get(language, language)
                 for index, variant in enumerate(variants or ()):
                     if variant:
-                        uses[(c.id, language, variant)] = usage['segs'][(c.id, language, index)]
+                        key = (c.id, shown, variant)
+                        uses[key] = uses.get(key, 0) + usage['segs'][(c.id, language, index)]
         norm = normalizer(self.canon_widget.syllable_canon().context_match_type)
         self.correspondence_sheet.set_usage(uses, norm)
         classes.set_usage(dict(by_proto), norm)
@@ -1470,6 +1702,35 @@ class ParameterWidget(Gtk.Box):
     def has_daughter_language(self, language):
         return language in self.correspondence_sheet.names
 
+    def copy_column(self, source, target, status_bar):
+        """Make target's column of the correspondences a copy of source's,
+        a new one after it if target has none, and give target source's
+        rules and listed morph reflexes, as proto_tables.copy_columns
+        does; rows disabled stay so."""
+        old = self.correspondence_sheet
+        names, rows = with_column_copied(old.names, [list(row) for row in old.store], 4,
+                                         source, target)
+        new = CorrespondenceSheet(RE.TableOfCorrespondences(names), status_bar, rows)
+        new.set_expanded(old.get_expanded())
+        new.on_display = old.on_display
+        position = self.get_children().index(old)
+        self.remove(old)
+        self.add(new)
+        self.reorder_child(new, position)
+        new.show_all()
+        self.correspondence_sheet = new
+        rules = self.rule_sheet.store
+        for row in list(rules):
+            languages = [x.strip() for x in (row[4] or '').split(',') if x.strip()]
+            copied = proto_tables.copied_languages(languages, {target: source})
+            if copied == languages:
+                continue
+            if copied:
+                row[4] = ', '.join(copied)
+            else:                   # it was target's alone
+                rules.remove(row.iter)
+        self.morphology_widget.copy_column(source, target, status_bar)
+
     def ensure_quirk_for_attested(self, language, glyphs, gloss):
         self.quirks_sheet.ensure_quirk(language, glyphs, gloss,
                                        edit_alternative=True)
@@ -1491,11 +1752,12 @@ class ParameterTreeWidget(Gtk.Notebook):
                 parameter_widget.parameters(serialize=serialize)
                 for parameter_widget in self}
 
-    def show_usage(self, parameter_tree, toc_usage):
-        """Colour each table by what a run with parameter_tree used."""
+    def show_usage(self, parameter_tree, toc_usage, columns=None):
+        """Colour each table by what a run with parameter_tree used (see
+        ParameterWidget.show_usage)."""
         for parameter_widget in self:
             parameter_widget.show_usage(parameter_tree.get(parameter_widget.proto_language_name),
-                                        toc_usage)
+                                        toc_usage, columns)
 
     def scroll_to(self, language, obj):
         for i in range(self.get_n_pages()):
@@ -1575,12 +1837,17 @@ class SetsWidget(Gtk.Box):
             'the set does: tick to hide those')
         self.hide_single.connect('toggled', lambda _: (self.filter.refilter(),
                                                       self.update_result_count()))
+        # reflexes in no set, in a family only as their stem (or root) matches
+        self.hide_unshared, self.unshared_note = unshared_option(
+            lambda: (self._refill_in_place(), self.update_result_count()))
         self.nest = Gtk.CheckButton(label='Show stem families inside root families', active=True)
         self.nest.connect('toggled', lambda _: self._refill_in_place())
         choices = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=10)
         choices.pack_start(Gtk.Label(label='Show', xalign=0), False, False, 0)
         choices.pack_start(self.level_buttons, False, False, 0)
         choices.pack_start(Gtk.Separator(), False, False, 0)
+        choices.pack_start(self.hide_unshared, False, False, 0)
+        choices.pack_start(self.unshared_note, False, False, 0)
         choices.pack_start(self.hide_single, False, False, 0)
         choices.pack_start(self.nest, False, False, 0)
         choices.show_all()
@@ -1844,8 +2111,8 @@ class SetsWidget(Gtk.Box):
 
     def _filter_func(self, model, iter_, data=None):
         form = model.get_value(iter_, 6)
-        if (isinstance(form, morphology.Family) and self.hide_single.get_active()
-                and model.iter_parent(iter_) is None and not self._worth(form)):
+        if (isinstance(form, morphology.Family) and model.iter_parent(iter_) is None
+                and not self._shown_family(form)):
             return False
 
         lang_query = self.lang_entry.get_text().strip().lower()
@@ -1983,9 +2250,15 @@ class SetsWidget(Gtk.Box):
                 items.append((f'Show its {other.level} family {morphology.key_text(other.display)}',
                               lambda other=other: self.show_family(other, obj)))
             for child in morphology.subfamilies(obj)[:12]:
-                items.append((f'Show its {child.level} family {morphology.key_text(child.display)}',
-                              lambda child=child: self.show_family(child)))
-            return (f'{obj.level.capitalize()} family {morphology.key_text(obj.display)}', items)
+                if child.compound:      # (shown inside obj, as in each of its roots)
+                    items.append((f'Show its compound {morphology.key_text(child.display)}',
+                                  lambda child=child: self.show_family(obj, child)))
+                else:
+                    items.append((f'Show its {child.level} family '
+                                  f'{morphology.key_text(child.display)}',
+                                  lambda child=child: self.show_family(child)))
+            title = ('Compound' if obj.compound else f'{obj.level.capitalize()} family')
+            return (f'{title} {morphology.key_text(obj.display)}', items)
         if isinstance(obj, RE.ProtoForm):
             items = []
             if self.on_entry_activated:
@@ -2004,9 +2277,14 @@ class SetsWidget(Gtk.Box):
         selected, or member in it (a set or a family below it) if given."""
         if not self.families or family.level not in self.families:
             return False
+        holders = getattr(self, '_above', {}).get(id(family))
+        if family.compound and member is None and holders:
+            return self.show_family(holders[0], family)     # (in each of its roots' families)
         for entry in (self.lang_entry, self.form_entry, self.gloss_entry):
             entry.set_text('')
         self.set_mode(family.level)
+        if self.hide_unshared.get_active() and not morphology.kept(family, self._in_sets()):
+            self.hide_unshared.set_active(False)
         if self.hide_single.get_active() and not self._worth(family):
             self.hide_single.set_active(False)
         self.filter.refilter()
@@ -2113,7 +2391,12 @@ class SetsWidget(Gtk.Box):
         if button is not None and not button.get_active():
             button.set_active(True)
         self.hide_single.set_sensitive(self.mode != WORD)
+        self.hide_unshared.set_sensitive(self.mode != WORD)
+        self.unshared_note.set_sensitive(self.mode != WORD)
         if self.mode != WORD:
+            depth = self._depth(self.mode)
+            name_unshared(self.hide_unshared, self.unshared_note,
+                          'word' if depth == 0 else list(self.families)[depth - 1], self.mode)
             held = self._held(self.mode)
             self.hide_single.set_label(f'Hide {self.mode} families that have only one {held}')
             self.hide_single.set_tooltip_text(
@@ -2160,53 +2443,101 @@ class SetsWidget(Gtk.Box):
 
     def _worth(self, family):
         """Whether family holds more than one thing of the level below (a
-        set, or a family), or reflexes none of them has."""
-        return morphology.interesting(family)
+        set, or a family), or reflexes none of them has (but for those in
+        no set, if they are hidden)."""
+        return morphology.interesting(family, self._unshared_hidden())
 
-    def _family_row(self, family, parent=None):
+    def _in_sets(self):
+        """The attested forms of the run's sets (morphology.in_sets)."""
+        found = getattr(self, '_in_sets_of', (None, None))
+        if found[0] is not self.proto_lexicon:
+            found = self._in_sets_of = (self.proto_lexicon, morphology.in_sets(
+                getattr(self.proto_lexicon, 'forms', ())))
+        return found[1]
+
+    def _unshared_hidden(self):
+        """The attested forms of the run's sets if the reflexes in no set
+        are hidden (see unshared_option), else None."""
+        return self._in_sets() if self.hide_unshared.get_active() else None
+
+    def _shown_family(self, family):
+        """Whether a family of the level shown is shown, as the Hide options
+        have it."""
+        in_sets = self._unshared_hidden()
+        if in_sets is not None and not morphology.kept(family, in_sets):
+            return False
+        return not self.hide_single.get_active() or self._worth(family)
+
+    def _family_row(self, family, parent=None, above=None):
         """A family, then what it holds: the families of the level below,
         or its sets, each as its analysis (*kortŭk-ŭjĭ), and the reflexes
         none of those has, each under the reconstruction it joins by as a
         set's are. A family that is its one family below (a root that is
         its one stem) holds what that holds; with Show … inside unticked, a
-        family holds the sets of the families below it."""
+        family holds the sets of the families below it. Inside above (a
+        stem in a root), it and its sets are shown by the analyses that put
+        them in both: under √ko, the stem *ok- is *o-ko."""
         meanings, differ = morphology.family_meaning(family)
         self._differ[id(family)] = differ
         below = morphology.subfamilies(family)
-        flat = bool(below) and not self.nest.get_active()
-        held = len(morphology.family_sets(family)) if flat else morphology.groups(family)
-        what = ((f'{below[0].level} family', f'{below[0].level} families') if below and not flat
+        lower = [child for child in below if not child.compound]
+        flat = bool(lower) and not self.nest.get_active()
+        in_sets = self._unshared_hidden()
+        held = (len(morphology.family_sets(family)) if flat
+                else morphology.groups(family, in_sets))
+        what = ((f'{lower[0].level} family', f'{lower[0].level} families') if lower and not flat
                 else ('set', 'sets'))
-        row = self._rows.append(parent, [morphology.key_text(family.display), '', len(family.attested),
+        compounds = 0 if flat else sum(1 for child in morphology.compounds_in(family)
+                                       if in_sets is None or morphology.kept(child, in_sets))
+        count = ', '.join(([plural(held - compounds, *what)] if held > compounds else []) +
+                          ([plural(compounds, 'compound')] if compounds else []))
+        key = (family.display if above is None else
+               morphology.keys_under(family, above, self.morphology)[0])
+        row = self._rows.append(parent, [morphology.key_text(key), '', len(family.attested),
                                          morphology.meaning_text(meanings), None, None,
-                                         family, plural(held, *what) if held > 1 else ''])
+                                         family, count if held > 1 else ''])
         meaning = morphology.meaning_text(meanings)
         if flat:
             self._family_contents(family, row, meaning, flat=True)
         elif morphology.one_below(family) is not None:
-            self._family_contents(below[0], row, meaning)
+            self._family_contents(below[0], row, meaning, above=family)
             self._family_contents(family, row, meaning, own_only=True)
         else:
-            self._family_contents(family, row, meaning)
+            self._family_contents(family, row, meaning, above=above)
 
-    def _family_contents(self, family, row, family_meaning, own_only=False, flat=False):
+    def _family_contents(self, family, row, family_meaning, own_only=False, flat=False,
+                         above=None):
         """Under row, what family holds (see _family_row), but only the
         reflexes it joins if own_only; flat: the sets of the families
-        below it, not them, and its reflexes in none of those."""
-        below = [] if own_only or flat else morphology.subfamilies(family)
-        sets = ([] if below or own_only else
+        below it, not them, and its reflexes in none of those; above: the
+        family it is in, as in _family_row."""
+        in_sets = self._unshared_hidden()
+        below = [] if own_only or flat else [
+            child for child in morphology.subfamilies(family)
+            if in_sets is None or morphology.kept(child, in_sets)]
+        sets = ([] if own_only else
                 morphology.family_sets(family) if flat else morphology.word_sets(family))
         for child in below:
-            self._family_row(child, row)
+            if not child.compound:
+                self._family_row(child, row, above=family)
         rows = []
+        for child in below:     # a compound among the sets, by its roots: √ᴬbalje √ᴮbjaː
+            if child.compound:
+                key = morphology.keys_under(child, family, self.morphology)[0]
+                rows.append((key.replace(morphology.RADICAL, ''), 0, 'compound', child))
         for attested, proto_forms in sets:
-            shown = morphology.set_shown(family, proto_forms, self.morphology)
+            shown = morphology.set_shown(family, proto_forms, self.morphology, above)
             rows.append((shown[0][0], len(proto_forms), 'set',
                          (shown, sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)))))
-        reflexes = morphology.in_no_set(family) if flat else None
-        for attested, joined in morphology.joined_sets(family, self.morphology, reflexes):
+        reflexes = morphology.in_no_set(family) if flat else family.joined
+        if in_sets is not None:
+            reflexes = reflexes & in_sets
+        for attested, joined in morphology.joined_sets(family, self.morphology, reflexes, above):
             rows.append((joined[0][0], len(joined), 'joined', (attested, joined)))
         for _, _, kind, item in sorted(rows, key=lambda r: (r[0], r[1], r[2])):
+            if kind == 'compound':
+                self._family_row(item, row, above=family)
+                continue
             if kind == 'joined':
                 self._joined_set_row(row, *item, family_meaning=family_meaning)
                 continue
@@ -2228,7 +2559,8 @@ class SetsWidget(Gtk.Box):
             set_row = self._rows.append(row, [text, '', len(first.attested_support), mel,
                                               None, first.language, first, note])
             for proto_form in proto_forms:   # each by its own analysis, if it is in the family
-                how = morphology.set_analysis(family, proto_form, exact=True)
+                how = (morphology.set_analysis(family, proto_form, exact=True) if above is None
+                       else morphology.split_in_both(family, above, proto_form.correspondences))
                 self._form_row(set_row, proto_form, None,
                                text=f'*{self.morphology.display(*how) if how else proto_form.glyphs}',
                                mel='', note=', '.join(morphology.functions(how[1])) if how else '')
@@ -2982,6 +3314,7 @@ class REMenuBar(Gtk.MenuBar):
                 ("MELs…", self.window.show_mels, None),
                 # ~: shown, not bound -- Ctrl-F works in the lexicons only
                 ("Find in Lexicons…", self.window.find_in_lexicons, "~<Ctrl>f"),
+                ("Duplicate a Column…", self.window.duplicate_column, None),
             ],
             "Import": [
                 (f"Import {label} from CSV...",
@@ -3335,13 +3668,22 @@ class REWindow(Gtk.Window):
 
     def on_batch_all_upstream(self):
         """Run the batch process in a thread. Beside the button, a spinner
-        shows it running, and a line says what it made when it is done."""
+        shows it running, with what it is doing (Parsing cz…, Making sets…,
+        Stem families…), and a line says when it was done, in how long, and
+        how many sets it gained and lost since the last run."""
         if self.running or getattr(self, 'upstream_button', None) is None:
             return      # running, or no project open
         # read the widgets here: GTK may only be used from its own thread
         lexicons = self.lexicons_widget.lexicons()
         parameter_tree = self.read_tables()
         if parameter_tree is None:
+            return
+        # a language read with another's column (the run setup's columns) gets a copy of it
+        try:
+            proto_tables.borrow_columns(parameter_tree, self.settings.upstream,
+                                        getattr(self.settings, 'columns', None))
+        except ValueError as e:
+            show_message(self, 'This cannot be run.', str(e), Gtk.MessageType.ERROR)
             return
         self.running = True
         self._show_running()
@@ -3355,9 +3697,14 @@ class REWindow(Gtk.Window):
     def _batch_upstream(self, lexicons, parameter_tree, started, loads):
         out = sys.stdout
         sys.stdout = self.log_widget.get_buffer()
+
+        def progress(text):     # what the run is doing, beside the spinner
+            GLib.idle_add(self._show_phase, text, loads)
         try:
             # Rebuilt each run (not cached) since glosses may have been
             # edited in the lexicon widgets since the last run.
+            if self.mels:
+                progress('Matching MELs')
             with NORMALIZE_LOCK:   # the MEL window may be matching glosses
                 associated_mels_table = mel.compile_associated_mels(
                     self.mels, all_glosses(lexicons))
@@ -3368,15 +3715,17 @@ class REWindow(Gtk.Window):
                 lexicons,
                 True,   # only_with_mel — strict mode is the default for REgtk
                 associated_mels_table,
+                progress=progress,
             )
             # the families of the root's morphology, if it has one
             RE.add_families(proto_lexicon, parameter_tree.get(self.settings.upstream_target),
-                            associated_mels_table, True)
+                            associated_mels_table, True, progress)
             # The isolates as their pane shows them; then every reconstruction
             # of every form (keys) and of every isolate (singleton_support) can
             # go, read by nothing here once the families and the isolates are
             # made, while the run is kept (to compare the next with): they are
             # most of a big run (BIG SLAVIC: 450 MB of its 480).
+            progress('Finding isolates')
             isolates = RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1)
             proto_lexicon.statistics.keys = None
             proto_lexicon.statistics.singleton_support = None
@@ -3385,8 +3734,13 @@ class REWindow(Gtk.Window):
             return
         finally:
             sys.stdout = out
-        GLib.idle_add(self._run_done, proto_lexicon, time.monotonic() - started, loads,
-                      parameter_tree, isolates)
+        # the panes are filled on GTK's thread, which shows nothing till they
+        # are: the label is drawn first (a frame is a sixtieth of a second),
+        # and what the run said before is shown before it (at an idle's
+        # priority, a timeout comes after the idles before it)
+        progress('Showing results')
+        GLib.timeout_add(50, self._run_done, proto_lexicon, time.monotonic() - started, loads,
+                         parameter_tree, isolates, priority=GLib.PRIORITY_DEFAULT_IDLE)
 
     def _let_nap(self, at_once=False):
         """Let macOS nap the app again (see app_nap): once what a run made
@@ -3415,7 +3769,8 @@ class REWindow(Gtk.Window):
                                          getattr(statistics, 'exception_index', None))
         self.lexicon_index_widget.populate(proto_lexicon)
         if parameter_tree is not None:   # colour the tables by what the sets used
-            self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None))
+            self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None),
+                                              getattr(self.settings, 'columns', None))
         compared = ''
         if (self.last_proto_lexicon and
                 self.last_proto_lexicon.language == proto_lexicon.language):
@@ -3431,12 +3786,10 @@ class REWindow(Gtk.Window):
         self._give_overlaps()
         self.dictionary_result = (families, morph, proto_lexicon.forms)
         self._give_dictionary()
-        made_families = (' ' + ', '.join(f'{len(fams)} {level}' for level, fams in families.items())
-                         + ' families.' if families else '')
+        # what it made is counted in the Log
         self._show_run_status(
             f'<span foreground="#26a269">✓</span> Done at {datetime.now():%H:%M:%S} '
-            f'in {seconds:.1f} s: {plural(len(proto_lexicon.forms), "set")}, '
-            f'{plural(len(statistics.failed_parses), "failed parse")}.{made_families}{compared}')
+            f'in {seconds:.1f} s.{compared}')
         if not self.is_active():   # in the background: flash it in the taskbar
             self.set_urgency_hint(True)
         return False
@@ -3457,6 +3810,14 @@ class REWindow(Gtk.Window):
         self.upstream_button.set_sensitive(False)
         self.run_spinner.start()
         self.run_status.set_markup('Running…')
+        self.run_status.set_tooltip_markup(None)
+
+    def _show_phase(self, text, loads):
+        """What the run is doing (text, from its progress), beside the
+        spinner while it runs."""
+        if self.running and loads == self.loads:
+            self.run_status.set_markup(f'{GLib.markup_escape_text(text)}…')
+        return False
 
     def _show_run_status(self, markup):
         self.upstream_button.set_sensitive(True)
@@ -3641,7 +4002,7 @@ class REWindow(Gtk.Window):
         """See proto_tables.add_missing_columns."""
         return proto_tables.add_missing_columns(
             parameter_tree, settings.upstream, settings.directory_path, self.project,
-            settings.proto_languages)
+            settings.proto_languages, borrowed=getattr(settings, 'columns', None) or {})
 
     def open_project(self, widget=None):
         """Show the ProjectManagerDialog and load the selected project."""
@@ -3786,7 +4147,7 @@ class REWindow(Gtk.Window):
         selection.update({key: choice[key] for key in
                           ('preset', 'setup', 'run_setup', 'recon', 'mel', 'fuzzy')})
         for field in ('mel_filename', 'fuzzy_filename', 'attested', 'upstream', 'upstream_target',
-                      'proto_languages', 'context_match_type'):
+                      'proto_languages', 'context_match_type', 'columns'):
             setattr(before, field, getattr(settings, field))
         if new_lexicons or new_tables:
             stay = [language for language in stay if language in self.on_disk_lexicons]
@@ -3827,6 +4188,155 @@ class REWindow(Gtk.Window):
         on_disk = self.on_disk_lexicons.get(language)
         rows = lambda lex: [(f.glyphs, f.gloss, f.id) for f in lex.forms]
         return on_disk is None or rows(on_disk) != rows(lexicon)
+
+    def duplicate_column(self, _widget=None, source=None, sheet=None):
+        """Edit ▸ Duplicate a Column…, or a column header's right-click
+        menu (for source, in sheet): ask which column of the table shown
+        to copy, and as what language's (see ask_column_copy), then copy
+        it (see copy_column)."""
+        if getattr(self, 'parameters_widget', None) is None:
+            return
+        page = next((p for p in self.parameters_widget if p.correspondence_sheet is sheet),
+                    None) or self._shown_parameters()
+        if not page.correspondence_sheet.names:
+            show_message(self, 'The table has no column to copy yet.', '', Gtk.MessageType.INFO)
+            return
+        answer = self.ask_column_copy(page, source)
+        if answer is None:
+            return
+        source, target = answer
+        if target in page.correspondence_sheet.names and \
+                not self.confirm_replace_column(source, target):
+            return
+        self.copy_column(page, source, target)
+
+    def copy_column(self, page, source, target):
+        """Give target a copy of source's column of page's table (see
+        ParameterWidget.copy_column), to edit as its own: it reads its
+        own column from now on (see _read_own_column)."""
+        page.copy_column(source, target, self.status_bar)
+        self.status_bar.add_dirty('correspondences')
+        borrowed = self._read_own_column(target)
+        self.status_bar.set_hint(
+            f'{target} has a copy of {source}’s column' + (
+                f', and reads it, not {borrowed}’s' if borrowed else '') +
+            ': edit it, and save the project to keep it.')
+
+    def _read_own_column(self, language):
+        """A run reads language's own column, if the run setup gave it
+        another's; returns that other, or None."""
+        settings = getattr(self, 'settings', None)
+        source = (getattr(settings, 'columns', None) or {}).pop(language, None)
+        selection = getattr(self, 'selection', None)
+        if source is None or not selection or selection.get('run_setup') is None:
+            return source
+        run_setup = presets.RunSetup.from_dict(selection['run_setup'].as_dict())
+        run_setup.columns.pop(language, None)
+        editor = self.run_setup_button.editor       # changed from its preset, as it judges
+        try:
+            editor.load(projects.projects[self.project], self.project, selection.get('preset'),
+                        run_setup, selection.get('recon'))
+            changed = editor.changed()
+        except Exception:
+            changed = True
+        selection['run_setup'] = run_setup
+        selection['setup'] = run_setup if changed else None
+        self.remember_selection()
+        self.run_setup_button.set_current(projects.projects[self.project], selection)
+        return source
+
+    def column_candidates(self, page):
+        """The languages page's table has no column for that may get one:
+        those of the run (a language read with another's column first),
+        then the other daughters of its proto-language."""
+        settings = self.settings
+        have = set(page.correspondence_sheet.names)
+        borrowing = list((getattr(settings, 'columns', None) or {}))
+        run = list(settings.attested) + list(settings.upstream.get(page.proto_language_name, []))
+        return [language for language in dict.fromkeys(borrowing + run) if language not in have]
+
+    def ask_column_copy(self, page, source=None):
+        """Ask which column of page's table to copy (source, chosen first),
+        and as what language's (one of column_candidates, or typed):
+        (source, target), or None if cancelled."""
+        names = page.correspondence_sheet.names
+        columns = getattr(self.settings, 'columns', None) or {}
+        dialog = Gtk.Dialog(title='Duplicate a Column', transient_for=self, modal=True)
+        dialog.add_buttons('Cancel', Gtk.ResponseType.CANCEL, 'Duplicate', Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        grid = Gtk.Grid(column_spacing=8, row_spacing=6, margin=12)
+        sources = Gtk.ComboBoxText()
+        for name in names:
+            sources.append_text(name)
+        sources.set_active(names.index(source) if source in names else 0)
+        targets = Gtk.ComboBoxText.new_with_entry()
+        candidates = self.column_candidates(page)
+        for name in candidates:
+            targets.append_text(name)
+        entry = targets.get_child()
+        entry.set_activates_default(True)
+        entry.set_placeholder_text('a language')
+        grid.attach(Gtk.Label(label='Copy the column of', xalign=0), 0, 0, 1, 1)
+        grid.attach(sources, 1, 0, 1, 1)
+        grid.attach(Gtk.Label(label='as', xalign=0), 0, 1, 1, 1)
+        grid.attach(targets, 1, 1, 1, 1)
+        note, error = wrapped_label(), Gtk.Label(xalign=0)
+        note.set_max_width_chars(52)
+        grid.attach(note, 0, 2, 2, 1)
+        grid.attach(error, 0, 3, 2, 1)
+
+        def chosen():
+            return sources.get_active_text(), entry.get_text().strip()
+
+        def describe(*_):
+            copied, as_ = chosen()
+            esc = GLib.markup_escape_text
+            what = esc(as_) if as_ else 'the new column'
+            where = f'over {what}’s' if as_ in names else f'after {esc(copied)}’s'
+            note.set_markup(f'<small>Its reflexes, the rules {esc(copied)} is in, and its listed '
+                            f'morph reflexes are copied ({where}); edit them as {what}’s own. '
+                            f'Save the project to keep them.</small>')
+            error.set_text('')
+
+        def pick(*_):         # a language read with this column is the one to give it to
+            copied = sources.get_active_text()
+            wanted = next((lg for lg, src in columns.items() if src == copied and lg in candidates),
+                          None)
+            if wanted is not None or not entry.get_text():
+                entry.set_text(wanted or (candidates[0] if candidates else ''))
+        sources.connect('changed', pick)
+        sources.connect('changed', describe)
+        entry.connect('changed', describe)
+        pick()
+        describe()
+        dialog.get_content_area().add(grid)
+        dialog.show_all()
+        self.column_dialog = (dialog, sources, entry, error)     # (for tests)
+        answer = None
+        while dialog.run() == Gtk.ResponseType.OK:
+            copied, as_ = chosen()
+            problem = ('Name the language to give the copy to.' if not as_ else
+                       f'That is {copied}’s own column.' if as_ == copied else None)
+            if problem is None:
+                answer = (copied, as_)
+                break
+            error.set_markup(f'<span foreground="#c01c28">{GLib.markup_escape_text(problem)}</span>')
+        dialog.destroy()
+        return answer
+
+    def confirm_replace_column(self, source, target):
+        """Whether to replace target's column with a copy of source's."""
+        dialog = Gtk.MessageDialog(transient_for=self, modal=True,
+                                   message_type=Gtk.MessageType.QUESTION,
+                                   text=f'Replace {target}’s column with {source}’s?')
+        dialog.format_secondary_text(f'{target}’s reflexes, the rules it is in, and its listed '
+                                     f'morph reflexes become {source}’s.')
+        dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        dialog.add_button('Replace', Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        answer = dialog.run()
+        dialog.destroy()
+        return answer == Gtk.ResponseType.ACCEPT
 
     def confirm_unsaved(self, things):
         """Ask what to do with the changes not saved of things ('the

@@ -13,7 +13,9 @@ and from how RE parses and groups forms today ([[file:../src/RE.py::1312][projec
   the whole.
 - Boundaries (~-~ affix, ~=~ clitic, space for a word) become real
   symbols that pass through Rules and the tokenizer and can be named in
-  contexts. Segmentation marked in the data wins; where there is none,
+  contexts. They say how closely a piece is bound; what it is (root,
+  affix, particle) comes from the morph table, with a designated root
+  that a particle lacks and a compound has twice (section 7, proposed). Segmentation marked in the data wins; where there is none,
   it is inferred from the morph canon.
 - In a context, =*x= names the proto side and =x= the modern side.
 - A *Morphology table*, shaped like the table of correspondences, lists
@@ -128,6 +130,10 @@ Symbols, after the Leipzig glossing rules:
 
 - They pass through Rules and the tokenizer without taking up a
   segment, and come out in the proto-form: *kortŭk-ŭjĭ.
+- (2026-12-04) A boundary says how closely a piece is bound, not what
+  it is, and the data keeps its citation: bcs se, a second-position
+  clitic, stays /smijati se/. What a piece is comes from the morph
+  table (section 7).
 - Contexts in rules and correspondences can name them beside the
   segment they condition: =_-= before a morph boundary, =k-_= after k
   and one, =_-K= before one and a member of K, ~_=~ before a clitic
@@ -317,7 +323,10 @@ what is left of such a word for its root lacks the velar (*te-, not
 *tek-), and those roots join unrelated short ones: *te- 'flow' with ta,
 *tu- 'beat' with tu 'here', *že- 'burn' with žíti 'live'. So 311 stem
 families, 314 roots. The root *tek- would take morphophonology (a
-segment two morphs made, *k + *t > *tʹ), which is not built.
+segment two morphs made, *k + *t > *tʹ), which is not built. SLAVIC has
+done without INF *tʹi since: a cover segment K for the velar the
+reflexes no longer tell, rebuilt by rules, keeps it in the root, *teK-ti
+(Cover segment K, under Built).
 
 An innovation (a morph with no proto-form) is read as a listed morph is
 (=morphology.Innovation=): matched whole, where the canon can place it,
@@ -429,8 +438,8 @@ in the slots its level sets aside and the level below keeps: a stem its
 ending's, a root its prefixes' and suffixes'. The reconstructions of a
 key that have two are two stems, and the key is split, a family each:
 *tě- (INF *ti) holds cz títi 'cut', *tě- (INF *tʹi) bcs teći, cz téci,
-pl ciec, rus tečʹ 'flow'; a form with neither allomorph (ocs ta) may be
-in both. A root's stems choose their own endings, so a root family may
+pl ciec, rus tečʹ 'flow' (as SLAVIC's did until K kept the velar of
+*teK-ti); a form with neither allomorph (ocs ta) may be in both. A root's stems choose their own endings, so a root family may
 hold stems with different ones (√pek: *pek-tʹi, *pek-nǫ-ti). A split key
 whose families are one after all, as when a set's readings have either
 allomorph (*bliz-ŭk-ŭjĭ ~ *bliz-ŭk-ĭjĭ), or whose other allomorph's
@@ -485,6 +494,186 @@ different cells. Full support would mean entries with several cells
 reconstruction inside RE. It is powerful, but no project has the data
 yet.
 
+** 7. Boundaries, particles and compounds (proposed, 2026-12-04)
+
+Agreed in principle on 2026-12-04, with five decisions on 2026-12-05
+(the root keeps its name, every entry has a head, only the morph table
+reanalyses, a compound is in each of its roots' families, a slot says
+how bound its morph is). Steps 1, particles, and 3, compounds, are
+built (Bound slots and Compounds, under Built); the rest below is open.
+
+*** Two jobs in one symbol
+
+A boundary answers two questions today:
+
+| Question                                              | =-= | ~=~ | space |
+|-------------------------------------------------------+-----+-----+-------|
+| Do sound change and the syllable canon see across it? | yes | no  | no    |
+| Does each side need a root of its own?                | no  | yes | yes   |
+
+The data pulls the two apart:
+
+|                    | in the same phonological word  | a phonological word of its own |
+|--------------------+--------------------------------+--------------------------------|
+| no root of its own | rus smejátʹ-sja                | bcs smijati se                 |
+| a root of its own  | a solid compound, rus vodo-pád | HALE73 ˥mi ˥tsʰəm              |
+
+bcs se is a second-position clitic: it stands after whatever comes first
+in the clause, not on the verb, so =smijati=se= would give it a host it
+does not have. Yet the entry is /smijati se/: the particle belongs to
+the lexeme, while it moves freely in the sentence. HALE73's compounds
+are separate words, each with its tone, and one lexeme with two roots.
+Today the first is read as two words, se a root (√se, with every reading
+a word has: *se, *sę, *sě…), and the second makes a family of its own,
+√ᴬtʰaŋ ᴬkʰa, apart from √ᴬtʰaŋ and √ᴬkʰa.
+
+The same morph also stands at different points of the cline from word
+to clitic to affix in different languages. Proto-Slavic *sę was a
+mobile enclitic; bcs, cz, sl, pl and ocs keep it so, and rus fused it
+into -sja. A boundary that said what a morph is would make REFL one
+kind of thing in rus and another in bcs.
+
+*** The proposal
+
+- A boundary says how integrated a form is, as the language cites it ::
+  =-= inside a phonological word (sound change and the syllable canon
+  run across it), ~=~ before a clitic leaning on its host, a space
+  between words (~=~ and a space restart the canon, and =#= matches
+  there). The data keeps its citation: bcs /smijati se/ keeps its
+  space, and no ~=~ is written in by analysis. What each piece is
+  (root, affix, particle) comes from the morph table and the canon.
+- Boundaries correspond :: as a segment does, a boundary may have
+  reflexes: rus ∅ (-sja fused) beside a space elsewhere. Then the
+  proto-form's boundary is reconstructed by the comparative method,
+  not taken from a spelling: *bojati sę, with rus univerbation the
+  innovation. A rule can do it today: a rus rule, ~=~ → ∅ before sja,
+  gave the set *bojati=sę in a test (untested with a space).
+- The root is the lexical slot, and keeps its name :: (2026-12-05) the
+  code knows the slot =ROOT=, reads =shape= only for it, and
+  the root level is the one that keeps =ROOT= alone. What sets it apart
+  is that the morph table does not fill it ("=ROOT= is what is left once
+  the other slots are filled", section 2): the morph table is where the
+  line between lexical and grammatical is drawn, so no other mark is
+  needed.
+- Every entry has a head :: (2026-12-05) a lexical entry's head is its
+  root, or its roots. A grammatical morph (affix, ending, particle,
+  clitic) never has a root, however it is written: fused (rus -sja),
+  apart (bcs se), or cited alone (tuk -ra). Forcing one on it would
+  make families such as √ra, √roz, √se, joining whatever looks alike,
+  as √ko "who" joined oko. Today each word must have exactly one root
+  (=has_root= in =Morphology._search=; the =ROOT+= of section 3's TGTM
+  example was never built), so two things are new:
+  - A particle in a lexeme :: a word of the lexeme that a listed morph
+    fills wholly is not a head: bcs se in /smijati se/ is REFL *sę, and
+    the word is *smĭja-ti sę, with no √se. A particle's morph may be a
+    word of its own (after a space or ~=~) or fused (rus -sja). Only
+    listed morphs may stand without a root, so not every short word
+    becomes a particle. (2026-12-05) A slot says how bound its morph
+    may be, in the degrees the boundaries mark:
+    =<slot name="REFL" kind="inflection" bound="affix word"/>=.
+    - =affix= :: (the default, every slot's today) inside its word,
+      marked with =-= or not: rus bojátʹ-sja.
+    - =clitic= :: beyond a ~=~: Limbu kha=.
+    - =word= :: beyond a space: bcs bojati se.
+    A piece of an entry beyond a ~=~ or a space that a listed morph of
+    a slot allowing that boundary fills wholly is part of the entry and
+    has no root; any other piece is a word with its root, as now. The
+    canon places the slot, as any slot (=… END? REFL?=), and so says on
+    which side it leans (after END, an enclitic; before the root, a
+    proclitic); the canon has no boundaries in it. =bound= says how a
+    language cites the morph, not what a grammar calls it: bcs se is a
+    clitic, but the data writes /smijati se/, so SLAVIC's REFL is
+    =affix word=. Not bound and free, nor separable: a free morph can
+    stand alone, and bcs se cannot; =bound= also tells a clitic from a
+    word, so a slot that is =clitic= alone is not read after a space.
+  - A lexeme with more than one root :: a compound, written apart
+    (HALE73) or solid, one phonological word whose seam is =-= or
+    unmarked (rus vodopád). The canon says how many roots a lexeme may
+    have. A compound is not written with ~=~: that is a clitic's
+    boundary, and a compound's members are lexical words. A =+= for a
+    compound's seam inside a word only if a project needs the data to
+    tell it from an affix boundary.
+- A bound morph cited alone is its own head :: an entry with a boundary
+  at its edge is bound, on that side. =-x=, ~=x~ and ~x=~ are
+  grammatical: in HALE73 every =-x= is a suffix or a postposition (gha
+  -ũ, -lai, -male; tuk -ra, -tse, -lə), and Limbu kha= is a proclitic.
+  Each is read as a bound morph with no root (*-ra), in sets with its
+  cognates and in no root family, whether or not the morph table has
+  it. =x-= is ambiguous, even within a project: Gothic kaup- "buy",
+  ON lamb-, HALE73 gha ᴴwaː- are stems cited without their endings,
+  tuk ˥a- "not" is the negative prefix (and gha ⁵kʰõjõ ³a- "never" ends
+  in it); both readings are offered, a root whose ending is left off
+  and a prefix, and the sets decide, or a morph table row. A bare word
+  is read with a root, and also as a listed morph where the table has
+  one: bcs se cited alone is the pronoun (with *sebe in its root
+  family) or REFL *sę.
+- Only the morph table reanalyses :: (2026-12-05) a cited affix is read
+  as itself and splits no other word: whatever changes how other words
+  are analysed is a row of the morph table, where it can be seen. (A
+  row read only after a boundary the form marks, Not yet below, is such
+  a row too.) A boundary a form marks still binds that form's own
+  analyses, as now. The table is not a copy of the lexicon: it lists
+  the morphs that recur inside words, once each, and a regular reflex
+  needs no cell (REFL lists only rus sʹ; bcs, cz, pl, sl se, się need
+  cells only where *sę's correspondences do not make them).
+- A compound is in the root family of each of its roots :: (2026-12-05)
+  as STEDT tags each syllable of a compound with its own etymon. Its
+  sets are a stem family under √ᴬtʰaŋ and again under √ᴬkʰa, headed
+  √ᴬtʰaŋ √ᴬkʰa (a √ before each root), not today's family of its own
+  keyed by both roots and linked to neither.
+- A particle is left out of the stem :: as REFL is now (a slot after
+  END that the stem drops), so reflexive and plain verbs share a stem
+  family.
+
+*** What it would give
+
+Mostly compounds that share only some members (partial cognates).
+HALE73 today, distinct headwords:
+
+|               | headwords | in a word-level set | parse, in no set | fail |
+|---------------+-----------+---------------------+------------------+------|
+| one word      |     3,119 | 956 (31%)           |            1,395 |  452 |
+| several words |     1,506 | 20 (1%)             |              981 |  322 |
+
+A compound is in a set only if every member corresponds and the
+meanings match, and languages seldom build the same compound. The root
+level finds 52 of them, in 31 two-root families. In each root's family,
+most of the 981 would stand under the roots they share, and each root's
+reconstruction would rest on more reflexes. Whether a compound with one
+member that fails could still join under the other is not known.
+
+SLAVIC gains little until its particles are back: the small data has 4
+bcs /X se/ and 5 rus -sja verbs; BIG has 46 rus -sja verbs and no
+particle in cz, pl, sl or ocs, as slavic_big_lexicons.py dropped them
+(Not yet, below).
+
+The cost: a short word after a space may be a particle or a word with a
+root, so there are more analyses to weigh; allowing only listed
+particles keeps that in bounds.
+
+*** Open
+
+- How the canon says how many roots a lexeme may have: a compound of
+  words apart is built (Compounds, under Built), a solid one (rus
+  vodopád, one word of two roots) is not, as the canon has one ROOT a
+  word.
+- Boundaries in correspondence rows, or rules only.
+- Word-level sets stay whole-form: partial cognacy is found above the
+  word, not by sets of a compound and a simple word.
+- Whether a set of cited affixes (*orz-: cz roz-, pl roz-, rus raz-)
+  should be offered as a row for the morph table, since only the table
+  may reanalyse.
+
+*** Order of work, if agreed
+
+1. Particles: a word of a lexeme that a listed morph fills needs no
+   root (bcs /smijati se/ as *smĭja-ti sę). *Built* (2026-12-05).
+2. Bound morphs cited alone: =-x=, ~=x~, ~x=~ read as morphs with no
+   root; =x-= both ways (tuk -ra, ˥a-; Gothic kaup-).
+3. Several roots in a lexeme, each in its root family, keyed with a √
+   before each root (HALE73). *Built* (2026-12-05), for words apart.
+4. Boundaries that correspond (rus -sja fused, a space elsewhere).
+
 * SLAVIC, worked through
 
 | Exceptions                                   | With the module                                                 |
@@ -515,6 +704,8 @@ yet.
    with families in REgtk, the sets XML and REwww.*
 5. Relation types on merges (section 4).
 6. Inflectional paradigms (section 6).
+7. Boundaries, particles and compounds (section 7): proposed
+   2026-12-04, to come before 5 and 6.
 
 * Cost
 
@@ -558,14 +749,19 @@ On the =morphology= branch:
   infinitive): a context can say that a morph boundary is there, not
   which morphs meet at it.
 - Morphology table and morph canon :: the =<morphology>= section as in
-  section 2 (with =<slot name="ROOT" min="2"/>= for the fewest segments
-  a root may have), read with the table and written back when REgtk or
+  section 2 (with =<slot name="ROOT" shape="…"/>= for the shape a root
+  must have: see Root shape, below), read with the table and written
+  back when REgtk or
   the web saves it. REgtk edits it, as the Morphology sheet under the
   Exceptions: the Slot Canon, a grid of the slots, a row each in the
   order they come (dragged to move), with how often each occurs, a
   column of boxes for each level saying whether it keeps the slot (a
-  level keeps none the one below drops), and ROOT's fewest segments;
-  below them the canon, made from them (a table's canon that is a
+  level keeps none the one below drops), and its Form: ROOT's shape,
+  another slot's =bound=, each edited in a popover. √ ROOT is always
+  there: it occurs once, every level keeps it, it is not renamed or
+  removed, a new morphology starts with it, and ROOT alone with no
+  morphs is no morphology. Below them the canon, made from them (a
+  table's canon that is a
   pattern, with groups or alternatives, is kept as it is); then Morphs,
   a column for each language, the slot chosen from the grid's. Stem and
   root that are the defaults are saved as the inflection kind, other
@@ -583,13 +779,37 @@ On the =morphology= branch:
   *kortŭkŭjĭ, and the stem must not tell them apart. Families with the
   same reflexes are one, under the shortest key; a family holds the
   families of the level below, or the word sets, whose reflexes it has.
-  Above the lowest level, a form in a family of the level below is
-  taken only by an analysis that agrees with that family, dividing its
-  key as the analysis the family is shown by does: oko, in the stem
-  family *ok- (ok-o), has the root ok, not ko (o-ko), and is not in a
-  root √ko with bcs ko "who". A form in no family below is taken by
-  any of its analyses. (Without this, SLAVIC had 323 root families, 132
-  of them grouping or joining; with it, 310 and 108.)
+  Each level takes a form by every analysis of its reconstruction: the
+  morphology has no ground to choose among them, so oko, ok-o or o-ko,
+  is in √ok and in √ko with bcs ko "who", and the family says which
+  analysis puts it there. A family that is a subset of another is left
+  out, as a set is, only if the other has its forms by the same split
+  or one that divides it further: the sounds of another reading (√apridl
+  and √april), or less divided (√matk, by matk-a, in √mat, by
+  mat-ŭk-a); not another split (√ok beside √ko, √ust beside √sta with
+  stati). A split is the morphs of an analysis in order, its ROOT as one
+  (split_signature, refines). From 2026-12-03 to 2026-12-05 a form in a
+  family below was taken only by the analysis its family was shown by,
+  the key with the fewest segments, then the first in the alphabet: it
+  kept oko out of √ko, but also cz přijíti out of √jĭ with jíti, and
+  √apridl's other readings out of the root level, by a choice the
+  evidence does not make. On SLAVIC the root families go from 327 to
+  374, those that group or join from 82 to 131, the stem families from
+  305 to 316; none is lost. The look-alikes among them (√ko, √sta, √mat
+  with cz smáti *sŭ-mat-i, √vŭ with ocs ovŭ *o-vŭ) come from the
+  analyses, short prefixes and yers read wherever a form has them, and
+  are to be dealt with there (Not yet: a morph read only where the form
+  marks a boundary before it).
+  Under a root, REgtk shows each stem family and its sets by the
+  analysis that puts them in both (2026-12-05): a family keeps every
+  analysis of each reconstruction it has (Family.splits), and under √ko
+  the stem *ok- and its set are *o-ko, with a prefix o-, while under √ok
+  they are *ok-o; before, a stem was shown as it is among the stems, and
+  nothing said why oko was in √ko. Where the stem has an analysis that
+  puts it in the root, it is that one, so under √ust usta keeps *ust-a,
+  nom. sg. fem., not the a-verb reading the root has too. A stem in a
+  root by none (its forms there by another reconstruction) shows the
+  root's.
   Every run's sets XML has them (REcli's, REwww's; 2026-12-04), in a
   =<families>= section after =<sets>=: a =<level>= for each level above
   the word, the finest first, saying the slots it sets aside (=drops=),
@@ -616,7 +836,11 @@ On the =morphology= branch:
   (*-krǫgl-, which reads as an infix, and sorted before every letter);
   families are in the order of their letters, hyphens and diacritics
   aside. A family has its meaning (its MEL's glosses, or its reflexes'
-  commonest first, "meanings differ" when no two share one) and holds
+  commonest first, "meanings differ" when its words share no gloss: a
+  stem family's sets and reflexes in no set, since 2026-12-04, so *my-,
+  *my "we" and *myti "to wash", says so; a root's reflexes, as derivation
+  changes meaning; glosses compared by sense, 'long (time)' as 'long')
+  and holds
   its stem families (√stop: *stop-, *stop-adl-) or its sets, each set
   as its analysis (*kortŭk-ŭjĭ) with its morphs' functions, and the
   reflexes none of those has, each under the reconstruction it joins by,
@@ -670,6 +894,117 @@ On the =morphology= branch:
   velíkij joins as *vedlik-ŭjĭ, by the first ADJ.LONG, as it did as
   ADJ.LONG before ADJ.LONG.1, and a run's families are the same each
   time. REgtk's click on a listed morph goes to its allomorph's row.
+  Since K (below) SLAVIC's INF has one row, *ti, and ADJ.LONG alone has
+  two.
+- Root shape :: (2026-12-04) a slot may have a shape,
+  =<slot name="ROOT" shape="C+VC*|VC+"/>=: a pattern the syllable types
+  of its correspondences must make, written as the syllable canon is,
+  in the letters of the Syllable column. Only ROOT's is used; a
+  proto-form whose rows have different types (SLAVIC's ŭ, Y
+  in ŭ-strong and y in ŭ-weak) meets it with any of them, so the
+  reconstructions with one shape (Morphology.shape) still parse alike.
+  The types come from the table (listed_correspondences); REgtk's grid
+  shows and edits it as ROOT's Form. SLAVIC's root is
+  =C+[VYy][CVYy]*|[VYy]C[CVYy]*=, a vowel or yer and a consonant, in
+  place of =min="2"=: the roots without a vowel go (√br, √pr, √st, √vl,
+  √jt, √št), and their words take the analyses that have one (*dobr-,
+  *ostr-, *pri- for *do-br-, *o-str-, *pr-i-); the word-level reading
+  *zlŭjĭ goes, *zŭlŭjĭ stays. The same counts otherwise, 302 stem
+  families, 329 roots. A root of one syllable only (=C+[VYy]C*|[VYy]C+=)
+  would also lose 73 stem families, among them *zelen-, *širok-,
+  *studen-, *mŭnog- and √četyr: their -en-, -ok- are no morphs of the
+  table, so their roots have two vowels and their words no analysis.
+  BIG SLAVIC takes 9% longer (51 s) and 250 MB more (1.9 GB): a root
+  depends on its places' syllable types, so fewer words share their
+  analyses.
+- Fewest segments retired :: (2026-12-05) =<slot name="ROOT" min="2"/>=,
+  the fewest correspondences a root may have, is no longer read: every
+  table has a syllable canon and every correspondence its syllable
+  types, which the parse needs, so a shape says all =min= said (=..+=,
+  two segments or more) and more. The reader refuses =min=, saying what
+  to write instead, and REgtk's grid has only the shape. HALE73's
+  =min="2"= is now =shape="..+"=, with the same families. A shape only
+  counts places with a syllable type, so a zero (∅) is no segment of a
+  root, where =min= counted it as one.
+
+- Cover segment K :: (2026-12-04) Proto-Slavic *k and *g before *t
+  (*tek-ti 'flow', *mog-ti 'can') came out alike in every language:
+  bcs ć, sl č, cz c, pl c, rus č, ocs št. The reflexes do not say which
+  velar a stem had, so SLAVIC writes it as an archiphoneme, a row K
+  (type C) whose reflex is K, and a rule for each language rebuilds the
+  cluster: bcs ć is Kt before i or at the end of the word, sl č the
+  same; cz c is Kt before i and Kť at the end, where *ĭ and *i went
+  after making *t soft; pl c at the end is Kć; ocs št before i, ĭ is Kt;
+  rus č before ʹ is Kt. No engine change: K is a segment like any
+  other, reached only through the rules. So the velar stays in the
+  root, √teK (bcs teći, cz téci, ocs tešti, pl ciec, rus tečʹ, sl
+  teči), and INF *tʹi is gone. With it go the roots that lacked the
+  velar and joined short words that only look alike: *sě- (bcs seći
+  'cut' with cz se 'self'), *tu- and *tǫ- (bcs tući 'beat' with tu
+  'here'), √jĭt (pl ojciec as *o-jĭt-ě-tʹi), √vo (pl owoc as
+  *o-vo-tʹi), √že (bcs uže 'rope' with rus sžečʹ). *reKti and *teKti
+  replace *retʹi and *tetʹi; *noKtĭ (all six "night") and *sěKti stand
+  beside *notʹĭ and *sětʹi, which the rows of *tʹ still make. 996 sets
+  (993), the same forms in sets and 9 failures, 302 stem families, 326
+  roots (329). rus žečʹ and sžečʹ are *žeK-ti and *sŭ-žeK-ti but in no
+  family, since a family takes two languages. Families compare K as
+  written: a √peK and a √pek would be two roots (SLAVIC has no such
+  pair yet).
+
+- Bound slots :: (2026-12-05) a slot says how bound its morph may be,
+  =<slot name="REFL" kind="inflection" bound="affix word"/>=, of
+  =affix= (inside its word, the default), =clitic= (beyond a ~=~) and
+  =word= (beyond a space), as section 7 has it. A word of an entry
+  beyond a ~=~ or a space that morphs of slots allowing that boundary
+  fill wholly leans on the word before it, or on the one after where
+  the canon puts its slot before the root, and has no root of its own;
+  a word that may lean so is not also read with a root, unless no
+  analysis of the entry then fits the canon. A word with a root fits
+  the canon by itself, as before. A slot that is not =affix= is not
+  read inside a word. A level that sets the slot aside leaves the word
+  out of its key, with the boundary before it (*boj-a-, not *boj-a- ␣).
+  REgtk's grid shows =bound= as the slot's Form (=affix · word=, the
+  default =affix= greyed) and edits it in a popover. SLAVIC's REFL
+  is =affix word=: bcs bojati se is *boj-a-ti sę and joins the stem
+  family *boj-a- with ocs bojati and rus bojátʹsja; boriti se,
+  smejati se and smijati se make stem families with sl boriti,
+  smejati and ocs smijati; and √mędʹ, which had cz maz with sl smejati
+  as *sŭ-mędʹ-a-ti, goes. The sets are the same (996); 305 stem
+  families (302), 327 roots (326). BIG SLAVIC, with six forms of two
+  words, takes as long as before.
+
+- Compounds :: (2026-12-05) a lexeme of words apart, each with its root
+  (HALE73 ³pali ⁴pjoba "stamp", of "foot" and "fall"), is in the root
+  family of each of its roots, as STEDT lists a compound under each
+  etymon (section 7). At the root level each root of a compound's
+  analysis is a key of its own, by the analysis with its other roots
+  marked (=CO_ROOT=): the family is shown by that root alone, and its
+  splits are told from the other roots' (=keep_other_splits=), so the
+  root a compound alone has is no subset of the other. The compound's
+  own key, its roots, still makes a family where two languages share
+  it; that family is held in each of its roots' families as a stem
+  family is in its root's (=nest_compounds=), shown with a √ before each
+  root (√ᴬbalje √ᴮbjaː) among the sets by its key, and is not listed
+  among the roots (one no root family holds would be; HALE73 has none).
+  A compound of one language is a reflex its roots' families join. A
+  word that one reading of an entry has as a particle is no root's in
+  another: bcs bojati se, *boj-a-ti sę, is in no √se as *boj-a-ti se. A
+  family holding compounds says its meanings differ as a root over
+  stems does, when no two of its reflexes share a sense: a compound's
+  meaning is its own. The sets XML writes a compound's family once,
+  =compound="yes"=, after its level's families, a =<member>= of each of
+  its roots'; the families text lists it under each, and the web view
+  only there. REgtk's Sets pane counts it (=1 set, 2 compounds=) and
+  its menu leads to each of its roots' families; the dictionary gives
+  it a subhead in each root's entry. HALE73 (C2023poly): 1561 root
+  families (1212), 1387 of them shown (814), 2401 reflexes joined
+  (1142); the two-root families (31 shown) are gone, and 39 compound
+  families stand in their roots' instead. √ᴬbalje "foot, leg" holds
+  "toe" and "stamp", shared by gha and tuk, and seven tuk compounds
+  ("knee", "thigh", "shin", "calf", "heel", "sole", "step on"); √ᴬʰla
+  "do" holds gha's verbs of ¹laba ("kiss", "sigh", "belch", …). SLAVIC
+  is the same but for bcs budući da, in √da, and rus potomú što; BIG
+  SLAVIC joins 2 more reflexes and takes as long.
 
 ** SLAVIC with a morphology
 
@@ -677,7 +1012,7 @@ On the =morphology= branch:
 morphology (=PFX? ROOT SFX* THM? END?=; the prefixes o-, po-, u-, za-,
 vy-, pri-, na-, do-, raz- (*orz-), sŭ-, otŭ-, jĭz-, ob-, pro-; the
 suffixes -adl-, -ŭk-, -ĭk-, -ĭn-; the themes -ě-, -i-, -a-, -nǫ-; the
-endings -ŭjĭ, -ĭjĭ, -y, -ŭ, -a, -o, -ti, -tʹi) and without the 23 exceptions
+endings -ŭjĭ, -ĭjĭ, -y, -ŭ, -a, -o, -ti; -tʹi until K) and without the 23 exceptions
 it is to account for. The 12 it keeps have types.
 
 #+begin_src sh
@@ -735,6 +1070,61 @@ above it, a short root and a listed ending are all it takes. Families
 need the same semantic control as sets (a MEL, or glosses), more so the
 fewer segments the root has.
 
+Most such pairs came of readings no set chose (2026-12-04): bcs, cz,
+ocs and sl oblak, in the set *obolkŭ, were also *o-blak-ŭ, in a stem
+family with rus óblako. A form in a word set now joins the families
+above only by a reconstruction of a set it is in. That took out *kos-,
+*-tetʹ- and 36 others (gora "mountain" with hráti "to play", sl ker
+"because" with kora "bark"): 289 stem families (313), 59 that group or
+join (97), 320 roots (341). Some real ones went too, where sets chose
+the readings the table forces: "black", bcs crn *čĭrnŭ against cz
+černý, pl czarny *čŭrnŭjĭ (pl ar is no reflex of *ĭr), and "narrow",
+*ǫzŭkŭ against *uzŭkŭjĭ.
+
+The table then filled the gaps behind those losses and behind most
+failures (2026-12-04):
+
+- Rows :: j-labial, *j after a labial (ocs, rus, bcs, sl lj; pl i; cz
+  j, with cz ě read as je after a labial by a rule), so *zemja is one
+  set of all six; k-front, pl ki before a front vowel, as g-soft has gi
+  (kiedy, paznokieć; it also ends readings with *k before *ĭ, *rokĭ);
+  u-soft, *u after S, cz i, í (břicho with rus brjúxo). *lʹ, *ň and *ř
+  stand before any vowel that can follow a palatal (class J: not *o,
+  *ŭ, *y), not only a front one (pl pluć, rozdzielać, niuchać with rus
+  njúxatʹ), and ň is in S.
+- Reflexes :: pl ar for *ĭr (czarny *čĭrnŭjĭ); cz ú for *ǭ (úzký
+  *ǭzŭkŭjĭ); cz a for *a after S (jak; jazyk with rus jazýk); bcs je
+  for *ě, the short ijekavian reflex, which puts ten forms (mjesec,
+  vjetar, letjeti, vidjeti, sjeme…) in the sets of their ekavian twins.
+- Rules :: pl ier is er (pierś with cz prs, *pĭrsĭ); cz ji- is i- at the
+  start of a word (jiný with rus inój); cz jí before t is j (přijíti with
+  rus prijtí).
+- Exceptions :: rus kogdá (*kŭgda, with ocs kŭgda) and óblako (a Church
+  Slavonic loan, *obolko); cz čtyři, pl cztery, sl štiri (the first e of
+  *četyr- lost); ocs aice and perie (the manuscripts' spelling).
+- Data :: sl roža, cvet; s, z; (po)duhati are two entries each. rus
+  -sja is a morph, REFL *sę, in a slot after END that the stem leaves
+  out. bcs smijati se and the like keep se, read since 2026-12-05 as
+  REFL too (Bound slots, under Built).
+
+F was not given *ĭr for pierś: a front row then blocks the plain
+consonant before *ĭr, and pl serce and cztery have a hard one. "Black"
+(*čĭrn-), "narrow" (*ǭz-ŭk-), "cloud" (*o-bolk-) and "other" (*in-) are
+families again. 994 sets (943), 1,112 forms in sets (1,071), 9
+failures (20), 302 stem families (289), 328 roots (320). Of the 9
+left, ocs aice and perie are read by their exceptions; the others are
+loans (cz foukati, šňůra; rus frukt), a vowel after a prefix's vowel
+(rus po-igrátʹ, which the syllable canon has no place for), pl ze (*sŭ
+with a strong yer), pl polować and ocs šię. pl wiać and śmiać parse,
+but as *vjati, *smjati: their contracted *ěja is not in the table.
+
+The root shape (C+[VYy][CVYy]*|[VYy]C[CVYy]*) and the cover segment K
+then took out the vowelless roots and the stems cut short before *tʹ
+(Root shape and Cover segment K, under Built): 996 sets, 9 failures,
+302 stem families, 326 roots. REFL bound as an affix or a word then put
+the four bcs reflexive verbs in stem families (Bound slots, under
+Built): 305 stem families, 327 roots.
+
 ** Not yet
 
 - =*= in contexts for the proto side, with the reading of older tables
@@ -747,13 +1137,22 @@ fewer segments the root has.
   boundary, so a short affix splits roots: in the Hale 1973 TGTM lists the
   genitive and additive *e (T -i, G, Th -e; Th -je) make T ¹pʰe-pa
   "separate" *ᴬpʰ-e-pa, and Th ˥sje "cooked rice" *s-je, though Hale marks
-  every such suffix with "-". A slot minimum (=<slot name="ROOT" min="3"/>)
-  would keep them out only by losing the roots that are a tone and a rhyme
-  (T ²eː "thou", Th ²oŋ-lə "enter": 77 words there). Wanted: a switch on
+  every such suffix with "-". A root of three segments or more
+  (=shape="...+"=) would keep them out only by losing the roots that are
+  a tone and a rhyme (T ²eː "thou", Th ²oŋ-lə "enter": 77 words there). A
+  root with a vowel (=shape=".*[RVY].*"=) loses 22 of their root families
+  (√ᴬb, √ᴬpʰ, √ᴮs, …: a tone and a consonant), and changes three of the
+  word-level sets, not yet looked into. Wanted: a switch on
   the morph (=<morph marked="yes">=, say) so that its reflexes are matched
   only after a marked boundary, inference being the fallback for the
   others (Decisions, below).
-- A warning for a headword with a comma (sl /roža, cvet/).
+- Bound morphs cited alone and boundaries that correspond (section 7,
+  steps 2 and 4), and solid compounds: bcs /bojati se/ and rus
+  /bojátʹsja/ meet only above the word;
+  slavic_big_lexicons.py drops reflexive particles from the IDS and NEL
+  forms, which it should not.
+- A warning for a headword with a comma or parentheses (sl had /roža,
+  cvet/ and /(po)duhati/ until 2026-12-04).
 - A context that names which morphs meet at a boundary (a prefix's end,
   for rus ras-), not only that one is there.
 - A context that names a listed reflex as attested (=_-ij=), or an
@@ -771,5 +1170,17 @@ fewer segments the root has.
   output, and configurable in the morph canon, since TGTM and others may
   need different ones.
 - Allofams :: always the linguist's decision.
+- Boundaries (2026-12-04) :: say how closely a piece is bound, as the
+  data cites it; what each piece is comes from the morph table and a
+  designated root (section 7). Agreed in principle; the details are
+  open.
+- Heads and reanalysis (2026-12-05) :: the root keeps the name =ROOT=,
+  the lexical slot, which the morph table does not fill. Every entry
+  has a head: its roots, or, for a grammatical morph cited alone, the
+  morph itself. Only the morph table reanalyses other words; a cited
+  affix is read as itself. A compound is in the family of each of its
+  roots, as in STEDT. A slot says how bound its morph may be,
+  =bound="affix clitic word"= (=affix= by default): inside its word,
+  beyond a ~=~, beyond a space (section 7).
 - Listed reflexes and contexts :: a context element with =*= names the
   proto side, one without names the modern side (section 1).

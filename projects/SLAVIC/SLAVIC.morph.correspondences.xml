@@ -3,7 +3,8 @@
   <parameters>
     <class name="V" value="a,e,ě,ę,ę̄,i,ĭ,o,ǫ,ǭ,u,ŭ,y"/>
     <class name="F" value="ĭ,i,e,ě,ę,ę̄"/>
-    <class name="S" value="lʹ,ř,č,ž,š,j"/>
+    <class name="S" value="lʹ,ň,ř,č,ž,š,j"/>
+    <class name="J" value="a,e,ě,ę,ę̄,i,ĭ,ǫ,ǭ,u"/>
     <canon name="syllabe" value="V|(V?(CC?C?y)?((CC?C?V)|(((CC?C?Y)|(CC?C?V))(CC?C?y)))*)"/>
     <spec name="supra_segmentals" value="ˈ"/>
     <context_match_type name="context_match_type" value="constituent"/>
@@ -36,6 +37,7 @@
     <modern dialecte="cz">
       <seg>e</seg>
       <seg>á</seg>
+      <seg>a</seg>
     </modern>
     <modern dialecte="pl">
       <seg>a</seg>
@@ -265,6 +267,7 @@
     </modern>
     <modern dialecte="bcs">
       <seg>ije</seg>
+      <seg>je</seg>
       <seg>e</seg>
     </modern>
     <modern dialecte="sl">
@@ -541,6 +544,7 @@
     </modern>
     <modern dialecte="pl">
       <seg>er</seg>
+      <seg>ar</seg>
     </modern>
     <modern dialecte="bcs">
       <seg>r</seg>
@@ -599,6 +603,48 @@
       <seg>j</seg>
     </modern>
   </corr>
+  <corr num="j-labial">
+    <proto syll="C" contextL="p,b,m,v">j</proto>
+    <modern dialecte="cz">
+      <seg>j</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>i</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>lj</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>lj</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>lj</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>lj</seg>
+    </modern>
+  </corr>
+  <corr num="K">
+    <proto syll="C">K</proto>
+    <modern dialecte="cz">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>K</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>K</seg>
+    </modern>
+  </corr>
   <corr num="k">
     <proto syll="C">k</proto>
     <modern dialecte="cz">
@@ -615,6 +661,28 @@
     </modern>
     <modern dialecte="rus">
       <seg>k</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>k</seg>
+    </modern>
+  </corr>
+  <corr num="k-front">
+    <proto syll="C" contextR="F">k</proto>
+    <modern dialecte="cz">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>ki</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>k</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>k</seg>
+      <seg>kʹ</seg>
     </modern>
     <modern dialecte="ocs">
       <seg>k</seg>
@@ -685,7 +753,7 @@
     </modern>
   </corr>
   <corr num="lʹ">
-    <proto syll="C" contextR="F">lʹ</proto>
+    <proto syll="C" contextR="J">lʹ</proto>
     <modern dialecte="cz">
       <seg>l</seg>
     </modern>
@@ -796,7 +864,7 @@
     </modern>
   </corr>
   <corr num="ň">
-    <proto syll="C" contextR="F">ň</proto>
+    <proto syll="C" contextR="J">ň</proto>
     <modern dialecte="cz">
       <seg>n</seg>
       <seg>ň</seg>
@@ -870,6 +938,7 @@
     <proto syll="V">ǭ</proto>
     <modern dialecte="cz">
       <seg>ou</seg>
+      <seg>ú</seg>
     </modern>
     <modern dialecte="pl">
       <seg>ą</seg>
@@ -1025,7 +1094,7 @@
     </modern>
   </corr>
   <corr num="ř">
-    <proto syll="C" contextR="F">ř</proto>
+    <proto syll="C" contextR="J">ř</proto>
     <modern dialecte="cz">
       <seg>ř</seg>
     </modern>
@@ -1219,6 +1288,33 @@
     <modern dialecte="rus">
       <seg>u</seg>
       <seg>ú</seg>
+    </modern>
+    <modern dialecte="ocs">
+      <seg>u</seg>
+    </modern>
+  </corr>
+  <corr num="u-soft">
+    <proto syll="V" contextL="S">u</proto>
+    <modern dialecte="cz">
+      <seg>i</seg>
+      <seg>í</seg>
+      <seg>u</seg>
+      <seg>ú</seg>
+    </modern>
+    <modern dialecte="pl">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="bcs">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="sl">
+      <seg>u</seg>
+    </modern>
+    <modern dialecte="rus">
+      <seg>u</seg>
+      <seg>ú</seg>
+      <seg>ju</seg>
+      <seg>jú</seg>
     </modern>
     <modern dialecte="ocs">
       <seg>u</seg>
@@ -1533,9 +1629,53 @@
     <input>čr</input>
     <outcome languages="cz">čer</outcome>
   </rule>
+  <rule num="i-prothesis-cz" stage="1">
+    <input contextL="$">i</input>
+    <outcome languages="cz">ji</outcome>
+  </rule>
+  <rule num="ier-pl" stage="1">
+    <input>er</input>
+    <outcome languages="pl">ier</outcome>
+  </rule>
   <rule num="ii-pl" stage="1">
     <input>ii</input>
     <outcome languages="pl">i</outcome>
+  </rule>
+  <rule num="je-cz" stage="1">
+    <input contextL="p,b,m,v">je</input>
+    <outcome languages="cz">ě</outcome>
+  </rule>
+  <rule num="jĭ-cz" stage="1">
+    <input contextR="t">j</input>
+    <outcome languages="cz">jí</outcome>
+  </rule>
+  <rule num="kt-bcs" stage="1">
+    <input contextR="i,#">Kt</input>
+    <outcome languages="bcs">ć</outcome>
+  </rule>
+  <rule num="kt-cz" stage="1">
+    <input contextR="i">Kt</input>
+    <outcome languages="cz">c</outcome>
+  </rule>
+  <rule num="kt-cz-final" stage="1">
+    <input contextR="#">Kť</input>
+    <outcome languages="cz">c</outcome>
+  </rule>
+  <rule num="kt-ocs" stage="1">
+    <input contextR="i,ĭ">Kt</input>
+    <outcome languages="ocs">št</outcome>
+  </rule>
+  <rule num="kt-pl" stage="1">
+    <input contextR="#">Kć</input>
+    <outcome languages="pl">c</outcome>
+  </rule>
+  <rule num="kt-rus" stage="1">
+    <input contextR="ʹ">Kt</input>
+    <outcome languages="rus">č</outcome>
+  </rule>
+  <rule num="kt-sl" stage="1">
+    <input contextR="i,#">Kt</input>
+    <outcome languages="sl">č</outcome>
   </rule>
   <rule num="l-vocalization-bcs" stage="2">
     <input contextR="#">l</input>
@@ -1713,10 +1853,88 @@
     <analysis_value></analysis_value>
     <note>!! Why do South Slavic languages show a strong yer reflex?</note>
   </quirk>
+  <quirk id="x13">
+    <source_id></source_id>
+    <lg>rus</lg>
+    <lx>kogdá</lx>
+    <gl>when</gl>
+    <alternative>kgdá</alternative>
+    <type>sporadic</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>o for the weak yer of *kŭgda, as in togdá</note>
+  </quirk>
+  <quirk id="x14">
+    <source_id></source_id>
+    <lg>rus</lg>
+    <lx>óblako</lx>
+    <gl>cloud</gl>
+    <alternative>obóloko</alternative>
+    <type>borrowing</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>Church Slavonic oblako, for East Slavic obolok-, as glavá</note>
+  </quirk>
+  <quirk id="x15">
+    <source_id></source_id>
+    <lg>cz</lg>
+    <lx>čtyři</lx>
+    <gl>four</gl>
+    <alternative>četyři</alternative>
+    <type>sporadic</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the first e of *četyr- is lost</note>
+  </quirk>
+  <quirk id="x16">
+    <source_id></source_id>
+    <lg>pl</lg>
+    <lx>cztery</lx>
+    <gl>four</gl>
+    <alternative>czetyry</alternative>
+    <type>sporadic</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the first e of *četyr- is lost</note>
+  </quirk>
+  <quirk id="x17">
+    <source_id></source_id>
+    <lg>sl</lg>
+    <lx>štiri</lx>
+    <gl>four</gl>
+    <alternative>četiri</alternative>
+    <type>sporadic</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the first e of *četyr- is lost, and č before t is š</note>
+  </quirk>
+  <quirk id="x18">
+    <source_id></source_id>
+    <lg>ocs</lg>
+    <lx>aice</lx>
+    <gl>egg</gl>
+    <alternative>jajce</alternative>
+    <type>spelling</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the manuscripts write ja- as a- and j as i</note>
+  </quirk>
+  <quirk id="x19">
+    <source_id></source_id>
+    <lg>ocs</lg>
+    <lx>perie</lx>
+    <gl>feather</gl>
+    <alternative>perĭje</alternative>
+    <type>spelling</type>
+    <analysis_slot></analysis_slot>
+    <analysis_value></analysis_value>
+    <note>the manuscripts write ĭj as i</note>
+  </quirk>
   <morphology>
-    <canon value="PFX? ROOT SFX* THM? END?">
-      <slot name="ROOT" min="2"/>
+    <canon value="PFX? ROOT SFX* THM? END? REFL?">
+      <slot name="ROOT" shape="C+[VYy][CVYy]*|[VYy]C[CVYy]*"/>
       <slot name="END" kind="inflection"/>
+      <slot name="REFL" kind="inflection" bound="affix word"/>
     </canon>
     <morph id="O" slot="PFX" function="prefix o-">
       <proto>o</proto>
@@ -1880,13 +2098,10 @@
         <seg>tʹ</seg>
       </modern>
     </morph>
-    <morph id="INF" slot="END" function="infinitive">
-      <proto>tʹi</proto>
-      <modern dialecte="pl">
-        <seg>c</seg>
-      </modern>
+    <morph id="REFL" slot="REFL" function="reflexive">
+      <proto>sę</proto>
       <modern dialecte="rus">
-        <seg>čʹ</seg>
+        <seg>sʹ</seg>
       </modern>
     </morph>
   </morphology>

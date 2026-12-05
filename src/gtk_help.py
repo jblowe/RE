@@ -179,6 +179,10 @@ def example_widget(example):
         facts.append(f'Syllable canon: <tt>{escape(example.canon)}</tt>')
     if example.morph_canon:
         facts.append(f'Morph canon: <tt>{escape(example.morph_canon)}</tt>')
+    if example.root_shape != hp.Example.root_shape:
+        facts.append(f'ROOT’s shape: <tt>{escape(example.root_shape)}</tt>')
+    for slot, bound in example.bounds.items():
+        facts.append(f'How bound {escape(slot)} is: <tt>{escape(" · ".join(bound.split()))}</tt>')
     for mel_id, glosses in example.mels:
         facts.append(f'MEL <tt>{escape(mel_id)}</tt>: ' + escape(', '.join(glosses)))
     for fact in facts:

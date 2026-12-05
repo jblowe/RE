@@ -39,8 +39,8 @@
         <div class="fam-view" data-level="{$shown/@name}">
           <xsl:call-template name="toolbar"/>
           <div class="fam-list">
-            <xsl:apply-templates select="$shown/family" mode="top"/>
-            <xsl:if test="not($shown/family)">
+            <xsl:apply-templates select="$shown/family[not(@compound)]" mode="top"/>
+            <xsl:if test="not($shown/family[not(@compound)])">
               <p class="text-muted">No families at this level.</p>
             </xsl:if>
           </div>

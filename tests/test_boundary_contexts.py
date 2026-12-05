@@ -42,7 +42,7 @@ def a_morphology():
                       [Morph('IZ', 'PFX', 'prefix', 'iz', {}),
                        Morph('NOM', 'END', 'nominative', 'pa', {}),
                        Morph('INF', 'END', 'infinitive', 'ta', {})],
-                      kinds={'END': 'inflection'}, minimum={ROOT: 2})
+                      kinds={'END': 'inflection'}, shapes={ROOT: '..+'})
 
 
 def reconstructions(form, params):

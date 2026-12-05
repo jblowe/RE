@@ -5,7 +5,7 @@ import unicodedata
 
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, Gdk, GLib, GObject
+from gi.repository import Gtk, Gdk, GLib, GObject, Pango
 
 from utils import natural_sort_key
 
@@ -601,3 +601,27 @@ class CharacterPicker(Gtk.MenuButton):
         else:
             Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
             self.status.set_text(f'Copied {_shown_character(text)} (no text field has the cursor).')
+
+
+def unshared_option(on_toggled):
+    """(check button, its explanation below it): Hide the reflexes of a
+    family that are in no set, as words (or stems) found in only one
+    language (see name_unshared), for the Sets pane and the Etymological
+    Dictionary."""
+    button = Gtk.CheckButton(label='Hide words found in only one language', active=False)
+    button.connect('toggled', lambda _: on_toggled())
+    note = Gtk.Label(xalign=0, wrap=True, max_width_chars=44, margin_start=26)
+    note.get_style_context().add_class('dim-label')
+    attributes = Pango.AttrList()
+    attributes.insert(Pango.attr_scale_new(0.9))
+    note.set_attributes(attributes)
+    name_unshared(button, note, 'word', 'stem')
+    return button, note
+
+
+def name_unshared(button, note, below, level):
+    """The option of unshared_option at a level: below, what its families
+    hold ('word' among the stems, 'stem' among the roots)."""
+    button.set_label(f'Hide {below}s found in only one language')
+    note.set_text(f'Their exact {below} reconstruction is only supported by 1 language, '
+                  f'but matches more when parsing the {level}.')

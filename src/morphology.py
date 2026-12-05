@@ -5,9 +5,10 @@ morph canon), and the levels above the word at which RE also makes sets
 A table of correspondences may have a <morphology> section:
 
     <morphology>
-      <canon value="PFX* ROOT SFX* THM? END?">
+      <canon value="PFX* ROOT SFX* THM? END? REFL?">
         <slot name="END" kind="inflection"/>
-        <slot name="ROOT" min="2"/>                 (at least 2 segments)
+        <slot name="ROOT" shape="C+VC*|VC+"/>       (see below)
+        <slot name="REFL" bound="affix word"/>      (see below)
         <level name="root" slots="ROOT"/>          (optional; see levels)
       </canon>
       <morph id="ADJ.LONG" slot="END" function="definite adj.">   (opaque="yes": see below)
@@ -20,6 +21,11 @@ Reconstructions are made as they always are, from whole words. Each is then
 analysed into morphs: listed morphs where the canon allows them, and one
 ROOT, which is what is left. A morph boundary the form marks must fall
 between two morphs of an analysis (the data wins over the inference).
+The ROOT may have a shape, a pattern the syllable types of its
+correspondences must make, written as the syllable canon is: C+VC*|VC+,
+a vowel and a consonant; ..+, two segments or more. It keeps a short
+morph, matched wherever the form has it, from leaving a root of one
+consonant.
 
 A morph's listed reflexes (its <modern> cells, where analogy has made an
 affix what sound change would not) are matched whole: the tokenizer reads
@@ -32,6 +38,14 @@ correspondences, as any other. Its neighbours' contexts see the segment
 at its edge, as sound change sees through a morph boundary, unless the
 morph is opaque (<morph opaque="yes">): then they see only its whole
 proto-form, as when analogy levelled the stem before it.
+
+A slot says how bound its morph may be (bound), in the degrees the
+boundaries mark: inside its word (affix, every slot's by default), beyond
+a = (clitic), beyond a space (word). A word of an entry beyond a = or a
+space that morphs of slots allowing that boundary fill wholly (bcs se in
+"bojati se") is part of the word it leans on, the one before it or the one
+after, and has no ROOT of its own; the canon places its slots as any
+(*boj-a-ti sę). A word that has a root fits the canon by itself.
 
 A morph with no <proto> is an innovation: an affix of the languages that
 list reflexes for it, with no ancestor. It is read as a listed morph is
@@ -49,6 +63,12 @@ level's slots are grouped, and sets are made of the groups as they are of
 reconstructions (create_sets, filter_subsets, pick_derivation): these are
 the level's families. A family holds the families of the level below it
 whose reflexes it has, and at the lowest level the word-level sets.
+
+A compound, a lexeme of more than one root (words apart, each with its
+root: HALE73 ³pali ⁴pjoba "stamp", "foot" and "fall"), is in the family of
+each of its roots, as STEDT has it. Its own family, keyed by its roots and
+shown with a √ before each (√ᴬbalje √ᴮbjaː), is held in the family of each
+of its roots, as a stem family is in its root's, not listed apart.
 """
 
 import collections
@@ -56,6 +76,7 @@ import contextlib
 import functools
 import gc
 import itertools
+import threading
 import unicodedata
 
 import regex
@@ -64,7 +85,15 @@ import RE
 
 ROOT = 'ROOT'
 WORD = 'word'
+# how bound a slot's morph may be (Morphology.bounds): inside its word, beyond
+# a = (RE.Boundary kind 'clitic'), beyond a space (kind 'word')
+BOUNDS = ('affix', 'clitic', 'word')
+AFFIX = frozenset(['affix'])
+# a compound's other roots, in the analysis that puts it in the family of one
+# of them (families: one_root); not a slot of the canon, as no name with a + is
+CO_ROOT = '+ROOT'
 MAX_ANALYSES = 64          # a word, past which the rest are not tried
+NO_SYLLABLE = frozenset([''])   # the syllable types of a place the table has no row for
 MAX_SYLLABLE_TYPES = 256   # the syllable types a listed morph's proto-form may have
 
 
@@ -154,13 +183,21 @@ class Level:
 
 
 class Morphology:
-    def __init__(self, canon, morphs=(), kinds=None, levels=None, minimum=None):
+    def __init__(self, canon, morphs=(), kinds=None, levels=None, shapes=None, bounds=None):
         self.canon = canon
         self.morphs = list(morphs)
         self.kinds = dict(kinds or {})          # slot -> kind ('inflection', ...)
-        # slot -> the fewest correspondences it may have; only ROOT's is used,
-        # since a listed morph has the length it has
-        self.minimum = dict(minimum or {})
+        # slot -> the pattern its syllable types must make (C+VC*|VC+), as the
+        # syllable canon is written; only ROOT's is used, since a listed morph
+        # has the form it has
+        self.shapes = {slot: p.strip() for slot, p in (shapes or {}).items() if p and p.strip()}
+        # slot -> how bound its morph may be, of BOUNDS, where not affix alone
+        # (as every slot's is unless it says otherwise)
+        self.bounds = {}
+        for slot, bound in (bounds or {}).items():
+            found = frozenset(bound.split() if isinstance(bound, str) else bound)
+            if found and found != AFFIX:
+                self.bounds[slot] = found
         self.declared_levels = list(levels or [])
         self.slots = canon_slots(canon)
         if ROOT not in self.slots:
@@ -181,6 +218,31 @@ class Morphology:
             self._regex = regex.compile(canon_pattern(canon, self._letter))
         except regex.error as e:
             raise ValueError(f'The morph canon "{canon}" cannot be read: {e}.') from None
+        unknown = sorted(set(self.shapes) - set(self.slots))
+        if unknown:
+            raise ValueError(f'A shape for slots the morph canon "{canon}" does not have: '
+                             f'{", ".join(unknown)}.')
+        for slot, pattern in self.shapes.items():
+            try:
+                regex.compile(pattern)
+            except regex.error as e:
+                raise ValueError(f'The shape of the slot {slot}, "{pattern}", cannot be '
+                                 f'read: {e}.') from None
+        unknown = sorted(set(self.bounds) - set(self.slots))
+        if unknown:
+            raise ValueError(f'How bound the morphs of slots the morph canon "{canon}" does '
+                             f'not have are: {", ".join(unknown)}.')
+        for slot, bound in self.bounds.items():
+            wrong = sorted(bound - set(BOUNDS))
+            if wrong:
+                raise ValueError(f'The slot {slot} is bound as {", ".join(wrong)}: a slot is '
+                                 f'bound as {", ".join(BOUNDS)}.')
+        if ROOT in self.bounds:
+            raise ValueError(f'The {ROOT} is no morph that leans on a word: it is bound as an '
+                             f'affix only.')
+        # a proto-form of the table -> the syllable types of its rows (ŭ: Y and
+        # y), which a root's shape is matched against (listed_correspondences)
+        self._syllables = {}
         self._fit_cache = {}
         self._by_proto = collections.defaultdict(list)      # proto -> [Morph]
         for m in self.morphs:
@@ -206,7 +268,18 @@ class Morphology:
                 self._starts.setdefault(proto[:k], [])
         self._starts.update(self._by_proto)
         self._searched = {}     # what a word's analyses depend on -> its analyses
+        self._places = {}       # suprasegmentals -> their _Places, for can_place
         self._parts = _Parts()  # a place of a shape -> its proto-segments
+        self._texts = _Texts(self._parts)   # ... as the text of a key (_code)
+        pattern = self.shapes.get(ROOT)
+        self._root_shape = regex.compile(f'(?:{pattern})') if pattern else None
+        self._root_fits = {}    # a root's places' syllable types -> whether they fit
+        self._types_of = _TypesOf(None, self.root_fits)     # a place -> its syllable types
+        # the slots whose morphs are never inside a word, and whether any slot's
+        # may stand beyond a = or a space
+        self._apart_only = frozenset(slot for slot, bound in self.bounds.items()
+                                     if 'affix' not in bound)
+        self._apart = any(bound - AFFIX for bound in self.bounds.values())
 
     def __getstate__(self):
         # the caches are not pickled (in a checkpoint): _searched may be
@@ -214,13 +287,22 @@ class Morphology:
         # which read back would be other objects than segment gives, and keys
         # made with them unlike keys made with segment's
         state = self.__dict__.copy()
-        for cache in ('_starts', '_searched', '_parts'):
+        for cache in ('_starts', '_searched', '_places', '_parts', '_texts', '_root_shape',
+                      '_root_fits', '_types_of', '_apart_only', '_apart'):
             state.pop(cache, None)
         return state
 
     def __setstate__(self, state):
+        state.setdefault('shapes', {})         # a checkpoint from before shapes
+        state.pop('minimum', None)              # ... or with the retired min
+        state.setdefault('bounds', {})         # ... or bounds
+        state.setdefault('_syllables', {})
         self.__dict__.update(state)
         self._caches()
+
+    def bound(self, slot):
+        """How bound slot's morph may be: a set of BOUNDS."""
+        return self.bounds.get(slot, AFFIX)
 
     def followed(self, slot):
         """Whether the canon lets another morph come after one in slot."""
@@ -245,11 +327,17 @@ class Morphology:
         """Whether an analysis of cs fits the canon: one that has each of its
         listed morphs (Listed) as that morph. A reconstruction with a listed
         morph the canon cannot place where it fell is not made."""
-        shape = self.shape(cs, supra)
+        if not isinstance(supra, frozenset):
+            supra = frozenset(supra)
+        places = self._places.get(supra)
+        if places is None:
+            places = self._places[supra] = _Places(supra)
+        shape = tuple(map(places.__getitem__, cs))
         key = (shape, tuple(breaks))
         found = self._placed.get(key)
         if found is None:
-            found = self._placed[key] = bool(self.analyses_of_shape(shape, tuple(breaks), 1))
+            # all its analyses, as families will want them
+            found = self._placed[key] = bool(self._analyses_of_shape(shape, tuple(breaks)))
         return found
 
     def listed_correspondences(self, correspondences):
@@ -268,6 +356,10 @@ class Morphology:
                 types[c.proto_form].update(c.syllable_types)
                 for language, reflexes in c.daughter_forms.items():
                     forms[c.proto_form][language].update(r for r in reflexes if r)
+        syllables = {proto: frozenset(t) for proto, t in types.items()}
+        if syllables != self._syllables:
+            self._syllables = syllables
+            self._searched.clear()      # a root's shape is matched against them
         languages = sorted({language for by_language in forms.values() for language in by_language})
         lengths = sorted({len(p) for p in types})
         listed, notes = [], []
@@ -338,6 +430,12 @@ class Morphology:
         return self.analyses_of_shape(self.shape(cs, supra), tuple(breaks))
 
     def analyses_of_shape(self, shape, breaks=(), most=MAX_ANALYSES):
+        return list(self._analyses_of_shape(shape, breaks, most))
+
+    def _analyses_of_shape(self, shape, breaks=(), most=MAX_ANALYSES):
+        """analyses_of_shape's, as a sequence not to be changed: one word's
+        the same object for each word whose analyses depend on the same
+        (_word_analyses), which families goes by."""
         if not any(map(isinstance, shape, itertools.repeat(RE.Boundary))):
             return self._word_analyses(shape, breaks, most)     # one word, as most are
         words, start = [], 0
@@ -348,33 +446,130 @@ class Morphology:
         words.append((start, len(shape)))
         if len(words) == 1:
             return self._word_analyses(shape, breaks, most)
-        per_word = []
+        per_word, word_breaks = [], []
         for (first, last) in words:
-            word_breaks = tuple(b - first for b in breaks if first < b < last)
-            found = self._word_analyses(shape[first:last], word_breaks, most)
-            if not found:
+            word_breaks.append(tuple(b - first for b in breaks if first < b < last))
+            found = self._word_analyses(shape[first:last], word_breaks[-1], most)
+            if not found and not self._apart:
                 return []
             per_word.append([tuple((slot, m, s + first, e + first) for (slot, m, s, e) in a)
                              for a in found])
+        if self._apart:
+            found = self._entry_analyses(shape, words, word_breaks, per_word, most)
+            if found:
+                return found
+            if not all(per_word):
+                return []
         return [sum(combo, ()) for combo in
                 itertools.islice(itertools.product(*per_word), most)]
 
-    def _word_analyses(self, proto, breaks, most=MAX_ANALYSES):
+    def _entry_analyses(self, shape, words, word_breaks, hosts, most):
+        """The analyses of an entry of several words (words: (first, last)
+        of each in shape) in which a word beyond a = or a space is wholly
+        morphs of slots that may stand there (bound): it leans on the word
+        before it or the one after, the canon placing its slots after that
+        word's or before them, and has no ROOT; a word that may be such is
+        not also a word with a root of its own. hosts: each word's analyses
+        with its root (_word_analyses), placed in shape. [] if no word is
+        such, or no analysis of the entry fits the canon so."""
+        k = len(words)
+        pieces = []             # word -> [(analysis placed in shape, -1 or 1: leans before, after)]
+        for w, (first, last) in enumerate(words):
+            proto, found = shape[first:last], []
+            if w > 0:
+                found += [(a, -1) for a in self._piece_analyses(
+                    proto, shape[first - 1].kind, word_breaks[w], most)]
+            if w < k - 1:
+                found += [(a, 1) for a in self._piece_analyses(
+                    proto, shape[last].kind, word_breaks[w], most)]
+            pieces.append([(tuple((slot, m, s + first, e + first) for (slot, m, s, e) in a),
+                            leans) for a, leans in found])
+        if not any(pieces):
+            return []
+        letter, fits, found = self._letter, self._fits, []
+
+        def search(w, done, letters, rooted):
+            """done: the morphs of the words before w; letters: the slots of
+            the words that lean together so far, rooted whether one has its
+            root."""
+            if len(found) >= most:
+                return
+            if w == k:
+                if rooted and fits(letters, False):
+                    found.append(done)
+                return
+            for analysis, leans in pieces[w] or [(a, 0) for a in hosts[w]]:
+                own = ''.join(letter[slot] for (slot, _, _, _) in analysis)
+                if leans < 0:                       # on the word before
+                    if not rooted:
+                        continue
+                    more, now_rooted = letters + own, True
+                elif rooted:                        # a word of its own begins
+                    if not fits(letters, False):
+                        continue
+                    more, now_rooted = own, leans == 0
+                else:                               # the word it leans on is to come
+                    more, now_rooted = letters + own, leans == 0
+                if fits(more, True):
+                    search(w + 1, done + analysis, more, now_rooted)
+
+        search(0, (), '', False)
+        search = None           # (a cycle: see _search)
+        return found
+
+    def _piece_analyses(self, proto, bound, breaks=(), most=MAX_ANALYSES):
+        """The ways a word beyond a boundary of this kind ('clitic', a =, or
+        'word', a space) is wholly morphs of slots that may stand there
+        (bound): each a tuple of (slot, morph, start, end) over proto, with
+        no ROOT. breaks as for _word_analyses."""
+        n, listed, matches = self._matches(proto)
+        case = ('apart', bound, n, tuple(listed), tuple(matches), tuple(breaks), most)
+        found = self._searched.get(case)
+        if found is not None:
+            return list(found)
+        ends = collections.defaultdict(list)
+        for (i, m, j) in matches:
+            if bound in self.bound(m.slot):
+                ends[i].append((m, j))
+        found, analysis, breaks = [], [], set(breaks)
+
+        def search(i):
+            if len(found) >= most:
+                return
+            if i == n:
+                if breaks <= {e for (_, _, _, e) in analysis[:-1]}:
+                    found.append(tuple(analysis))
+                return
+            for (m, j) in ends[i]:
+                analysis.append((m.slot, m, i, j))
+                search(j)
+                analysis.pop()
+
+        if ends:
+            search(0)
+        search = None           # (a cycle: see _search)
+        self._searched[case] = tuple(found)
+        return found
+
+    def _matches(self, proto, skip=frozenset()):
+        """(n, listed, matches) of a word's places (proto): matches (i,
+        morph, j) for each morph whose proto-form is proto[i:j], from the
+        last i back, those from one i in the order of the morphs (a zero, a
+        correspondence with no proto-form, is the morph's at its start, not
+        at its end), but those of the slots in skip; listed, the places
+        that are a listed morph's correspondence (Listed), the last first:
+        that morph and no other, and no other morph, nor the ROOT, has a
+        part of it."""
         n = len(proto)
-        # (i, morph, j) for each morph whose proto-form is proto[i:j], from
-        # the last i back, those from one i in the order of the morphs; a zero
-        # (a correspondence with no proto-form) is the morph's at its start,
-        # not at its end
-        # a listed morph's correspondence (Listed) is that morph and no other,
-        # and no other morph, nor the ROOT, has a part of it
         matches = []
-        listed = []             # the places that are Listed, the last first
+        listed = []
         starts, order = self._starts, self._order
         last = n                # the first place from i on that is Listed
         for i in range(n - 1, -1, -1):
             piece = proto[i]
             if isinstance(piece, Listed):
-                matches.append((i, piece.morph, i + 1))
+                if piece.morph.slot not in skip:
+                    matches.append((i, piece.morph, i + 1))
                 listed.append(i)
                 last = i
                 continue
@@ -388,20 +583,56 @@ class Morphology:
                     if morphs is None:          # no morph's proto-form begins so
                         break
                     for m in morphs:
-                        matches.append((i, m, j + 1))
+                        if m.slot not in skip:
+                            matches.append((i, m, j + 1))
             if len(matches) - first > 1:
                 matches[first:] = sorted(matches[first:], key=lambda imj: order[imj[1]])
+        return n, listed, matches
+
+    def _word_analyses(self, proto, breaks, most=MAX_ANALYSES):
+        # the morphs of a slot that is never inside a word are not taken here
+        n, listed, matches = self._matches(proto, self._apart_only)
         # the analyses depend on no more than that, which many words share
-        # (BIG SLAVIC's million words, a hundred thousand)
+        # (BIG SLAVIC's million words, a hundred and fifty thousand)
         case = (n, tuple(listed), tuple(matches), tuple(breaks), most)
         found = self._searched.get(case)
         if found is None:
-            found = self._searched[case] = tuple(self._search(n, listed, matches, breaks, most))
-        return list(found)
+            found = tuple(self._search(n, listed, matches, breaks, most))
+            if self._root_shape is not None and self._syllables:
+                found = _Rooted(found if len(found) < most else None)
+            self._searched[case] = found
+        if isinstance(found, tuple):
+            return found
+        # with a shape for the ROOT, a root depends on its places' syllable
+        # types too (a zero has none; a listed morph is no part of a root)
+        types_of = self._types_of
+        if types_of.syllables is not self._syllables:
+            types_of = self._types_of = _TypesOf(self._syllables, self.root_fits)
+        types = ''.join(map(types_of.__getitem__, proto))
+        if found.analyses is not None:
+            return found.fitting(types, types_of.fits)
+        case += (types,)                # as many as were tried: a search of its own
+        found = self._searched.get(case)
+        if found is None:
+            found = self._searched[case] = tuple(self._search(n, listed, matches, breaks, most,
+                                                              types))
+        return found
 
-    def _search(self, n, listed, matches, breaks, most):
+    def root_fits(self, types):
+        """Whether a root of places with these syllable types (each a set:
+        the types of the rows of its proto-form) has the ROOT's shape, in
+        one choice of them."""
+        found = self._root_fits.get(types)
+        if found is None:
+            shape = self._root_shape
+            found = self._root_fits[types] = any(
+                shape.fullmatch(''.join(choice)) for choice in itertools.product(*types))
+        return found
+
+    def _search(self, n, listed, matches, breaks, most, types=None):
         """The analyses of a word of n places, with these matches, listed
-        places and breaks (_word_analyses)."""
+        places and breaks (_word_analyses); types, the places' syllable
+        types (_TypesOf), if a root is to fit the ROOT's shape."""
         ends = collections.defaultdict(list)        # i -> [(morph, j)]
         for (i, m, j) in matches:
             ends[i].append((m, j))
@@ -412,7 +643,6 @@ class Morphology:
         found = []
         letter = self._letter
         root_letter = letter[ROOT]
-        shortest_root = max(1, self.minimum.get(ROOT, 1))
 
         breaks = set(breaks)
 
@@ -429,7 +659,9 @@ class Morphology:
                 search(j, analysis, letters + letter[m.slot], has_root)
                 analysis.pop()
             if not has_root:
-                for j in range(i + shortest_root, listed_from[i] + 1):
+                for j in range(i + 1, listed_from[i] + 1):
+                    if types is not None and not self._types_of.fits(types[i:j]):
+                        continue
                     analysis.append((ROOT, None, i, j))
                     search(j, analysis, letters + root_letter, True)
                     analysis.pop()
@@ -454,76 +686,76 @@ class Morphology:
         return self.keys_of_shape(shape, [analysis], level)[0]
 
     def keys_of_shape(self, shape, analyses, level):
-        """[key_of_shape(shape, a, level) for a in analyses]."""
-        segments, at = self._segments(shape)
-        slots = level.slots
+        """[key_of_shape(shape, a, level) for a in analyses]. A word
+        boundary is kept only between morphs the level keeps: not before a
+        word that leans on another (bound) and that the level sets aside
+        (the stem *boj-a- of *boj-a-ti sę)."""
+        return [_key_of_text(text) for text in self._key_texts(shape, analyses, level)]
+
+    def _key_texts(self, shape, analyses, level, spans_of=None):
+        """keys_of_shape's keys as text (_code), which families slices and
+        hashes faster than tuples of proto-segments. spans_of: a dict to keep
+        the analyses' spans (_key_spans) in, by the id of analyses, for
+        words with the same analyses (_analyses_of_shape): the caller keeps
+        analyses while it keeps spans_of."""
+        text = ''.join(map(self._texts.__getitem__, shape))     # (which sees each place's parts)
+        if not self._parts.uneven.keys().isdisjoint(shape):
+            return self._uneven_key_texts(shape, analyses, level.slots)
+        spans = spans_of.get(id(analyses)) if spans_of is not None else None
+        if spans is None:
+            slots = level.slots
+            spans = [_key_spans(analysis, slots) for analysis in analyses]
+            if spans_of is not None:
+                spans_of[id(analyses)] = spans
+        return [text[s] if s.__class__ is slice else ''.join([text[x] for x in s])
+                for s in spans]
+
+    def _uneven_key_texts(self, shape, analyses, slots):
+        """_key_texts of a shape whose places are not a proto-segment each
+        (a zero, a listed morph of more than one)."""
+        pieces = list(map(self._texts.__getitem__, shape))
+        text, at = ''.join(pieces), [0]
+        for piece in pieces:
+            at.append(at[-1] + len(piece))
         keys = []
         for analysis in analyses:
-            kept = []
-            last_end = None
+            kept = ''
+            last_end = between = None
             for (slot, m, start, end) in analysis:
                 if last_end is not None and start > last_end:
-                    kept.append(segments[at[last_end]])     # the word boundary between
+                    between = text[at[last_end]]            # the word boundary before it
                 if slot in slots:
-                    kept += segments[at[start]:at[end]]
+                    if between is not None and kept:
+                        kept += between
+                    between = None
+                    kept += text[at[start]:at[end]]
                 last_end = end
-            keys.append(tuple(kept))
+            keys.append(kept)
         return keys
-
-    def structures_of_shape(self, shape, analyses, level):
-        """For each analysis, its morphs in the level's slots, each as (slot,
-        proto-segments), words apart: how it divides its key, which two
-        analyses with the same key may do differently (*o-ko and *oko are
-        both the stem oko)."""
-        segments, at = self._segments(shape)
-        slots = level.slots
-        structures = []
-        for analysis in analyses:
-            kept = []
-            last_end = None
-            for (slot, m, start, end) in analysis:
-                if last_end is not None and start > last_end:
-                    kept.append(segments[at[last_end]])     # the word boundary between
-                if slot in slots:
-                    kept.append((slot, tuple(segments[at[start]:at[end]])))
-                last_end = end
-            structures.append(tuple(kept))
-        return structures
-
-    def _segments(self, shape):
-        """The proto-segments of shape's places in a row (_Parts), and
-        where each place's begin in them: shape[i:j]'s are
-        segments[at[i]:at[j]]."""
-        parts = self._parts
-        segments = list(map(parts.__getitem__, shape))
-        if parts.uneven.keys().isdisjoint(shape):       # a proto-segment a place, as mostly
-            return segments, range(len(shape) + 1)
-        segments, at = [], [0]
-        for place in shape:
-            if place in parts.uneven:
-                segments += parts.uneven[place]
-            else:
-                segments.append(parts[place])
-            at.append(len(segments))
-        return segments, at
 
     def display(self, cs, analysis, level=None):
         """kortŭk-ŭjĭ; at a level, only its slots: kortŭk-, a slot left out
         marked by a hyphen; at a root's (see bare), the root after a √:
-        √krǫgl, not -krǫgl-, which reads as an infix."""
-        words, word, last_end = [], [], None
+        √krǫgl, not -krǫgl-, which reads as an infix; a compound's roots
+        each after one: √ᴬbalje √ᴮbjaː."""
+        # [boundary before it, its morphs, whether the level keeps one], a word
+        # each; a word the level keeps nothing of (one that leans on another,
+        # set aside) is left out, with the boundary before it
+        words, last_end = [['', [], False]], None
         for (slot, m, start, end) in analysis:
             if last_end is not None and start > last_end:
-                words.append((word, cs[last_end].proto_form))
-                word = []
+                words.append([cs[last_end].proto_form, [], False])
+            word = words[-1]
             if level is None or slot in level.slots:
-                word.append(RE.correspondences_as_proto_form_string(cs[start:end]))
-            elif not bare(level) and (not word or word[-1] != ''):
-                word.append('')
+                word[1].append(RE.correspondences_as_proto_form_string(cs[start:end]))
+                word[2] = True
+            elif not bare(level) and (not word[1] or word[1][-1] != ''):
+                word[1].append('')
             last_end = end
-        words.append((word, ''))
-        text = ''.join('-'.join(w) + sep for w, sep in words)
-        return RADICAL + text if level is not None and bare(level) else text
+        shown = [(sep, morphs) for sep, morphs, kept in words if kept] or [('', [])]
+        radical = RADICAL if level is not None and bare(level) else ''
+        return ''.join((sep if n else '') + radical + '-'.join(morphs)
+                       for n, (sep, morphs) in enumerate(shown))
 
 
 @functools.lru_cache(maxsize=None)
@@ -532,6 +764,60 @@ def _strip(proto_form, supra):
 
 
 _SEGMENTS = {}
+MANY = object()     # (families: the forms of a key are of more than one language)
+
+# A key as text, each of its objects (a proto-segment, a word boundary, an
+# innovation, a choice_marker) one character: families slices and hashes
+# keys so, not as tuples of objects. The objects are kept as long as the
+# program runs (a few hundred, from the tables read).
+_CODE = {}          # an object of a key -> its character
+_OBJECTS = []       # a character's code point -> its object
+_CODE_LOCK = threading.Lock()   # (the GUI runs a reconstruction in a thread of its own)
+
+
+def _code(obj):
+    found = _CODE.get(obj)
+    if found is None:
+        with _CODE_LOCK:
+            found = _CODE.get(obj)
+            if found is None:
+                found = chr(len(_OBJECTS))
+                _OBJECTS.append(obj)
+                _CODE[obj] = found
+    return found
+
+
+def _key_of_text(text):
+    """The key (a tuple of its objects) that is text (_code)."""
+    return tuple(map(_OBJECTS.__getitem__, map(ord, text)))
+
+
+def _text_of_key(key):
+    return ''.join(map(_code, key))
+
+
+def _key_spans(analysis, slots):
+    """Where an analysis's key (Morphology.keys_of_shape) is in its shape,
+    in a shape of a proto-segment a place: a slice of the shape's places,
+    or a tuple of them, () if it keeps none."""
+    spans = []
+
+    def add(start, end):                # places next to each other, one slice
+        if spans and spans[-1][1] == start:
+            spans[-1] = (spans[-1][0], end)
+        else:
+            spans.append((start, end))
+    last_end = between = None
+    for (slot, m, start, end) in analysis:
+        if last_end is not None and start > last_end:
+            between = last_end                      # the word boundary before it
+        if slot in slots:
+            if between is not None and spans:
+                add(between, between + 1)
+            between = None
+            add(start, end)
+        last_end = end
+    return slice(*spans[0]) if len(spans) == 1 else tuple(slice(*s) for s in spans)
 
 
 class _Places(dict):
@@ -543,6 +829,82 @@ class _Places(dict):
     def __missing__(self, c):
         found = self[c] = Morphology.shape((c,), self.supra)[0]
         return found
+
+
+class _Rooted:
+    """The analyses of a word (Morphology._word_analyses) where the ROOT has
+    a shape, with roots of any shape: a word's are those whose roots'
+    places have syllable types that fit it, in the same order, since a
+    search does not go on from a root that does not fit. analyses None if
+    they were as many as are tried: a word's own search might find others."""
+    __slots__ = ('analyses', 'roots', 'which', 'by_fit')
+
+    def __init__(self, analyses):
+        self.analyses = analyses
+        self.by_fit = {}                # which roots fit (bits) -> their analyses
+        roots, self.which = {}, []      # (an analysis's bit: its root's)
+        for analysis in analyses or ():
+            root = next((s, e) for (slot, _, s, e) in analysis if slot == ROOT)
+            self.which.append(1 << roots.setdefault(root, len(roots)))
+        self.roots = [slice(s, e) for (s, e) in roots]
+
+    def fitting(self, types, fits):
+        """The analyses of a word of these syllable types (_TypesOf),
+        fits(types of a root) whether it fits."""
+        bits = 0
+        for k, root in enumerate(self.roots):
+            if fits(types[root]):
+                bits |= 1 << k
+        found = self.by_fit.get(bits)
+        if found is None:
+            found = self.by_fit[bits] = tuple(
+                analysis for analysis, bit in zip(self.analyses, self.which) if bits & bit)
+        return found
+
+
+class _TypesOf(dict):
+    """A place of a shape -> its syllable types (syllables: proto-form ->
+    the types of its rows; a zero has none, nor has a listed morph) as a
+    character, one for each set of them (sets): a word's types as text,
+    of which a root's is a slice, looked up fast (fits)."""
+    def __init__(self, syllables, root_fits):
+        super().__init__()
+        self.syllables = syllables
+        self.root_fits = root_fits      # Morphology.root_fits
+        self.chars = {}                 # syllable types -> its character
+        self.sets = []                  # a character's code point -> its syllable types
+        self.fit = {}                   # a root's types as text -> whether it fits
+
+    def __missing__(self, place):
+        types = (self.syllables.get(place, NO_SYLLABLE) if isinstance(place, str)
+                 else NO_SYLLABLE)
+        found = self.chars.get(types)
+        if found is None:
+            found = self.chars[types] = chr(len(self.sets))
+            self.sets.append(types)
+        self[place] = found
+        return found
+
+    def fits(self, text):
+        """Whether a root of places of these types (as text) fits the ROOT's shape."""
+        found = self.fit.get(text)
+        if found is None:
+            found = self.fit[text] = self.root_fits(tuple(self.sets[ord(c)] for c in text))
+        return found
+
+
+class _Texts(dict):
+    """A place of a shape -> its proto-segments (_Parts) as the text of a
+    key (_code): a character each, none for a zero."""
+    def __init__(self, parts):
+        super().__init__()
+        self.parts = parts
+
+    def __missing__(self, place):
+        found = self.parts[place]
+        found = self.parts.uneven[place] if found is None else (found,)
+        text = self[place] = ''.join(map(_code, found))
+        return text
 
 
 class _Parts(dict):
@@ -652,6 +1014,11 @@ def sort_key(display):
     return (letters.casefold(), display)
 
 
+def bound_text(bound):
+    """A slot's bound as it is written: affix word, in the order of BOUNDS."""
+    return ' '.join(b for b in BOUNDS if b in bound)
+
+
 def default_levels(slots, kinds):
     """The levels above the word of a morphology that declares none: stem,
     every slot but those of kind inflection, and root, ROOT alone."""
@@ -718,8 +1085,15 @@ def read_morphology(tree, norm=lambda x: x):
         raise ValueError('The <morphology> section has no <canon value="…">.')
     kinds = {s.get('name'): s.get('kind') for s in canon_el.iterfind('slot')
              if s.get('kind')}
-    minimum = {s.get('name'): int(s.get('min')) for s in canon_el.iterfind('slot')
-               if (s.get('min') or '').strip().isdigit()}
+    for s in canon_el.iterfind('slot'):
+        if s.get('min') is not None:
+            raise ValueError(f'The slot {s.get("name")} says min="{s.get("min")}", which is no '
+                             f'longer read: give the {ROOT} a shape instead, as '
+                             f'shape="..+" for two segments or more.')
+    shapes = {s.get('name'): s.get('shape').strip() for s in canon_el.iterfind('slot')
+              if (s.get('shape') or '').strip()}
+    bounds = {s.get('name'): s.get('bound') for s in canon_el.iterfind('slot')
+              if (s.get('bound') or '').strip()}
     levels = [Level(l.get('name'), (l.get('slots') or '').split())
               for l in canon_el.iterfind('level')]
     morphs = []
@@ -730,7 +1104,7 @@ def read_morphology(tree, norm=lambda x: x):
         morphs.append(Morph(m.get('id') or '', m.get('slot') or '', m.get('function') or '',
                             norm((m.findtext('proto') or '').strip()), reflexes,
                             opaque=(m.get('opaque') or '').strip().lower() in ('yes', 'true')))
-    return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, minimum)
+    return Morphology(canon_el.get('value').strip(), morphs, kinds, levels, shapes, bounds)
 
 
 def morphology_element(parent, morphology, ET):
@@ -741,8 +1115,10 @@ def morphology_element(parent, morphology, ET):
         attributes = {}
         if slot in morphology.kinds:
             attributes['kind'] = morphology.kinds[slot]
-        if slot in morphology.minimum:
-            attributes['min'] = str(morphology.minimum[slot])
+        if slot in getattr(morphology, 'shapes', {}):
+            attributes['shape'] = morphology.shapes[slot]
+        if slot in getattr(morphology, 'bounds', {}):
+            attributes['bound'] = bound_text(morphology.bounds[slot])
         if attributes:
             ET.SubElement(canon_el, 'slot', name=slot, **attributes)
     for level in morphology.declared_levels:
@@ -767,6 +1143,9 @@ def morphology_element(parent, morphology, ET):
 # ── families ────────────────────────────────────────────────────────────────────
 
 class Family:
+    over_words = None       # whether its level is the first above the word (None: unknown)
+    compound = False        # a compound's, held in the family of each of its roots
+
     def __init__(self, level, key, display, support, attested, mel):
         self.level = level
         self.key = key
@@ -779,6 +1158,7 @@ class Family:
         self.how = {}                   # supporting form -> (cs, analysis)
         self.analysis = None            # (cs, analysis) it is shown by
         self.analyses = {}              # cs -> the analysis that puts that reconstruction in it
+        self.splits = {}                # cs -> every analysis that puts it in it, analyses[cs] first
         self.alternatives = []          # displays of other keys with the same reflexes
 
 
@@ -881,31 +1261,54 @@ def _collector_paused():
 
 @_collector_paused()
 def families(morphology, statistics, word_sets, associated_mels_table, only_with_mel,
-             supra=()):
+             supra=(), progress=None):
     """{level name: [Family]} for each level above the word, the coarsest
-    last. word_sets are the final ProtoForms of the root.
+    last. word_sets are the final ProtoForms of the root. progress(text),
+    if given, is told each level as it is made ('Stem families').
 
-    Above the lowest of them, a level takes a form that is in a family of
-    the level below only by an analysis that agrees with that family: one
-    that divides the family's key as the analysis it is shown by does. So
-    oko, in the stem family *ok- (ok-o), has the root ok, not ko (o-ko),
-    and is not in a root family √ko with bcs ko "who". A form in no family
-    below is taken by any of its analyses.
+    Each level takes a form by every analysis of its reconstruction, the
+    morphology having no ground to choose among them: oko, ok-o and o-ko,
+    is in √ok and in √ko with bcs ko "who". A family says which analysis
+    puts each reconstruction in it (Family.analyses), so a look-alike
+    shows as one.
 
     A family takes one allomorph of a morph in the slots its level sets
     aside and the level below keeps (level_drops): a key whose
     reconstructions have two is split, a family each (*te- (INF *tʹi), *te-
     (INF *ti)), and one with neither is in each."""
+    levels_told = []
+
+    def making(level):          # each level once, the first from the start
+        if progress is not None and levels_told[-1:] != [level.name]:
+            levels_told.append(level.name)
+            progress(f'{level.name[:1].upper()}{level.name[1:]} families')
+    if len(morphology.levels) > 1:
+        making(morphology.levels[1])        # (finding the analyses is the first's)
     supra = frozenset(supra or ())
     with_allomorphs = allomorphic(morphology)
     chosen = {name: frozenset(slots) for name, slots in level_drops(morphology).items()}
     breaks_of = statistics.morph_breaks
+    # A form in a word set is in the families above only by a reconstruction
+    # of a set it is in, not by one no set chose: SLAVIC's bcs oblak, in
+    # *obolkŭ, is not also *o-blak-ŭ, in a stem family with rus óblako.
+    readings = collections.defaultdict(set)    # attested form -> its sets' reconstructions
+    for word_set in word_sets:
+        cs = getattr(word_set, 'correspondences', None)
+        if cs is not None:
+            for attested in word_set.attested_support:
+                readings[attested].add(tuple(cs))
+
+    def chosen_by_its_sets(form, cs):
+        found = set().union(*(readings.get(a, ()) for a in form.attested_support))
+        return not found or cs in found
     # each reconstruction, with its supporting forms grouped by where they
     # mark morph boundaries (mostly nowhere)
     parses = []                      # (cs, breaks, way, forms)
     ways = {}                        # (shape, breaks) -> its number: the parses of a way are analysed once
     places = _Places(supra)
     for cs, support in statistics.keys.items():
+        if readings:
+            support = [form for form in support if chosen_by_its_sets(form, cs)]
         shape = tuple(map(places.__getitem__, cs))
         if not breaks_of:
             if support:
@@ -932,62 +1335,105 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     analysed = [None] * len(ways)    # way -> analyses
     shown = {}                       # (level, key) -> display
     how = {}                         # (level, key, supporting form) -> (cs, analysis)
-    by_cs = collections.defaultdict(dict)   # (level, key) -> {cs: the analysis with the most morphs}
+    by_cs = collections.defaultdict(dict)   # (level, key) -> {cs: [its analyses]}
     result = {}
     lower = [('word', s) for s in word_sets]
     below = None          # the level below, if it made families
-    agreeing = None       # form -> how the families below that have it divide their keys
+    # a compound is in the family of each of its roots (each_root): the ways
+    # whose words are apart, and the word boundaries as key text (_code)
+    apart, compounds = set(), set()
+    for n, (shape, _) in enumerate(ways):
+        found = [p for p in shape if isinstance(p, RE.Boundary)]
+        if found:
+            compounds.add(n)
+            apart.update(map(morphology._texts.__getitem__, found))
     for level in morphology.levels[1:]:
-        keyed = [None] * len(ways)                      # way -> [key]
-        structured = [None] * len(ways)                 # way -> [structure below]
+        making(level)
+        keyed = [None] * len(ways)                      # way -> [key, as text (_code)]
+        spans_of = {}                                   # id(analyses) -> their keys' spans
+        rooted = {} if apart and bare(level) else None  # way -> each_root's
+        # a word of an entry that one of its readings has as a particle (a
+        # listed morph, no root: bcs se of bojati se, as *sę) is no root's in
+        # another (as *se): the entry is in no √se
+        particles = collections.defaultdict(set)        # supporting form -> its words
+        if rooted is not None:
+            for cs, _, way, forms in parses:
+                if way in compounds:
+                    if analysed[way] is None:
+                        analysed[way] = morphology._analyses_of_shape(*ways[way])
+                    found = rootless_words(analysed[way])
+                    for form in forms if found else ():
+                        particles[form] |= found
 
-        def projected(wanted=None, level=level, keyed=keyed, structured=structured,
-                      below=below, agreeing=agreeing):
+        def projected(wanted=None, level=level, keyed=keyed, spans_of=spans_of, rooted=rooted,
+                      particles=particles):
             """(cs, analysis, key, forms) for each analysis of each parse,
             in their order, that puts forms in a key of the level (of those
-            in wanted, if given): a form in a family below only by an
-            analysis that agrees with that family."""
+            in wanted, if given); a compound's in each of its roots' too."""
             for cs, _, way, forms in parses:
                 analyses = analysed[way]
                 if analyses is None:
-                    analyses = analysed[way] = morphology.analyses_of_shape(*ways[way])
+                    analyses = analysed[way] = morphology._analyses_of_shape(*ways[way])
                 keys = keyed[way]
                 if keys is None:
-                    keys = keyed[way] = morphology.keys_of_shape(ways[way][0], analyses, level)
+                    keys = keyed[way] = morphology._key_texts(ways[way][0], analyses, level,
+                                                              spans_of)
+                    if rooted is not None and way in compounds:
+                        rooted[way] = each_root(analyses, keys, apart)
+                if rooted is not None and way in compounds:
+                    analyses, keys, words = rooted[way]
+                    if wanted is not None and wanted.isdisjoint(keys):
+                        continue
+                    for analysis, key, word in zip(analyses, keys, words):
+                        if not key or (wanted is not None and key not in wanted):
+                            continue
+                        taken = forms
+                        if word is not None and particles:
+                            taken = [form for form in forms if word not in particles.get(form, ())]
+                            if not taken:
+                                continue
+                        yield cs, analysis, key, taken
+                    continue
                 if wanted is not None and wanted.isdisjoint(keys):
                     continue        # (as most parses are, in the second pass)
-                structures = None
-                if agreeing and not agreeing.keys().isdisjoint(forms):
-                    structures = structured[way]
-                    if structures is None:
-                        structures = structured[way] = morphology.structures_of_shape(
-                            ways[way][0], analyses, below)
-                for i, (analysis, key) in enumerate(zip(analyses, keys)):
+                for analysis, key in zip(analyses, keys):
                     if not key or (wanted is not None and key not in wanted):
                         continue
-                    taken = forms
-                    if structures is not None:
-                        taken = [form for form in forms if form not in agreeing
-                                 or structures[i] in agreeing[form]]
-                        if not taken:
-                            continue
-                    yield cs, analysis, key, taken
+                    yield cs, analysis, key, forms
 
+        # a key makes a set only with the forms of more than one language
+        # (RE.create_sets, at the root): of BIG SLAVIC's million keys, twenty
+        # thousand, which this pass finds, and the next gathers the forms of
+        languages = {}                                  # key -> its forms' language, or MANY
+        for _, _, key, taken in projected():
+            language = taken[0].language
+            if len(taken) > 1 and any(form.language != language for form in taken):
+                language = MANY
+            if languages.setdefault(key, language) != language:
+                languages[key] = MANY
+        wanted = {key for key, language in languages.items() if language is MANY}
+        languages = None
         projections = collections.defaultdict(list)     # key -> [form], each once
         seen = collections.defaultdict(set)             # key -> the allomorphs its analyses have
-        for cs, analysis, key, taken in projected():
+        allomorphs = {}                                 # id(analysis) -> allomorphs_of it
+        for cs, analysis, key, taken in projected(wanted):
             projections[key] += taken
             if with_allomorphs:
-                found = allomorphs_of(analysis, chosen[level.name], with_allomorphs)
+                # (an analysis is many words', as their analyses are: _analyses_of_shape)
+                found = allomorphs.get(id(analysis))
+                if found is None:
+                    found = allomorphs[id(analysis)] = allomorphs_of(
+                        analysis, chosen[level.name], with_allomorphs)
                 if found:
                     seen[key].add(found)
+        allomorphs = None
         # keys with two allomorphs of a morph: a key a choice of one, with the
         # forms of the analyses that agree with it
         splits = {}                                     # key -> [(its key for a choice, choice)]
         for key, found in seen.items():
             choices = allomorph_choices(found, rows)
             if choices:
-                splits[key] = [(key + (choice_marker(choice),), choice) for choice in choices]
+                splits[key] = [(key + _code(choice_marker(choice)), choice) for choice in choices]
         seen = None
         if splits:
             for key in splits:
@@ -1028,7 +1474,18 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         scratch = RE.Statistics()
         made, scratch = RE.create_sets(projections, scratch, associated_mels_table,
                                        only_with_mel, root=True)
-        made, scratch = RE.filter_subsets(made, scratch, root=True)
+        made, kept = set(made), RE.filter_subsets(made, scratch, root=True)[0]
+        made = keep_other_splits(made, kept, projected,
+                                 lambda key: split_of[key][0] if key in split_of else key)
+        # from here on a key is its objects (Family.key), as pick_derivation reads it
+        made = {(_key_of_text(made_set[0]),) + made_set[1:] for made_set in made}
+        splits = {_key_of_text(key): [(_key_of_text(split_key), choice)
+                                      for split_key, choice in parts]
+                  for key, parts in splits.items()}
+        split_of = {_key_of_text(split_key): (_key_of_text(key), choice)
+                    for split_key, (key, choice) in split_of.items()}
+        split_rank = {_key_of_text(split_key): n for split_key, n in split_rank.items()}
+        projected = functools.partial(_keys_projected, projected)
         made, scratch = RE.pick_derivation(made, scratch, only_with_mel)
         projections = None
         # the analyses of the keys of the sets made (of the million keys of
@@ -1045,15 +1502,15 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             else:
                 keys = (base,)
             for key in keys:
-                found = by_cs[(level.name, key)]
-                if cs not in found or len(analysis) > len(found[cs]):
-                    found[cs] = analysis
+                found = by_cs[(level.name, key)].setdefault(cs, [])
+                if analysis not in found:
+                    found.append(analysis)
                 for form in taken:
                     how.setdefault((level.name, key, form), (cs, analysis))
                 # shown as the analysis that recognises the most morphs
-                if key not in best or len(analysis) > len(best[key][1]):
+                if key not in best or recognised(analysis) > recognised(best[key][1]):
                     best[key] = (cs, analysis)
-        projected = keyed = structured = None
+        projected = keyed = spans_of = None
 
         told = set()                    # split keys whose families show their allomorphs
 
@@ -1069,7 +1526,8 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         # recognises the most.
         alike = collections.defaultdict(list)
         for made_set in made:
-            alike[(made_set[2], made_set[3])].append(made_set)
+            alike[(made_set[2], made_set[3], focus(made_set[0], best[made_set[0]][1]))].append(
+                made_set)
         # a key split by allomorphs that is still one family (a set's readings
         # have either: *bliz-ŭk-ŭjĭ ~ *bliz-ŭk-ĭjĭ), or whose other allomorph's
         # family is gone in a larger one, is shown as the key; one that is
@@ -1092,29 +1550,26 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             else:
                 always.append((i, member, member_attested))
         level_families = []
-        next_agreeing = collections.defaultdict(set)
         for group in alike.values():
             # (the parts of a split key still one family, alike but for
             # their allomorphs, in the order of their allomorphs' rows)
             group.sort(key=lambda s: (len(s[0]), show(s[0]), split_rank.get(s[0], 0)))
             (key, support, attested, mel) = group[0]
             family = Family(level.name, key, show(key), support, attested, mel)
+            family.over_words = below is None
             others = alternatives(family, group[1:], best, show)
             family.alternatives = [display for _, display in others]
             family.how = {form: how.get((level.name, key, form)) for form in support}
-            # each reconstruction by the analysis that puts it under the key
-            # or one of the others (*kĭrǫgl-ŭjĭ, under *kĭrǫgl-)
+            # each reconstruction by every analysis that puts it under the
+            # key or one of the others (*kĭrǫgl-ŭjĭ, under *kĭrǫgl-), and
+            # shown by the one that recognises the most morphs, the first
             for other in [key] + [other for other, _ in others]:
-                for cs, analysis in by_cs[(level.name, other)].items():
-                    if cs not in family.analyses or len(analysis) > len(family.analyses[cs]):
-                        family.analyses[cs] = analysis
+                for cs, found in by_cs[(level.name, other)].items():
+                    family.splits.setdefault(cs, []).extend(found)
+            for cs, found in family.splits.items():
+                found.sort(key=lambda analysis: -recognised(analysis))
+                family.analyses[cs] = found[0]
             family.analysis = best[key]
-            # the level above takes its forms only as it divides its key
-            structure = morphology.structures_of_shape(
-                morphology.shape(best[key][0], supra), [best[key][1]], level)[0]
-            for made_set in group:
-                for form in made_set[1]:
-                    next_agreeing[form].add(structure)
             family.children.extend(member for _, member, _ in sorted(
                 always + [held for form in attested for held in holders.get(form, ())
                           if held[2] <= attested], key=lambda held: held[0]))
@@ -1123,13 +1578,235 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                 for c in family.children)) if family.children else frozenset()
             family.joined = attested - covered
             level_families.append(family)
+        if rooted:
+            level_families = nest_compounds(level_families)
         level_families.sort(key=lambda f: (sort_key(f.display), len(f.attested)))
         result[level.name] = level_families
         lower = [('family', f) for f in level_families]
-        below, agreeing = level, next_agreeing
+        below = level
     # the analyses of BIG SLAVIC's words, over a hundred MB, not kept with the morphology
     morphology._searched.clear()
     return result
+
+
+def _keys_projected(projected, wanted):
+    """families' projected(wanted), with keys as their objects, not text."""
+    texts = {_text_of_key(key): key for key in wanted}
+    for cs, analysis, text, forms in projected(set(texts)):
+        yield cs, analysis, texts[text], forms
+
+
+def each_root(analyses, keys, apart):
+    """([analysis], [key], [word]) of a root level's keys (keys, as text)
+    of analyses, with a compound's (a key with a word boundary, of apart) a
+    key for each of its roots as well, by its analysis with its other
+    roots CO_ROOT (one_root), and which of its words that root is in
+    (words: None for the others): so a compound is in the family of each
+    of its roots, shown there by that root alone, and in its own; a root it
+    has twice (reduplicated), once."""
+    if apart.isdisjoint(''.join(keys)):
+        return analyses, keys, [None] * len(keys)
+    split = regex.compile('[' + regex.escape(''.join(sorted(apart))) + ']')
+    found_analyses, found_keys, found_words = [], [], []
+    for analysis, key in zip(analyses, keys):
+        found_analyses.append(analysis)
+        found_keys.append(key)
+        found_words.append(None)
+        if not key or apart.isdisjoint(key):
+            continue
+        texts = split.split(key)
+        at = [n for n, (slot, _, _, _) in enumerate(analysis) if slot == ROOT]
+        if len(texts) != len(at):
+            continue
+        word_of = _words_of(analysis)
+        seen = set()
+        for text, n in zip(texts, at):
+            if text not in seen:
+                seen.add(text)
+                found_analyses.append(one_root(analysis, n))
+                found_keys.append(text)
+                found_words.append(word_of[n])
+    return found_analyses, found_keys, found_words
+
+
+def _words_of(analysis):
+    """Which word of its entry each morph of an analysis is in, from 0."""
+    found, word, last_end = [], 0, None
+    for (_, _, start, end) in analysis:
+        if last_end is not None and start > last_end:
+            word += 1
+        found.append(word)
+        last_end = end
+    return found
+
+
+def rootless_words(analyses):
+    """The words of an entry (their numbers, from 0) that an analysis of
+    it has no root in: particles, as bcs se in *boj-a-ti sę."""
+    found = set()
+    for analysis in analyses:
+        words = _words_of(analysis)
+        rooted = {word for word, (slot, _, _, _) in zip(words, analysis) if slot == ROOT}
+        found.update(set(words) - rooted)
+    return found
+
+
+def one_root(analysis, n):
+    """analysis with its roots but its nth morph CO_ROOT: a compound's as it
+    is in the family of that root."""
+    return tuple((CO_ROOT, m, s, e) if slot == ROOT and k != n else (slot, m, s, e)
+                 for k, (slot, m, s, e) in enumerate(analysis))
+
+
+def all_roots(analysis):
+    """analysis with its CO_ROOTs roots again (one_root undone)."""
+    if not any(slot == CO_ROOT for (slot, _, _, _) in analysis):
+        return analysis
+    return tuple((ROOT if slot == CO_ROOT else slot, m, s, e) for (slot, m, s, e) in analysis)
+
+
+def is_compound(key):
+    """Whether a key of a root level is a compound's: roots, words apart."""
+    return any(isinstance(obj, RE.Boundary) for obj in key)
+
+
+def focus(key, analysis):
+    """What a key of a level stands for, which keys with the same reflexes
+    (other readings of one thing, made one family) must share: a compound
+    itself ('compound'), or which of its roots, from the first (0, as a
+    word of one root is)."""
+    if is_compound(key):
+        return 'compound'
+    n = 0
+    for (slot, _, _, _) in analysis:
+        if slot == ROOT:
+            return n
+        n += slot == CO_ROOT
+    return 0
+
+
+def recognised(analysis):
+    """How many morphs an analysis recognises, as a family's analysis is
+    chosen by: a compound's in the family of one of its roots (one_root),
+    those of that root's word."""
+    if not any(morph[0] == CO_ROOT for morph in analysis):
+        return len(analysis)
+    words, last_end = [[]], None
+    for (slot, m, start, end) in analysis:
+        if last_end is not None and start > last_end:
+            words.append([])
+        words[-1].append(slot)
+        last_end = end
+    return next(len(word) for word in words if ROOT in word)
+
+
+def nest_compounds(level_families):
+    """The families of a root level, a compound's (keyed by its roots: see
+    each_root) held in the family of each of its roots instead, in place
+    of what it holds: the root family holds the compound family as a
+    root's holds a stem family. A compound family no root family holds
+    (none of its roots made one) stays among them."""
+    compounds = [f for f in level_families if is_compound(f.key)]
+    if not compounds:
+        return level_families
+    roots = [f for f in level_families if not is_compound(f.key)]
+    having = collections.defaultdict(list)      # attested form -> [root family]
+    for family in roots:
+        for form in family.attested:
+            having[form].append(family)
+    held = collections.defaultdict(list)        # id(root family) -> [compound family]
+    kept = []
+    for compound in compounds:
+        compound.compound = True
+        first = next(iter(compound.attested), None)
+        holders = [family for family in having.get(first, ())
+                   if compound.attested <= family.attested
+                   and any(split_in_both(compound, family, cs) for cs in compound.splits)]
+        for family in holders:
+            held[id(family)].append(compound)
+        if not holders:
+            kept.append(compound)
+    for family in roots:
+        nested = held.get(id(family))
+        if not nested:
+            continue
+        inside = {id(c) for compound in nested for c in compound.children}
+        family.children = [c for c in family.children if id(c) not in inside] + nested
+        family.joined = family.attested - frozenset().union(*(
+            c.attested if isinstance(c, Family) else c.attested_support
+            for c in family.children))
+    return roots + kept
+
+
+def compounds_in(family):
+    """The compound families family holds (nest_compounds)."""
+    return [c for c in getattr(family, 'children', ()) if getattr(c, 'compound', False)]
+
+
+def kind_of(family):
+    """What a family is called: 'compound', or its level ('stem', 'root')."""
+    return 'compound' if getattr(family, 'compound', False) else family.level
+
+
+def split_signature(analysis):
+    """The morphs of an analysis in order, its ROOT as one: how it splits
+    its word, the same for readings that differ only in their sounds
+    (*april-ŭ, *apridl-ŭ), not for other splits (*ok-o, *o-ko)."""
+    return tuple((slot, getattr(m, 'id', None)) for (slot, m, _, _) in analysis)
+
+
+def refines(finer, coarser):
+    """Whether the split finer is coarser or divides it further: coarser
+    with morphs next to its ROOT taken into it (*mat-ŭk-a refines *matk-a,
+    *tapa-ki the undivided *tapaki; neither of *ok-o and *o-ko the other).
+    Splits with other than one ROOT refine only themselves."""
+    if finer == coarser:
+        return True
+    root = (ROOT, None)
+    if finer.count(root) != 1 or coarser.count(root) != 1:
+        return False
+    i, j = finer.index(root), coarser.index(root)
+    before, after = coarser[:j], coarser[j + 1:]
+    return (j <= i and finer[:j] == before and len(after) <= len(finer) - i - 1
+            and finer[len(finer) - len(after):] == after)
+
+
+def keep_other_splits(made, kept, projected, base_of):
+    """kept (the sets of made that RE.filter_subsets keeps), with the sets
+    it left out as subsets of others whose forms no larger set has by the
+    same split or one that divides it further (refines): a family is part
+    of another only as another reading of the same morphs (√mĭrĭznǭ in
+    √mĭrznǭ) or as less divided (√matk, by matk-a, in √mat, by mat-ŭk-a),
+    not as another split of its words (√ok, by ok-o, beside √ko, by o-ko,
+    with bcs ko "who").
+    projected(keys) as in families; base_of: a key split by allomorphs ->
+    the key its analyses have."""
+    lost = made - kept
+    if not lost:
+        return kept
+    containing = collections.defaultdict(list)       # attested form -> sets with it
+    for made_set in made:
+        for form in made_set[2]:
+            containing[form].append(made_set)
+    larger = {}
+    for made_set in lost:
+        rarest = min(made_set[2], key=lambda form: len(containing[form]))
+        larger[made_set] = [other for other in containing[rarest] if made_set[2] < other[2]]
+    wanted = {base_of(s[0]) for s in lost} | {
+        base_of(other[0]) for others in larger.values() for other in others}
+    splits = collections.defaultdict(set)            # (key, supporting form) -> signatures
+    for _, analysis, key, forms in projected(wanted):
+        signature = split_signature(analysis)
+        for form in forms:
+            splits[(key, form)].add(signature)
+
+    def part_of(made_set, other):
+        key, other_key = base_of(made_set[0]), base_of(other[0])
+        return all(any(refines(finer, coarser) for coarser in splits[(key, form)]
+                       for finer in splits[(other_key, form)])
+                   for form in made_set[1])
+    return kept | {made_set for made_set, others in larger.items()
+                   if not any(part_of(made_set, other) for other in others)}
 
 
 def alternatives(family, others, best, show):
@@ -1138,28 +1815,54 @@ def alternatives(family, others, best, show):
     *kĭrǫgl- beside *krǫgl-, each analysed as far as the key is. A key
     analysed less is the same reconstruction undivided (*krǫglŭjĭ, its
     ending not split off; the root √borti beside √bort), and is left out."""
-    morphs = len(best[family.key][1])
+    morphs = recognised(best[family.key][1])
     found, seen = [], {family.display}
     for made_set in others:
         key = made_set[0]
         display = show(key)
-        if len(best[key][1]) >= morphs and display not in seen:
+        if recognised(best[key][1]) >= morphs and display not in seen:
             seen.add(display)
             found.append((key, display))
     return found
 
 
-def groups(family):
+def groups(family, in_sets=None):
     """How many sets or families (by their reflexes) a family groups; a
-    set's several reconstructions are one."""
+    set's several reconstructions are one. Given in_sets, the families
+    below that hold nothing without the reflexes in no set are not
+    counted (see kept)."""
     return len({c.attested if isinstance(c, Family) else c.attested_support
-                for c in family.children})
+                for c in family.children
+                if in_sets is None or not isinstance(c, Family) or kept(c, in_sets)})
 
 
-def interesting(family):
+def interesting(family, in_sets=None):
     """A family that groups more than one thing below it, or reflexes that
-    are in nothing below it."""
-    return groups(family) > 1 or bool(family.joined)
+    are in nothing below it, or a compound (shown in the families of its
+    other roots too, so not all of it); given in_sets, as it is with the
+    reflexes in no set left out (see kept)."""
+    if in_sets is None:
+        return groups(family) > 1 or bool(family.joined) or bool(compounds_in(family))
+    return (groups(family, in_sets) > 1 or bool(family.joined & in_sets)
+            or any(kept(c, in_sets) for c in compounds_in(family)))
+
+
+def in_sets(proto_forms):
+    """The attested forms of a run's sets (its proto-forms). A reflex a
+    family joins that is not among them is in no set: among the stems, a
+    word whose exact reconstruction only one language supports, in a
+    family as its stem matches more; among the roots, such a stem, in a
+    family as its root does."""
+    return frozenset().union(*(proto_form.attested_support for proto_form in proto_forms))
+
+
+def kept(family, in_sets):
+    """Whether family holds anything with the reflexes in no set left out
+    (in_sets: the attested forms of the run's sets): a set, a family below
+    it that holds something, or a reflex it joins that is in a set."""
+    return bool(family.joined & in_sets) or any(
+        kept(child, in_sets) if isinstance(child, Family) else True
+        for child in family.children)
 
 
 def summary(result):
@@ -1168,7 +1871,10 @@ def summary(result):
     for level, fams in result.items():
         merging = [f for f in fams if groups(f) > 1]
         joined = frozenset().union(*(f.joined for f in fams)) if fams else frozenset()
-        notes.append(f'{level} level: {len(fams)} families, {len(merging)} of them group '
+        compounds = {id(c) for f in fams for c in compounds_in(f)}
+        held = (f', and {len(compounds)} compound{"s" if len(compounds) > 1 else ""} in them'
+                if compounds else '')
+        notes.append(f'{level} level: {len(fams)} families{held}, {len(merging)} of them group '
                      f'more than one {"set" if level == next(iter(result)) else "family"}; '
                      f'{len(joined)} reflexes are in a family but in no set below it')
     return notes
@@ -1199,16 +1905,19 @@ def word_sets(family):
     return by_set(c for c in family.children if not isinstance(c, Family))
 
 
-def joined_reconstructions(family, morphology, reflexes=None):
+def joined_reconstructions(family, morphology, reflexes=None, under=None):
     """[(display, functions, correspondences, [supporting forms])] of the
     reflexes family joins (see joined_reflexes): by the analysed
     reconstruction each joins by, as a set of them would be shown, in the
-    order of their displays."""
+    order of their displays; under: the family above it is shown in, as
+    for set_shown."""
     reflexes = family.joined if reflexes is None else reflexes
     found = {}
     for form in family.support:
         if form.attested_support & reflexes:
             how = family.how.get(form)
+            if how is not None and under is not None:
+                how = split_in_both(family, under, how[0]) or how
             key = (morphology.display(*how), how[0]) if how else (form.glyphs, None)
             if key not in found:
                 found[key] = (functions(how[1]) if how else [], [])
@@ -1218,12 +1927,12 @@ def joined_reconstructions(family, morphology, reflexes=None):
                                                         key=lambda kv: sort_key(kv[0][0]))]
 
 
-def joined_sets(family, morphology, reflexes=None):
+def joined_sets(family, morphology, reflexes=None, under=None):
     """[(attested forms, [joined reconstruction])] of the reflexes family
     joins (see joined_reconstructions), a set's several reconstructions
     together, as a set of them would be."""
     found = {}
-    for joined in joined_reconstructions(family, morphology, reflexes):
+    for joined in joined_reconstructions(family, morphology, reflexes, under):
         attested = frozenset().union(*(form.attested_support for form in joined[3]))
         found.setdefault(attested, []).append(joined)
     return sorted(found.items(), key=lambda item: sort_key(item[1][0][0]))
@@ -1270,15 +1979,67 @@ def glosses(forms):
 
 def family_meaning(family):
     """(glosses, differ): what a family means. Its MEL's glosses if it has
-    one, else its reflexes' glosses, the commonest first; differ when it has
-    no MEL and no two of its reflexes share a gloss (*kos-: bcs kosa "hair",
-    rus kostʹ "bone"), which is a family of forms that only look alike."""
+    one, else its reflexes' glosses, the commonest first. differ, when it
+    has no MEL, says it is a family of words that only look alike: a family
+    of the level above the word differs when its words (each set, whatever
+    its reflexes' glosses, and each reflex in no set) fall into groups that
+    share no sense of a gloss (senses: *my-: *my "we", *myti "to wash";
+    *kos-: bcs kosa "hair", rus kostʹ "bone"); a family of a level above
+    that (a root's, whose stems derivation gives meanings of their own),
+    or one that holds compounds (whose meanings are theirs: √ᴬbalje "foot"
+    with ³pali ⁴pjoba "stamp"), when no two of its reflexes share one."""
     mel = family.mel
     if mel is not None and getattr(mel, 'glosses', None):
         return list(mel.glosses), False
-    counts = _gloss_counts(family.attested)
-    return (glosses(family.attested),
-            len(family.attested) > 1 and max(counts.values(), default=0) < 2)
+    found = glosses(family.attested)
+    if len(family.attested) < 2:
+        return found, False
+    over_words = getattr(family, 'over_words', None)
+    if over_words is None:      # (a word set, as the dictionary has it: as its reflexes)
+        children = getattr(family, 'children', None)
+        over_words = children is not None and not any(isinstance(c, Family) for c in children)
+    if not over_words or compounds_in(family):
+        counts = collections.Counter(sense for f in family.attested for sense in senses(f.gloss))
+        return found, max(counts.values(), default=0) < 2
+    return found, _words_by_gloss(family) > 1
+
+
+def senses(gloss):
+    """The senses of a gloss as glosses are compared: split at commas and
+    semicolons, a remark in parentheses aside, in lower case ('this, that':
+    this and that; 'long (time)': long)."""
+    text = regex.sub(r'\([^)]*(\)|$)', '', gloss or '')
+    return {sense.strip().lower() for sense in regex.split(r'[,;]', text) if sense.strip()}
+
+
+def _words_by_gloss(family):
+    """How many groups a family of sets' glossed reflexes fall into, a set's
+    reflexes one word and reflexes that share a sense (senses) together."""
+    parent = {}
+
+    def find(form):
+        while parent[form] is not form:
+            parent[form] = parent[parent[form]]
+            form = parent[form]
+        return form
+
+    def join(a, b):
+        parent[find(a)] = find(b)
+    glossed = [f for f in family.attested if senses(f.gloss)]
+    for form in glossed:
+        parent[form] = form
+    by_sense = {}
+    for form in glossed:
+        for sense in senses(form.gloss):
+            if sense in by_sense:
+                join(form, by_sense[sense])
+            else:
+                by_sense[sense] = form
+    for child in family.children:
+        word = [f for f in getattr(child, 'attested_support', ()) if f in parent]
+        for form in word[1:]:
+            join(form, word[0])
+    return len({find(form) for form in glossed})
 
 
 def meaning_text(found, most=4):
@@ -1309,15 +2070,63 @@ def set_analysis(family, proto_form, exact=False):
     return None if exact else found
 
 
-def set_shown(family, proto_forms, morphology):
+def split_in_both(family, above, cs):
+    """(cs, analysis) by which the reconstruction cs is in family and in
+    above, the family above it that it is shown in (a stem under a root):
+    family's first analysis of it (Family.splits) that above has too; None
+    if none is. Under √ko, oko's stem *ok- is there as *o-ko."""
+    cs = tuple(cs)
+    theirs = {all_roots(analysis) for analysis in getattr(above, 'splits', {}).get(cs, ())}
+    return next(((cs, analysis) for analysis in getattr(family, 'splits', {}).get(cs, ())
+                 if all_roots(analysis) in theirs), None)
+
+
+def keys_under(family, above, morphology):
+    """How family is keyed in above, the family above it that it is shown
+    in: as the analyses that put it in both (split_in_both) give its key,
+    the shortest first, as set_shown has them (and its allomorphs, if its
+    key shows them); its key and its other reconstructions (display,
+    alternatives) if none does. Under √ko the stem *ok- ~ *o-ko is *o-ko;
+    under √on, the stem *o-ni of oni is *on-i."""
+    level = next((lv for lv in morphology.levels if lv.name == family.level), None)
+    theirs = {cs: {all_roots(analysis) for analysis in found}
+              for cs, found in getattr(above, 'splits', {}).items()}
+    given = {morphology.display(cs, analysis, level)
+             for cs, found in getattr(family, 'splits', {}).items() if cs in theirs
+             for analysis in found if all_roots(analysis) in theirs[cs]} if level is not None else ()
+    if not given:
+        return [family.display] + list(family.alternatives)
+    choice = getattr(family.key[-1], 'choice', None) if family.key else None
+    told = f' ({choice_text(choice)})' if choice is not None else ''
+    told = told if told and family.display.endswith(told) else ''
+    return [display + told for display in sorted(given, key=lambda d: (len(d), d))]
+
+
+def set_shown(family, proto_forms, morphology, under=None):
     """How family shows one of its sets (its reconstructions proto_forms):
     [(analysis as a display, functions of its morphs, a proto-form)] of
     each different analysis that puts the set in the family, the shortest
     first, each shown by the reconstruction whose analysis it is. Of a
     set's reconstructions (*kortŭkŭjĭ, *kortkŭjĭ, *korĭtkŭjĭ) often only
-    one has the analysis that puts it in the family (*kortŭk-ŭjĭ)."""
+    one has the analysis that puts it in the family (*kortŭk-ŭjĭ).
+
+    under: the family above that family is shown in (a stem's set under a
+    root): each analysis is one that puts the set in both (split_in_both),
+    as SLAVIC's oko, *ok-o in √ok, is *o-ko in √ko; by none, the set is
+    shown as the family above has it."""
+    ordered = sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs))
+    if under is not None:
+        shown = {}
+        for proto_form in ordered:
+            how = split_in_both(family, under, proto_form.correspondences)
+            if how is not None:
+                shown.setdefault(morphology.display(*how), (functions(how[1]), proto_form))
+        if shown:
+            return [(display, funcs, proto_form) for display, (funcs, proto_form)
+                    in sorted(shown.items(), key=lambda s: (len(s[0]), s[0]))]
+        family = under
     shown = {}
-    for proto_form in sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)):
+    for proto_form in ordered:
         how = set_analysis(family, proto_form, exact=True)
         own = how is not None
         how = how or set_analysis(family, proto_form)
@@ -1410,20 +2219,27 @@ def families_element(parent, result, morphology, set_id, ET):
     that put it in the family, the first the one shown; and as <joined>,
     the reflexes in nothing it holds, with the reconstructions they join
     by. single="yes": it holds one thing and no reflex outside it, which
-    a view may hide (interesting)."""
+    a view may hide (interesting). A compound's family (compound="yes")
+    follows its level's families, held as a <member> by the family of each
+    of its roots (nest_compounds) and not one of them (families counts
+    those)."""
     families_el = ET.SubElement(parent, 'families')
-    ids = {}
+    ids, every = {}, {}
     for level, fams in result.items():
-        for n, family in enumerate(fams, 1):
+        every[level] = list(fams) + list(
+            {id(c): c for family in fams for c in compounds_in(family)}.values())
+        for n, family in enumerate(every[level], 1):
             ids[id(family)] = f'{level}.{n}'
     drops = level_drops(morphology)
     for level, fams in result.items():
         level_el = ET.SubElement(families_el, 'level', name=level, families=str(len(fams)),
                                  drops=' '.join(drops.get(level, ())))
-        for family in fams:
+        for family in every[level]:
             languages = sorted({f.language for f in family.attested})
             attrs = {'id': ids[id(family)], 'level': level, 'key': key_text(family.display),
                      'languages': ' '.join(languages), 'reflexes': str(len(family.attested))}
+            if family.compound:
+                attrs['compound'] = 'yes'
             if not interesting(family):
                 attrs['single'] = 'yes'
             family_el = ET.SubElement(level_el, 'family', attrs)
@@ -1470,13 +2286,6 @@ def _reflexes(forms):
     return frozenset((f.language, f.glyphs, f.gloss) for f in forms)
 
 
-def _written(proto_form):
-    """The reflexes of a set as sets.xml has them: it leaves out those that
-    support the set through a stage-0 form (a form rules have changed)."""
-    return frozenset().union(*(f.attested_support for f in proto_form.supporting_forms
-                               if not isinstance(f, RE.Stage0Form)))
-
-
 def _forms_text(forms):
     return '; '.join(f'{f.language} {f.glyphs}' for f in
                      sorted(forms, key=lambda f: (f.language, f.glyphs)))
@@ -1497,7 +2306,7 @@ def write_families(result, morphology, sets_xml_file, txt_file):
     ids = set_ids(sets_xml_file)
 
     def set_line(attested, proto_forms):
-        sid = ids.get(_reflexes(_written(proto_forms[0])), '?')
+        sid = ids.get(_reflexes(proto_forms[0].attested_support), '?')
         return (sid, reconstructions_text(proto_forms), _forms_text(attested))
 
     def joined_lines(family):
@@ -1515,10 +2324,13 @@ def write_families(result, morphology, sets_xml_file, txt_file):
                     if family.alternatives else '')
             text.append(f'  {key_text(family.display)}   ({", ".join(languages)}){also}')
             for child in subfamilies(family):
-                text.append(f'     {child.level} {key_text(child.display)}')
+                text.append(f'     {kind_of(child)} {key_text(child.display)}')
                 for attested, pfs in word_sets(child):
                     sid, recon, forms = set_line(attested, pfs)
                     text.append(f'        set {sid:>4}  {recon:<28} {forms}')
+                if child.compound:
+                    for line in joined_lines(child):
+                        text.append(f'        + {line}   (in nothing below)')
             for attested, pfs in word_sets(family):
                 sid, recon, forms = set_line(attested, pfs)
                 text.append(f'     set {sid:>4}  {recon:<28} {forms}')

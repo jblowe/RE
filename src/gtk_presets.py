@@ -16,9 +16,16 @@ A menu of the project's presets is above the tree; a setup changed from
 its preset can be saved as a preset, or used as it is. The project chooser
 shows the editor, and remembers what a person chose in re_settings.toml;
 in the main window, RunSetupButton pops it up, with the MEL and fuzzy
-files, to change what the project open runs."""
+files, to change what the project open runs.
+
+A language may read another's column of its table, as a dialect may be
+tried with a sister dialect's correspondences before it has a column of
+its own: right-click it (see column_menu). Its lexicon then says so (·
+tuk's column), and one that a run with one table would leave out, its
+table having no column for it, says no column."""
 import os
 import re
+import xml.etree.ElementTree as ET
 
 import gi
 gi.require_version('Gtk', '3.0')
@@ -26,6 +33,7 @@ from gi.repository import Gdk, GLib, Gtk, Pango
 
 import presets
 import proto_tables
+import read
 import reconstruction_tree
 from gtk_common import (Pane, help_button, make_clickable_button, problem_markup, show_message,
                         wrapped_label)
@@ -54,7 +62,12 @@ HELP = ('<b>What a run reconstructs</b>: the proto-language at the top, with its
         'proto-language to rename it, and Remove Proto-language to undo a split (it offers to '
         'delete the tables made for it).\n\n'
         '<b>Tables</b>: click a proto-language’s table to choose another, or to make one, empty '
-        'or a copy of another; a copy says what it was copied from.')
+        'or a copy of another; a copy says what it was copied from.\n\n'
+        '<b>Columns</b>: right-click a language to read it with another’s column of its table '
+        '(a sister dialect’s, say), to try it before it has a column of its own; its lexicon '
+        'then says <i>· tuk’s column</i>. One whose table has no column for it says <i>no '
+        'column</i>, and is not run until it reads one. To give it its own, duplicate a column '
+        'in the Correspondences sheet.')
 _DRAG = [Gtk.TargetEntry.new('RE-RUN-SETUP-ROWS', Gtk.TargetFlags.SAME_WIDGET, 0)]
 
 
@@ -85,6 +98,9 @@ class RunSetupEditor(Gtk.Box):
         self.in_use = lambda: set()     # the filenames of the tables of the project open
         self._recon = None          # the table of a setup that names none
         self.presets = {}           # name -> RunSetup (None if it cannot be read)
+        self.columns = {}           # language -> the language whose column it reads
+        self._columns_of = {}       # a table's path -> (its modification time, its columns)
+        self._column_menu = None    # the right-click menu open (see _on_button_press)
         self._loading = False
         self.after_dialog = lambda: None    # called when the Save as Preset dialog closes
 
@@ -124,17 +140,18 @@ class RunSetupEditor(Gtk.Box):
         self.view.set_expander_column(self.name_column)    # the tree shows in the names
         value = Gtk.CellRendererCombo(has_entry=False, text_column=0)
         value.connect('changed', self._on_value_chosen)
-        value.connect('editing-started', lambda _cell, combo, _path: combo.set_row_separator_func(
-            lambda model, it: model[it][0] == '') if isinstance(combo, Gtk.ComboBox) else None)
+        value.connect('editing-started', self._on_menu_opened)
+        self._menu = None           # the menu of a lexicon or table open
         column = Gtk.TreeViewColumn('Lexicon or table', value, text=self.VALUE, model=self.CHOICES)
         column.set_cell_data_func(value, self._render_value)
         column.set_expand(True)
         self.view.append_column(column)
         self.view.set_tooltip_text(
             'Untick a language to leave it out of the run; click a lexicon or table to '
-            'choose another. Select languages and click Split Off… to reconstruct them as a '
-            'subgroup; drag rows to move them; double-click a proto-language of a tree to '
-            'rename it')
+            'choose another; right-click a language to read it with another’s column. Select '
+            'languages and click Split Off… to reconstruct them as a subgroup; drag rows to '
+            'move them; double-click a proto-language of a tree to rename it')
+        self.view.connect('button-press-event', self._on_button_press)
         self.view.enable_model_drag_source(Gdk.ModifierType.BUTTON1_MASK, _DRAG,
                                            Gdk.DragAction.MOVE)
         self.view.enable_model_drag_dest(_DRAG, Gdk.DragAction.MOVE)
@@ -170,7 +187,13 @@ class RunSetupEditor(Gtk.Box):
         self.copy_button = Gtk.MenuButton(label='Copy of…', popup=self.copy_menu)
         self.copy_button.set_tooltip_text(
             'A new table for it, a copy of another: what it was copied from is noted in it')
-        for button in (self.empty_table_button, self.copy_button):
+        # for a language with no column, one to read it with
+        self.borrow_menu = Gtk.Menu()
+        self.borrow_button = Gtk.MenuButton(label='Read With…', popup=self.borrow_menu)
+        self.borrow_button.set_tooltip_text(
+            'Read it with another language’s column of the table (a sister dialect’s, say), '
+            'for now; the table stays as it is')
+        for button in (self.empty_table_button, self.copy_button, self.borrow_button):
             button.set_no_show_all(True)
             problem_row.pack_start(button, False, False, 0)
         self.pack_start(problem_row, False, False, 0)
@@ -249,6 +272,7 @@ class RunSetupEditor(Gtk.Box):
     def apply(self, setup):
         """Show setup (a language it gives a lexicon the project does not
         have keeps its own; one not in its tree is not run)."""
+        self.columns = dict(setup.columns)
         self._fill(self.store, setup)
         self.view.expand_all()
         self._refresh()
@@ -334,17 +358,22 @@ class RunSetupEditor(Gtk.Box):
         """The setup the rows show."""
         return self._setup_of(self.store)
 
-    def _setup_of(self, store):
+    def _setup_of(self, store, columns=None):
+        """The setup store's rows show, with columns (by default those
+        chosen) for the languages in them."""
         rows = list(self._walk(store))
         if not rows:
             return presets.DEFAULT
         languages = [row for row in rows if not row[self.PROTO]]
         lexicons = {row[self.NAME]: row[self.VALUE] for row in languages
                     if row[self.VALUE] and row[self.VALUE] != self.own.get(row[self.NAME])}
+        names = {row[self.NAME] for row in languages}
+        columns = {language: source for language, source
+                   in (self.columns if columns is None else columns).items() if language in names}
         if not self.is_tree(store):
             run = [row[self.NAME] for row in languages if row[self.RUN]]
             return presets.RunSetup(None if len(run) == len(languages) else run, lexicons,
-                                    self._table_name(rows[0][self.VALUE]))
+                                    self._table_name(rows[0][self.VALUE]), columns=columns)
         tree, tables = {}, {}
         for row in rows:
             if row[self.PROTO]:
@@ -353,7 +382,7 @@ class RunSetupEditor(Gtk.Box):
                 table = self._table_name(row[self.VALUE])
                 if table and table != row[self.NAME]:
                     tables[row[self.NAME]] = table
-        return presets.RunSetup(None, lexicons, None, tree, tables)
+        return presets.RunSetup(None, lexicons, None, tree, tables, columns)
 
     def recon(self):
         """The table of a run with one; for a tree, the table chosen for a
@@ -370,7 +399,7 @@ class RunSetupEditor(Gtk.Box):
         """setup as the rows would show it."""
         store = Gtk.TreeStore(bool, str, str, Gtk.ListStore, bool)
         self._fill(store, setup)
-        return self._setup_of(store)
+        return self._setup_of(store, setup.columns)
 
     def problems(self):
         """Why the rows cannot be run; [] if they can."""
@@ -381,11 +410,11 @@ class RunSetupEditor(Gtk.Box):
             found = [] if setup.table else ['The project has no table of correspondences.']
             if setup.languages == []:
                 found.append('No language is ticked.')
-            return found
+            return found + self._column_problems()
         found = presets.tree_problems(setup.tree, list(self.lexicons))
         found += [f'{row[self.NAME]} has no table of correspondences.'
                   for row in self._walk(self.store) if row[self.PROTO] and not row[self.VALUE]]
-        return found
+        return found + self._column_problems()
 
     # --- display ---------------------------------------------------------
 
@@ -408,6 +437,13 @@ class RunSetupEditor(Gtk.Box):
             cell.set_property('markup', GLib.markup_escape_text(value) + (
                 f'  <span alpha="60%">· copy of {GLib.markup_escape_text(source)}</span>'
                 if source else '') if value else problem_markup('no table'))
+            return
+        note = self.column_note(model, it)     # a language: the column it reads
+        if note is not None:
+            text, problem = note
+            cell.set_property('markup', GLib.markup_escape_text(value) + '  ' + (
+                problem_markup(text) if problem
+                else f'<span alpha="60%">{GLib.markup_escape_text(text)}</span>'))
 
     # --- editing ---------------------------------------------------------
 
@@ -420,6 +456,150 @@ class RunSetupEditor(Gtk.Box):
         if not row[self.PROTO]:
             row[self.RUN] = not row[self.RUN]
             self._refresh()
+
+    def _on_menu_opened(self, _cell, menu, _path):
+        """Draw the empty row of a menu as a separator. PyGObject takes the
+        menu's floating reference, passed here, and drops it with the Python
+        object: kept, the menu lives till it closes; not, it is gone before
+        it opens, and no lexicon or table can be chosen."""
+        self._menu = menu
+        if isinstance(menu, Gtk.ComboBox):
+            menu.set_row_separator_func(lambda model, it: model[it][0] == '')
+
+    # --- columns: a language read with another's column of its table -----
+
+    def table_columns(self, filename):
+        """The languages the table filename (in the project) has columns
+        for, as its correspondences name them; None if it cannot be read."""
+        if not filename or self.project_path is None:
+            return None
+        path = os.path.join(self.project_path, filename)
+        try:
+            when = os.path.getmtime(path)
+        except OSError:
+            return None
+        known = self._columns_of.get(path)
+        if known is None or known[0] != when:
+            try:
+                columns = read.all_daughter_languages(ET.parse(path))
+            except Exception:
+                columns = None
+            known = self._columns_of[path] = (when, columns)
+        return known[1]
+
+    def _language_table(self, store, it):
+        """(the proto-language, the columns of its table) of the language
+        at it."""
+        parent = store.iter_parent(it)
+        if parent is None:
+            return None, None
+        return store[parent][self.NAME], self.table_columns(store[parent][self.VALUE])
+
+    def column_note(self, store, it):
+        """What the lexicon of the language at it says of the column it
+        reads, (text, whether it is a problem); None if nothing."""
+        language = store[it][self.NAME]
+        source = self.columns.get(language)
+        if source:
+            _proto, columns = self._language_table(store, it)
+            if columns is not None and source not in columns:
+                return f'· {source}’s column, which its table has none of', True
+            return f'· {source}’s column', False
+        if self._unrun(store, it):
+            return '· no column', True
+        return None
+
+    def _unrun(self, store, it):
+        """Whether the language at it is ticked but a run would leave it
+        out: a run with one table (not empty) that has no column for it,
+        and it reads none of another's. (In a tree it gets an empty one:
+        see proto_tables.add_missing_columns.)"""
+        row = store[it]
+        if row[self.PROTO] or not row[self.RUN] or row[self.NAME] in self.columns \
+                or self.is_tree(store):
+            return False
+        _proto, columns = self._language_table(store, it)
+        return bool(columns) and row[self.NAME] not in columns
+
+    def _column_problems(self):
+        found = []
+        for row in self._walk(self.store):
+            source = None if row[self.PROTO] else self.columns.get(row[self.NAME])
+            if source and (row[self.RUN] or self.is_tree()):
+                proto, columns = self._language_table(self.store, row.iter)
+                if columns is not None and source not in columns:
+                    found.append(f'{row[self.NAME]} is to read the column of {source}, which the '
+                                 f'table of {proto} has none of.')
+        return found
+
+    def set_column(self, language, source):
+        """Read language with the column of source (None: its own)."""
+        if source and source != language:
+            self.columns[language] = source
+        else:
+            self.columns.pop(language, None)
+        self.view.queue_draw()
+        self._refresh()
+
+    def column_menu(self, path):
+        """The menu the row at path pops up on a right-click, for a
+        language: Read with the Column of ▸ Its Own, or another of its
+        table's columns. None for a proto-language."""
+        store = self.store
+        it = store.get_iter(path)
+        if store[it][self.PROTO]:
+            return None
+        language = store[it][self.NAME]
+        _proto, columns = self._language_table(store, it)
+        current = self.columns.get(language)
+        choices = Gtk.Menu()
+
+        def choice(label, source):
+            item = Gtk.CheckMenuItem(label=label, draw_as_radio=True, active=current == source)
+            item.connect('activate', lambda _item: self.set_column(language, source))
+            choices.append(item)
+        choice('Its Own', None)
+        others = [c for c in columns or () if c != language]
+        if others:
+            choices.append(Gtk.SeparatorMenuItem())
+        for column in others:
+            choice(column, column)
+        top = Gtk.MenuItem(label='Read with the Column of')
+        top.set_submenu(choices)
+        menu = Gtk.Menu()
+        menu.append(top)
+        menu.show_all()
+        self._column_menu = menu    # kept, as a menu dropped is gone (see _on_menu_opened)
+        return menu
+
+    def _on_button_press(self, view, event):
+        if event.type != Gdk.EventType.BUTTON_PRESS or event.button != 3:
+            return False
+        found = view.get_path_at_pos(int(event.x), int(event.y))
+        menu = self.column_menu(found[0]) if found else None
+        if menu is None:
+            return False
+        menu.popup_at_pointer(event)
+        return True
+
+    def _first_unrun(self):
+        """The first language a run would leave out for want of a column
+        (an iter; see _unrun), or None."""
+        return next((row.iter for row in self._walk(self.store)
+                     if self._unrun(self.store, row.iter)), None)
+
+    def _fill_borrow_menu(self, it):
+        """The Read With… button's menu: the columns of the table of the
+        language at it."""
+        for item in self.borrow_menu.get_children():
+            self.borrow_menu.remove(item)
+        language = self.store[it][self.NAME]
+        _proto, columns = self._language_table(self.store, it)
+        for column in columns or ():
+            item = Gtk.MenuItem(label=column)
+            item.connect('activate', lambda _item, column=column: self.set_column(language, column))
+            self.borrow_menu.append(item)
+        self.borrow_menu.show_all()
 
     def _on_value_chosen(self, _cell, path, chosen):
         row = self.store[path]
@@ -747,6 +927,13 @@ class RunSetupEditor(Gtk.Box):
         tableless = self._tableless()
         if tableless is not None:
             problems = [f'{self.store[tableless][self.NAME]} has no table of correspondences:']
+        unrun = None if problems or self.project_path is None else self._first_unrun()
+        if unrun is not None:       # not a problem: it is just not run
+            proto, _columns = self._language_table(self.store, unrun)
+            problems = [f'{self.store[unrun][self.NAME]} has no column in the table of {proto}, '
+                        f'so it is not run:']
+            self._fill_borrow_menu(unrun)
+        self.borrow_button.set_visible(unrun is not None)
         self.problems_label.set_markup(problem_markup(problems[0] if problems else ''))
         for button in (self.empty_table_button, self.copy_button):
             button.set_visible(tableless is not None)

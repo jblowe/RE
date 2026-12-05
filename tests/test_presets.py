@@ -265,6 +265,19 @@ def choose(editor, name, value):
     editor._on_value_chosen(None, path(editor, name), it)
 
 
+def open_menu(editor, name):
+    """Open the lexicon or table menu of the row of name, as a click on it
+    does; returns the menu (a Gtk.ComboBox)."""
+    import gc
+    from gi.repository import Gtk
+    editor.view.set_cursor(Gtk.TreePath.new_from_string(path(editor, name)),
+                           editor.view.get_column(2), True)
+    gc.collect()        # no Python object holds it now
+    menus = [w for w in editor.view.get_children() if isinstance(w, Gtk.ComboBox)]
+    assert menus, f'the menu of {name} did not open'
+    return menus[0]
+
+
 FLAT = [(0, None, 'P', 'P.T.correspondences.xml'), (1, True, 'a', 'a.data.xml'),
         (1, True, 'b', 'b.data.xml')]
 
@@ -280,6 +293,21 @@ def test_the_chooser_shows_the_run_as_the_preset_chosen_has_it(chooser):
     assert editor.preset() == 'BIG' and not editor.changed()
     assert [r[0] for r in editor.store[path(editor, 'a')][editor.CHOICES]] \
         == ['a.data.xml', 'a.BIG.data.xml']
+
+
+def test_a_lexicon_chosen_from_its_menu_is_the_one_read(chooser, project):
+    dialog = chooser()
+    editor = dialog.setup_editor
+    menu = open_menu(editor, 'a')
+    assert [r[0] for r in menu.get_model()] == ['a.data.xml', 'a.BIG.data.xml']
+    menu.set_active(1)
+    assert rows(editor)[1:] == [(1, True, 'a', 'a.BIG.data.xml'), (1, True, 'b', 'b.data.xml')]
+    # read as opening the project reads it: the run and the Lexicons
+    settings = read.read_settings(str(project), 'P', None,
+                                  setup=dialog.get_selected()['run_setup'])
+    assert files(settings) == {'a': 'a.BIG.data.xml', 'b': 'b.data.xml'}
+    assert [f.glyphs for f in read.read_attested_lexicons(settings)['a'].forms] == ['tika']
+    assert open_menu(editor, 'P')       # and a table's menu opens too
 
 
 def test_a_setup_changed_is_remembered_with_its_preset(chooser):
@@ -482,6 +510,39 @@ def use(window, preset=None, setup=None, mel=None, fuzzy=None, recon='T'):
 
 def label(window):
     return window.run_setup_button.label.get_text()
+
+
+def run_in(window):
+    """Batch All Upstream in the window, as a click does, till it is done
+    (after any run going, as opening the project starts one): the texts
+    the line beside the spinner said while it ran."""
+    import time
+    from gi.repository import Gtk
+
+    def finish():
+        deadline = time.monotonic() + 60
+        while window.running and time.monotonic() < deadline:
+            Gtk.main_iteration_do(True)
+        assert not window.running
+    finish()
+    said = []
+    show = window._show_phase
+    window._show_phase = lambda text, loads: (said.append(text), show(text, loads))[1]
+    window.on_batch_all_upstream()
+    finish()
+    del window._show_phase
+    return said
+
+
+def test_a_run_says_what_it_is_doing_then_when_it_was_done(window):
+    said = run_in(window)
+    making = said.index('Making sets')
+    assert making and all(text.startswith('Parsing ') for text in said[:making])
+    assert said[making:] == ['Making sets', 'Finding isolates', 'Showing results']
+    done = window.run_status.get_text()
+    assert done.startswith('✓ Done at ') and done.endswith(' s.')     # what it made: the Log
+    run_in(window)
+    assert window.run_status.get_text().endswith(' s. Since the last run: 0 sets gained, 0 lost.')
 
 
 def test_the_window_names_what_it_runs(window):

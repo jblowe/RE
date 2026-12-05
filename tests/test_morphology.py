@@ -32,15 +32,18 @@ def table(rows=()):
 
 
 def a_morphology(**kw):
-    """ROOT SFX? END?: SFX *ka, END (inflection) *ti and *pa; ROOT at least
-    two segments."""
+    """ROOT SFX? END?: SFX *ka, END (inflection) *ti and *pa; ROOT of the
+    shape ..+, two segments or more, matched against the syllable types of
+    table() (a run gives it its own table's)."""
     args = dict(canon='ROOT SFX? END?',
                 morphs=[Morph('DIM', 'SFX', 'diminutive', 'ka', {}),
                         Morph('INF', 'END', 'infinitive', 'ti', {}),
                         Morph('NOM', 'END', 'nominative', 'pa', {})],
-                kinds={'END': 'inflection'}, minimum={ROOT: 2})
+                kinds={'END': 'inflection'}, shapes={ROOT: '..+'})
     args.update(kw)
-    return Morphology(**args)
+    m = Morphology(**args)
+    m.listed_correspondences(table().correspondences)
+    return m
 
 
 def parameters(rows=(), morph=None):
@@ -129,10 +132,78 @@ def test_a_word_is_a_root_and_the_listed_morphs_the_canon_allows():
     assert shown(m, cs_of('tapatika')) == ['tapati-ka', 'tapatika']
 
 
-def test_a_root_has_at_least_its_minimum():
+def test_a_root_s_shape_may_say_how_many_segments_it_has_at_least():
     assert shown(a_morphology(), cs_of('tati')) == ['ta-ti', 'tati']
-    assert shown(a_morphology(minimum={ROOT: 3}), cs_of('tati')) == ['tati']
-    assert shown(a_morphology(minimum={ROOT: 3}), cs_of('tapati')) == ['tapa-ti', 'tapati']
+    assert shown(a_morphology(shapes={ROOT: '...+'}), cs_of('tati')) == ['tati']
+    assert shown(a_morphology(shapes={ROOT: '...+'}), cs_of('tapati')) == ['tapa-ti', 'tapati']
+
+
+def with_shape(pattern, rows=()):
+    """a_morphology with this shape for the ROOT, and the table (of rows) it
+    is used with, whose syllable types the shape is matched against."""
+    t = table(rows)
+    m = a_morphology(shapes={ROOT: pattern})
+    m.listed_correspondences(t.correspondences)
+    return m, t
+
+
+def test_a_root_has_its_shape():
+    # C+VC*|VC+: a vowel, with a consonant before or after it; not a vowel
+    # alone, nor two vowels
+    m, t = with_shape('C+VC*|VC+')
+    assert shown(m, cs_of('pati', t)) == ['pa-ti']
+    assert shown(m, cs_of('apti', t)) == ['ap-ti']
+    assert shown(m, cs_of('ati', t)) == []
+    assert shown(a_morphology(shapes={}), cs_of('ati')) == ['a-ti', 'ati']
+
+
+def test_words_alike_but_for_their_syllable_types_have_the_roots_that_fit():
+    # kuti and iuti have the same morph in the same place, *ti, so the same
+    # analyses but for their roots' shapes: ku fits C+VC*, iu does not
+    m, t = with_shape('C+VC*|VC+')
+    assert shown(m, cs_of('kuti', t)) == ['ku-ti']
+    assert shown(m, cs_of('iuti', t)) == []
+    assert shown(m, cs_of('kuti', t)) == ['ku-ti']
+
+
+def test_the_analyses_tried_are_those_whose_roots_fit():
+    # ta-ti comes before tati, but its root is too short for ...+: the one
+    # analysis tried is tati
+    m = a_morphology(shapes={ROOT: '...+'})
+    cs = cs_of('tati')
+    assert [m.display(cs, a) for a in m.analyses_of_shape(m.shape(cs), (), 1)] == ['tati']
+
+
+def test_a_root_s_shape_is_met_by_any_of_its_rows_syllable_types():
+    # *i is a V, and a y in the row i-weak: the shape is of the proto-forms,
+    # whichever of their rows a reconstruction has
+    m, t = with_shape('C+y', [('i-weak', '', 'y', 'i', 'i', 'i')])
+    assert shown(m, cs_of('piti', t)) == ['pi-ti']
+
+
+def test_a_root_s_shape_holds_in_a_morphology_read_back_from_a_checkpoint():
+    m, t = with_shape('C+VC*|VC+')
+    back = pickle.loads(pickle.dumps(m))
+    assert back.shapes == {ROOT: 'C+VC*|VC+'}
+    assert shown(back, cs_of('ati', t)) == []
+    assert shown(back, cs_of('pati', t)) == ['pa-ti']
+
+
+def test_a_shape_must_be_a_pattern_for_a_slot_of_the_canon():
+    with pytest.raises(ValueError, match='shape of the slot ROOT'):
+        Morphology('ROOT END?', shapes={ROOT: 'C+('})
+    with pytest.raises(ValueError, match='shape for slots'):
+        Morphology('ROOT END?', shapes={'SFX': 'C'})
+
+
+def test_a_root_without_its_shape_is_in_no_family():
+    # x ta-ti and y ta-pa share a root *ta, but a root that must end in a
+    # consonant (C+VC+) cannot be *ta, and *tati and *tapa are two vowels
+    entries = {'x': [('tati', 'to ta')], 'y': [('tapa', 'ta')]}
+    _, families = run(entries, morph=a_morphology(shapes={}))
+    assert [f.display for f in families['root']] == ['√ta']
+    _, families = run(entries, morph=a_morphology(shapes={ROOT: 'C+VC+'}))
+    assert families['root'] == []
 
 
 def test_a_morph_boundary_the_form_marks_must_fall_between_morphs():
@@ -147,7 +218,101 @@ def test_each_word_is_analysed_by_itself():
     m = a_morphology()
     assert shown(m, cs_of('kuku tapati')) == ['kuku tapa-ti', 'kuku tapati']
     # each word must have an analysis: with roots of three or more, *ti has none
-    assert shown(a_morphology(minimum={ROOT: 3}), cs_of('ti tapati')) == []
+    assert shown(a_morphology(shapes={ROOT: '...+'}), cs_of('ti tapati')) == []
+
+
+# ── how bound a slot's morph is ─────────────────────────────────────────────────
+
+def with_refl(bound='affix word', canon='ROOT SFX? END? REFL?'):
+    """a_morphology with REFL *ku after the ending, as bound as bound, and
+    left out of the stem as END is."""
+    return a_morphology(canon=canon,
+                        morphs=[Morph('DIM', 'SFX', 'diminutive', 'ka', {}),
+                                Morph('INF', 'END', 'infinitive', 'ti', {}),
+                                Morph('NOM', 'END', 'nominative', 'pa', {}),
+                                Morph('REFL', 'REFL', 'reflexive', 'ku', {})],
+                        kinds={'END': 'inflection', 'REFL': 'inflection'},
+                        bounds={'REFL': bound})
+
+
+def slots(m, cs):
+    """The slots of each analysis of cs."""
+    return sorted(tuple(slot for (slot, _, _, _) in a) for a in m.analyses(cs))
+
+
+def test_a_morph_bound_as_a_word_stands_beyond_a_space_with_no_root():
+    # bcs bojati se: REFL a word of its own, leaning on the word before; as
+    # an affix too, fused (rus bojatʹsja)
+    m = with_refl('affix word')
+    assert slots(m, cs_of('tapati ku')) == [(ROOT, 'END', 'REFL'), (ROOT, 'REFL')]
+    assert shown(m, cs_of('tapati ku')) == ['tapa-ti ku', 'tapati ku']
+    assert (ROOT, 'END', 'REFL') in slots(m, cs_of('tapatiku'))
+    # bound as an affix only, as every slot is unless it says otherwise, *ku
+    # beyond a space is a word with its root
+    assert slots(with_refl('affix'), cs_of('tapati ku')) == \
+        [(ROOT, 'END', ROOT), (ROOT, ROOT)]
+
+
+def test_a_slot_bound_only_beyond_a_boundary_is_not_read_inside_a_word():
+    m = with_refl('word')
+    assert all('REFL' not in a for a in slots(m, cs_of('tapatiku')))
+    assert slots(m, cs_of('tapati ku')) == [(ROOT, 'END', 'REFL'), (ROOT, 'REFL')]
+
+
+def test_a_clitic_is_read_beyond_an_equals_sign_and_not_beyond_a_space():
+    m = with_refl('clitic')
+    assert slots(m, cs_of('tapati=ku')) == [(ROOT, 'END', 'REFL'), (ROOT, 'REFL')]
+    assert all('REFL' not in a for a in slots(m, cs_of('tapati ku')))
+
+
+def test_a_morph_whose_slot_comes_first_leans_on_the_word_after_it():
+    # a proclitic, as Limbu kha=: the canon puts its slot before the root
+    m = with_refl('clitic', canon='REFL? ROOT SFX? END?')
+    assert slots(m, cs_of('ku=tapati')) == [('REFL', ROOT), ('REFL', ROOT, 'END')]
+    # where the canon cannot place it, the word has its root, as it would
+    # with no morph bound so
+    assert slots(with_refl('affix word'), cs_of('ku tapati')) == \
+        [(ROOT, ROOT), (ROOT, ROOT, 'END')]
+
+
+def test_a_word_that_leans_on_another_is_left_out_of_a_level_that_sets_its_slot_aside():
+    m = with_refl('affix word')
+    cs = cs_of('tapati ku')
+    assert keys(m, cs, 'stem') == {'tapa', 'tapati'}
+    assert keys(m, cs, 'root') == {'tapa', 'tapati'}
+    stem, root = m.levels[1:]
+    assert shown(m, cs, stem) == ['tapa-', 'tapati']
+    assert shown(m, cs, root) == ['√tapa', '√tapati']
+    # the word level keeps it, with the boundary
+    assert keys(m, cs, 'word') == {'tapati ku'}
+
+
+def test_a_word_that_leans_on_another_joins_its_stem_family():
+    # x's REFL is a word of its own, y has none: one stem, *tapa-
+    entries = {'x': [('tapati ku', 'to tapa oneself')], 'y': [('tapati', 'to tapa')]}
+    _, families = run(entries, morph=with_refl('affix word'))
+    assert ['x tapati ku', 'y tapati'] in [members(f) for f in families['stem']]
+    _, families = run(entries, morph=with_refl('affix'))
+    assert ['x tapati ku', 'y tapati'] not in [members(f) for f in families['stem']]
+
+
+def test_how_bound_a_slot_is_must_be_said_in_its_degrees_for_a_slot_of_the_canon():
+    with pytest.raises(ValueError, match='bound as loose'):
+        with_refl('affix loose')
+    with pytest.raises(ValueError, match='slots the morph canon'):
+        Morphology('ROOT END?', bounds={'REFL': 'word'})
+    with pytest.raises(ValueError, match='affix only'):
+        Morphology('ROOT END?', bounds={ROOT: 'word'})
+    # affix alone is as every slot is, and not kept
+    assert Morphology('ROOT END?', bounds={'END': 'affix'}).bounds == {}
+
+
+def test_a_morphology_read_back_keeps_how_bound_its_slots_are():
+    m = with_refl('affix word')
+    cs = cs_of('tapati ku')
+    read_back = pickle.loads(pickle.dumps(m))
+    assert read_back.bounds == {'REFL': frozenset({'affix', 'word'})}
+    assert slots(read_back, cs) == slots(m, cs)
 
 
 def test_the_same_morph_may_be_more_than_one_correspondence():
@@ -197,6 +362,16 @@ def test_suprasegmentals_are_left_out_of_parsing_and_keys():
     assert keys(m, cs, 'stem', supra={'́'}) == {'tapa', 'tapati'}
 
 
+def test_a_key_has_the_segments_of_a_listed_morph_it_keeps():
+    # the listed *ka is one place of two proto-segments, k and a
+    m = affixes(DIM=['si'])
+    t = table()
+    (dim,) = m.listed_correspondences(t.correspondences)
+    cs = cs_of('tapa', t) + (dim,) + cs_of('ti', t)
+    assert keys(m, cs, 'stem') == {'tapaka'}
+    assert keys(m, cs, 'root') == {'tapa'}
+
+
 def test_a_morphology_read_back_analyses_and_keys_as_before():
     # (in a checkpoint) without what it keeps to go faster, which it makes
     # anew: keys of the proto-segments of this program (segment), as before
@@ -227,7 +402,8 @@ XML = """<tableOfCorr>
   <morphology>
     <canon value="PFX? ROOT SFX* END?">
       <slot name="END" kind="inflection"/>
-      <slot name="ROOT" min="2"/>
+      <slot name="ROOT" shape="C+VC*|VC+"/>
+      <slot name="SFX" bound="clitic affix"/>
       <level name="base" slots="PFX ROOT"/>
     </canon>
     <morph id="O" slot="PFX" function="around"><proto>o</proto></morph>
@@ -241,7 +417,7 @@ XML = """<tableOfCorr>
 
 
 def describe(m):
-    return (m.canon, m.kinds, m.minimum,
+    return (m.canon, m.kinds, m.shapes, m.bounds,
             [(l.name, sorted(l.slots)) for l in m.declared_levels],
             [(x.id, x.slot, x.function, x.proto, x.reflexes) for x in m.morphs])
 
@@ -249,11 +425,18 @@ def describe(m):
 def test_a_morphology_section_is_read():
     m = morphology.read_morphology(ET.fromstring(XML))
     assert describe(m) == (
-        'PFX? ROOT SFX* END?', {'END': 'inflection'}, {ROOT: 2},
+        'PFX? ROOT SFX* END?', {'END': 'inflection'}, {ROOT: 'C+VC*|VC+'},
+        {'SFX': frozenset({'affix', 'clitic'})},
         [('base', ['PFX', 'ROOT'])],
         [('O', 'PFX', 'around', 'o', {}),
          ('ADJ.LONG', 'END', 'definite adj.', 'ĭjĭ', {'rus': ['ij', 'yj']}),
          ('NEW', 'SFX', '', '', {})])
+
+
+def test_a_slot_s_retired_min_is_refused_and_says_what_to_write():
+    with pytest.raises(ValueError, match=r'min="2", which is no longer read.*shape="\.\.\+"'):
+        morphology.read_morphology(ET.fromstring(XML.replace(
+            '<slot name="ROOT" shape="C+VC*|VC+"/>', '<slot name="ROOT" min="2"/>')))
 
 
 def test_a_table_without_one_has_no_morphology():
@@ -271,6 +454,8 @@ def test_what_is_written_is_read_back():
     root = ET.Element('tableOfCorr')
     morphology.morphology_element(root, m, ET)
     assert describe(morphology.read_morphology(root)) == describe(m)
+    # how bound a slot is, in the order of the degrees
+    assert root.find('morphology/canon/slot[@name="SFX"]').get('bound') == 'affix clitic'
 
 
 def test_a_table_keeps_its_morphology_when_saved(tmp_path):
@@ -440,7 +625,7 @@ def affixes(**listed):
                       [Morph('PA', 'PFX', '', 'pa', reflexes('PA')),
                        Morph('DIM', 'SFX', '', 'ka', reflexes('DIM')),
                        Morph('INF', 'END', '', 'ti', reflexes('INF'))],
-                      {'END': 'inflection'}, minimum={ROOT: 2})
+                      {'END': 'inflection'}, shapes={ROOT: '..+'})
 
 
 def test_the_run_notes_where_a_listed_morph_is_matched():
@@ -558,18 +743,31 @@ def test_a_run_s_statistics_index_the_morphs_of_its_sets():
 
 # ── families ────────────────────────────────────────────────────────────────────
 
-def run(entries, morph=None):
+def run(entries, morph=None, rows=()):
     """The word sets and the families of a project with lexicons
-    {language: [(form, gloss)]}."""
-    params = parameters(morph=morph)
+    {language: [(form, gloss)]} (and rows, as table has them)."""
+    params = parameters(rows, morph=morph)
     lexicons = [RE.Lexicon(lg, [RE.ModernForm(lg, f, g, f'{lg}.{i}')
                                 for i, (f, g) in enumerate(forms)])
                 for lg, forms in entries.items()]
     word_sets, statistics = RE.batch_upstream(lexicons, params, False, True, None)
-    words = [types.SimpleNamespace(attested_support=s[2], glyphs=
+    words = [types.SimpleNamespace(attested_support=s[2], correspondences=s[0], glyphs=
                                    RE.correspondences_as_proto_form_string(s[0]))
              for s in word_sets]
     return words, morphology.families(params.morphology, statistics, words, None, False)
+
+
+def test_a_run_says_what_it_is_doing_as_it_goes():
+    # REgtk shows it beside its spinner: a language at a time, the sets,
+    # then each level of families, named as the morphology names them
+    said = []
+    params = parameters()
+    lexicons = [RE.Lexicon(lg, [RE.ModernForm(lg, f, 'g', f'{lg}.{i}')
+                                for i, f in enumerate(forms)])
+                for lg, forms in {'x': ['tapati'], 'y': ['tapapa']}.items()]
+    word_sets, statistics = RE.batch_upstream(lexicons, params, False, True, None, said.append)
+    morphology.families(params.morphology, statistics, [], None, False, progress=said.append)
+    assert said == ['Parsing x', 'Parsing y', 'Making sets', 'Stem families', 'Root families']
 
 
 def members(family):
@@ -577,7 +775,7 @@ def members(family):
 
 
 def family_of(families, level, form):
-    language, glyphs = form.split()
+    language, glyphs = form.split(None, 1)
     return [f for f in families[level]
             if any(a.language == language and a.glyphs == glyphs for a in f.attested)]
 
@@ -628,6 +826,29 @@ def test_a_family_whose_reflexes_share_no_gloss_says_its_meanings_differ():
     assert morphology.in_no_set(family) == family.attested
 
 
+def test_a_family_whose_sets_share_no_gloss_says_its_meanings_differ():
+    # as SLAVIC's *my-: *my "we" and *myti "to wash", each set's reflexes
+    # sharing its gloss
+    _, families = run({'x': [('tapati', 'to tap'), ('tapapa', 'a pat')],
+                       'y': [('tapati', 'to tap'), ('tapapa', 'a pat')]})
+    (family,) = family_of(families, 'stem', 'x tapati')
+    assert len(family.children) == 2
+    assert morphology.family_meaning(family) == (['a pat', 'to tap'], True)
+    # a reflex in no set that shares a gloss with a set joins its word
+    _, families = run({'x': [('tapati', 'to tap'), ('tapapa', 'to tap')],
+                       'y': [('tapati', 'to tap')]})
+    (family,) = family_of(families, 'stem', 'x tapati')
+    assert morphology.family_meaning(family) == (['to tap'], False)
+    # glosses are compared by their senses
+    assert morphology.senses('this, that') == {'this', 'that'}
+    assert morphology.senses('Long (time)') == {'long'}
+    assert morphology.senses('head (archaic or poetic') == {'head'}
+    _, families = run({'x': [('tapati', 'this, that'), ('tapapa', 'this')],
+                       'y': [('tapati', 'this, that')]})
+    (family,) = family_of(families, 'stem', 'x tapati')
+    assert morphology.family_meaning(family)[1] is False
+
+
 def test_a_root_family_holds_the_stem_families():
     words, families = run({'x': [('tapati', 'to tap'), ('tapakati', 'to tap a little')],
                            'y': [('tapapa', 'a tap'), ('tapakapa', 'a little tap')]})
@@ -640,25 +861,156 @@ def test_a_root_family_holds_the_stem_families():
     assert not root.joined
 
 
-def test_a_root_family_takes_a_form_by_the_analysis_of_its_stem_family():
-    # tapapa is tapa-pa or ta-papa: its stem family *tapa- has it as
-    # tapa-pa, so its root is tapa, and it is not in a root *-papa with
-    # x papa "father" (as SLAVIC's oko, stem *ok-, was in a root *-ko with
-    # bcs ko "who")
+def tapapa():
+    """(morphology, families) of x and y tapapa "eye", and x papa "father":
+    tapapa is tapa-pa or ta-papa, and nothing in the morphology says which."""
     morph = a_morphology(canon='PFX? ROOT END?',
                          morphs=[Morph('TA', 'PFX', 'prefix ta-', 'ta', {}),
                                  Morph('NOM', 'END', 'nominative', 'pa', {})],
-                         minimum={ROOT: 3})
+                         shapes={ROOT: '...+'})
     _, families = run({'x': [('tapapa', 'eye'), ('papa', 'father')],
                        'y': [('tapapa', 'eye')]}, morph=morph)
+    return morph, families
+
+
+def test_a_root_family_takes_a_form_by_every_analysis():
+    # tapapa is in √tapa, and in √papa with x papa "father" (as SLAVIC's
+    # oko, ok-o or o-ko, is in √ok and in √ko with bcs ko "who"). √papa
+    # says it has tapapa as ta-papa, so the look-alike shows as one.
+    morph, families = tapapa()
     (stem,) = family_of(families, 'stem', 'x tapapa')
     assert stem.display == 'tapa-'
-    assert family_of(families, 'root', 'x papa') == []
-    (root,) = family_of(families, 'root', 'x tapapa')
-    assert root.display == '√tapa' and members(root) == ['x tapapa', 'y tapapa']
-    assert root.children == [stem]
-    assert [(slot, end - start) for (slot, _, start, end) in root.analysis[1]] == [
-        ('ROOT', 4), ('END', 2)]
+    assert sorted(r.display for r in family_of(families, 'root', 'x tapapa')) == [
+        '√papa', '√tapa']
+    (papa,) = family_of(families, 'root', 'x papa')
+    assert members(papa) == ['x papa', 'x tapapa', 'y tapapa']
+    (how,) = [analysis for form, (_, analysis) in papa.how.items()
+              if form.language == 'x' and form.glyphs == 'tapapa']
+    assert [(slot, end - start) for (slot, _, start, end) in how] == [('PFX', 2), ('ROOT', 4)]
+
+
+def test_a_family_has_every_analysis_that_puts_a_reconstruction_in_it():
+    morph, families = tapapa()
+    (stem,) = family_of(families, 'stem', 'x tapapa')
+    ((cs, found),) = stem.splits.items()
+    assert [morph.display(cs, analysis) for analysis in found] == ['tapa-pa', 'ta-papa', 'tapapa']
+    assert stem.analyses[cs] is found[0]        # the one it is shown by
+
+
+def test_a_stem_in_a_root_is_shown_by_the_analysis_that_puts_it_in_both():
+    # the stem *tapa- ~ *ta-papa is in √tapa as tapa-pa and in √papa as
+    # ta-papa (as SLAVIC's *ok-, oko, is *o-ko in √ko): its key and its
+    # set are shown so there
+    morph, families = tapapa()
+    (stem,) = family_of(families, 'stem', 'x tapapa')
+    roots = {root.display: root for root in family_of(families, 'root', 'x tapapa')}
+    ((_, proto_forms),) = morphology.word_sets(stem)
+    assert morphology.keys_under(stem, roots['√papa'], morph) == ['ta-papa']
+    assert [shown[:2] for shown in morphology.set_shown(stem, proto_forms, morph, roots['√papa'])] == [
+        ('ta-papa', ['prefix ta-'])]
+    assert morphology.keys_under(stem, roots['√tapa'], morph) == ['tapa-']
+    assert [shown[:2] for shown in morphology.set_shown(stem, proto_forms, morph, roots['√tapa'])] == [
+        ('tapa-pa', ['nominative'])]
+    # by itself, the stem is shown as it is in the Stems
+    assert [shown[:2] for shown in morphology.set_shown(stem, proto_forms, morph)] == [
+        ('tapa-pa', ['nominative'])]
+
+
+def compounds():
+    """(morphology, families) of x and y kapa "foot" and kapa tiku
+    "stamp", x tiku "fall" and y kapa puti "knee" (as HALE73's ³pali,
+    ³pali ⁴pjoba, ⁴pja-lə, ³pəle ²puʈi): a morphology of ROOT SFX?, whose
+    root families hold the word sets (HALE73's ROOT SFX*)."""
+    morph = a_morphology(canon='ROOT SFX?', kinds={},
+                         morphs=[Morph('DIM', 'SFX', 'diminutive', 'ka', {})])
+    _, families = run({'x': [('kapa', 'foot'), ('kapa tiku', 'stamp'), ('tiku', 'fall')],
+                       'y': [('kapa', 'foot'), ('kapa tiku', 'stamp'), ('kapa puti', 'knee')]},
+                      morph=morph)
+    return morph, families
+
+
+def test_a_compound_is_in_the_family_of_each_of_its_roots_and_its_own_inside_them():
+    # kapa tiku is in √kapa and in √tiku, as STEDT has it; its own family,
+    # keyed by its roots, a √ before each, is held in each of theirs as a
+    # stem family is in its root's, and is not listed among them
+    morph, families = compounds()
+    roots = {f.display: f for f in families['root']}
+    assert sorted(roots) == ['√kapa', '√tiku']
+    kapa, tiku = roots['√kapa'], roots['√tiku']
+    (compound,) = morphology.compounds_in(kapa)
+    assert morphology.compounds_in(tiku) == [compound]
+    assert compound.compound and compound.display == '√kapa √tiku'
+    assert morphology.kind_of(compound) == 'compound' and morphology.kind_of(kapa) == 'root'
+    assert members(compound) == ['x kapa tiku', 'y kapa tiku']
+    assert [w.glyphs for w in compound.children] == ['kapa tiku']
+    # √kapa holds the set *kapa beside it, and joins y kapa puti, a compound
+    # of one language, which makes no family of its own
+    assert [c.glyphs for c in kapa.children if not isinstance(c, morphology.Family)] == ['kapa']
+    assert members(types.SimpleNamespace(attested=kapa.joined)) == ['y kapa puti']
+    assert members(types.SimpleNamespace(attested=tiku.joined)) == ['x tiku']
+    # in each root's family it is shown by its roots, and its set by the
+    # analysis that puts it in both
+    assert morphology.keys_under(compound, kapa, morph) == ['√kapa √tiku']
+    ((_, proto_forms),) = morphology.word_sets(compound)
+    assert [s[0] for s in morphology.set_shown(compound, proto_forms, morph, tiku)] == ['kapa tiku']
+    assert morphology.interesting(tiku) and morphology.groups(kapa) == 2
+
+
+def test_a_compound_s_family_is_written_once_and_held_by_its_roots():
+    morph, families = compounds()
+    root = ET.Element('sets')
+    morphology.families_element(root, families, morph, lambda proto_form: None, ET)
+    (level,) = root.iter('level')
+    assert level.get('families') == '2'
+    by_key = {f.get('key'): f for f in level.iter('family')}
+    assert sorted(by_key) == ['√kapa', '√kapa √tiku', '√tiku']
+    compound = by_key['√kapa √tiku']
+    assert compound.get('compound') == 'yes'
+    for key in ('√kapa', '√tiku'):
+        assert [m.get('ref') for m in by_key[key].iter('member')] == [compound.get('id')]
+    notes = morphology.summary(families)
+    assert notes == ['root level: 2 families, and 1 compound in them, 1 of them group more '
+                     'than one set; 2 reflexes are in a family but in no set below it']
+
+
+def test_a_word_one_reading_has_as_a_particle_is_no_root_s_in_another(monkeypatch):
+    # x u is *u or *o: x tapati ku is *tapa-ti ku, REFL a word of its own, or
+    # *tapati ko, a compound of a root *ko; it is in no √ko with y ko, as
+    # bcs bojati se, *boj-a-ti sę, is in no √se as *boj-a-ti se
+    entries = {'x': [('tapati ku', 'to tapa oneself')], 'y': [('ko', 'a ko'), ('tapati', 'to tapa')]}
+    rows = [('o', '', 'V', 'o', 'u', 'o')]
+    _, families = run(entries, morph=with_refl('affix word'), rows=rows)
+    assert family_of(families, 'root', 'y ko') == []
+    assert family_of(families, 'root', 'x tapati ku')
+    # (were its readings each judged alone, it would be)
+    monkeypatch.setattr(morphology, 'rootless_words', lambda analyses: set())
+    _, families = run(entries, morph=with_refl('affix word'), rows=rows)
+    assert [members(f) for f in family_of(families, 'root', 'y ko')] == [['x tapati ku', 'y ko']]
+
+
+def test_a_split_refines_itself_and_the_splits_it_divides_further():
+    R, E, S, P = (ROOT, None), ('END', 'NOM'), ('SFX', 'DIM'), ('PFX', 'TA')
+    assert morphology.refines((R, E), (R, E))
+    assert morphology.refines((R, S, E), (R, E))        # *mat-ŭk-a, *matk-a
+    assert morphology.refines((R, E), (R,))             # *tapa-ki, *tapaki undivided
+    assert morphology.refines((P, R, S, E), (P, R, E))
+    assert not morphology.refines((R,), (R, E))
+    assert not morphology.refines((R, E), (P, R))       # *ok-o, *o-ko
+    assert not morphology.refines((P, R), (R, E))
+    assert not morphology.refines((R, E, R), (R, E))    # two roots: only itself
+
+
+def test_a_form_in_a_set_is_in_the_families_only_by_its_set_s_reconstruction():
+    # x k is *k or *q, y's only *k: x kapa, in the set *kapa with y kapa, is
+    # not also *qa-pa, in a stem family *qa- with y qati (as SLAVIC's bcs
+    # oblak, in *obolkŭ, was not to be *o-blak-ŭ beside rus óblako)
+    entries = {'x': [('kapa', 'a cloud')], 'y': [('kapa', 'a cloud'), ('qati', 'to cloud')]}
+    words, families = run(entries, rows=[('q', '', 'C', 'q', 'k', 'q')])
+    assert [(w.glyphs, members(types.SimpleNamespace(attested=w.attested_support)))
+            for w in words] == [('kapa', ['x kapa', 'y kapa'])]
+    assert family_of(families, 'stem', 'y qati') == []
+    (stem,) = family_of(families, 'stem', 'x kapa')
+    assert stem.display == 'ka-' and stem.children == words
 
 
 def test_a_word_set_is_a_child_of_its_stem_family():
@@ -971,10 +1323,10 @@ NOM = Morph('NOM', 'END', 'nominative', 'a', {})                   # regular
 
 def innovating(*morphs, rows=()):
     """PFX? ROOT SFX? END?: the regular SFX *ka and END *ti (inflection), and
-    morphs, innovations; ROOT at least two segments."""
+    morphs, innovations; ROOT two segments or more."""
     m = Morphology('PFX? ROOT SFX? END?',
                    [Morph('DIM', 'SFX', '', 'ka', {}), Morph('INF', 'END', '', 'ti', {})]
-                   + list(morphs), {'END': 'inflection'}, minimum={ROOT: 2})
+                   + list(morphs), {'END': 'inflection'}, shapes={ROOT: '..+'})
     return parameters(rows, morph=m)
 
 

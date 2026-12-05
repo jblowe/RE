@@ -8,7 +8,9 @@ An entry is a word, a set (Words): its reconstruction and meaning, then its
 reflexes; or a family (Stems, Roots): its key and meaning, then the sets
 it holds, each by its analysis (*kortŭk-ŭjĭ) and the functions of its
 morphs, with its reflexes. A reflex's gloss is given where it is not the
-entry's meaning. A root family's entry holds its stem families. A key,
+entry's meaning. A root family's entry holds its stem families, each,
+and its sets, by the analysis that puts it in the root (under √ko, the
+stem *ok- is *o-ko, with a prefix o-; under √ok, *ok-o). A key,
 or a set, that has other reconstructions shows the first, and a … that
 unfolds the others (« folds them again): which comes first is arbitrary.
 How many reflexes and languages an entry has is beside its key when
@@ -28,7 +30,7 @@ gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, Pango
 
 import morphology
-from gtk_common import Pane, beside, link_color, plural
+from gtk_common import Pane, beside, link_color, plural, unshared_option, name_unshared
 
 NO_RUN = 'Run Batch All Upstream to make the sets of the dictionary.'
 WORD = morphology.WORD
@@ -141,8 +143,18 @@ class DictionaryWindow(Gtk.Window):
         self.hide_single.set_tooltip_text(
             'A family that holds one set, and no reflex outside it, says no more than '
             'the set does: tick to hide those')
-        self.hide_single.set_no_show_all(True)       # shown among families only
-        bar.pack_start(self.hide_single, False, False, 0)
+        # reflexes in no set, in a family only as their stem (or root) matches
+        self.hide_unshared, self.unshared_note = unshared_option(lambda: self._fill())
+        hides = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=10)
+        for widget in (self.hide_unshared, self.unshared_note, self.hide_single):
+            hides.pack_start(widget, False, False, 0)
+        hides.show_all()
+        self.hide_button = Gtk.MenuButton(label='Hide ▾', popover=Gtk.Popover())
+        self.hide_button.get_popover().add(hides)
+        self.hide_button.set_tooltip_text('Leave out families, or reflexes in them')
+        self.hide_button.show_all()
+        self.hide_button.set_no_show_all(True)       # shown among families only
+        bar.pack_start(self.hide_button, False, False, 0)
         self.show_counts = Gtk.CheckButton(label='Counts')
         self.show_counts.set_tooltip_text(
             'Beside each key, how many reflexes the family has, in how many languages, and its MEL')
@@ -290,6 +302,7 @@ class DictionaryWindow(Gtk.Window):
         if not self._shown(family):
             self.search.set_text('')
             if not self._shown(family):
+                self.hide_unshared.set_active(False)
                 self.hide_single.set_active(False)
             self._fill()
         self._scroll_to(family)
@@ -313,19 +326,36 @@ class DictionaryWindow(Gtk.Window):
         family that is one set, a root family that is one stem family;
         among the sets, it is not there: no set is hidden."""
         levels = list(self.families or ())
-        self.hide_single.set_visible(self.level != WORD)
+        self.hide_button.set_visible(self.level != WORD)
+        self.hide_unshared.set_sensitive(self.sets is not None)
         if self.level in levels:
             i = levels.index(self.level)
+            name_unshared(self.hide_unshared, self.unshared_note,
+                          'word' if i == 0 else levels[i - 1], self.level)
             held = 'set' if i == 0 else f'{levels[i - 1]} family'
             self.hide_single.set_label(f'Hide {self.level} families that have only one {held}')
             self.hide_single.set_tooltip_text(
                 f'A {self.level} family that holds one {held}, and no reflex outside it, '
                 f'says no more than the {held} does: tick to hide those')
 
+    def _in_sets(self):
+        """The attested forms of the run's sets, if the reflexes in no set
+        are hidden (see gtk_common.unshared_option), else None."""
+        if not self.hide_unshared.get_active() or self.sets is None:
+            return None
+        found = getattr(self, '_in_sets_of', (None, None))
+        if found[0] is not self.sets:
+            found = self._in_sets_of = (self.sets, frozenset().union(
+                *(word_set.attested for word_set in self.sets)))
+        return found[1]
+
     def _shown(self, family):
-        if (isinstance(family, morphology.Family) and self.hide_single.get_active()
-                and not morphology.interesting(family)):
-            return False
+        if isinstance(family, morphology.Family):
+            in_sets = self._in_sets()
+            if in_sets is not None and not morphology.kept(family, in_sets):
+                return False
+            if self.hide_single.get_active() and not morphology.interesting(family, in_sets):
+                return False
         text = fold(self.search.get_text()).strip()
         return not text or text in self._entry(family).haystack
 
@@ -394,7 +424,8 @@ class DictionaryWindow(Gtk.Window):
         self._cancel_fill()
         if self.level is None:
             return
-        chosen_by = (self.level, fold(self.search.get_text()).strip(), self.hide_single.get_active())
+        chosen_by = (self.level, fold(self.search.get_text()).strip(), self.hide_single.get_active(),
+                     self.hide_unshared.get_active())
         if chosen_by == self._filled_for:
             return
         self._clear()
@@ -496,18 +527,19 @@ class DictionaryWindow(Gtk.Window):
         self._put(text, *tags, 'fold')
         self._folds.append((start, self._offset(), fold))
 
-    def _key(self, family, entry, tags, meanings):
+    def _key(self, family, entry, tags, meanings, keys=None):
         """A family's key, or a set's reconstruction, the others folded (a
-        set's each a link to it), its meaning, and its counts when Counts is
-        ticked: written then (see _show_counts), not hidden till then, as
+        set's each a link to it; a family's keys, if not all of them: keys),
+        its meaning, and its counts when Counts is ticked: written then (see _show_counts), not hidden till then, as
         GTK, finding the place under the pointer in a line with hidden text,
         could take a byte past the end of the line, and abort (Stems after
         Roots in BIG SLAVIC)."""
         if isinstance(family, WordSet):
             first, *others = [(f'*{pf.glyphs}', pf) for pf in family.proto_forms]
         else:
-            first = (morphology.key_text(family.display), family)
-            others = [(morphology.key_text(a), None) for a in family.alternatives]
+            first, *rest = keys or [family.display] + family.alternatives
+            first = (morphology.key_text(first), family)
+            others = [(morphology.key_text(a), None) for a in rest]
         self._fold(first, others, tags, ('alternative',))
         if meanings:
             self._put(f'   ‘{meanings}’', *tags, 'meaning')
@@ -534,39 +566,76 @@ class DictionaryWindow(Gtk.Window):
             self._put('\n', 'line1')
             self._reflexes(sorted(family.attested, key=self._order), entry, 'line1')
             return
-        subfamilies = morphology.subfamilies(family)
-        if morphology.one_below(family) is not None:
+        in_sets = self._in_sets()
+        subfamilies = [child for child in morphology.subfamilies(family)
+                       if in_sets is None or morphology.kept(child, in_sets)]
+        compounds = [child for child in subfamilies if child.compound]
+        subfamilies = [child for child in subfamilies if not child.compound]
+        if subfamilies and morphology.one_below(family) is not None:
             # a root that is its one stem: the stem's sets are the root's
+            reflexes = morphology.in_no_set(family)
             self._sets(subfamilies[0], entry, 1, joined=morphology.joined_sets(
-                family, self.morph, morphology.in_no_set(family)))
+                family, self.morph, reflexes if in_sets is None else reflexes & in_sets),
+                under=family)
             return
+        # a stem, and its sets, by the analyses that put them in the root:
+        # under √ko, the stem *ok- is *o-ko
         for child in subfamilies:
             child_entry = self._entry(child)
             self._put('\n', 'subhead')
             meanings = (morphology.meaning_text(child_entry.meanings, 2)
                         if child_entry.meanings and child_entry.meanings != entry.meanings else '')
-            self._key(child, child_entry, ('subhead',), meanings)
-            self._sets(child, child_entry, 2)
-        self._sets(family, entry, 1, own_only=bool(subfamilies))
+            self._key(child, child_entry, ('subhead',), meanings,
+                      keys=morphology.keys_under(child, family, self.morph))
+            self._sets(child, child_entry, 2, under=family)
+        self._sets(family, entry, 1, own_only=bool(subfamilies), compounds=compounds)
 
-    def _sets(self, family, entry, depth, own_only=False, joined=None):
+    def _compound(self, compound, family, entry):
+        """A compound's family in that of one of its roots (family, its
+        entry): a subhead, its roots each after a √ (√ᴬbalje √ᴮbjaː), and
+        its sets by the analyses that put them in both."""
+        compound_entry = self._entry(compound)
+        self._put('\n', 'subhead')
+        if id(compound) not in self._marks:     # (show_entry: in the first root's)
+            self._marks[id(compound)] = self.buffer.create_mark(
+                None, self.buffer.get_end_iter(), True)
+        meanings = (morphology.meaning_text(compound_entry.meanings, 2)
+                    if compound_entry.meanings and compound_entry.meanings != entry.meanings
+                    else '')
+        self._key(compound, compound_entry, ('subhead',), meanings,
+                  keys=morphology.keys_under(compound, family, self.morph))
+        self._sets(compound, compound_entry, 2, under=family)
+
+    def _sets(self, family, entry, depth, own_only=False, joined=None, under=None,
+              compounds=()):
         """family's sets, and the reconstructions it joins reflexes in none
         of them by (joined: those, from morphology.joined_sets), a line each
         as a set's, in the order of their analyses; own_only: no sets, and
         only the reflexes no family below it has (a root's, beside its
-        stems)."""
+        stems); under: the family it is shown in, each by the analysis that
+        puts it in both (morphology.set_shown); compounds: the compound
+        families it holds, each among its lines by its roots."""
         line = f'line{depth}'
         lines = []
+        for compound in compounds:
+            key = morphology.keys_under(compound, family, self.morph)[0]
+            lines.append((key.replace(morphology.RADICAL, ''), 0, 'compound', compound))
         if not own_only:
             for attested, proto_forms in morphology.word_sets(family):
-                shown = morphology.set_shown(family, proto_forms, self.morph)
+                shown = morphology.set_shown(family, proto_forms, self.morph, under)
                 lines.append((shown[0][0], len(proto_forms), 'set', (shown, attested)))
         if joined is None:
-            joined = morphology.joined_sets(family, self.morph)
+            in_sets = self._in_sets()
+            joined = morphology.joined_sets(
+                family, self.morph, family.joined if in_sets is None else family.joined & in_sets,
+                under=under)
         for attested, reconstructions in joined:
             lines.append((reconstructions[0][0], len(reconstructions), 'joined',
                           (attested, reconstructions)))
         for display, n, kind, item in sorted(lines, key=lambda l: (l[0], l[1], l[2])):
+            if kind == 'compound':
+                self._compound(item, family, entry)
+                continue
             self._put('\n', line)
             if kind == 'joined':
                 # reconstructions in no set: as a set's are, but not links

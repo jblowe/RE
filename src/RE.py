@@ -1,4 +1,5 @@
 import itertools
+import operator
 import read
 import regex as re
 import os
@@ -552,7 +553,7 @@ class FuzzyForm(AlternateForm):
 class ProjectSettings:
     def __init__(self, directory_path, mel_filename, attested, proto_languages,
                  target, upstream, downstream, other, fuzzy_filename=None,
-                 context_match_type=None, merges_filename=None):
+                 context_match_type=None, merges_filename=None, columns=None):
         self.mel_filename = (os.path.join(directory_path,
                                           mel_filename)
                              if mel_filename else None)
@@ -571,6 +572,9 @@ class ProjectSettings:
         # cognate sets (see merges.py).
         self.merges_filename = (os.path.join(directory_path, merges_filename)
                                 if merges_filename else None)
+        # {language: the language whose column of its table it reads}, where
+        # not its own (see proto_tables.borrow_columns)
+        self.columns = dict(columns or {})
 
 class Statistics:
     def __init__(self):
@@ -663,14 +667,15 @@ def expanded_contexts(rule, i, sound_classes):
 # context. In order to implement Panini's principle for double-sided
 # contexts, we compute an auxiliary table mapping (c, nextc) to a
 # function blocked_given, where blocked_given is a function that takes
-# the last correspondence parsed and checks whether the transition to
-# nextc from the current correspondence c is blocked given that last
-# correspondence.
+# the last correspondence parsed and the slot c was parsed in, and checks
+# whether the transition to nextc from the current correspondence c is
+# blocked given those. (A row blocks another only in the slots they
+# share, so a block may also depend on the slot alone.)
 #
 # The end of the word is not a correspondence, so a correspondence that
 # Panini's principle keeps from ending the word is recorded in the same
 # table under (c, WORD_END): a function of the correspondence parsed before
-# c that says whether c may not be the last one.
+# c and of c's slot that says whether c may not be the last one.
 class _WordEnd:
     def __repr__(self):
         return 'WORD_END'
@@ -797,13 +802,17 @@ def _take_boundaries(c, side):
 class NextMap(collections.defaultdict):
     """next_correspondence_map's {c: the correspondences that may follow c},
     with across: {(c, nextc): the boundary, '-' or '=', that nextc may
-    follow c across only}, by a context that names it."""
-    def __init__(self, default_factory=set, across=None):
+    follow c across only}, by a context that names it; and narrowed:
+    {(c, nextc): the slots nextc may take after c}, where Panini's
+    principle blocks it in its others only."""
+    def __init__(self, default_factory=set, across=None, narrowed=None):
         super().__init__(default_factory)
         self.across = across if across is not None else {}
+        self.narrowed = narrowed if narrowed is not None else {}
 
     def __reduce__(self):
-        return (NextMap, (self.default_factory, self.across), None, None, iter(self.items()))
+        return (NextMap, (self.default_factory, self.across, self.narrowed),
+                None, None, iter(self.items()))
 
 def next_correspondence_map(parameters):
     regex = parameters.syllable_canon.regex
@@ -859,8 +868,22 @@ def next_correspondence_map(parameters):
             return True
         return c1.expanded_context[1] < c2.expanded_context[1]
 
-    def make_blocked_given(correspondence):
-        return lambda last: matches_this_left_context(correspondence, last)
+    def shared_slots(c, c2):
+        """The slots of c that c2 has too: where c2 could stand in c's place
+        (see the Panini section below)."""
+        return frozenset(c.syllable_types) & frozenset(c2.syllable_types)
+
+    def make_blocked_given(clauses, c):
+        """blocked_given for c, from clauses (c2, slots): blocked when c was
+        parsed in one of slots and, for a c2, the correspondence parsed before
+        c (last) is one c2's left context matches; for None, whatever it is.
+        A function of last and of the slot c was parsed in."""
+        every_slot = frozenset(c.syllable_types)
+        clauses = tuple((c2, None if slots >= every_slot else slots) for c2, slots in clauses)
+        return lambda last, slot: any(
+            (slots is None or slot in slots) and
+            (c2 is None or (last is not None and matches_this_left_context(c2, last)))
+            for c2, slots in clauses)
 
     def seen_past_boundary(rest, c, side):
         """Whether c, across a boundary, is what a context element that
@@ -928,6 +951,19 @@ def next_correspondence_map(parameters):
     # places the morph, they neither block a row nor are blocked by one.
     # (NOM *i, listed in y only and so final only, _#, would else keep the
     # regular *i from ending a word in every language.)
+    #
+    # A row blocks another only where it could stand itself: in the slots
+    # of the syllable canon the two share (shared_slots). HALE73's *o / _p,
+    # in slot V only (a vowel before a final), blocks the context-free *o of
+    # slots R, V where *o is a V before a final p, but not where it is an R,
+    # a whole rhyme, before the onset p of *-pa: *ᴮblo-pa is the general
+    # row's. Two rows with no slot in common block nothing. Where the
+    # blocker has every slot of the other, the transition goes, as it
+    # always has; where it has only some, the transition stays, with the
+    # slots it is blocked in: those the next correspondence may not take
+    # after c (next_map.narrowed) or those c may not have been parsed in
+    # (a clause of the blocked_given function, which the tokenizer asks
+    # with the slot it parsed c in).
     rows = parameters.table.correspondences
     listed = frozenset(correspondences[len(rows):])
     with_left_context = collections.defaultdict(list)
@@ -937,9 +973,17 @@ def next_correspondence_map(parameters):
             with_left_context[c2.proto_form].append(c2)
         if c2.context[1] is not None:
             with_right_context[c2.proto_form].append(c2)
+    def in_slots(slots, c):
+        """For Debug.panini: where c is blocked, if not in every slot."""
+        return '' if slots >= frozenset(c.syllable_types) else f" in slot {','.join(sorted(slots))}"
+
+    # (c, nextc) -> the slots nextc is blocked in after c
+    next_blocked = collections.defaultdict(frozenset)
+    # (c, nextc) -> [(c2, the slots c is blocked in before nextc)]: c2 None
+    # unconditionally, else when what is before c is left of c2
+    before_blocked = collections.defaultdict(list)
     for c in [parameters.table.initial_marker] + correspondences:
-        nextcs = next_map[c]
-        nextcs_ = list(nextcs)
+        nextcs_ = list(next_map[c])
         nextcs_set = set(nextcs_)
         for nextc1 in nextcs_:
             if nextc1 in listed:
@@ -955,24 +999,29 @@ def next_correspondence_map(parameters):
                     # rules X / Z_R where Y is more specific than Z.
                     if (more_specific_left_context(nextc2, nextc1) and
                         nextc2.expanded_context[1] == nextc1.expanded_context[1]):
-                        nextcs.remove(nextc1)
+                        slots = shared_slots(nextc1, nextc2)
+                        if not slots:
+                            continue
+                        next_blocked[(c, nextc1)] |= slots
                         if Debug.panini:
-                            print(f"{nextc1} after {c} is blocked unconditionally by the more specific {nextc2} by Panini's principle.")
-                        break
+                            print(f"{nextc1} after {c} is blocked unconditionally by the more specific {nextc2} by Panini's principle{in_slots(slots, nextc1)}.")
         # both cases below need more_specific_right_context(c2, c), i.e. a
         # right context on c2
         for c2 in (() if c in listed else with_right_context[c.proto_form]):
             if (c != c2) and (c.proto_form == c2.proto_form):
+                slots = shared_slots(c, c2)
+                if not slots:
+                    continue
                 # X / R_Y unconditionally blocks all rules X / R_Z where Y
                 # is more specific than Z from transitioning to
                 # correspondences matching the context Y.
                 if (more_specific_right_context(c2, c) and
                     c2.expanded_context[0] == c.expanded_context[0]):
-                    for nextc in list(nextcs):
+                    for nextc in nextcs_:
                         if matches_context(nextc, c2, bypass_supra=False):
-                            nextcs.remove(nextc)
+                            before_blocked[(c, nextc)].append((None, slots))
                             if Debug.panini:
-                                print(f"{c} before {nextc} is blocked by the more specific {c2} by Panini's principle.")
+                                print(f"{c} before {nextc} is blocked by the more specific {c2} by Panini's principle{in_slots(slots, c)}.")
                 # The mixed case which isn't resolvable now: X / Y_Z
                 # conditionally blocks all rules X / V_W where Y and Z
                 # are more specific than V and W. At parse time, if
@@ -981,11 +1030,29 @@ def next_correspondence_map(parameters):
                 # lenition rules exercise this case a lot.
                 elif (more_specific_left_context(c2, c) and
                       more_specific_right_context(c2, c)):
-                    for nextc in list(nextcs):
+                    for nextc in nextcs_:
                         if matches_context(nextc, c2, bypass_supra=False):
-                            blocked_given_map[(c, nextc)] = make_blocked_given(c2)
+                            before_blocked[(c, nextc)].append((c2, slots))
                             if Debug.panini:
-                                print(f"{c} before {nextc} is conditionally blocked by the more specific {c2} by Panini's principle.")
+                                print(f"{c} before {nextc} is conditionally blocked by the more specific {c2} by Panini's principle{in_slots(slots, c)}.")
+
+    # A transition blocked in every slot goes; one blocked in some keeps
+    # the others.
+    for (c, nextc), slots in next_blocked.items():
+        if slots >= frozenset(nextc.syllable_types):
+            next_map[c].discard(nextc)
+        else:
+            next_map.narrowed[(c, nextc)] = tuple(s for s in nextc.syllable_types
+                                                  if s not in slots)
+    for (c, nextc), clauses in before_blocked.items():
+        if nextc not in next_map[c]:
+            continue
+        unconditionally = frozenset().union(*(slots for c2, slots in clauses if c2 is None))
+        if unconditionally >= frozenset(c.syllable_types):
+            next_map[c].discard(nextc)
+            next_map.narrowed.pop((c, nextc), None)
+        else:
+            blocked_given_map[(c, nextc)] = make_blocked_given(clauses, c)
 
     # Word-final: X / R_Y, where Y includes #, keeps X / R_Z (Y more
     # specific than Z) from ending the word, like it keeps it from going on
@@ -1001,21 +1068,20 @@ def next_correspondence_map(parameters):
                     or '#' not in c2.expanded_context[1]
                     or not more_specific_right_context(c2, c)):
                 continue
+            slots = shared_slots(c, c2)
+            if not slots:
+                continue
             if c2.expanded_context[0] == c.expanded_context[0]:
-                final_blockers[c].append(None)        # unconditionally
+                final_blockers[c].append((None, slots))      # unconditionally
                 if Debug.panini:
-                    print(f"{c} cannot end a word: the more specific {c2} blocks it by Panini's principle.")
+                    print(f"{c} cannot end a word: the more specific {c2} blocks it by Panini's principle{in_slots(slots, c)}.")
             elif more_specific_left_context(c2, c):
-                final_blockers[c].append(c2)          # after what c2 is left of
+                final_blockers[c].append((c2, slots))        # after what c2 is left of
                 if Debug.panini:
-                    print(f"{c} at the end of a word is conditionally blocked by the more specific {c2} by Panini's principle.")
+                    print(f"{c} at the end of a word is conditionally blocked by the more specific {c2} by Panini's principle{in_slots(slots, c)}.")
 
-    def make_final_blocked(blockers):
-        return lambda last: any(c2 is None or
-                                (last is not None and matches_this_left_context(c2, last))
-                                for c2 in blockers)
-    for c, blockers in final_blockers.items():
-        blocked_given_map[(c, WORD_END)] = make_final_blocked(blockers)
+    for c, clauses in final_blockers.items():
+        blocked_given_map[(c, WORD_END)] = make_blocked_given(clauses, c)
 
     return next_map, blocked_given_map
 
@@ -1284,11 +1350,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     for (c, nextc), symbol in getattr(next_map, 'across', {}).items():
         across_after.setdefault(c, {})[nextc] = symbol
 
+    listed_or_boundary = listed | {morph_boundary}
+
     def placed(parse):
-        if not any(c in listed or c is morph_boundary for c in parse):
+        if listed_or_boundary.isdisjoint(parse):
             return True
-        cs, breaks = without_morph_boundaries(parse)
-        return morphology.can_place(cs, breaks, supra_segmentals)
+        cs, breaks = without_morph_boundaries(parse) if morph_boundary in parse else (parse, ())
+        return morphology.can_place(cs, breaks, supra)
 
     def crossed_morph_boundary(parse):
         """Whether parse ends in a morph boundary (but suprasegmentals)."""
@@ -1322,6 +1390,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         if not accessor(c) and not c.innovation:
             blank[c.proto_form].append(c)
     longest_blank = max((len(proto) for proto in blank), default=0)
+    # most parses have no such run, which these find quickly: a run begins
+    # with a correspondence whose proto-form begins one of those proto-forms,
+    # and its proto-forms, one after another, are in the parse's
+    beginning = frozenset(c for c in correspondences
+                          if c.proto_form and any(proto.startswith(c.proto_form) for proto in blank))
+    blank_text = re.compile('|'.join(map(re.escape, blank))) if blank else None
+    proto_form_of = operator.attrgetter('proto_form')
     MAX_VARIANTS = 16
 
     def neighbour(parse, i, step):
@@ -1343,10 +1418,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         """parse, each run of its correspondences that spells the proto-form
         of a listed morph blank here, where the morph may go, as that morph:
         every way of doing so, but parse itself."""
+        if (beginning.isdisjoint(parse)
+                or blank_text.search(''.join(map(proto_form_of, parse))) is None):
+            return []
         n = len(parse)
         spans = collections.defaultdict(list)   # i -> [(j, Listed)]
         for i in range(n):
-            if isinstance(parse[i], Boundary) or not parse[i].proto_form:
+            if parse[i] not in beginning:
                 continue
             text = ''
             for j in range(i, n):
@@ -1369,18 +1447,25 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         if not spans:
             return []
         variants = []
+        first, last = min(spans), max(spans)
+        made = list(parse[:first])      # the variant so far: build adds to it and takes back
 
-        def build(i, made, changed):
+        def build(i, changed):
             if len(variants) >= MAX_VARIANTS:
                 return
-            if i == n:
+            if i > last:                # no run begins from here on
                 if changed:
-                    variants.append(tuple(made))
+                    variants.append(tuple(made) + parse[i:])
                 return
             for (j, morph) in spans.get(i, ()):
-                build(j, made + [morph], True)
-            build(i + 1, made + [parse[i]], changed)
-        build(0, [], False)
+                made.append(morph)
+                build(j, True)
+                made.pop()
+            made.append(parse[i])
+            build(i + 1, changed)
+            made.pop()
+        build(first, False)
+        build = None            # (a cycle: see morphology's _search)
         return variants
 
     @lru_cache(maxsize=None)
@@ -1397,6 +1482,10 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     for (c, nextc), blocked_given in blocked_given_map.items():
         blocked_after.setdefault(c, {})[nextc] = blocked_given
     no_blocks = {}
+    # next_map.narrowed as last -> {next correspondence -> the slots it may take}
+    narrowed_after = {}
+    for (c, nextc), slots in getattr(next_map, 'narrowed', {}).items():
+        narrowed_after.setdefault(c, {})[nextc] = slots
     # correspondences whose right context is only the end of the word
     word_final_only = frozenset(c for c in correspondences
                                 if c.context[1] and c.expanded_context[1] == {'#'}
@@ -1524,13 +1613,16 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                                   f"after {last_label} given {ll_label}")
                 return (True, f"blocked by Panini's principle after {last_label}")
 
-        def gen(position, parse, last, lastlast, syllable_parse):
+        def gen(position, parse, last, lastlast, syllable_parse, last_slot):
             '''We generate context and "phonotactic" sensitive parses recursively,
             making sure to skip over suprasegmental features when matching
             contexts.
 
             parse is the path so far: one list for the whole search, which
             each step appends to before going deeper and pops after.
+            last_slot is the slot last was parsed in (None for the start of a
+            word), which Panini's principle may block it in (see
+            next_correspondence_map).
             '''
             # we can abandon parses that we know can't be completed
             # to satisfy the syllable canon. for DEMO93 this cuts the
@@ -1547,6 +1639,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 #filler = '. ' * len(parse)
                 #statistics.add_debug_note(f'{filler}{len(parse)}, {form}, *{correspondences_as_proto_form_string(parse)}, {correspondences_as_ids(parse)}, {syllable_parse}')
             blocked = blocked_after.get(last, no_blocks)
+            narrowed = narrowed_after.get(last)
             needs = across_after.get(last)
             if position >= form_length:
                 # check whether the last token's right context had a word final
@@ -1555,7 +1648,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 may_end = (last.context[1] is None or
                            '#' in last.expanded_context[1])
                 blocked_given = blocked.get(WORD_END)
-                if may_end and blocked_given is not None and blocked_given(lastlast):
+                if may_end and blocked_given is not None and blocked_given(lastlast, last_slot):
                     if track:
                         left_ann = _format_left(parse)
                         _note_dead_end(position,
@@ -1584,7 +1677,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             b = BOUNDARIES.get(form[position]) if position < form_length else None
             if b is not None and b.kind == 'morph':
                 parse.append(b)
-                gen(position + 1, parse, last, lastlast, syllable_parse)
+                gen(position + 1, parse, last, lastlast, syllable_parse, last_slot)
                 parse.pop()
             elif b is not None:
                 blocked_given = blocked.get(WORD_END)
@@ -1592,9 +1685,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         and match.partial is False
                         and (last.context[1] is None or '#' in last.expanded_context[1]
                              or (b.proto_form == '=' and ('=', '') in boundary_context(last)[1]))
-                        and not (blocked_given is not None and blocked_given(lastlast))):
+                        and not (blocked_given is not None and blocked_given(lastlast, last_slot))):
                     parse.append(b)
-                    gen(position + 1, parse, parameters.table.initial_marker, None, '')
+                    gen(position + 1, parse, parameters.table.initial_marker, None, '', None)
                     parse.pop()
                 elif track:
                     left_ann = _format_left(parse)
@@ -1616,17 +1709,25 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 if c in successors:
                     blocked_given = blocked.get(c)
                     need = boundary_needed(needs, c, parse) if needs else None
-                    if need is not False and (blocked_given is None or not blocked_given(lastlast)):
+                    if need is not False and (blocked_given is None
+                                              or not blocked_given(lastlast, last_slot)):
                         if need:
                             parse.append(morph_boundary)
                         parse.append(c)
-                        if c.proto_form in supra:
+                        supra_c = c.proto_form in supra
+                        if supra_c:
                             next_last, next_lastlast = last, lastlast
                         else:
                             next_last, next_lastlast = c, last
-                        for syllable_type in c.syllable_types:
-                            gen(position, parse, next_last, next_lastlast,
-                                syllable_parse + syllable_type)
+                        for syllable_type in (narrowed.get(c, c.syllable_types) if narrowed
+                                              else c.syllable_types):
+                            # most steps (BIG SLAVIC: two in three) are ones the
+                            # syllable canon ends, which are quicker not taken
+                            # than taken to stop (but tracked, for the failures)
+                            next_syllables = syllable_parse + syllable_type
+                            if track or partial_regex_match(next_syllables) is not None:
+                                gen(position, parse, next_last, next_lastlast,
+                                    next_syllables, last_slot if supra_c else syllable_type)
                         parse.pop()
                         if need:
                             parse.pop()
@@ -1644,18 +1745,22 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         blocked_given = blocked.get(c)
                         need = boundary_needed(needs, c, parse) if needs else None
                         if need is not False and (blocked_given is None
-                                                  or not blocked_given(lastlast)):
+                                                  or not blocked_given(lastlast, last_slot)):
                             text_progress = True
                             if need:
                                 parse.append(morph_boundary)
                             parse.append(c)
-                            if c.proto_form in supra:
+                            supra_c = c.proto_form in supra
+                            if supra_c:
                                 next_last, next_lastlast = last, lastlast
                             else:
                                 next_last, next_lastlast = c, last
-                            for syllable_type in c.syllable_types:
-                                gen(next_position, parse, next_last, next_lastlast,
-                                    syllable_parse + syllable_type)
+                            for syllable_type in (narrowed.get(c, c.syllable_types) if narrowed
+                                                  else c.syllable_types):
+                                next_syllables = syllable_parse + syllable_type
+                                if track or partial_regex_match(next_syllables) is not None:
+                                    gen(next_position, parse, next_last, next_lastlast,
+                                        next_syllables, last_slot if supra_c else syllable_type)
                             parse.pop()
                             if need:
                                 parse.pop()
@@ -1697,7 +1802,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         f'Constituent “{form[position:]}” not found'
                         + (f' after {left_ann}' if left_ann else ''))
 
-        gen(0, [], parameters.table.initial_marker, None, '')
+        gen(0, [], parameters.table.initial_marker, None, '', None)
         if blank and parses:
             parses.update([v for p in list(parses) for v in regular_as_listed(p)])
         unplaced = set()
@@ -1707,7 +1812,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         if not parses and not unplaced:
             # No parse: search again, this time recording the dead ends.
             track = True
-            gen(0, [], parameters.table.initial_marker, None, '')
+            gen(0, [], parameters.table.initial_marker, None, '', None)
         if Debug.debug:
             statistics.add_debug_note(f'{len(parses)} reconstructions generated')
             for p in attempts:
@@ -1807,7 +1912,9 @@ def postdict_daughter_forms(proto_form, parameters):
     return postdict
 
 # return a mapping from reconstructions to its supporting forms
-def project_back(lexicons, parameters, statistics):
+def project_back(lexicons, parameters, statistics, progress=None):
+    """progress(text), if given, is told each language as it is parsed
+    ('Parsing cz'), for REgtk to show while it runs."""
     reconstructions = collections.defaultdict(list)
     next_map, blocked_given_map = next_correspondence_map(parameters)
     morphology = getattr(parameters, 'morphology', None)
@@ -1817,6 +1924,7 @@ def project_back(lexicons, parameters, statistics):
         for note in morphology.listed_notes:
             statistics.add_note(note)
     number_of_forms = 0
+    morph_boundary = BOUNDARIES['-']
     for lexicon in lexicons:
         # we don't want to tokenize the same glyphs more than once, so
         # memoize each parse
@@ -1828,6 +1936,8 @@ def project_back(lexicons, parameters, statistics):
             continue
         count_of_parses = 0
         count_of_no_parses = 0
+        if progress is not None:
+            progress(f'Parsing {lexicon.language}')
         tokenize = make_tokenizer(parameters, daughter_form, next_map, blocked_given_map)
         apply_rules = make_apply_rules(parameters, lexicon.language)
 
@@ -1871,7 +1981,8 @@ def project_back(lexicons, parameters, statistics):
             parses = []
             for (stage_0_form, history) in apply_rules(boundary_text(glyphs)):
                 for x in tokenize(stage_0_form, statistics):
-                    cs, breaks = without_morph_boundaries(x)
+                    cs, breaks = (without_morph_boundaries(x) if morph_boundary in x
+                                  else (x, ()))
                     parses.append((cs, history))
                     if breaks:
                         known = breaks_memo.setdefault(glyphs, {})
@@ -2286,8 +2397,11 @@ def tally_set_usage(root_forms, param_tree, statistics):
             if item['unaligned']:
                 statistics.alignment_failures += 1
 
-def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table):
-    projections, statistics = project_back(lexicons, params, Statistics())
+def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table,
+                   progress=None):
+    projections, statistics = project_back(lexicons, params, Statistics(), progress)
+    if progress is not None:
+        progress('Making sets')
 
     # Collect every original ModernForm that has at least one parse.
     # These must all appear somewhere in the output (set / isolate / failure).
@@ -2327,7 +2441,9 @@ def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table)
     return final_sets, statistics
 
 def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
-                  associated_mels_table, merge_decisions=None):
+                  associated_mels_table, merge_decisions=None, progress=None):
+    # progress(text), if given, is told what the run is doing as it goes
+    # ('Parsing cz', 'Making sets'), for REgtk to show while it runs
     # batch upstream repeatedly up the action graph tree from leaves,
     # which are necessarily attested. we filter forms with singleton
     # supporting sets for the root language
@@ -2361,7 +2477,8 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
                                            param_tree[target],
                                            only_with_mel if root else False,
                                            root,
-                                           associated_mels_table)
+                                           associated_mels_table,
+                                           progress)
         # Accumulate stats from every level so the top-level Statistics object
         # reflects the full tree, not just the root level.
         accumulated_language_stats.update(statistics.language_stats)
@@ -2443,6 +2560,8 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
         attested_lexicons = read.read_attested_lexicons(settings)
     mels, associated_mels_table = semantic_setup(settings, attested_lexicons)
     param_tree = parameter_tree_from_settings(settings, mels)
+    import proto_tables
+    proto_tables.borrow_columns(param_tree, settings.upstream, getattr(settings, 'columns', None))
     result = upstream_tree(settings.upstream_target,
                            settings.upstream,
                            param_tree,
@@ -2474,11 +2593,13 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
                  associated_mels_table, only_with_mel)
     return result
 
-def add_families(result, root_parameters, associated_mels_table, only_with_mel):
+def add_families(result, root_parameters, associated_mels_table, only_with_mel,
+                 progress=None):
     """The families above the word (morphology.families) of a run's result,
     when the root's table has a morphology, in result.statistics.families,
     with notes that count them; otherwise None there. The table's
-    morphology goes in result.statistics.morphology."""
+    morphology goes in result.statistics.morphology. progress(text), if
+    given, is told each level as it is made ('Stem families')."""
     statistics = result.statistics
     statistics.morphology = getattr(root_parameters, 'morphology', None)
     statistics.families = None
@@ -2487,7 +2608,8 @@ def add_families(result, root_parameters, associated_mels_table, only_with_mel):
     import morphology
     statistics.families = morphology.families(
         statistics.morphology, statistics, result.forms, associated_mels_table,
-        only_with_mel, supra=root_parameters.syllable_canon.supra_segmentals)
+        only_with_mel, supra=root_parameters.syllable_canon.supra_segmentals,
+        progress=progress)
     for note in morphology.summary(statistics.families):
         statistics.add_note(note)
     return result
@@ -2692,27 +2814,119 @@ def compare_proto_lexicons(lexicon1, lexicon2, languages):
 def extract_isolates(lexicon, limit=None):
     """{isolate (a form in no set): [its reconstructions as ProtoForms]};
     with limit, at most that many of each, for a display that shows no
-    more: a big run's isolates have hundreds of thousands."""
+    more: a big run's isolates have hundreds of thousands.
+
+    Both come in the same order every run, though the singletons do not
+    (statistics.keys has a form's parses in the order of a set of tuples
+    of correspondences, which hash by address). An isolate's
+    reconstructions go by their correspondences' ids (each one's, then
+    its proto-form: see _CorrespondencePlaces), then their MEL's, much as
+    pick_derivation sorts sets, and limit takes the first of them.
+    The isolates go in the order of the forms whose parses first gave
+    them (in statistics.keys, the first form of each reconstruction: the
+    forms come in the input's order); of those one form's parses first
+    gave, that form first, then the others by language, spelling and
+    gloss."""
     non_isolate_forms = set()
     for proto_form in lexicon.forms:
         non_isolate_forms |= proto_form.attested_support
-    isolates = collections.defaultdict(list)
-    for (correspondences, supporting_forms, attested_support, mel) in lexicon.statistics.singleton_support:
+    statistics = lexicon.statistics
+    keys = getattr(statistics, 'keys', None) or {}
+    singletons = {}     # isolate → the singletons it is in
+    order = []          # the isolates
+    group = []          # the isolates the parses of the latest form gave first
+    giver = None        # that form's attested_support
+
+    def put_group():
+        if len(group) > 1:
+            group.sort(key=lambda form: (form.attested_support is not giver,
+                                         _form_order(form)))
+        order.extend(group)
+        group.clear()
+
+    for singleton in statistics.singleton_support:
+        correspondences, supporting_forms, attested_support, _ = singleton
         # Build a map from original ModernForm → FuzzyForm for this set,
         # so that isolates rendered via fuzzying carry both forms.
         fuzzied_by_actual = {sf.actual: sf for sf in supporting_forms
                              if isinstance(sf, FuzzyForm)}
         for form in attested_support:
             if form not in non_isolate_forms:
-                effective_form = fuzzied_by_actual.get(form, form)
-                if limit is not None and len(isolates[effective_form]) >= limit:
+                effective_form = (fuzzied_by_actual.get(form, form) if fuzzied_by_actual
+                                  else form)
+                found = singletons.get(effective_form)
+                if found is not None:
+                    found.append(singleton)
                     continue
-                isolates[effective_form].append(ProtoForm(lexicon.language,
-                                                          correspondences,
-                                                          supporting_forms,
-                                                          attested_support,
-                                                          mel))
+                singletons[effective_form] = [singleton]
+                # the singletons of one form's parses come together, as its
+                # parses do in keys, where the first form to give a
+                # reconstruction is first
+                given = keys.get(correspondences)
+                first = given[0].attested_support if given else singleton
+                if first is not giver:
+                    put_group()
+                    giver = first
+                group.append(effective_form)
+    put_group()
+
+    places = _CorrespondencePlaces()
+    isolates = collections.defaultdict(list)
+    for form in order:
+        isolates[form] = [ProtoForm(lexicon.language, *singleton)
+                          for singleton in _first_singletons(singletons[form], limit, places)]
     return isolates
+
+class _CorrespondencePlaces(dict):
+    """{correspondence: where it goes among others}, each found once: by id,
+    as correspondences_as_ids writes it, then by what tells apart those of
+    one id, as the listed morphs of one id are (SLAVIC's ADJ.LONG, *ŭjĭ
+    and *ĭjĭ)."""
+    def __missing__(self, c):
+        place = self[c] = ('%4s' % c.id, str(c.proto_form), tuple(c.syllable_types),
+                           str(c.context), str(sorted(c.daughter_forms.items())))
+        return place
+
+def _first_singletons(singletons, limit, places):
+    """The first limit of singletons (all, if limit is None) in the order
+    of their reconstructions: by their correspondences one by one (places),
+    a reconstruction before those it begins, then by MEL id. They are
+    sorted a correspondence at a time, so that of an isolate's hundred
+    thousand reconstructions (BIG SLAVIC) only those that begin first are
+    sorted further."""
+    if len(singletons) == 1:
+        return singletons[:limit]
+    first = []
+    def take(singletons, at):
+        # singletons whose reconstructions agree before at
+        buckets = {}
+        for singleton in singletons:
+            correspondences = singleton[0]
+            c = correspondences[at] if at < len(correspondences) else None
+            bucket = buckets.get(c)
+            if bucket is None:
+                buckets[c] = [singleton]
+            else:
+                bucket.append(singleton)
+        ended = buckets.pop(None, ())   # the same reconstruction: by MEL
+        first.extend(sorted(ended, key=lambda s: str(getattr(s[3], 'id', '') or '')))
+        for c in sorted(buckets, key=places.__getitem__):
+            if limit is not None and len(first) >= limit:
+                return
+            bucket = buckets[c]
+            if len(bucket) == 1:
+                first.append(bucket[0])
+            else:
+                take(bucket, at + 1)
+    take(singletons, 0)
+    return first[:limit]
+
+def _form_order(form):
+    """Forms (of no set) by language, spelling and gloss; an alternate form
+    by the form it stands for as well."""
+    actual = getattr(form, 'actual', form)
+    return (form.language, form.glyphs, form.gloss or '',
+            type(form).__name__, actual.glyphs)
 
 # Given a lexicon of protoforms, return a mapping between cognate sets
 # and possible reconstructions.

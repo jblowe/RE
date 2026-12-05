@@ -202,8 +202,10 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
     languages to read, and from which lexicons; a language it does not give
     a lexicon reads the one named after it. Its table is read if no
     recon_token is given, and its tree if no upstream is; the setup leaves
-    languages out of the tree. upstream: text (PIWR: PWR, it, scn; ...), or
-    {proto-language: [daughters]}, the top first."""
+    languages out of the tree, and a language it runs may read another's
+    column of its table (settings.columns: see proto_tables.borrow_columns).
+    upstream: text (PIWR: PWR, it, scn; ...), or {proto-language:
+    [daughters]}, the top first."""
     if setup is None and preset:
         setup = presets.read_preset(project_path, project_code, preset)
     setup = setup or presets.DEFAULT
@@ -348,6 +350,8 @@ def read_settings(project_path, project_code, recon_token, mel_token=None, fuzzy
         fuzzy_filename=fuzzy_file,
         context_match_type=context_match_type,
         merges_filename=merges_file,
+        columns={language: source for language, source in setup.columns.items()
+                 if language in attested},
     )
 
 
