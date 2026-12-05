@@ -1336,12 +1336,18 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
 
         projections = collections.defaultdict(list)     # key -> [form], each once
         seen = collections.defaultdict(set)             # key -> the allomorphs its analyses have
+        allomorphs = {}                                 # id(analysis) -> allomorphs_of it
         for cs, analysis, key, taken in projected():
             projections[key] += taken
             if with_allomorphs:
-                found = allomorphs_of(analysis, chosen[level.name], with_allomorphs)
+                # (an analysis is many words', as their analyses are: _analyses_of_shape)
+                found = allomorphs.get(id(analysis))
+                if found is None:
+                    found = allomorphs[id(analysis)] = allomorphs_of(
+                        analysis, chosen[level.name], with_allomorphs)
                 if found:
                     seen[key].add(found)
+        allomorphs = None
         # keys with two allomorphs of a morph: a key a choice of one, with the
         # forms of the analyses that agree with it
         splits = {}                                     # key -> [(its key for a choice, choice)]
