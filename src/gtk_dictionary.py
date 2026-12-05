@@ -8,7 +8,9 @@ An entry is a word, a set (Words): its reconstruction and meaning, then its
 reflexes; or a family (Stems, Roots): its key and meaning, then the sets
 it holds, each by its analysis (*kortŭk-ŭjĭ) and the functions of its
 morphs, with its reflexes. A reflex's gloss is given where it is not the
-entry's meaning. A root family's entry holds its stem families. A key,
+entry's meaning. A root family's entry holds its stem families, each,
+and its sets, by the analysis that puts it in the root (under √ko, the
+stem *ok- is *o-ko, with a prefix o-; under √ok, *ok-o). A key,
 or a set, that has other reconstructions shows the first, and a … that
 unfolds the others (« folds them again): which comes first is arbitrary.
 How many reflexes and languages an entry has is beside its key when
@@ -496,18 +498,19 @@ class DictionaryWindow(Gtk.Window):
         self._put(text, *tags, 'fold')
         self._folds.append((start, self._offset(), fold))
 
-    def _key(self, family, entry, tags, meanings):
+    def _key(self, family, entry, tags, meanings, keys=None):
         """A family's key, or a set's reconstruction, the others folded (a
-        set's each a link to it), its meaning, and its counts when Counts is
-        ticked: written then (see _show_counts), not hidden till then, as
+        set's each a link to it; a family's keys, if not all of them: keys),
+        its meaning, and its counts when Counts is ticked: written then (see _show_counts), not hidden till then, as
         GTK, finding the place under the pointer in a line with hidden text,
         could take a byte past the end of the line, and abort (Stems after
         Roots in BIG SLAVIC)."""
         if isinstance(family, WordSet):
             first, *others = [(f'*{pf.glyphs}', pf) for pf in family.proto_forms]
         else:
-            first = (morphology.key_text(family.display), family)
-            others = [(morphology.key_text(a), None) for a in family.alternatives]
+            first, *rest = keys or [family.display] + family.alternatives
+            first = (morphology.key_text(first), family)
+            others = [(morphology.key_text(a), None) for a in rest]
         self._fold(first, others, tags, ('alternative',))
         if meanings:
             self._put(f'   ‘{meanings}’', *tags, 'meaning')
@@ -538,31 +541,35 @@ class DictionaryWindow(Gtk.Window):
         if morphology.one_below(family) is not None:
             # a root that is its one stem: the stem's sets are the root's
             self._sets(subfamilies[0], entry, 1, joined=morphology.joined_sets(
-                family, self.morph, morphology.in_no_set(family)))
+                family, self.morph, morphology.in_no_set(family)), under=family)
             return
+        # a stem, and its sets, by the analyses that put them in the root:
+        # under √ko, the stem *ok- is *o-ko
         for child in subfamilies:
             child_entry = self._entry(child)
             self._put('\n', 'subhead')
             meanings = (morphology.meaning_text(child_entry.meanings, 2)
                         if child_entry.meanings and child_entry.meanings != entry.meanings else '')
-            self._key(child, child_entry, ('subhead',), meanings)
-            self._sets(child, child_entry, 2)
+            self._key(child, child_entry, ('subhead',), meanings,
+                      keys=morphology.keys_under(child, family, self.morph))
+            self._sets(child, child_entry, 2, under=family)
         self._sets(family, entry, 1, own_only=bool(subfamilies))
 
-    def _sets(self, family, entry, depth, own_only=False, joined=None):
+    def _sets(self, family, entry, depth, own_only=False, joined=None, under=None):
         """family's sets, and the reconstructions it joins reflexes in none
         of them by (joined: those, from morphology.joined_sets), a line each
         as a set's, in the order of their analyses; own_only: no sets, and
         only the reflexes no family below it has (a root's, beside its
-        stems)."""
+        stems); under: the family it is shown in, each by the analysis that
+        puts it in both (morphology.set_shown)."""
         line = f'line{depth}'
         lines = []
         if not own_only:
             for attested, proto_forms in morphology.word_sets(family):
-                shown = morphology.set_shown(family, proto_forms, self.morph)
+                shown = morphology.set_shown(family, proto_forms, self.morph, under)
                 lines.append((shown[0][0], len(proto_forms), 'set', (shown, attested)))
         if joined is None:
-            joined = morphology.joined_sets(family, self.morph)
+            joined = morphology.joined_sets(family, self.morph, under=under)
         for attested, reconstructions in joined:
             lines.append((reconstructions[0][0], len(reconstructions), 'joined',
                           (attested, reconstructions)))

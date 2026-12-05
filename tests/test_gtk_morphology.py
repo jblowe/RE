@@ -440,6 +440,31 @@ def test_a_root_family_holds_its_stem_families():
     assert not any(text == '√kuku' for _, text, _ in rows(pane.sorted))
 
 
+def test_a_stem_in_a_root_is_shown_by_the_analysis_that_puts_it_there():
+    # tapapa is tapa-pa or ta-papa: in √papa, with x papa "father", its stem
+    # *tapa- is *ta-papa, its set *ta-papa with a prefix ta- (as SLAVIC's
+    # *ok-, oko, is *o-ko in √ko), in the Sets pane and the dictionary
+    morph = a_morphology(canon='PFX? ROOT END?',
+                         morphs=[morphology.Morph('TA', 'PFX', 'prefix ta-', 'ta', {}),
+                                 morphology.Morph('NOM', 'END', 'nominative', 'pa', {})],
+                         shapes={morphology.ROOT: '...+'})
+    result = run({'x': [('tapapa', 'eye'), ('papa', 'father')], 'y': [('tapapa', 'eye')]},
+                 morph=morph)
+    pane = sets_pane(result)
+    pane.set_mode('root')
+    shown = rows(pane.sorted, deepest=2)
+    papa = shown.index((0, '√papa', ''))
+    assert shown[papa + 1:papa + 3] == [(1, '*ta-papa', ''), (2, '*ta-papa', 'prefix ta-')]
+    tapa = shown.index((0, '√tapa', ''))
+    assert shown[tapa + 1] == (1, '*tapa-pa', 'nominative')
+    window = DictionaryWindow(None)
+    window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
+    text = text_of(window)
+    assert ('√papa   ‘eye, father’\n*ta-papa   ‘eye’\n'
+            '*ta-papa  prefix ta-   x tapapa, y tapapa\n') in text
+    assert '√tapa   ‘eye’\n*tapa-pa  nominative   x tapapa, y tapapa' in text
+
+
 def test_a_root_family_may_hold_its_sets_and_not_its_stem_families():
     result = run(ENTRIES)
     pane = sets_pane(result)
@@ -613,11 +638,14 @@ def spans_are_their_text(window):
             assert text.startswith('*') and len(text) > 1
 
 
-def test_a_fold_opened_and_closed_moves_what_follows_it():
+def test_a_fold_opened_and_closed_moves_what_follows_it(monkeypatch):
     result = run(ENTRIES)
     families = result.statistics.families
     for family in families['stem'] + families['root']:      # every key with others
         family.alternatives = [family.display + 'x', family.display + 'yy']
+    # a stem in a root with them all (keys_under would give those of its analyses)
+    monkeypatch.setattr(morphology, 'keys_under',
+                        lambda family, above, morph: [family.display] + family.alternatives)
     window = DictionaryWindow(None)
     window.set_result(families, result.statistics.morphology, ['x', 'y'])
     window.hide_single.set_active(False)

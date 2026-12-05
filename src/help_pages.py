@@ -850,6 +850,9 @@ FAMILIES_PAGE = [
         '(<tt>*kortŭk-ŭjĭ</tt>) with the functions of its listed morphs, and its meaning where '
         'it is not the family’s. A set of several reconstructions holds them, each by its own '
         'analysis where that puts it in the family.',
+        'In a root family, each stem family and its sets are shown by the analysis that puts '
+        'them in the root: SLAVIC’s oko is the stem <tt>*ok-</tt>, <tt>*ok-o</tt> in '
+        '<tt>√ok</tt>, and <tt>*o-ko</tt>, with a prefix o-, in <tt>√ko</tt>.',
         'A reflex the family has that nothing it holds has, under the reconstruction it joins '
         'by, with that reconstruction’s analysis, as a set’s reflexes do.',
         'Families are in the order of their letters, hyphens and diacritics aside.',

@@ -2322,13 +2322,15 @@ class SetsWidget(Gtk.Box):
         set, or a family), or reflexes none of them has."""
         return morphology.interesting(family)
 
-    def _family_row(self, family, parent=None):
+    def _family_row(self, family, parent=None, above=None):
         """A family, then what it holds: the families of the level below,
         or its sets, each as its analysis (*kortŭk-ŭjĭ), and the reflexes
         none of those has, each under the reconstruction it joins by as a
         set's are. A family that is its one family below (a root that is
         its one stem) holds what that holds; with Show … inside unticked, a
-        family holds the sets of the families below it."""
+        family holds the sets of the families below it. Inside above (a
+        stem in a root), it and its sets are shown by the analyses that put
+        them in both: under √ko, the stem *ok- is *o-ko."""
         meanings, differ = morphology.family_meaning(family)
         self._differ[id(family)] = differ
         below = morphology.subfamilies(family)
@@ -2336,34 +2338,38 @@ class SetsWidget(Gtk.Box):
         held = len(morphology.family_sets(family)) if flat else morphology.groups(family)
         what = ((f'{below[0].level} family', f'{below[0].level} families') if below and not flat
                 else ('set', 'sets'))
-        row = self._rows.append(parent, [morphology.key_text(family.display), '', len(family.attested),
+        key = (family.display if above is None else
+               morphology.keys_under(family, above, self.morphology)[0])
+        row = self._rows.append(parent, [morphology.key_text(key), '', len(family.attested),
                                          morphology.meaning_text(meanings), None, None,
                                          family, plural(held, *what) if held > 1 else ''])
         meaning = morphology.meaning_text(meanings)
         if flat:
             self._family_contents(family, row, meaning, flat=True)
         elif morphology.one_below(family) is not None:
-            self._family_contents(below[0], row, meaning)
+            self._family_contents(below[0], row, meaning, above=family)
             self._family_contents(family, row, meaning, own_only=True)
         else:
-            self._family_contents(family, row, meaning)
+            self._family_contents(family, row, meaning, above=above)
 
-    def _family_contents(self, family, row, family_meaning, own_only=False, flat=False):
+    def _family_contents(self, family, row, family_meaning, own_only=False, flat=False,
+                         above=None):
         """Under row, what family holds (see _family_row), but only the
         reflexes it joins if own_only; flat: the sets of the families
-        below it, not them, and its reflexes in none of those."""
+        below it, not them, and its reflexes in none of those; above: the
+        family it is in, as in _family_row."""
         below = [] if own_only or flat else morphology.subfamilies(family)
         sets = ([] if below or own_only else
                 morphology.family_sets(family) if flat else morphology.word_sets(family))
         for child in below:
-            self._family_row(child, row)
+            self._family_row(child, row, above=family)
         rows = []
         for attested, proto_forms in sets:
-            shown = morphology.set_shown(family, proto_forms, self.morphology)
+            shown = morphology.set_shown(family, proto_forms, self.morphology, above)
             rows.append((shown[0][0], len(proto_forms), 'set',
                          (shown, sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)))))
         reflexes = morphology.in_no_set(family) if flat else None
-        for attested, joined in morphology.joined_sets(family, self.morphology, reflexes):
+        for attested, joined in morphology.joined_sets(family, self.morphology, reflexes, above):
             rows.append((joined[0][0], len(joined), 'joined', (attested, joined)))
         for _, _, kind, item in sorted(rows, key=lambda r: (r[0], r[1], r[2])):
             if kind == 'joined':
@@ -2387,7 +2393,8 @@ class SetsWidget(Gtk.Box):
             set_row = self._rows.append(row, [text, '', len(first.attested_support), mel,
                                               None, first.language, first, note])
             for proto_form in proto_forms:   # each by its own analysis, if it is in the family
-                how = morphology.set_analysis(family, proto_form, exact=True)
+                how = (morphology.set_analysis(family, proto_form, exact=True) if above is None
+                       else morphology.split_in_both(family, above, proto_form.correspondences))
                 self._form_row(set_row, proto_form, None,
                                text=f'*{self.morphology.display(*how) if how else proto_form.glyphs}',
                                mel='', note=', '.join(morphology.functions(how[1])) if how else '')
