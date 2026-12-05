@@ -983,6 +983,7 @@ class Family:
         self.how = {}                   # supporting form -> (cs, analysis)
         self.analysis = None            # (cs, analysis) it is shown by
         self.analyses = {}              # cs -> the analysis that puts that reconstruction in it
+        self.splits = {}                # cs -> every analysis that puts it in it, analyses[cs] first
         self.alternatives = []          # displays of other keys with the same reflexes
 
 
@@ -1150,7 +1151,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     analysed = [None] * len(ways)    # way -> analyses
     shown = {}                       # (level, key) -> display
     how = {}                         # (level, key, supporting form) -> (cs, analysis)
-    by_cs = collections.defaultdict(dict)   # (level, key) -> {cs: the analysis with the most morphs}
+    by_cs = collections.defaultdict(dict)   # (level, key) -> {cs: [its analyses]}
     result = {}
     lower = [('word', s) for s in word_sets]
     below = None          # the level below, if it made families
@@ -1249,9 +1250,9 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             else:
                 keys = (base,)
             for key in keys:
-                found = by_cs[(level.name, key)]
-                if cs not in found or len(analysis) > len(found[cs]):
-                    found[cs] = analysis
+                found = by_cs[(level.name, key)].setdefault(cs, [])
+                if analysis not in found:
+                    found.append(analysis)
                 for form in taken:
                     how.setdefault((level.name, key, form), (cs, analysis))
                 # shown as the analysis that recognises the most morphs
@@ -1306,12 +1307,15 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             others = alternatives(family, group[1:], best, show)
             family.alternatives = [display for _, display in others]
             family.how = {form: how.get((level.name, key, form)) for form in support}
-            # each reconstruction by the analysis that puts it under the key
-            # or one of the others (*kĭrǫgl-ŭjĭ, under *kĭrǫgl-)
+            # each reconstruction by every analysis that puts it under the
+            # key or one of the others (*kĭrǫgl-ŭjĭ, under *kĭrǫgl-), and
+            # shown by the one that recognises the most morphs, the first
             for other in [key] + [other for other, _ in others]:
-                for cs, analysis in by_cs[(level.name, other)].items():
-                    if cs not in family.analyses or len(analysis) > len(family.analyses[cs]):
-                        family.analyses[cs] = analysis
+                for cs, found in by_cs[(level.name, other)].items():
+                    family.splits.setdefault(cs, []).extend(found)
+            for cs, found in family.splits.items():
+                found.sort(key=lambda analysis: -len(analysis))
+                family.analyses[cs] = found[0]
             family.analysis = best[key]
             family.children.extend(member for _, member, _ in sorted(
                 always + [held for form in attested for held in holders.get(form, ())
@@ -1458,16 +1462,19 @@ def word_sets(family):
     return by_set(c for c in family.children if not isinstance(c, Family))
 
 
-def joined_reconstructions(family, morphology, reflexes=None):
+def joined_reconstructions(family, morphology, reflexes=None, under=None):
     """[(display, functions, correspondences, [supporting forms])] of the
     reflexes family joins (see joined_reflexes): by the analysed
     reconstruction each joins by, as a set of them would be shown, in the
-    order of their displays."""
+    order of their displays; under: the family above it is shown in, as
+    for set_shown."""
     reflexes = family.joined if reflexes is None else reflexes
     found = {}
     for form in family.support:
         if form.attested_support & reflexes:
             how = family.how.get(form)
+            if how is not None and under is not None:
+                how = split_in_both(family, under, how[0]) or how
             key = (morphology.display(*how), how[0]) if how else (form.glyphs, None)
             if key not in found:
                 found[key] = (functions(how[1]) if how else [], [])
@@ -1477,12 +1484,12 @@ def joined_reconstructions(family, morphology, reflexes=None):
                                                         key=lambda kv: sort_key(kv[0][0]))]
 
 
-def joined_sets(family, morphology, reflexes=None):
+def joined_sets(family, morphology, reflexes=None, under=None):
     """[(attested forms, [joined reconstruction])] of the reflexes family
     joins (see joined_reconstructions), a set's several reconstructions
     together, as a set of them would be."""
     found = {}
-    for joined in joined_reconstructions(family, morphology, reflexes):
+    for joined in joined_reconstructions(family, morphology, reflexes, under):
         attested = frozenset().union(*(form.attested_support for form in joined[3]))
         found.setdefault(attested, []).append(joined)
     return sorted(found.items(), key=lambda item: sort_key(item[1][0][0]))
@@ -1619,15 +1626,62 @@ def set_analysis(family, proto_form, exact=False):
     return None if exact else found
 
 
-def set_shown(family, proto_forms, morphology):
+def split_in_both(family, above, cs):
+    """(cs, analysis) by which the reconstruction cs is in family and in
+    above, the family above it that it is shown in (a stem under a root):
+    family's first analysis of it (Family.splits) that above has too; None
+    if none is. Under √ko, oko's stem *ok- is there as *o-ko."""
+    cs = tuple(cs)
+    theirs = getattr(above, 'splits', {}).get(cs, ())
+    return next(((cs, analysis) for analysis in getattr(family, 'splits', {}).get(cs, ())
+                 if analysis in theirs), None)
+
+
+def keys_under(family, above, morphology):
+    """How family is keyed in above, the family above it that it is shown
+    in: as the analyses that put it in both (split_in_both) give its key,
+    the shortest first, as set_shown has them (and its allomorphs, if its
+    key shows them); its key and its other reconstructions (display,
+    alternatives) if none does. Under √ko the stem *ok- ~ *o-ko is *o-ko;
+    under √on, the stem *o-ni of oni is *on-i."""
+    level = next((lv for lv in morphology.levels if lv.name == family.level), None)
+    theirs = getattr(above, 'splits', {})
+    given = {morphology.display(cs, analysis, level)
+             for cs, found in getattr(family, 'splits', {}).items() if cs in theirs
+             for analysis in found if analysis in theirs[cs]} if level is not None else ()
+    if not given:
+        return [family.display] + list(family.alternatives)
+    choice = getattr(family.key[-1], 'choice', None) if family.key else None
+    told = f' ({choice_text(choice)})' if choice is not None else ''
+    told = told if told and family.display.endswith(told) else ''
+    return [display + told for display in sorted(given, key=lambda d: (len(d), d))]
+
+
+def set_shown(family, proto_forms, morphology, under=None):
     """How family shows one of its sets (its reconstructions proto_forms):
     [(analysis as a display, functions of its morphs, a proto-form)] of
     each different analysis that puts the set in the family, the shortest
     first, each shown by the reconstruction whose analysis it is. Of a
     set's reconstructions (*kortŭkŭjĭ, *kortkŭjĭ, *korĭtkŭjĭ) often only
-    one has the analysis that puts it in the family (*kortŭk-ŭjĭ)."""
+    one has the analysis that puts it in the family (*kortŭk-ŭjĭ).
+
+    under: the family above that family is shown in (a stem's set under a
+    root): each analysis is one that puts the set in both (split_in_both),
+    as SLAVIC's oko, *ok-o in √ok, is *o-ko in √ko; by none, the set is
+    shown as the family above has it."""
+    ordered = sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs))
+    if under is not None:
+        shown = {}
+        for proto_form in ordered:
+            how = split_in_both(family, under, proto_form.correspondences)
+            if how is not None:
+                shown.setdefault(morphology.display(*how), (functions(how[1]), proto_form))
+        if shown:
+            return [(display, funcs, proto_form) for display, (funcs, proto_form)
+                    in sorted(shown.items(), key=lambda s: (len(s[0]), s[0]))]
+        family = under
     shown = {}
-    for proto_form in sorted(proto_forms, key=lambda pf: (len(pf.glyphs), pf.glyphs)):
+    for proto_form in ordered:
         how = set_analysis(family, proto_form, exact=True)
         own = how is not None
         how = how or set_analysis(family, proto_form)

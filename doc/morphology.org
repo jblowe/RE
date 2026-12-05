@@ -797,6 +797,16 @@ On the =morphology= branch:
   analyses, short prefixes and yers read wherever a form has them, and
   are to be dealt with there (Not yet: a morph read only where the form
   marks a boundary before it).
+  Under a root, REgtk shows each stem family and its sets by the
+  analysis that puts them in both (2026-12-05): a family keeps every
+  analysis of each reconstruction it has (Family.splits), and under √ko
+  the stem *ok- and its set are *o-ko, with a prefix o-, while under √ok
+  they are *ok-o; before, a stem was shown as it is among the stems, and
+  nothing said why oko was in √ko. Where the stem has an analysis that
+  puts it in the root, it is that one, so under √ust usta keeps *ust-a,
+  nom. sg. fem., not the a-verb reading the root has too. A stem in a
+  root by none (its forms there by another reconstruction) shows the
+  root's.
   Every run's sets XML has them (REcli's, REwww's; 2026-12-04), in a
   =<families>= section after =<sets>=: a =<level>= for each level above
   the word, the finest first, saying the slots it sets aside (=drops=),

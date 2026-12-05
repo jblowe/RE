@@ -821,17 +821,23 @@ def test_a_root_family_holds_the_stem_families():
     assert not root.joined
 
 
-def test_a_root_family_takes_a_form_by_every_analysis():
-    # tapapa is tapa-pa or ta-papa, and nothing in the morphology says
-    # which: it is in √tapa, and in √papa with x papa "father" (as SLAVIC's
-    # oko, ok-o or o-ko, is in √ok and in √ko with bcs ko "who"). √papa
-    # says it has tapapa as ta-papa, so the look-alike shows as one.
+def tapapa():
+    """(morphology, families) of x and y tapapa "eye", and x papa "father":
+    tapapa is tapa-pa or ta-papa, and nothing in the morphology says which."""
     morph = a_morphology(canon='PFX? ROOT END?',
                          morphs=[Morph('TA', 'PFX', 'prefix ta-', 'ta', {}),
                                  Morph('NOM', 'END', 'nominative', 'pa', {})],
                          shapes={ROOT: '...+'})
     _, families = run({'x': [('tapapa', 'eye'), ('papa', 'father')],
                        'y': [('tapapa', 'eye')]}, morph=morph)
+    return morph, families
+
+
+def test_a_root_family_takes_a_form_by_every_analysis():
+    # tapapa is in √tapa, and in √papa with x papa "father" (as SLAVIC's
+    # oko, ok-o or o-ko, is in √ok and in √ko with bcs ko "who"). √papa
+    # says it has tapapa as ta-papa, so the look-alike shows as one.
+    morph, families = tapapa()
     (stem,) = family_of(families, 'stem', 'x tapapa')
     assert stem.display == 'tapa-'
     assert sorted(r.display for r in family_of(families, 'root', 'x tapapa')) == [
@@ -841,6 +847,33 @@ def test_a_root_family_takes_a_form_by_every_analysis():
     (how,) = [analysis for form, (_, analysis) in papa.how.items()
               if form.language == 'x' and form.glyphs == 'tapapa']
     assert [(slot, end - start) for (slot, _, start, end) in how] == [('PFX', 2), ('ROOT', 4)]
+
+
+def test_a_family_has_every_analysis_that_puts_a_reconstruction_in_it():
+    morph, families = tapapa()
+    (stem,) = family_of(families, 'stem', 'x tapapa')
+    ((cs, found),) = stem.splits.items()
+    assert [morph.display(cs, analysis) for analysis in found] == ['tapa-pa', 'ta-papa', 'tapapa']
+    assert stem.analyses[cs] is found[0]        # the one it is shown by
+
+
+def test_a_stem_in_a_root_is_shown_by_the_analysis_that_puts_it_in_both():
+    # the stem *tapa- ~ *ta-papa is in √tapa as tapa-pa and in √papa as
+    # ta-papa (as SLAVIC's *ok-, oko, is *o-ko in √ko): its key and its
+    # set are shown so there
+    morph, families = tapapa()
+    (stem,) = family_of(families, 'stem', 'x tapapa')
+    roots = {root.display: root for root in family_of(families, 'root', 'x tapapa')}
+    ((_, proto_forms),) = morphology.word_sets(stem)
+    assert morphology.keys_under(stem, roots['√papa'], morph) == ['ta-papa']
+    assert [shown[:2] for shown in morphology.set_shown(stem, proto_forms, morph, roots['√papa'])] == [
+        ('ta-papa', ['prefix ta-'])]
+    assert morphology.keys_under(stem, roots['√tapa'], morph) == ['tapa-']
+    assert [shown[:2] for shown in morphology.set_shown(stem, proto_forms, morph, roots['√tapa'])] == [
+        ('tapa-pa', ['nominative'])]
+    # by itself, the stem is shown as it is in the Stems
+    assert [shown[:2] for shown in morphology.set_shown(stem, proto_forms, morph)] == [
+        ('tapa-pa', ['nominative'])]
 
 
 def test_a_split_refines_itself_and_the_splits_it_divides_further():
