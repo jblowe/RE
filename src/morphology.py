@@ -747,6 +747,7 @@ def _strip(proto_form, supra):
 
 
 _SEGMENTS = {}
+MANY = object()     # (families: the forms of a key are of more than one language)
 
 # A key as text, each of its objects (a proto-segment, a word boundary, an
 # innovation, a choice_marker) one character: families slices and hashes
@@ -1344,10 +1345,22 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                         continue
                     yield cs, analysis, key, forms
 
+        # a key makes a set only with the forms of more than one language
+        # (RE.create_sets, at the root): of BIG SLAVIC's million keys, twenty
+        # thousand, which this pass finds, and the next gathers the forms of
+        languages = {}                                  # key -> its forms' language, or MANY
+        for _, _, key, taken in projected():
+            language = taken[0].language
+            if len(taken) > 1 and any(form.language != language for form in taken):
+                language = MANY
+            if languages.setdefault(key, language) != language:
+                languages[key] = MANY
+        wanted = {key for key, language in languages.items() if language is MANY}
+        languages = None
         projections = collections.defaultdict(list)     # key -> [form], each once
         seen = collections.defaultdict(set)             # key -> the allomorphs its analyses have
         allomorphs = {}                                 # id(analysis) -> allomorphs_of it
-        for cs, analysis, key, taken in projected():
+        for cs, analysis, key, taken in projected(wanted):
             projections[key] += taken
             if with_allomorphs:
                 # (an analysis is many words', as their analyses are: _analyses_of_shape)
