@@ -264,6 +264,7 @@ class Morphology:
         pattern = self.shapes.get(ROOT)
         self._root_shape = regex.compile(f'(?:{pattern})') if pattern else None
         self._root_fits = {}    # a root's places' syllable types -> whether they fit
+        self._types_of = _TypesOf(None, self.root_fits)     # a place -> its syllable types
         # the slots whose morphs are never inside a word, and whether any slot's
         # may stand beyond a = or a space
         self._apart_only = frozenset(slot for slot, bound in self.bounds.items()
@@ -277,7 +278,7 @@ class Morphology:
         # made with them unlike keys made with segment's
         state = self.__dict__.copy()
         for cache in ('_starts', '_searched', '_parts', '_texts', '_root_shape',
-                      '_root_fits', '_apart_only', '_apart'):
+                      '_root_fits', '_types_of', '_apart_only', '_apart'):
             state.pop(cache, None)
         return state
 
@@ -575,16 +576,26 @@ class Morphology:
     def _word_analyses(self, proto, breaks, most=MAX_ANALYSES):
         # the morphs of a slot that is never inside a word are not taken here
         n, listed, matches = self._matches(proto, self._apart_only)
+        # the analyses depend on no more than that, which many words share
+        # (BIG SLAVIC's million words, a hundred and fifty thousand)
+        case = (n, tuple(listed), tuple(matches), tuple(breaks), most)
+        found = self._searched.get(case)
+        if found is None:
+            found = tuple(self._search(n, listed, matches, breaks, most))
+            if self._root_shape is not None and self._syllables:
+                found = _Rooted(found if len(found) < most else None)
+            self._searched[case] = found
+        if isinstance(found, tuple):
+            return found
         # with a shape for the ROOT, a root depends on its places' syllable
         # types too (a zero has none; a listed morph is no part of a root)
-        types = None
-        if self._root_shape is not None and self._syllables:
-            syllables = self._syllables
-            types = tuple(syllables.get(p, NO_SYLLABLE) if isinstance(p, str) else NO_SYLLABLE
-                          for p in proto)
-        # the analyses depend on no more than that, which many words share
-        # (BIG SLAVIC's million words, a hundred thousand)
-        case = (n, tuple(listed), tuple(matches), tuple(breaks), most, types)
+        types_of = self._types_of
+        if types_of.syllables is not self._syllables:
+            types_of = self._types_of = _TypesOf(self._syllables, self.root_fits)
+        types = ''.join(map(types_of.__getitem__, proto))
+        if found.analyses is not None:
+            return found.fitting(types, types_of.fits)
+        case += (types,)                # as many as were tried: a search of its own
         found = self._searched.get(case)
         if found is None:
             found = self._searched[case] = tuple(self._search(n, listed, matches, breaks, most,
@@ -605,7 +616,7 @@ class Morphology:
     def _search(self, n, listed, matches, breaks, most, types=None):
         """The analyses of a word of n places, with these matches, listed
         places and breaks (_word_analyses); types, the places' syllable
-        types, where the ROOT has a shape."""
+        types (_TypesOf), if a root is to fit the ROOT's shape."""
         ends = collections.defaultdict(list)        # i -> [(morph, j)]
         for (i, m, j) in matches:
             ends[i].append((m, j))
@@ -633,7 +644,7 @@ class Morphology:
                 analysis.pop()
             if not has_root:
                 for j in range(i + 1, listed_from[i] + 1):
-                    if types is not None and not self.root_fits(types[i:j]):
+                    if types is not None and not self._types_of.fits(types[i:j]):
                         continue
                     analysis.append((ROOT, None, i, j))
                     search(j, analysis, letters + root_letter, True)
@@ -799,6 +810,68 @@ class _Places(dict):
 
     def __missing__(self, c):
         found = self[c] = Morphology.shape((c,), self.supra)[0]
+        return found
+
+
+class _Rooted:
+    """The analyses of a word (Morphology._word_analyses) where the ROOT has
+    a shape, with roots of any shape: a word's are those whose roots'
+    places have syllable types that fit it, in the same order, since a
+    search does not go on from a root that does not fit. analyses None if
+    they were as many as are tried: a word's own search might find others."""
+    __slots__ = ('analyses', 'roots', 'which', 'by_fit')
+
+    def __init__(self, analyses):
+        self.analyses = analyses
+        self.by_fit = {}                # which roots fit (bits) -> their analyses
+        roots, self.which = {}, []      # (an analysis's bit: its root's)
+        for analysis in analyses or ():
+            root = next((s, e) for (slot, _, s, e) in analysis if slot == ROOT)
+            self.which.append(1 << roots.setdefault(root, len(roots)))
+        self.roots = [slice(s, e) for (s, e) in roots]
+
+    def fitting(self, types, fits):
+        """The analyses of a word of these syllable types (_TypesOf),
+        fits(types of a root) whether it fits."""
+        bits = 0
+        for k, root in enumerate(self.roots):
+            if fits(types[root]):
+                bits |= 1 << k
+        found = self.by_fit.get(bits)
+        if found is None:
+            found = self.by_fit[bits] = tuple(
+                analysis for analysis, bit in zip(self.analyses, self.which) if bits & bit)
+        return found
+
+
+class _TypesOf(dict):
+    """A place of a shape -> its syllable types (syllables: proto-form ->
+    the types of its rows; a zero has none, nor has a listed morph) as a
+    character, one for each set of them (sets): a word's types as text,
+    of which a root's is a slice, looked up fast (fits)."""
+    def __init__(self, syllables, root_fits):
+        super().__init__()
+        self.syllables = syllables
+        self.root_fits = root_fits      # Morphology.root_fits
+        self.chars = {}                 # syllable types -> its character
+        self.sets = []                  # a character's code point -> its syllable types
+        self.fit = {}                   # a root's types as text -> whether it fits
+
+    def __missing__(self, place):
+        types = (self.syllables.get(place, NO_SYLLABLE) if isinstance(place, str)
+                 else NO_SYLLABLE)
+        found = self.chars.get(types)
+        if found is None:
+            found = self.chars[types] = chr(len(self.sets))
+            self.sets.append(types)
+        self[place] = found
+        return found
+
+    def fits(self, text):
+        """Whether a root of places of these types (as text) fits the ROOT's shape."""
+        found = self.fit.get(text)
+        if found is None:
+            found = self.fit[text] = self.root_fits(tuple(self.sets[ord(c)] for c in text))
         return found
 
 

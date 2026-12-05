@@ -157,6 +157,23 @@ def test_a_root_has_its_shape():
     assert shown(a_morphology(shapes={}), cs_of('ati')) == ['a-ti', 'ati']
 
 
+def test_words_alike_but_for_their_syllable_types_have_the_roots_that_fit():
+    # kuti and iuti have the same morph in the same place, *ti, so the same
+    # analyses but for their roots' shapes: ku fits C+VC*, iu does not
+    m, t = with_shape('C+VC*|VC+')
+    assert shown(m, cs_of('kuti', t)) == ['ku-ti']
+    assert shown(m, cs_of('iuti', t)) == []
+    assert shown(m, cs_of('kuti', t)) == ['ku-ti']
+
+
+def test_the_analyses_tried_are_those_whose_roots_fit():
+    # ta-ti comes before tati, but its root is too short for ...+: the one
+    # analysis tried is tati
+    m = a_morphology(shapes={ROOT: '...+'})
+    cs = cs_of('tati')
+    assert [m.display(cs, a) for a in m.analyses_of_shape(m.shape(cs), (), 1)] == ['tati']
+
+
 def test_a_root_s_shape_is_met_by_any_of_its_rows_syllable_types():
     # *i is a V, and a y in the row i-weak: the shape is of the proto-forms,
     # whichever of their rows a reconstruction has
