@@ -673,29 +673,6 @@ class Morphology:
             keys.append(tuple(kept))
         return keys
 
-    def structures_of_shape(self, shape, analyses, level):
-        """For each analysis, its morphs in the level's slots, each as (slot,
-        proto-segments), words apart: how it divides its key, which two
-        analyses with the same key may do differently (*o-ko and *oko are
-        both the stem oko)."""
-        segments, at = self._segments(shape)
-        slots = level.slots
-        structures = []
-        for analysis in analyses:
-            kept = []
-            last_end = between = None
-            for (slot, m, start, end) in analysis:
-                if last_end is not None and start > last_end:
-                    between = segments[at[last_end]]        # as keys_of_shape
-                if slot in slots:
-                    if between is not None and kept:
-                        kept.append(between)
-                    between = None
-                    kept.append((slot, tuple(segments[at[start]:at[end]])))
-                last_end = end
-            structures.append(tuple(kept))
-        return structures
-
     def _segments(self, shape):
         """The proto-segments of shape's places in a row (_Parts), and
         where each place's begin in them: shape[i:j]'s are
@@ -1112,12 +1089,11 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     """{level name: [Family]} for each level above the word, the coarsest
     last. word_sets are the final ProtoForms of the root.
 
-    Above the lowest of them, a level takes a form that is in a family of
-    the level below only by an analysis that agrees with that family: one
-    that divides the family's key as the analysis it is shown by does. So
-    oko, in the stem family *ok- (ok-o), has the root ok, not ko (o-ko),
-    and is not in a root family √ko with bcs ko "who". A form in no family
-    below is taken by any of its analyses.
+    Each level takes a form by every analysis of its reconstruction, the
+    morphology having no ground to choose among them: oko, ok-o and o-ko,
+    is in √ok and in √ko with bcs ko "who". A family says which analysis
+    puts each reconstruction in it (Family.analyses), so a look-alike
+    shows as one.
 
     A family takes one allomorph of a morph in the slots its level sets
     aside and the level below keeps (level_drops): a key whose
@@ -1178,17 +1154,13 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     result = {}
     lower = [('word', s) for s in word_sets]
     below = None          # the level below, if it made families
-    agreeing = None       # form -> how the families below that have it divide their keys
     for level in morphology.levels[1:]:
         keyed = [None] * len(ways)                      # way -> [key]
-        structured = [None] * len(ways)                 # way -> [structure below]
 
-        def projected(wanted=None, level=level, keyed=keyed, structured=structured,
-                      below=below, agreeing=agreeing):
+        def projected(wanted=None, level=level, keyed=keyed):
             """(cs, analysis, key, forms) for each analysis of each parse,
             in their order, that puts forms in a key of the level (of those
-            in wanted, if given): a form in a family below only by an
-            analysis that agrees with that family."""
+            in wanted, if given)."""
             for cs, _, way, forms in parses:
                 analyses = analysed[way]
                 if analyses is None:
@@ -1198,22 +1170,10 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                     keys = keyed[way] = morphology.keys_of_shape(ways[way][0], analyses, level)
                 if wanted is not None and wanted.isdisjoint(keys):
                     continue        # (as most parses are, in the second pass)
-                structures = None
-                if agreeing and not agreeing.keys().isdisjoint(forms):
-                    structures = structured[way]
-                    if structures is None:
-                        structures = structured[way] = morphology.structures_of_shape(
-                            ways[way][0], analyses, below)
-                for i, (analysis, key) in enumerate(zip(analyses, keys)):
+                for analysis, key in zip(analyses, keys):
                     if not key or (wanted is not None and key not in wanted):
                         continue
-                    taken = forms
-                    if structures is not None:
-                        taken = [form for form in forms if form not in agreeing
-                                 or structures[i] in agreeing[form]]
-                        if not taken:
-                            continue
-                    yield cs, analysis, key, taken
+                    yield cs, analysis, key, forms
 
         projections = collections.defaultdict(list)     # key -> [form], each once
         seen = collections.defaultdict(set)             # key -> the allomorphs its analyses have
@@ -1270,7 +1230,9 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         scratch = RE.Statistics()
         made, scratch = RE.create_sets(projections, scratch, associated_mels_table,
                                        only_with_mel, root=True)
-        made, scratch = RE.filter_subsets(made, scratch, root=True)
+        made, kept = set(made), RE.filter_subsets(made, scratch, root=True)[0]
+        made = keep_other_splits(made, kept, projected,
+                                 lambda key: split_of[key][0] if key in split_of else key)
         made, scratch = RE.pick_derivation(made, scratch, only_with_mel)
         projections = None
         # the analyses of the keys of the sets made (of the million keys of
@@ -1295,7 +1257,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                 # shown as the analysis that recognises the most morphs
                 if key not in best or len(analysis) > len(best[key][1]):
                     best[key] = (cs, analysis)
-        projected = keyed = structured = None
+        projected = keyed = None
 
         told = set()                    # split keys whose families show their allomorphs
 
@@ -1334,7 +1296,6 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
             else:
                 always.append((i, member, member_attested))
         level_families = []
-        next_agreeing = collections.defaultdict(set)
         for group in alike.values():
             # (the parts of a split key still one family, alike but for
             # their allomorphs, in the order of their allomorphs' rows)
@@ -1352,12 +1313,6 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                     if cs not in family.analyses or len(analysis) > len(family.analyses[cs]):
                         family.analyses[cs] = analysis
             family.analysis = best[key]
-            # the level above takes its forms only as it divides its key
-            structure = morphology.structures_of_shape(
-                morphology.shape(best[key][0], supra), [best[key][1]], level)[0]
-            for made_set in group:
-                for form in made_set[1]:
-                    next_agreeing[form].add(structure)
             family.children.extend(member for _, member, _ in sorted(
                 always + [held for form in attested for held in holders.get(form, ())
                           if held[2] <= attested], key=lambda held: held[0]))
@@ -1369,10 +1324,71 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         level_families.sort(key=lambda f: (sort_key(f.display), len(f.attested)))
         result[level.name] = level_families
         lower = [('family', f) for f in level_families]
-        below, agreeing = level, next_agreeing
+        below = level
     # the analyses of BIG SLAVIC's words, over a hundred MB, not kept with the morphology
     morphology._searched.clear()
     return result
+
+
+def split_signature(analysis):
+    """The morphs of an analysis in order, its ROOT as one: how it splits
+    its word, the same for readings that differ only in their sounds
+    (*april-ŭ, *apridl-ŭ), not for other splits (*ok-o, *o-ko)."""
+    return tuple((slot, getattr(m, 'id', None)) for (slot, m, _, _) in analysis)
+
+
+def refines(finer, coarser):
+    """Whether the split finer is coarser or divides it further: coarser
+    with morphs next to its ROOT taken into it (*mat-ŭk-a refines *matk-a,
+    *tapa-ki the undivided *tapaki; neither of *ok-o and *o-ko the other).
+    Splits with other than one ROOT refine only themselves."""
+    if finer == coarser:
+        return True
+    root = (ROOT, None)
+    if finer.count(root) != 1 or coarser.count(root) != 1:
+        return False
+    i, j = finer.index(root), coarser.index(root)
+    before, after = coarser[:j], coarser[j + 1:]
+    return (j <= i and finer[:j] == before and len(after) <= len(finer) - i - 1
+            and finer[len(finer) - len(after):] == after)
+
+
+def keep_other_splits(made, kept, projected, base_of):
+    """kept (the sets of made that RE.filter_subsets keeps), with the sets
+    it left out as subsets of others whose forms no larger set has by the
+    same split or one that divides it further (refines): a family is part
+    of another only as another reading of the same morphs (√mĭrĭznǭ in
+    √mĭrznǭ) or as less divided (√matk, by matk-a, in √mat, by mat-ŭk-a),
+    not as another split of its words (√ok, by ok-o, beside √ko, by o-ko,
+    with bcs ko "who").
+    projected(keys) as in families; base_of: a key split by allomorphs ->
+    the key its analyses have."""
+    lost = made - kept
+    if not lost:
+        return kept
+    containing = collections.defaultdict(list)       # attested form -> sets with it
+    for made_set in made:
+        for form in made_set[2]:
+            containing[form].append(made_set)
+    larger = {}
+    for made_set in lost:
+        rarest = min(made_set[2], key=lambda form: len(containing[form]))
+        larger[made_set] = [other for other in containing[rarest] if made_set[2] < other[2]]
+    wanted = {base_of(s[0]) for s in lost} | {
+        base_of(other[0]) for others in larger.values() for other in others}
+    splits = collections.defaultdict(set)            # (key, supporting form) -> signatures
+    for _, analysis, key, forms in projected(wanted):
+        signature = split_signature(analysis)
+        for form in forms:
+            splits[(key, form)].add(signature)
+
+    def part_of(made_set, other):
+        key, other_key = base_of(made_set[0]), base_of(other[0])
+        return all(any(refines(finer, coarser) for coarser in splits[(key, form)]
+                       for finer in splits[(other_key, form)])
+                   for form in made_set[1])
+    return kept | {made_set for made_set, others in larger.items()
+                   if not any(part_of(made_set, other) for other in others)}
 
 
 def alternatives(family, others, best, show):

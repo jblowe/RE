@@ -821,11 +821,11 @@ def test_a_root_family_holds_the_stem_families():
     assert not root.joined
 
 
-def test_a_root_family_takes_a_form_by_the_analysis_of_its_stem_family():
-    # tapapa is tapa-pa or ta-papa: its stem family *tapa- has it as
-    # tapa-pa, so its root is tapa, and it is not in a root *-papa with
-    # x papa "father" (as SLAVIC's oko, stem *ok-, was in a root *-ko with
-    # bcs ko "who")
+def test_a_root_family_takes_a_form_by_every_analysis():
+    # tapapa is tapa-pa or ta-papa, and nothing in the morphology says
+    # which: it is in √tapa, and in √papa with x papa "father" (as SLAVIC's
+    # oko, ok-o or o-ko, is in √ok and in √ko with bcs ko "who"). √papa
+    # says it has tapapa as ta-papa, so the look-alike shows as one.
     morph = a_morphology(canon='PFX? ROOT END?',
                          morphs=[Morph('TA', 'PFX', 'prefix ta-', 'ta', {}),
                                  Morph('NOM', 'END', 'nominative', 'pa', {})],
@@ -834,12 +834,25 @@ def test_a_root_family_takes_a_form_by_the_analysis_of_its_stem_family():
                        'y': [('tapapa', 'eye')]}, morph=morph)
     (stem,) = family_of(families, 'stem', 'x tapapa')
     assert stem.display == 'tapa-'
-    assert family_of(families, 'root', 'x papa') == []
-    (root,) = family_of(families, 'root', 'x tapapa')
-    assert root.display == '√tapa' and members(root) == ['x tapapa', 'y tapapa']
-    assert root.children == [stem]
-    assert [(slot, end - start) for (slot, _, start, end) in root.analysis[1]] == [
-        ('ROOT', 4), ('END', 2)]
+    assert sorted(r.display for r in family_of(families, 'root', 'x tapapa')) == [
+        '√papa', '√tapa']
+    (papa,) = family_of(families, 'root', 'x papa')
+    assert members(papa) == ['x papa', 'x tapapa', 'y tapapa']
+    (how,) = [analysis for form, (_, analysis) in papa.how.items()
+              if form.language == 'x' and form.glyphs == 'tapapa']
+    assert [(slot, end - start) for (slot, _, start, end) in how] == [('PFX', 2), ('ROOT', 4)]
+
+
+def test_a_split_refines_itself_and_the_splits_it_divides_further():
+    R, E, S, P = (ROOT, None), ('END', 'NOM'), ('SFX', 'DIM'), ('PFX', 'TA')
+    assert morphology.refines((R, E), (R, E))
+    assert morphology.refines((R, S, E), (R, E))        # *mat-ŭk-a, *matk-a
+    assert morphology.refines((R, E), (R,))             # *tapa-ki, *tapaki undivided
+    assert morphology.refines((P, R, S, E), (P, R, E))
+    assert not morphology.refines((R,), (R, E))
+    assert not morphology.refines((R, E), (P, R))       # *ok-o, *o-ko
+    assert not morphology.refines((P, R), (R, E))
+    assert not morphology.refines((R, E, R), (R, E))    # two roots: only itself
 
 
 def test_a_form_in_a_set_is_in_the_families_only_by_its_set_s_reconstruction():
