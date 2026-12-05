@@ -757,6 +757,19 @@ def run(entries, morph=None, rows=()):
     return words, morphology.families(params.morphology, statistics, words, None, False)
 
 
+def test_a_run_says_what_it_is_doing_as_it_goes():
+    # REgtk shows it beside its spinner: a language at a time, the sets,
+    # then each level of families, named as the morphology names them
+    said = []
+    params = parameters()
+    lexicons = [RE.Lexicon(lg, [RE.ModernForm(lg, f, 'g', f'{lg}.{i}')
+                                for i, f in enumerate(forms)])
+                for lg, forms in {'x': ['tapati'], 'y': ['tapapa']}.items()]
+    word_sets, statistics = RE.batch_upstream(lexicons, params, False, True, None, said.append)
+    morphology.families(params.morphology, statistics, [], None, False, progress=said.append)
+    assert said == ['Parsing x', 'Parsing y', 'Making sets', 'Stem families', 'Root families']
+
+
 def members(family):
     return sorted(f'{a.language} {a.glyphs}' for a in family.attested)
 

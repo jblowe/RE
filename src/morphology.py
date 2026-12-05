@@ -1242,9 +1242,10 @@ def _collector_paused():
 
 @_collector_paused()
 def families(morphology, statistics, word_sets, associated_mels_table, only_with_mel,
-             supra=()):
+             supra=(), progress=None):
     """{level name: [Family]} for each level above the word, the coarsest
-    last. word_sets are the final ProtoForms of the root.
+    last. word_sets are the final ProtoForms of the root. progress(text),
+    if given, is told each level as it is made ('Stem families').
 
     Each level takes a form by every analysis of its reconstruction, the
     morphology having no ground to choose among them: oko, ok-o and o-ko,
@@ -1256,6 +1257,14 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     aside and the level below keeps (level_drops): a key whose
     reconstructions have two is split, a family each (*te- (INF *tʹi), *te-
     (INF *ti)), and one with neither is in each."""
+    levels_told = []
+
+    def making(level):          # each level once, the first from the start
+        if progress is not None and levels_told[-1:] != [level.name]:
+            levels_told.append(level.name)
+            progress(f'{level.name[:1].upper()}{level.name[1:]} families')
+    if len(morphology.levels) > 1:
+        making(morphology.levels[1])        # (finding the analyses is the first's)
     supra = frozenset(supra or ())
     with_allomorphs = allomorphic(morphology)
     chosen = {name: frozenset(slots) for name, slots in level_drops(morphology).items()}
@@ -1312,6 +1321,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     lower = [('word', s) for s in word_sets]
     below = None          # the level below, if it made families
     for level in morphology.levels[1:]:
+        making(level)
         keyed = [None] * len(ways)                      # way -> [key, as text (_code)]
         spans_of = {}                                   # id(analyses) -> their keys' spans
 

@@ -1807,7 +1807,9 @@ def postdict_daughter_forms(proto_form, parameters):
     return postdict
 
 # return a mapping from reconstructions to its supporting forms
-def project_back(lexicons, parameters, statistics):
+def project_back(lexicons, parameters, statistics, progress=None):
+    """progress(text), if given, is told each language as it is parsed
+    ('Parsing cz'), for REgtk to show while it runs."""
     reconstructions = collections.defaultdict(list)
     next_map, blocked_given_map = next_correspondence_map(parameters)
     morphology = getattr(parameters, 'morphology', None)
@@ -1828,6 +1830,8 @@ def project_back(lexicons, parameters, statistics):
             continue
         count_of_parses = 0
         count_of_no_parses = 0
+        if progress is not None:
+            progress(f'Parsing {lexicon.language}')
         tokenize = make_tokenizer(parameters, daughter_form, next_map, blocked_given_map)
         apply_rules = make_apply_rules(parameters, lexicon.language)
 
@@ -2286,8 +2290,11 @@ def tally_set_usage(root_forms, param_tree, statistics):
             if item['unaligned']:
                 statistics.alignment_failures += 1
 
-def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table):
-    projections, statistics = project_back(lexicons, params, Statistics())
+def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table,
+                   progress=None):
+    projections, statistics = project_back(lexicons, params, Statistics(), progress)
+    if progress is not None:
+        progress('Making sets')
 
     # Collect every original ModernForm that has at least one parse.
     # These must all appear somewhere in the output (set / isolate / failure).
@@ -2327,7 +2334,9 @@ def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table)
     return final_sets, statistics
 
 def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
-                  associated_mels_table, merge_decisions=None):
+                  associated_mels_table, merge_decisions=None, progress=None):
+    # progress(text), if given, is told what the run is doing as it goes
+    # ('Parsing cz', 'Making sets'), for REgtk to show while it runs
     # batch upstream repeatedly up the action graph tree from leaves,
     # which are necessarily attested. we filter forms with singleton
     # supporting sets for the root language
@@ -2361,7 +2370,8 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
                                            param_tree[target],
                                            only_with_mel if root else False,
                                            root,
-                                           associated_mels_table)
+                                           associated_mels_table,
+                                           progress)
         # Accumulate stats from every level so the top-level Statistics object
         # reflects the full tree, not just the root level.
         accumulated_language_stats.update(statistics.language_stats)
@@ -2474,11 +2484,13 @@ def upstream(settings, attested_lexicons=None, only_with_mel=False):
                  associated_mels_table, only_with_mel)
     return result
 
-def add_families(result, root_parameters, associated_mels_table, only_with_mel):
+def add_families(result, root_parameters, associated_mels_table, only_with_mel,
+                 progress=None):
     """The families above the word (morphology.families) of a run's result,
     when the root's table has a morphology, in result.statistics.families,
     with notes that count them; otherwise None there. The table's
-    morphology goes in result.statistics.morphology."""
+    morphology goes in result.statistics.morphology. progress(text), if
+    given, is told each level as it is made ('Stem families')."""
     statistics = result.statistics
     statistics.morphology = getattr(root_parameters, 'morphology', None)
     statistics.families = None
@@ -2487,7 +2499,8 @@ def add_families(result, root_parameters, associated_mels_table, only_with_mel):
     import morphology
     statistics.families = morphology.families(
         statistics.morphology, statistics, result.forms, associated_mels_table,
-        only_with_mel, supra=root_parameters.syllable_canon.supra_segmentals)
+        only_with_mel, supra=root_parameters.syllable_canon.supra_segmentals,
+        progress=progress)
     for note in morphology.summary(statistics.families):
         statistics.add_note(note)
     return result
