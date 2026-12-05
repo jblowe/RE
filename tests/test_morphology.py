@@ -816,6 +816,10 @@ def test_a_family_means_its_reflexes_glosses_the_commonest_first():
     (family,) = family_of(families, 'stem', 'x tapati')
     assert morphology.family_meaning(family) == (['tap', 'pat'], False)
     assert morphology.meaning_text(['a', 'b', 'c'], most=2) == 'a, b, …'
+    # a MEL it was grouped by does not say what it means: a broad one has
+    # glosses no reflex has (HALE73's ¹apa "father", by "épais, fat, father, …")
+    family.mel = types.SimpleNamespace(id='m1', glosses=['épais', 'fat', 'pat', 'tap'])
+    assert morphology.family_meaning(family) == (['tap', 'pat'], False)
 
 
 def test_a_family_whose_reflexes_share_no_gloss_says_its_meanings_differ():

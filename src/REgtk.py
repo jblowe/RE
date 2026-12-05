@@ -2543,9 +2543,9 @@ class SetsWidget(Gtk.Box):
                 continue
             shown, proto_forms = item
             first = shown[0][2]
-            # a set's meaning, where it is not the family's
-            mel = (mel_text(first.mel) if _has_mel(first) else
-                   morphology.meaning_text(morphology.glosses(first.attested_support)))
+            # a set's meaning, where it is not the family's: its reflexes'
+            # glosses, as the family's are (not its MEL's: family_meaning)
+            mel = morphology.meaning_text(morphology.glosses(first.attested_support))
             if mel == family_meaning:
                 mel = ''
             text = ' ~ '.join(f'*{display}' for display, _, _ in shown[:2]) + (

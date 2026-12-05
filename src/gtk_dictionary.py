@@ -70,11 +70,7 @@ class Entry:
     def __init__(self, family):
         self.family = family
         self.meanings, self.differ = morphology.family_meaning(family)
-        mel = family.mel
-        if mel is not None and getattr(mel, 'glosses', None):
-            self.same = set(mel.glosses)
-        else:
-            self.same = set(self.meanings[:1]) if not self.differ else set()
+        self.same = set(self.meanings[:1]) if not self.differ else set()
         self.haystack = fold(' '.join(
             [family.display] + family.alternatives + self.meanings
             + [f'{f.glyphs} {f.gloss or ""}' for f in family.attested]))

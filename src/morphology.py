@@ -1978,9 +1978,11 @@ def glosses(forms):
 
 
 def family_meaning(family):
-    """(glosses, differ): what a family means. Its MEL's glosses if it has
-    one, else its reflexes' glosses, the commonest first. differ, when it
-    has no MEL, says it is a family of words that only look alike: a family
+    """(glosses, differ): what a family means: its reflexes' glosses, the
+    commonest first. Not its MEL's, which a broad MEL fills with glosses
+    no reflex has (HALE73's √ᴬa, ris and sahu ¹apa "father", by a MEL of
+    "épais, fat, father, graisse, …"): the MEL is named by its id. differ
+    says it is a family of words that only look alike: a family
     of the level above the word differs when its words (each set, whatever
     its reflexes' glosses, and each reflex in no set) fall into groups that
     share no sense of a gloss (senses: *my-: *my "we", *myti "to wash";
@@ -1988,9 +1990,6 @@ def family_meaning(family):
     that (a root's, whose stems derivation gives meanings of their own),
     or one that holds compounds (whose meanings are theirs: √ᴬbalje "foot"
     with ³pali ⁴pjoba "stamp"), when no two of its reflexes share one."""
-    mel = family.mel
-    if mel is not None and getattr(mel, 'glosses', None):
-        return list(mel.glosses), False
     found = glosses(family.attested)
     if len(family.attested) < 2:
         return found, False
