@@ -1,4 +1,5 @@
 import itertools
+import operator
 import read
 import regex as re
 import os
@@ -1322,6 +1323,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         if not accessor(c) and not c.innovation:
             blank[c.proto_form].append(c)
     longest_blank = max((len(proto) for proto in blank), default=0)
+    # most parses have no such run, which these find quickly: a run begins
+    # with a correspondence whose proto-form begins one of those proto-forms,
+    # and its proto-forms, one after another, are in the parse's
+    beginning = frozenset(c for c in correspondences
+                          if c.proto_form and any(proto.startswith(c.proto_form) for proto in blank))
+    blank_text = re.compile('|'.join(map(re.escape, blank))) if blank else None
+    proto_form_of = operator.attrgetter('proto_form')
     MAX_VARIANTS = 16
 
     def neighbour(parse, i, step):
@@ -1343,10 +1351,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         """parse, each run of its correspondences that spells the proto-form
         of a listed morph blank here, where the morph may go, as that morph:
         every way of doing so, but parse itself."""
+        if (beginning.isdisjoint(parse)
+                or blank_text.search(''.join(map(proto_form_of, parse))) is None):
+            return []
         n = len(parse)
         spans = collections.defaultdict(list)   # i -> [(j, Listed)]
         for i in range(n):
-            if isinstance(parse[i], Boundary) or not parse[i].proto_form:
+            if parse[i] not in beginning:
                 continue
             text = ''
             for j in range(i, n):
@@ -1369,18 +1380,25 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         if not spans:
             return []
         variants = []
+        first, last = min(spans), max(spans)
+        made = list(parse[:first])      # the variant so far: build adds to it and takes back
 
-        def build(i, made, changed):
+        def build(i, changed):
             if len(variants) >= MAX_VARIANTS:
                 return
-            if i == n:
+            if i > last:                # no run begins from here on
                 if changed:
-                    variants.append(tuple(made))
+                    variants.append(tuple(made) + parse[i:])
                 return
             for (j, morph) in spans.get(i, ()):
-                build(j, made + [morph], True)
-            build(i + 1, made + [parse[i]], changed)
-        build(0, [], False)
+                made.append(morph)
+                build(j, True)
+                made.pop()
+            made.append(parse[i])
+            build(i + 1, changed)
+            made.pop()
+        build(first, False)
+        build = None            # (a cycle: see morphology's _search)
         return variants
 
     @lru_cache(maxsize=None)
