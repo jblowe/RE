@@ -124,8 +124,8 @@ class RunSetupEditor(Gtk.Box):
         self.view.set_expander_column(self.name_column)    # the tree shows in the names
         value = Gtk.CellRendererCombo(has_entry=False, text_column=0)
         value.connect('changed', self._on_value_chosen)
-        value.connect('editing-started', lambda _cell, combo, _path: combo.set_row_separator_func(
-            lambda model, it: model[it][0] == '') if isinstance(combo, Gtk.ComboBox) else None)
+        value.connect('editing-started', self._on_menu_opened)
+        self._menu = None           # the menu of a lexicon or table open
         column = Gtk.TreeViewColumn('Lexicon or table', value, text=self.VALUE, model=self.CHOICES)
         column.set_cell_data_func(value, self._render_value)
         column.set_expand(True)
@@ -420,6 +420,15 @@ class RunSetupEditor(Gtk.Box):
         if not row[self.PROTO]:
             row[self.RUN] = not row[self.RUN]
             self._refresh()
+
+    def _on_menu_opened(self, _cell, menu, _path):
+        """Draw the empty row of a menu as a separator. PyGObject takes the
+        menu's floating reference, passed here, and drops it with the Python
+        object: kept, the menu lives till it closes; not, it is gone before
+        it opens, and no lexicon or table can be chosen."""
+        self._menu = menu
+        if isinstance(menu, Gtk.ComboBox):
+            menu.set_row_separator_func(lambda model, it: model[it][0] == '')
 
     def _on_value_chosen(self, _cell, path, chosen):
         row = self.store[path]
