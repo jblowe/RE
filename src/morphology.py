@@ -2042,8 +2042,11 @@ def _words_by_gloss(family):
 
 
 def meaning_text(found, most=4):
-    """'foot, sole, …' of glosses."""
-    return ', '.join(found[:most]) + (', …' if len(found) > most else '')
+    """'foot, sole, …' of glosses; 'in, inside of; in, to; into' where one
+    has a comma, so that each gloss reads as one."""
+    shown = found[:most]
+    between = '; ' if any(',' in gloss for gloss in shown) else ', '
+    return between.join(shown) + (between + '…' if len(found) > most else '')
 
 
 def set_analysis(family, proto_form, exact=False):
