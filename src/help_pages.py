@@ -449,6 +449,8 @@ START = [
         'one of that language. A lexicon declares its language, '
         '<tt>&lt;lexicon dialecte="cz"&gt;</tt>, so <tt>cz.BIG.data.xml</tt> beside '
         '<tt>cz.data.xml</tt> is another lexicon of cz, and the tables serve it as they are.',
+        'Right-click a language to read it with another’s column of the table, a sister '
+        'dialect’s, say (see Correspondences: <b>Dialects sharing a column</b>).',
         'To reconstruct in stages, select languages and click <b>Split Off…</b>: they become a '
         'subgroup, with copies of the tables to edit (see Reconstruction Trees).',
         '<b>New Project…</b> there makes a project from your lexicon files or from entries you '
@@ -536,6 +538,27 @@ CORRESPONDENCES = [
         'light red one, by a single reflex. <b>View ▸ Show Usage Counts</b> shows each '
         'value’s count after it. The sound classes show the same for each member: how often '
         'the rows for that proto-segment were used.']),
+    Heading('Dialects sharing a column'),
+    Para('Closely related dialects may share their correspondences. To run a dialect with a '
+         'sister’s column before it has a column of its own:'),
+    Bullets([
+        '<b>Try it</b>: in the run setup (<b>Run ▸ Run Setup…</b>, or the project list), '
+        'right-click the dialect and choose <b>Read with the Column of ▸</b> its sister. Its '
+        'lexicon then says <i>· tuk’s column</i>, and a run gives it a copy of that column, with '
+        'the rules its sister is in and its listed morph reflexes; its exceptions stay its own. '
+        'The table stays as it is. <b>Its Own</b> goes back. A dialect the table has no column '
+        'for says <i>no column</i> there, and is not run until it reads one (<b>Read With…</b> '
+        'beside the note). A preset keeps the choice, <tt>[columns]</tt> <tt>syang = "tuk"</tt>; '
+        'in a tree, a dialect reads a column of its own stage’s table.',
+        'With <b>View ▸ Colour Tables by Last Run</b>, the sister’s cells count the dialect’s '
+        'reflexes too.',
+        '<b>Keep it</b>: right-click the sister’s column header and choose <b>Duplicate '
+        'Column…</b> (or <b>Edit ▸ Duplicate a Column…</b>), and name the dialect. Its column '
+        'is a copy of the sister’s, after it, and it is in the rules its sister is in, with its '
+        'listed morph reflexes; edit them as its own, and save the project to keep them. A '
+        'dialect that read the sister’s column reads its own from then on. Naming a column the '
+        'table has replaces it (you are asked first): its reflexes, rules and listed reflexes '
+        'become the sister’s.']),
     Heading('Import and export'),
     Para('<b>File ▸ Import</b> and <b>Export</b> read and write the correspondences, rules or '
          'exceptions of the proto-language whose tab is shown, as CSV files: tab-separated '
@@ -1020,7 +1043,8 @@ TREE_PAGE = [
         'proto-language keeps a table made for it.',
         'A table has a column for each daughter of its proto-language: a language moved into '
         'a stage gets an empty one in that stage’s table, or, in a copy, the one the table it '
-        'was copied from has.',
+        'was copied from has; one read with another’s column (see Correspondences: '
+        '<b>Dialects sharing a column</b>) reads that column of its stage’s table instead.',
         'A daughter that is a proto-language (a subgroup split off) starts with each '
         'correspondence’s proto-form, as if it kept the segments of the stage above, so its '
         'sets reach the top at once: edit it where it differs (ROMANCE’s PWR table has PIR '
