@@ -142,12 +142,7 @@ def copy_columns(parameters, columns):
         for language, source in columns.items():
             c.daughter_forms[language] = _copied(before.get(source, ''))
     for rule in list(table.rules):
-        languages = []
-        for language in rule.languages:
-            if language not in columns:
-                languages.append(language)
-            languages += copies.get(language, [])
-        rule.languages = list(dict.fromkeys(languages))
+        rule.languages = copied_languages(rule.languages, columns)
         if not rule.languages:      # it was only theirs
             table.rules.remove(rule)
     morphology = getattr(parameters, 'morphology', None)
@@ -161,6 +156,22 @@ def copy_columns(parameters, columns):
                     morph.reflexes.pop(language, None)
         morphology._listed = None       # (made for the reflexes it had)
     return parameters
+
+
+def copied_languages(languages, columns):
+    """The languages of a rule that are in it once the languages of
+    columns ({language: the language whose column it takes}) take others'
+    columns: those copying a language of it, after that language, and not
+    those copying one not in it."""
+    copies = {}
+    for language, source in columns.items():
+        copies.setdefault(source, []).append(language)
+    result = []
+    for language in languages:
+        if language not in columns:
+            result.append(language)
+        result += copies.get(language, [])
+    return list(dict.fromkeys(result))
 
 
 def holder(parameter_tree, upstream, language):

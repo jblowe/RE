@@ -323,3 +323,85 @@ def test_a_run_in_the_window_reads_a_language_with_a_sisters_column(window):
     window.on_batch_all_upstream()
     assert not window.running and window.messages[-1] == 'This cannot be run.'
     settle()
+
+
+def test_a_column_duplicated_is_the_languages_own_to_edit_and_save(window, project):
+    use(window, setup=presets.RunSetup(columns={'c': 'a'}))
+    p = page(window)
+    p.correspondence_sheet.store[1][-1] = False         # row 2 disabled
+    window.copy_column(p, 'a', 'c')
+    p = page(window)
+    sheet = p.correspondence_sheet
+    assert sheet.names == ['a', 'c', 'b']
+    assert [list(row) for row in sheet.store] == [['1', '', 'C', 't', 't', 't', 'd', True],
+                                                  ['2', '', 'V', 'i', 'i', 'i', 'e', False]]
+    assert [row[4] for row in p.rule_sheet.store] == ['b', 'a, c, b']
+    assert 'correspondences' in window.status_bar.dirtied
+    # c reads its own column now, not a's, and the run setup says so
+    assert window.settings.columns == {} and window.selection['run_setup'].columns == {}
+    assert window.selection['setup'] is None
+    window.save_project(None)
+    saved = table(project)
+    assert saved.table.daughter_languages == ['a', 'c', 'b']
+    assert forms(saved)['2'] == {'a': ['i'], 'b': ['e'], 'c': ['i']}
+
+
+def test_duplicating_over_a_column_asks_first(window, monkeypatch):
+    asked = []
+    monkeypatch.setattr(window, 'ask_column_copy', lambda p, source=None: ('a', 'b'))
+    monkeypatch.setattr(window, 'confirm_replace_column',
+                        lambda source, target: asked.append((source, target)) or False)
+    window.duplicate_column()
+    assert asked == [('a', 'b')] and page(window).correspondence_sheet.names == ['a', 'b']
+    assert [list(r)[4:6] for r in page(window).correspondence_sheet.store] == [['t', 'd'],
+                                                                             ['i', 'e']]
+    monkeypatch.setattr(window, 'confirm_replace_column', lambda source, target: True)
+    window.duplicate_column()
+    p = page(window)
+    assert [list(r)[4:6] for r in p.correspondence_sheet.store] == [['t', 't'], ['i', 'i']]
+    # b's own rule r1 goes; it has a's
+    assert [(row[0], row[4]) for row in p.rule_sheet.store] == [('r2', 'a, b')]
+
+
+def test_a_column_headers_menu_duplicates_it(window, monkeypatch):
+    asked = []
+    monkeypatch.setattr(window, 'ask_column_copy',
+                        lambda p, source=None: asked.append((p, source)))
+    sheet = page(window).correspondence_sheet
+    items = menu_items(sheet.header_menu('b'))
+    assert list(items) == ['Duplicate Column…']
+    items['Duplicate Column…'].activate()
+    assert asked == [(page(window), 'b')]
+
+
+def test_the_dialog_offers_the_languages_with_no_column(window, monkeypatch):
+    import sys
+    import traceback
+    from gi.repository import GLib, Gtk
+    errors = []         # (not shown in a dialog, which would wait for a click)
+    monkeypatch.setattr(sys, 'excepthook',
+                        lambda *e: errors.append(''.join(traceback.format_exception(*e))))
+    settle()        # what a window of a test before may have left to do
+    errors.clear()
+    use(window, setup=presets.RunSetup(columns={'c': 'b'}))
+    assert window.column_candidates(page(window)) == ['c']
+    seen = []
+
+    def answer():
+        dialog, sources, entry, error = window.column_dialog
+        seen.append((sources.get_active_text(), entry.get_text()))
+        if len(seen) == 1:          # the language read with b's column is offered
+            sources.set_active(0)
+            seen.append((sources.get_active_text(), entry.get_text()))
+            entry.set_text('a')
+            dialog.response(Gtk.ResponseType.OK)        # a's own: not taken
+            GLib.idle_add(answer)
+        elif len(seen) == 3:
+            seen.append(error.get_text())
+            entry.set_text('d')
+            dialog.response(Gtk.ResponseType.OK)
+        return False
+    GLib.idle_add(answer)
+    assert window.ask_column_copy(page(window), 'b') == ('a', 'd')
+    assert seen == [('b', 'c'), ('a', 'c'), ('a', 'a'), 'That is a’s own column.']
+    assert errors == []

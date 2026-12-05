@@ -32,7 +32,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         show_message, ALL_FILES, editable_text_cell, primary_modifier,
                         sort_indicators, CharacterPicker, WrappingRow, link_color, help_button,
                         link_markup, dim_markup, use_light_selection, TreeRows,
-                        project_characters as characters_in)
+                        wrapped_label, project_characters as characters_in)
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
 from gtk_projects import ProjectManagerDialog, save_project_ui_settings
 from gtk_presets import RunSetupButton
@@ -767,13 +767,29 @@ def set_context_tooltip(sheet):
         if column.get_title() == 'Context':
             column.get_button().set_tooltip_markup(CONTEXT_TOOLTIP)
 
+def with_column_copied(names, rows, lead, source, target):
+    """(names, rows) of a sheet whose columns are lead others then a
+    language's each (names), once target's column is a copy of source's:
+    a new one after source's, if target has none. rows: lists of a row's
+    values, the language columns' and those after them."""
+    if target in names:
+        i, j = lead + names.index(source), lead + names.index(target)
+        return list(names), [row[:j] + [row[i]] + row[j + 1:] for row in rows]
+    at = lead + names.index(source) + 1
+    return (names[:at - lead] + [target] + names[at - lead:],
+            [row[:at] + [row[at - 1]] + row[at:] for row in rows])
+
+
 class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
-    def __init__(self, table, status_bar):
+    def __init__(self, table, status_bar, rows=None):
+        """The correspondences of table, or rows (lists of a row's values,
+        whether it is enabled last) under table's columns."""
         store = Gtk.ListStore(*([str, str, str, str] +
                                 len(table.daughter_languages) * [str]
                                 + [bool]))
-        for c in table.correspondences:
-            store.append(c.as_row(table.daughter_languages) + [True])
+        for row in (rows if rows is not None else
+                    (c.as_row(table.daughter_languages) + [True] for c in table.correspondences)):
+            store.append(row)
         self.names = table.daughter_languages
         super().__init__(table.correspondence_header_row(),
                          store,
@@ -783,6 +799,11 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
         self.setup_disableable_rows(self.sheet, store.get_n_columns() - 1)
         set_context_tooltip(self.sheet)
         self.setup_duplicate_rows()
+        # a language's column header: right-click to duplicate the column
+        self._header_menu = None
+        for language, column in zip(self.names, self.sheet.view.get_columns()[4:]):
+            column.get_button().connect('button-press-event', self._on_header_press, language)
+            column.get_button().set_tooltip_text('Right-click to duplicate the column')
 
         # how often the last run's sets used each row and variant (set_usage)
         self.uses, self.usage_norm = None, None
@@ -842,6 +863,28 @@ class CorrespondenceSheet(ExpandableSheet, DisableableRowsMixin):
 
     def scroll_to_correspondence(self, correspondence):
         return self.scroll_to_row_matching(lambda row: (row[0] == correspondence.id))
+
+    def header_menu(self, language):
+        """The menu language's column header pops up on a right-click."""
+        menu = Gtk.Menu()
+        item = Gtk.MenuItem(label='Duplicate Column…')
+        item.connect('activate', lambda _item: self.duplicate_column(language))
+        menu.append(item)
+        menu.show_all()
+        self._header_menu = menu    # kept, as a menu dropped is gone before it is used
+        return menu
+
+    def _on_header_press(self, _button, event, language):
+        if event.type != Gdk.EventType.BUTTON_PRESS or event.button != 3:
+            return False
+        self.header_menu(language).popup_at_pointer(event)
+        return True
+
+    def duplicate_column(self, language):
+        """Ask the window to duplicate language's column (see REWindow.duplicate_column)."""
+        window = self.get_toplevel()
+        if hasattr(window, 'duplicate_column'):
+            window.duplicate_column(source=language, sheet=self)
 
 class RuleSheet(ExpandableSheet, DisableableRowsMixin):
     def __init__(self, table, status_bar):
@@ -969,7 +1012,9 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
     HEADER = ['ID', 'Slot', 'Function', '*', 'Opaque']
     OPAQUE = 4          # the Opaque column: 'yes' where ticked, shown as a box
 
-    def __init__(self, morph, languages, status_bar):
+    def __init__(self, morph, languages, status_bar, rows=None):
+        """The morphs of morph, or rows (lists of a row's values, whether
+        it is enabled last) under languages."""
         morphs = morph.morphs if morph is not None else []
         # a language a morph lists reflexes for, but no correspondence does
         others = [language for m in morphs for language in m.reflexes if language not in languages]
@@ -979,6 +1024,8 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
             store.append([m.id, m.slot, m.function, m.proto, 'yes' if m.opaque else '']
                          + [', '.join(m.reflexes.get(language, [])) for language in self.names]
                          + [True])
+        for row in rows or ():
+            store.append(row)
         super().__init__(self.HEADER + self.names, store, 'Morphs',
                          lambda: status_bar.add_dirty('morphology'))
         self._dirty = lambda: status_bar.add_dirty('morphology')
@@ -1539,6 +1586,25 @@ class MorphologyWidget(Gtk.Expander):
         ValueError says what cannot be read."""
         return self.slot_grid.morphology(self.morph_sheet.morphs(serialize, norm))
 
+    def copy_column(self, source, target, status_bar):
+        """Make target's listed reflexes of each morph a copy of source's
+        (see with_column_copied); rows disabled stay so."""
+        old = self.morph_sheet
+        if source not in old.names:
+            return
+        names, rows = with_column_copied(old.names, [list(row) for row in old.store],
+                                         len(MorphSheet.HEADER), source, target)
+        new = MorphSheet(None, names, status_bar, rows)
+        new.set_expanded(old.get_expanded())
+        new.set_slots(self.slot_grid.slot_names())
+        self.slot_grid.on_slots_changed = new.set_slots
+        self.slot_grid.on_rename = new.rename_slot
+        box = old.get_parent()
+        box.remove(old)
+        box.add(new)
+        new.show_all()
+        self.morph_sheet = new
+
 
 class ParameterWidget(Gtk.Box):
     def __init__(self, parameters, status_bar):
@@ -1635,6 +1701,35 @@ class ParameterWidget(Gtk.Box):
 
     def has_daughter_language(self, language):
         return language in self.correspondence_sheet.names
+
+    def copy_column(self, source, target, status_bar):
+        """Make target's column of the correspondences a copy of source's,
+        a new one after it if target has none, and give target source's
+        rules and listed morph reflexes, as proto_tables.copy_columns
+        does; rows disabled stay so."""
+        old = self.correspondence_sheet
+        names, rows = with_column_copied(old.names, [list(row) for row in old.store], 4,
+                                         source, target)
+        new = CorrespondenceSheet(RE.TableOfCorrespondences(names), status_bar, rows)
+        new.set_expanded(old.get_expanded())
+        new.on_display = old.on_display
+        position = self.get_children().index(old)
+        self.remove(old)
+        self.add(new)
+        self.reorder_child(new, position)
+        new.show_all()
+        self.correspondence_sheet = new
+        rules = self.rule_sheet.store
+        for row in list(rules):
+            languages = [x.strip() for x in (row[4] or '').split(',') if x.strip()]
+            copied = proto_tables.copied_languages(languages, {target: source})
+            if copied == languages:
+                continue
+            if copied:
+                row[4] = ', '.join(copied)
+            else:                   # it was target's alone
+                rules.remove(row.iter)
+        self.morphology_widget.copy_column(source, target, status_bar)
 
     def ensure_quirk_for_attested(self, language, glyphs, gloss):
         self.quirks_sheet.ensure_quirk(language, glyphs, gloss,
@@ -3219,6 +3314,7 @@ class REMenuBar(Gtk.MenuBar):
                 ("MELs…", self.window.show_mels, None),
                 # ~: shown, not bound -- Ctrl-F works in the lexicons only
                 ("Find in Lexicons…", self.window.find_in_lexicons, "~<Ctrl>f"),
+                ("Duplicate a Column…", self.window.duplicate_column, None),
             ],
             "Import": [
                 (f"Import {label} from CSV...",
@@ -4092,6 +4188,155 @@ class REWindow(Gtk.Window):
         on_disk = self.on_disk_lexicons.get(language)
         rows = lambda lex: [(f.glyphs, f.gloss, f.id) for f in lex.forms]
         return on_disk is None or rows(on_disk) != rows(lexicon)
+
+    def duplicate_column(self, _widget=None, source=None, sheet=None):
+        """Edit ▸ Duplicate a Column…, or a column header's right-click
+        menu (for source, in sheet): ask which column of the table shown
+        to copy, and as what language's (see ask_column_copy), then copy
+        it (see copy_column)."""
+        if getattr(self, 'parameters_widget', None) is None:
+            return
+        page = next((p for p in self.parameters_widget if p.correspondence_sheet is sheet),
+                    None) or self._shown_parameters()
+        if not page.correspondence_sheet.names:
+            show_message(self, 'The table has no column to copy yet.', '', Gtk.MessageType.INFO)
+            return
+        answer = self.ask_column_copy(page, source)
+        if answer is None:
+            return
+        source, target = answer
+        if target in page.correspondence_sheet.names and \
+                not self.confirm_replace_column(source, target):
+            return
+        self.copy_column(page, source, target)
+
+    def copy_column(self, page, source, target):
+        """Give target a copy of source's column of page's table (see
+        ParameterWidget.copy_column), to edit as its own: it reads its
+        own column from now on (see _read_own_column)."""
+        page.copy_column(source, target, self.status_bar)
+        self.status_bar.add_dirty('correspondences')
+        borrowed = self._read_own_column(target)
+        self.status_bar.set_hint(
+            f'{target} has a copy of {source}’s column' + (
+                f', and reads it, not {borrowed}’s' if borrowed else '') +
+            ': edit it, and save the project to keep it.')
+
+    def _read_own_column(self, language):
+        """A run reads language's own column, if the run setup gave it
+        another's; returns that other, or None."""
+        settings = getattr(self, 'settings', None)
+        source = (getattr(settings, 'columns', None) or {}).pop(language, None)
+        selection = getattr(self, 'selection', None)
+        if source is None or not selection or selection.get('run_setup') is None:
+            return source
+        run_setup = presets.RunSetup.from_dict(selection['run_setup'].as_dict())
+        run_setup.columns.pop(language, None)
+        editor = self.run_setup_button.editor       # changed from its preset, as it judges
+        try:
+            editor.load(projects.projects[self.project], self.project, selection.get('preset'),
+                        run_setup, selection.get('recon'))
+            changed = editor.changed()
+        except Exception:
+            changed = True
+        selection['run_setup'] = run_setup
+        selection['setup'] = run_setup if changed else None
+        self.remember_selection()
+        self.run_setup_button.set_current(projects.projects[self.project], selection)
+        return source
+
+    def column_candidates(self, page):
+        """The languages page's table has no column for that may get one:
+        those of the run (a language read with another's column first),
+        then the other daughters of its proto-language."""
+        settings = self.settings
+        have = set(page.correspondence_sheet.names)
+        borrowing = list((getattr(settings, 'columns', None) or {}))
+        run = list(settings.attested) + list(settings.upstream.get(page.proto_language_name, []))
+        return [language for language in dict.fromkeys(borrowing + run) if language not in have]
+
+    def ask_column_copy(self, page, source=None):
+        """Ask which column of page's table to copy (source, chosen first),
+        and as what language's (one of column_candidates, or typed):
+        (source, target), or None if cancelled."""
+        names = page.correspondence_sheet.names
+        columns = getattr(self.settings, 'columns', None) or {}
+        dialog = Gtk.Dialog(title='Duplicate a Column', transient_for=self, modal=True)
+        dialog.add_buttons('Cancel', Gtk.ResponseType.CANCEL, 'Duplicate', Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        grid = Gtk.Grid(column_spacing=8, row_spacing=6, margin=12)
+        sources = Gtk.ComboBoxText()
+        for name in names:
+            sources.append_text(name)
+        sources.set_active(names.index(source) if source in names else 0)
+        targets = Gtk.ComboBoxText.new_with_entry()
+        candidates = self.column_candidates(page)
+        for name in candidates:
+            targets.append_text(name)
+        entry = targets.get_child()
+        entry.set_activates_default(True)
+        entry.set_placeholder_text('a language')
+        grid.attach(Gtk.Label(label='Copy the column of', xalign=0), 0, 0, 1, 1)
+        grid.attach(sources, 1, 0, 1, 1)
+        grid.attach(Gtk.Label(label='as', xalign=0), 0, 1, 1, 1)
+        grid.attach(targets, 1, 1, 1, 1)
+        note, error = wrapped_label(), Gtk.Label(xalign=0)
+        note.set_max_width_chars(52)
+        grid.attach(note, 0, 2, 2, 1)
+        grid.attach(error, 0, 3, 2, 1)
+
+        def chosen():
+            return sources.get_active_text(), entry.get_text().strip()
+
+        def describe(*_):
+            copied, as_ = chosen()
+            esc = GLib.markup_escape_text
+            what = esc(as_) if as_ else 'the new column'
+            where = f'over {what}’s' if as_ in names else f'after {esc(copied)}’s'
+            note.set_markup(f'<small>Its reflexes, the rules {esc(copied)} is in, and its listed '
+                            f'morph reflexes are copied ({where}); edit them as {what}’s own. '
+                            f'Save the project to keep them.</small>')
+            error.set_text('')
+
+        def pick(*_):         # a language read with this column is the one to give it to
+            copied = sources.get_active_text()
+            wanted = next((lg for lg, src in columns.items() if src == copied and lg in candidates),
+                          None)
+            if wanted is not None or not entry.get_text():
+                entry.set_text(wanted or (candidates[0] if candidates else ''))
+        sources.connect('changed', pick)
+        sources.connect('changed', describe)
+        entry.connect('changed', describe)
+        pick()
+        describe()
+        dialog.get_content_area().add(grid)
+        dialog.show_all()
+        self.column_dialog = (dialog, sources, entry, error)     # (for tests)
+        answer = None
+        while dialog.run() == Gtk.ResponseType.OK:
+            copied, as_ = chosen()
+            problem = ('Name the language to give the copy to.' if not as_ else
+                       f'That is {copied}’s own column.' if as_ == copied else None)
+            if problem is None:
+                answer = (copied, as_)
+                break
+            error.set_markup(f'<span foreground="#c01c28">{GLib.markup_escape_text(problem)}</span>')
+        dialog.destroy()
+        return answer
+
+    def confirm_replace_column(self, source, target):
+        """Whether to replace target's column with a copy of source's."""
+        dialog = Gtk.MessageDialog(transient_for=self, modal=True,
+                                   message_type=Gtk.MessageType.QUESTION,
+                                   text=f'Replace {target}’s column with {source}’s?')
+        dialog.format_secondary_text(f'{target}’s reflexes, the rules it is in, and its listed '
+                                     f'morph reflexes become {source}’s.')
+        dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        dialog.add_button('Replace', Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        answer = dialog.run()
+        dialog.destroy()
+        return answer == Gtk.ResponseType.ACCEPT
 
     def confirm_unsaved(self, things):
         """Ask what to do with the changes not saved of things ('the
