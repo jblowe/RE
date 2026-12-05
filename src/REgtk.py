@@ -24,6 +24,7 @@ import traceback
 import collections
 import itertools
 import re
+import regex
 from utils import natural_sort_key
 from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         make_clickable_button, make_labeled_entry, plural,
@@ -1068,9 +1069,10 @@ class _GridLevel:
 class SlotGrid(Gtk.Box):
     """The slots of a morphology, a row each in the order they come: how
     often each occurs, which levels keep it (a column of boxes a level),
-    and for ROOT the fewest segments. The morph canon is made from them
-    and shown below them; a table's canon that is a pattern (groups,
-    alternatives) is kept as it is, the rows then only listing its slots."""
+    and its Form: for ROOT its fewest segments and shape, for another slot
+    how bound its morphs are (edited in a popover). The morph canon is made from the rows and shown below them; a table's
+    canon that is a pattern (groups, alternatives) is kept as it is, the
+    rows then only listing its slots."""
     NAME, OCCURS, FEWEST, KEPT = range(4)
     HOW_OFTEN = [('', 'once'), ('?', 'optional'), ('*', 'any number'), ('+', 'one or more')]
 
@@ -1080,8 +1082,8 @@ class SlotGrid(Gtk.Box):
         self.on_slots_changed = lambda names: None   # the slots' names, in order
         self.on_rename = lambda old, new: None
         self._kinds = dict(morph.kinds) if morph is not None else {}
-        # a slot's shape (<slot shape="…">) and how bound its morph is (<slot
-        # bound="…">), which the grid does not show: kept
+        # a slot's shape (<slot shape="…">) and how bound its morphs are (<slot
+        # bound="…">: only what is not an affix alone), shown in the Form column
         self._shapes = dict(getattr(morph, 'shapes', {})) if morph is not None else {}
         self._bounds = dict(getattr(morph, 'bounds', {})) if morph is not None else {}
         self._pattern = None       # the canon typed in, when the rows cannot say it
@@ -1108,6 +1110,9 @@ class SlotGrid(Gtk.Box):
         self.view = Gtk.TreeView(model=self.store, reorderable=True)
         self.view.set_tooltip_text('Drag a slot up or down to change the order the slots come in')
         self._build_columns()
+        self.view.connect('button-release-event', self._clicked)
+        self.view.connect('row-activated', lambda view, path, column:
+                          column is self._form_column and self.edit_form(path))
         frame = Gtk.Frame()      # a few rows: all shown, not scrolled
         frame.add(self.view)
         self.pack_start(frame, False, False, 0)
@@ -1164,12 +1169,16 @@ class SlotGrid(Gtk.Box):
                 f'Whether {level.name} families keep the slot. Click to rename or remove '
                 f'the level')
 
-        fewest = editable_text_cell(self._set_fewest, value=lambda path: self.store[path][self.FEWEST])
-        column = Gtk.TreeViewColumn('Fewest segments', fewest)
-        column.set_cell_data_func(fewest, self._fewest_cell)
+        form = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
+        column = Gtk.TreeViewColumn('Form', form)
+        column.set_cell_data_func(form, self._form_cell)
+        column.set_expand(True)
         self.view.append_column(column)
         column.get_button().set_tooltip_text(
-            'The fewest correspondences ROOT may have, which is what is left')
+            'How a slot\'s morphs stand: inside their word (affix), beyond a = (clitic), '
+            'beyond a space (word). ROOT\'s: its fewest segments and its shape. Click a slot\'s '
+            'Form to change it')
+        self._form_column = column
 
     def _occurs_cell(self, column, cell, model, iter_, data=None):
         labels = dict(self.HOW_OFTEN)
@@ -1182,10 +1191,25 @@ class SlotGrid(Gtk.Box):
         cell.set_property('activatable', not root)
         cell.set_property('sensitive', not root)
 
-    def _fewest_cell(self, column, cell, model, iter_, data=None):
-        root = model[iter_][self.NAME] == morphology.ROOT
-        cell.set_property('text', model[iter_][self.FEWEST] if root else '')
-        cell.set_property('editable', root)
+    def _form_cell(self, column, cell, model, iter_, data=None):
+        cell.set_property('markup', self.form_markup(model[iter_][self.NAME].strip(),
+                                                     model[iter_][self.FEWEST].strip()))
+
+    def form_markup(self, slot, fewest=''):
+        """What a slot's Form cell shows: ROOT's fewest segments and shape,
+        another slot's degrees of how bound its morphs are, greyed as an
+        affix alone, which every slot is unless it says otherwise."""
+        if not slot:
+            return ''
+        if slot == morphology.ROOT:
+            parts = [f'at least {GLib.markup_escape_text(fewest)} segments'] if fewest else []
+            shape = self._shapes.get(slot, '')
+            if shape:
+                parts.append(f'<tt>{GLib.markup_escape_text(shape)}</tt>')
+            return ' · '.join(parts) or dim_markup('any')
+        bound = self._bounds.get(slot, morphology.AFFIX)
+        text = ' · '.join(degree for degree in morphology.BOUNDS if degree in bound)
+        return dim_markup(text) if bound == morphology.AFFIX else GLib.markup_escape_text(text)
 
     def _show_canon(self):
         self.canon_label.set_markup(dim_markup('Canon') + '   '
@@ -1240,6 +1264,27 @@ class SlotGrid(Gtk.Box):
         if self.store[path][self.FEWEST] != text.strip():
             self.store[path][self.FEWEST] = text.strip()
 
+    def set_shape(self, slot, text):
+        text = text.strip()
+        if text != self._shapes.get(slot, ''):
+            if text:
+                self._shapes[slot] = text
+            else:
+                self._shapes.pop(slot, None)
+            self._changed()
+            self.view.queue_draw()
+
+    def set_bound(self, slot, degrees):
+        """How bound a slot's morphs are: of morphology.BOUNDS, one or more."""
+        degrees = frozenset(degrees)
+        if degrees != self._bounds.get(slot, morphology.AFFIX):
+            if degrees == morphology.AFFIX:
+                self._bounds.pop(slot, None)
+            else:
+                self._bounds[slot] = degrees
+            self._changed()
+            self.view.queue_draw()
+
     def _toggle(self, cell, path, level):
         """Keep or drop a slot at a level: a level keeps no slot the one
         below it drops, so the levels below keep it too, or those above
@@ -1265,8 +1310,13 @@ class SlotGrid(Gtk.Box):
 
     def remove_slot(self):
         _, selected = self.view.get_selection().get_selected()
-        if selected is not None:
-            self.store.remove(selected)
+        if selected is None:
+            return
+        slot = self.store[selected][self.NAME].strip()
+        self.store.remove(selected)
+        if slot not in self.slot_names():
+            self._shapes.pop(slot, None)
+            self._bounds.pop(slot, None)
 
     def add_level(self, name=None):
         """A level above the others, keeping ROOT alone; its name is asked."""
@@ -1301,6 +1351,110 @@ class SlotGrid(Gtk.Box):
             row[self.KEPT] = set(row[self.KEPT]) - {level}
         self._build_columns()
         self._changed()
+
+    def _clicked(self, view, event):
+        if event.button == 1 and event.window == view.get_bin_window():
+            hit = view.get_path_at_pos(int(event.x), int(event.y))
+            if hit is not None and hit[1] is self._form_column:
+                self.edit_form(hit[0])
+        return False
+
+    def edit_form(self, path):
+        """A popover at a slot's Form: ROOT's fewest segments and shape,
+        another slot's degrees of how bound its morphs are. None for a
+        slot with no name yet."""
+        iter_ = self.store.get_iter(path)
+        slot = self.store[iter_][self.NAME].strip()
+        if not slot:
+            return None
+        popover = Gtk.Popover(relative_to=self.view)
+        if self.view.get_realized():
+            area = self.view.get_cell_area(self.store.get_path(iter_), self._form_column)
+            at = Gdk.Rectangle()
+            at.x, at.y = self.view.convert_bin_window_to_widget_coords(area.x, area.y)
+            at.width, at.height = area.width, area.height
+            popover.set_pointing_to(at)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=10)
+        title = Gtk.Label(xalign=0)
+        box.pack_start(title, False, False, 0)
+        if slot == morphology.ROOT:
+            title.set_markup(dim_markup(f'√ {slot}’s form'))
+            shape = self._root_form(box, iter_)
+        else:
+            title.set_markup(dim_markup(f'{slot}’s morphs may stand'))
+            shape = self._bound_form(box, slot)
+        popover.add(box)
+        box.show_all()
+        if self.view.get_realized():
+            popover.popup()
+            if shape is not None:   # the cursor at its end: a key typed adds to it
+                shape.grab_focus_without_selecting()
+                shape.set_position(-1)
+        return popover
+
+    def _root_form(self, box, iter_):
+        grid = Gtk.Grid(row_spacing=6, column_spacing=8)
+        fewest = Gtk.Entry(text=self.store[iter_][self.FEWEST], width_chars=4,
+                           placeholder_text='1', halign=Gtk.Align.START)
+        fewest.set_tooltip_text('The fewest correspondences a root may have, which keeps it '
+                                'from being a single segment')
+        shape = Gtk.Entry(text=self._shapes.get(morphology.ROOT, ''), width_chars=36,
+                          placeholder_text='C+VC*')
+        shape.set_tooltip_text('The syllable types its correspondences must make, written as '
+                               'the syllable canon is, in the letters of the Syllable column: '
+                               'C+[VYy][CVYy]*|[VYy]C[CVYy]* wants a vowel or yer and a '
+                               'consonant')
+        monospace = Gtk.CssProvider()
+        monospace.load_from_data(b'entry { font-family: monospace; }')
+        shape.get_style_context().add_provider(monospace,
+                                               Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        for row, (label, entry) in enumerate([('Fewest segments', fewest), ('Shape', shape)]):
+            grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
+            grid.attach(entry, 1, row, 1, 1)
+        box.pack_start(grid, False, False, 0)
+        message = Gtk.Label(xalign=0, wrap=True, max_width_chars=48, no_show_all=True)
+        box.pack_start(message, False, False, 0)
+
+        def check():
+            """What cannot be read is said, and kept as typed (the table is
+            not saved with it)."""
+            wrong = []
+            n = fewest.get_text().strip()
+            if n and not n.isdigit():
+                wrong.append(f'The fewest segments is a number: not "{n}"')
+            pattern = shape.get_text().strip()
+            try:
+                regex.compile(pattern)
+            except regex.error as e:
+                wrong.append(f'The shape cannot be read: {e}')
+            message.set_text('\n'.join(wrong))
+            message.set_visible(bool(wrong))
+        fewest.connect('changed', lambda entry: (
+            self._set_fewest(self.store.get_path(iter_), entry.get_text()), check()))
+        shape.connect('changed', lambda entry: (
+            self.set_shape(morphology.ROOT, entry.get_text()), check()))
+        check()
+        return shape
+
+    def _bound_form(self, box, slot):
+        bound = self._bounds.get(slot, morphology.AFFIX)
+        boxes = {}
+        for degree, where in zip(morphology.BOUNDS,
+                                 ('inside their word', 'beyond a =', 'beyond a space')):
+            label = Gtk.Label()
+            label.set_markup(f'{GLib.markup_escape_text(where)}   {dim_markup(degree)}')
+            boxes[degree] = Gtk.CheckButton(active=degree in bound)
+            boxes[degree].add(label)
+            box.pack_start(boxes[degree], False, False, 0)
+
+        def toggled(_=None):
+            chosen = frozenset(d for d, b in boxes.items() if b.get_active())
+            for degree, b in boxes.items():     # one at least
+                b.set_sensitive(chosen != {degree})
+            self.set_bound(slot, chosen)
+        for b in boxes.values():
+            b.connect('toggled', toggled)
+        toggled()
 
     def _edit_level(self, column, level):
         """A popover under a level's header, to rename or remove it."""

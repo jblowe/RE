@@ -130,7 +130,7 @@ def test_the_grid_has_a_row_a_slot_and_a_column_a_level():
     w = widget(a_morphology())
     grid = w.slot_grid
     assert [c.get_title() for c in grid.view.get_columns()] == [
-        'Slot', 'Occurs', 'Word', 'Stem', 'Root', 'Fewest segments']
+        'Slot', 'Occurs', 'Word', 'Stem', 'Root', 'Form']
     assert grid_rows(grid) == [('ROOT', '', '2', ['root', 'stem']), ('SFX', '?', '', ['stem']),
                                ('END', '?', '', [])]
     assert grid.canon() == 'ROOT SFX? END?'
@@ -196,7 +196,6 @@ def test_a_slot_renamed_renames_its_morphs():
 
 
 def test_a_slot_renamed_keeps_its_shape_and_how_bound_it_is():
-    # (which the grid does not show)
     w = widget(a_morphology(shapes={'ROOT': 'C+V'}, bounds={'SFX': 'affix word'}))
     w.slot_grid._rename_slot('1', 'DIM')
     m = w.morphology()
@@ -211,9 +210,69 @@ def test_a_slot_added_and_removed():
     grid.add_slot('PFX')                       # after ROOT, kept by the stem
     assert grid_rows(grid)[1] == ('PFX', '?', '', ['stem'])
     assert grid.canon() == 'ROOT PFX? SFX? END?'
+    grid.set_bound('PFX', {'word'})
     grid.view.get_selection().select_path('1')
     grid.remove_slot()
     assert describe(w.morphology()) == describe(a_morphology())
+    grid.add_slot('PFX')                       # anew: an affix
+    assert 'PFX' not in w.morphology().bounds
+
+
+def test_the_form_shows_root_s_shape_and_how_bound_the_other_slots_are():
+    grid = widget(a_morphology(shapes={'ROOT': 'C+V<C>'}, bounds={'SFX': 'word affix'})).slot_grid
+    assert grid.form_markup('ROOT', '2') == 'at least 2 segments · <tt>C+V&lt;C&gt;</tt>'
+    assert grid.form_markup('SFX') == 'affix · word'
+    assert grid.form_markup('END') == '<span foreground="#767676">affix</span>'   # as most are
+    grid = widget(a_morphology(minimum={})).slot_grid
+    assert grid.form_markup('ROOT') == '<span foreground="#767676">any</span>'
+
+
+def popover_widgets(popover, kind):
+    found, todo = [], [popover.get_child()]
+    while todo:
+        widget_ = todo.pop(0)
+        if isinstance(widget_, kind):
+            found.append(widget_)
+        if isinstance(widget_, Gtk.Container):
+            todo.extend(widget_.get_children())
+    return found
+
+
+def test_root_s_fewest_segments_and_shape_are_edited_in_its_popover():
+    bar = StatusBar()
+    w = REgtk.MorphologyWidget(a_morphology(), LANGUAGES, bar)
+    popover = w.slot_grid.edit_form('0')
+    entries = popover_widgets(popover, Gtk.Entry)
+    fewest, shape = sorted(entries, key=lambda e: e.get_placeholder_text() != '1')
+    assert fewest.get_text() == '2' and shape.get_text() == ''
+    shape.set_text('C+VC*')
+    assert bar.dirty == {'morphology'}
+    fewest.set_text('3')
+    m = w.morphology()
+    assert m.minimum == {'ROOT': 3} and m.shapes == {'ROOT': 'C+VC*'}
+    shape.set_text('C+(')
+    assert [label for label in popover_widgets(popover, Gtk.Label)
+            if label.get_visible() and 'cannot be read' in label.get_text()]
+    with pytest.raises(ValueError, match='cannot be'):
+        w.morphology()
+    shape.set_text('')
+    assert w.morphology().shapes == {}
+
+
+def test_how_bound_a_slot_is_is_edited_in_its_popover():
+    w = widget(a_morphology())
+    affix, clitic, word = popover_widgets(w.slot_grid.edit_form('2'), Gtk.CheckButton)
+    assert (affix.get_active(), clitic.get_active(), word.get_active()) == (True, False, False)
+    assert not affix.get_sensitive()           # a slot's morphs stand somewhere
+    word.set_active(True)
+    assert w.morphology().bounds == {'END': frozenset({'affix', 'word'})}
+    assert w.slot_grid.form_markup('END') == 'affix · word'
+    affix.set_active(False)
+    assert w.morphology().bounds == {'END': frozenset({'word'})}
+    assert not word.get_sensitive()
+    affix.set_active(True)
+    word.set_active(False)
+    assert w.morphology().bounds == {}
 
 
 def test_a_canon_pattern_from_the_table_is_kept_as_it_is():
