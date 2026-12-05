@@ -499,8 +499,8 @@ yet.
 Agreed in principle on 2026-12-04, with five decisions on 2026-12-05
 (the root keeps its name, every entry has a head, only the morph table
 reanalyses, a compound is in each of its roots' families, a slot says
-how bound its morph is). Step 1, particles, is built (Bound slots,
-under Built); the rest below is open.
+how bound its morph is). Steps 1, particles, and 3, compounds, are
+built (Bound slots and Compounds, under Built); the rest below is open.
 
 *** Two jobs in one symbol
 
@@ -653,7 +653,10 @@ particles keeps that in bounds.
 
 *** Open
 
-- How the canon says how many roots a lexeme may have (compounds).
+- How the canon says how many roots a lexeme may have: a compound of
+  words apart is built (Compounds, under Built), a solid one (rus
+  vodopád, one word of two roots) is not, as the canon has one ROOT a
+  word.
 - Boundaries in correspondence rows, or rules only.
 - Word-level sets stay whole-form: partial cognacy is found above the
   word, not by sets of a compound and a simple word.
@@ -668,7 +671,7 @@ particles keeps that in bounds.
 2. Bound morphs cited alone: =-x=, ~=x~, ~x=~ read as morphs with no
    root; =x-= both ways (tuk -ra, ˥a-; Gothic kaup-).
 3. Several roots in a lexeme, each in its root family, keyed with a √
-   before each root (HALE73).
+   before each root (HALE73). *Built* (2026-12-05), for words apart.
 4. Boundaries that correspond (rus -sja fused, a space elsewhere).
 
 * SLAVIC, worked through
@@ -970,6 +973,39 @@ On the =morphology= branch:
   families (302), 327 roots (326). BIG SLAVIC, with six forms of two
   words, takes as long as before.
 
+- Compounds :: (2026-12-05) a lexeme of words apart, each with its root
+  (HALE73 ³pali ⁴pjoba "stamp", of "foot" and "fall"), is in the root
+  family of each of its roots, as STEDT lists a compound under each
+  etymon (section 7). At the root level each root of a compound's
+  analysis is a key of its own, by the analysis with its other roots
+  marked (=CO_ROOT=): the family is shown by that root alone, and its
+  splits are told from the other roots' (=keep_other_splits=), so the
+  root a compound alone has is no subset of the other. The compound's
+  own key, its roots, still makes a family where two languages share
+  it; that family is held in each of its roots' families as a stem
+  family is in its root's (=nest_compounds=), shown with a √ before each
+  root (√ᴬbalje √ᴮbjaː) among the sets by its key, and is not listed
+  among the roots (one no root family holds would be; HALE73 has none).
+  A compound of one language is a reflex its roots' families join. A
+  word that one reading of an entry has as a particle is no root's in
+  another: bcs bojati se, *boj-a-ti sę, is in no √se as *boj-a-ti se. A
+  family holding compounds says its meanings differ as a root over
+  stems does, when no two of its reflexes share a sense: a compound's
+  meaning is its own. The sets XML writes a compound's family once,
+  =compound="yes"=, after its level's families, a =<member>= of each of
+  its roots'; the families text lists it under each, and the web view
+  only there. REgtk's Sets pane counts it (=1 set, 2 compounds=) and
+  its menu leads to each of its roots' families; the dictionary gives
+  it a subhead in each root's entry. HALE73 (C2023poly): 1561 root
+  families (1212), 1387 of them shown (814), 2401 reflexes joined
+  (1142); the two-root families (31 shown) are gone, and 39 compound
+  families stand in their roots' instead. √ᴬbalje "foot, leg" holds
+  "toe" and "stamp", shared by gha and tuk, and seven tuk compounds
+  ("knee", "thigh", "shin", "calf", "heel", "sole", "step on"); √ᴬʰla
+  "do" holds gha's verbs of ¹laba ("kiss", "sigh", "belch", …). SLAVIC
+  is the same but for bcs budući da, in √da, and rus potomú što; BIG
+  SLAVIC joins 2 more reflexes and takes as long.
+
 ** SLAVIC with a morphology
 
 =SLAVIC.morph.correspondences.xml= is the standard table plus a
@@ -1110,9 +1146,9 @@ Built): 305 stem families, 327 roots.
   the morph (=<morph marked="yes">=, say) so that its reflexes are matched
   only after a marked boundary, inference being the fallback for the
   others (Decisions, below).
-- Bound morphs cited alone, compounds and boundaries that correspond
-  (section 7, steps 2 to 4). HALE73's compounds are families of their
-  own; bcs /bojati se/ and rus /bojátʹsja/ meet only above the word;
+- Bound morphs cited alone and boundaries that correspond (section 7,
+  steps 2 and 4), and solid compounds: bcs /bojati se/ and rus
+  /bojátʹsja/ meet only above the word;
   slavic_big_lexicons.py drops reflexive particles from the IDS and NEL
   forms, which it should not.
 - A warning for a headword with a comma or parentheses (sl had /roža,
