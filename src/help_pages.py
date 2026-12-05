@@ -252,6 +252,23 @@ PANINI = Example(
          'table says *k became tʃ before e. Give such a form an exception, or a row '
          'of its own.')
 
+SLOT_PANINI = Example(
+    '*o became ə before a final p',
+    ['x'],
+    rows=[('o1', '', 'R,V', 'o', 'o'),
+          ('o2', '_p', 'V', 'o', 'ə'),
+          ('a', '', 'R,V', 'a', 'a'),
+          ('p', '', 'C', 'p', 'p'),
+          ('pF', '', 'F', 'p', 'p')],
+    same='l',
+    canon='C?(R|VF)(C?(R|VF))*',
+    show_slot=True,
+    lines=[Gives('x lopa', '*lopa', 'o1 p', 'o ends a syllable (R), where o2 cannot stand'),
+           Gives('x ləpla', '*lopla', 'o2 pF'),
+           Fails('x lopla', 'o is a V before the final p, where o2 blocks o1')],
+    note='The canon has R for a vowel ending a syllable and V F for a vowel and its final. '
+         'If o2 blocked o1 before every p, x lopa could not be *lopa at all.')
+
 CANON = Example(
     'a parse the canon rules out',
     ['x'],
@@ -427,7 +444,7 @@ MEL = Example(
            NoSet(['x kipu', 'y kipu'], 'hand and stone are in no MEL')])
 
 EXAMPLES = [TWO_LANGUAGES, WORD_INITIAL, BETWEEN_VOWELS, WORD_FINAL, MORPH_BOUNDARY,
-            PANINI, CANON, RULE, EXCEPTION, LISTED, ALLOMORPH, OPAQUE, INNOVATION,
+            PANINI, SLOT_PANINI, CANON, RULE, EXCEPTION, LISTED, ALLOMORPH, OPAQUE, INNOVATION,
             MARKED, ROOT_SHAPE, BOUND, FAMILIES, ALLOMORPH_FAMILIES, MEL]
 
 
@@ -660,6 +677,13 @@ PANINI_PAGE = [
          '<tt>_V,#</tt>, and after a vowel at the end of a word <tt>V_#</tt> beats a row with '
          'no context. (Contexts and Markers has an example: it <i>filo</i> is *filo by f1, '
          'not f2.)'),
+    Heading('Only in its own slots'),
+    Para('A row blocks another only where it could stand itself: in the slots (the '
+         '<b>Slot</b> column) the two share. A row for *o before p in slot V, a vowel before '
+         'a final, blocks a context-free *o of slots R, V where *o is a V before a final p, '
+         'but not where it is an R, ending a syllable before an onset p. Rows with no slot in '
+         'common do not block each other.'),
+    SLOT_PANINI,
 ]
 
 CANON_PAGE = [
