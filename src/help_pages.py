@@ -682,34 +682,35 @@ MORPHOLOGY_PAGE = [
     Bullets([
         'The slots, a row each, in the order they come (drag a row to move it): how often '
         'each <b>Occurs</b> (once, optional, any number, one or more), which levels keep it, '
-        'and the <b>Fewest segments</b> of <tt>ROOT</tt>, which keeps a root from being a '
-        'single segment.',
-        'A root may also be given a <b>shape</b>, in the table file: '
-        '<tt>&lt;slot name="ROOT" shape="C+VC*|VC+"/&gt;</tt>, a pattern its correspondences’ '
-        'syllable types must make, written as the syllable canon is, in the letters of the '
-        '<b>Syllable</b> column (a row of two, <tt>ŭ</tt> as <tt>Y</tt> or <tt>y</tt>, meets it '
-        'with either). SLAVIC’s, <tt>C+[VYy][CVYy]*|[VYy]C[CVYy]*</tt>, wants a vowel or yer '
-        'and a consonant. The grid does not show it yet, but keeps it.',
-        'A slot may also say how <b>bound</b> its morph is, in the table file: '
-        '<tt>&lt;slot name="REFL" bound="affix word"/&gt;</tt>, of <tt>affix</tt> (inside its '
-        'word, as every slot’s is unless it says otherwise), <tt>clitic</tt> (beyond a '
-        '<tt>=</tt>) and <tt>word</tt> (beyond a space). A word of a form beyond a <tt>=</tt> or '
-        'a space that morphs of such slots fill wholly leans on the word before it, or the '
-        'one after if the canon puts its slot first, and has no root of its own: SLAVIC’s '
-        'bcs <tt>bojati se</tt> is *boj-a-ti sę, in the stem family *boj-a- with rus '
-        '<tt>bojátʹsja</tt>, not a word *se. It says how the languages write the morph, not '
-        'what a grammar calls it: bcs se is a clitic, but bcs writes it after a space. The '
-        'grid does not show it yet, but keeps it.',
-        '<tt>ROOT</tt> is what is left once the other slots are filled, and every level keeps '
-        'it. <b>Word</b> keeps every slot; a column of boxes for each level above it (by '
+        'and its <b>Form</b>. Click a slot’s Form to change it.',
+        '<b>√ ROOT</b> is what is left once the other slots are filled. Every morphology has '
+        'it: it occurs once, every level keeps it, and it is not renamed or removed. A new '
+        'morphology starts with it, and with no other slot and no morphs the table has no '
+        'morphology.',
+        'ROOT’s Form is its <b>fewest segments</b>, which keeps a root from being a single '
+        'segment, and its <b>shape</b>, a pattern its correspondences’ syllable types must '
+        'make, written as the syllable canon is, in the letters of the <b>Syllable</b> column '
+        '(a row of two, <tt>ŭ</tt> as <tt>Y</tt> or <tt>y</tt>, meets it with either). '
+        'SLAVIC’s, <tt>C+[VYy][CVYy]*|[VYy]C[CVYy]*</tt>, wants a vowel or yer and a '
+        'consonant. The table file has it as <tt>&lt;slot name="ROOT" shape="…"/&gt;</tt>.',
+        'Another slot’s Form says how <b>bound</b> its morphs are: <tt>affix</tt> (inside '
+        'their word, as every slot’s are unless it says otherwise: greyed), <tt>clitic</tt> '
+        '(beyond a <tt>=</tt>) and <tt>word</tt> (beyond a space), one or more. A word of a '
+        'form beyond a <tt>=</tt> or a space that morphs of such slots fill wholly leans on '
+        'the word before it, or the one after if the canon puts its slot first, and has no '
+        'root of its own: SLAVIC’s REFL is <tt>affix · word</tt>, so bcs <tt>bojati se</tt> '
+        'is *boj-a-ti sę, in the stem family *boj-a- with rus <tt>bojátʹsja</tt>, not a word '
+        '*se. It says how the languages write the morph, not what a grammar calls it: bcs se '
+        'is a clitic, but bcs writes it after a space. The table file has it as '
+        '<tt>&lt;slot name="REFL" bound="affix word"/&gt;</tt>.',
+        '<b>Word</b> keeps every slot; a column of boxes for each level above it (by '
         'default <b>Stem</b> and <b>Root</b>) says which it keeps. A level keeps no slot the '
         'level below it drops. <b>Add level</b> adds one above the others; click a level’s '
         'header to rename or remove it.',
         'Below the slots, the <b>Canon</b> made from them (<tt>PFX? ROOT SFX* THM? END?</tt>). '
         'A table whose canon is a pattern, with groups or alternatives '
         '(<tt>(PFX ROOT | ROOT) END?</tt>), keeps it as it is: the slots are its slots, and '
-        'how often each occurs is the pattern’s.',
-        'With no slots the table has no morphology.']),
+        'how often each occurs is the pattern’s.']),
     Heading('Morphs'),
     Para('A morph has an <b>ID</b>, the <b>Slot</b> it goes in (one of the slots; renaming a '
          'slot renames it), its <b>Function</b>, its proto-form (<b>*</b>), and whether it is '

@@ -753,8 +753,11 @@ On the =morphology= branch:
   Exceptions: the Slot Canon, a grid of the slots, a row each in the
   order they come (dragged to move), with how often each occurs, a
   column of boxes for each level saying whether it keeps the slot (a
-  level keeps none the one below drops), and ROOT's fewest segments;
-  below them the canon, made from them (a table's canon that is a
+  level keeps none the one below drops), and its Form: ROOT's fewest
+  segments and shape, another slot's =bound=, each edited in a popover.
+  √ ROOT is always there: it occurs once, every level keeps it, it is
+  not renamed or removed, a new morphology starts with it, and ROOT
+  alone with no morphs is no morphology. Below them the canon, made from them (a table's canon that is a
   pattern, with groups or alternatives, is kept as it is); then Morphs,
   a column for each language, the slot chosen from the grid's. Stem and
   root that are the defaults are saved as the inflection kind, other
@@ -873,7 +876,7 @@ On the =morphology= branch:
   in ŭ-strong and y in ŭ-weak) meets it with any of them, so the
   reconstructions with one shape (Morphology.shape) still parse alike.
   The types come from the table (listed_correspondences); REgtk's grid
-  keeps a shape but does not show it yet. SLAVIC's root is
+  shows and edits it as ROOT's Form. SLAVIC's root is
   =C+[VYy][CVYy]*|[VYy]C[CVYy]*=, a vowel or yer and a consonant, in
   place of =min="2"=: the roots without a vowel go (√br, √pr, √st, √vl,
   √jt, √št), and their words take the analyses that have one (*dobr-,
@@ -923,7 +926,8 @@ On the =morphology= branch:
   the canon by itself, as before. A slot that is not =affix= is not
   read inside a word. A level that sets the slot aside leaves the word
   out of its key, with the boundary before it (*boj-a-, not *boj-a- ␣).
-  REgtk's grid keeps =bound= but does not show it yet. SLAVIC's REFL
+  REgtk's grid shows =bound= as the slot's Form (=affix · word=, the
+  default =affix= greyed) and edits it in a popover. SLAVIC's REFL
   is =affix word=: bcs bojati se is *boj-a-ti sę and joins the stem
   family *boj-a- with ocs bojati and rus bojátʹsja; boriti se,
   smejati se and smijati se make stem families with sl boriti,
