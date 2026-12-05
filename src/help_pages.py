@@ -119,8 +119,10 @@ class Example:
     the syllable regex over slots. rules: (Context, Input, Outcome,
     Languages, Stage); exceptions: (form, alternative); morphs: (ID, Slot,
     Function, *, {language: listed reflexes}, opaque) in the slots of
-    morph_canon, END an inflection; mels: (id, [glosses]); glosses:
-    {form: gloss}. The lexicons are the forms the lines name, and extra."""
+    morph_canon, the inflections those slots (END); root_shape: the
+    ROOT's shape (two segments or more unless it says otherwise); bounds:
+    {slot: how bound it is}; mels: (id, [glosses]); glosses: {form:
+    gloss}. The lexicons are the forms the lines name, and extra."""
     title: str
     languages: list
     rows: list = field(default_factory=list)
@@ -133,6 +135,9 @@ class Example:
     exceptions: list = field(default_factory=list)
     morph_canon: str = ''
     morphs: list = field(default_factory=list)
+    inflections: tuple = ('END',)
+    root_shape: str = '..+'
+    bounds: dict = field(default_factory=dict)
     mels: list = field(default_factory=list)
     glosses: dict = field(default_factory=dict)
     extra: list = field(default_factory=list)
@@ -347,6 +352,36 @@ MARKED = Example(
            Not('x pat-k-i', '*patk-i', 'the form marks a boundary after t'),
            Gives('x patki', '*patk-i', note='unmarked, every analysis that fits')])
 
+ROOT_SHAPE = Example(
+    'a root with a vowel',
+    ['x', 'y'],
+    same='bdior',
+    morph_canon='PFX? ROOT END?',
+    root_shape='.*V.*',
+    morphs=[('DO', 'PFX', 'up to', 'do', {}, False),
+            ('ADJ', 'END', 'adjective', 'i', {}, False)],
+    lines=[Gives('x dobri', '*dobr-i'),
+           Not('x dobri', '*do-br-i', 'the root br has no vowel'),
+           InSet(['x dobri', 'y dobri'], '*dobri')],
+    note='With the shape ..+, two segments or more, *do-br-i would be a reading too, with '
+         'a root br.')
+
+BOUND = Example(
+    'a morph written after a space',
+    ['x', 'y'],
+    same='abeikst',
+    morph_canon='ROOT SFX? END? REFL?',
+    inflections=('END', 'REFL'),
+    bounds={'REFL': 'affix word'},
+    morphs=[('DIM', 'SFX', 'diminutive', 'k', {}, False),
+            ('INF', 'END', 'infinitive', 'ti', {}, False),
+            ('REFL', 'REFL', 'reflexive', 'se', {}, False)],
+    lines=[Gives('x bati se', '*ba-ti se'),
+           Gives('y batise', '*ba-ti-se'),
+           InFamily(['x bati se', 'y batise'], 'stem', '*ba-')],
+    note='x writes REFL after a space, y inside the word. x se has no root of its own: it '
+         'leans on bati, and the stem drops it with the ending, inflections both.')
+
 FAMILIES = Example(
     'stem and root families',
     ['x', 'y'],
@@ -393,7 +428,7 @@ MEL = Example(
 
 EXAMPLES = [TWO_LANGUAGES, WORD_INITIAL, BETWEEN_VOWELS, WORD_FINAL, MORPH_BOUNDARY,
             PANINI, CANON, RULE, EXCEPTION, LISTED, ALLOMORPH, OPAQUE, INNOVATION,
-            MARKED, FAMILIES, ALLOMORPH_FAMILIES, MEL]
+            MARKED, ROOT_SHAPE, BOUND, FAMILIES, ALLOMORPH_FAMILIES, MEL]
 
 
 # ── the pages ───────────────────────────────────────────────────────────────────
@@ -679,37 +714,63 @@ MORPHOLOGY_PAGE = [
          'the reconstructions that share a stem or a root, its <b>families</b> (see '
          'Families). A prototype: see <tt>doc/morphology.org</tt>.'),
     Heading('The slot canon'),
-    Bullets([
-        'The slots, a row each, in the order they come (drag a row to move it): how often '
-        'each <b>Occurs</b> (once, optional, any number, one or more), which levels keep it, '
-        'and its <b>Form</b>. Click a slot’s Form to change it.',
-        '<b>√ ROOT</b> is what is left once the other slots are filled. Every morphology has '
-        'it: it occurs once, every level keeps it, and it is not renamed or removed. A new '
-        'morphology starts with it, and with no other slot and no morphs the table has no '
-        'morphology.',
-        'ROOT’s Form is its <b>shape</b>, a pattern its correspondences’ syllable types must '
-        'make (<tt>..+</tt>: two segments or more), written as the syllable canon is, in the letters of the <b>Syllable</b> column '
-        '(a row of two, <tt>ŭ</tt> as <tt>Y</tt> or <tt>y</tt>, meets it with either). '
-        'SLAVIC’s, <tt>C+[VYy][CVYy]*|[VYy]C[CVYy]*</tt>, wants a vowel or yer and a '
-        'consonant. The table file has it as <tt>&lt;slot name="ROOT" shape="…"/&gt;</tt>.',
-        'Another slot’s Form says how <b>bound</b> its morphs are: <tt>affix</tt> (inside '
-        'their word, as every slot’s are unless it says otherwise: greyed), <tt>clitic</tt> '
-        '(beyond a <tt>=</tt>) and <tt>word</tt> (beyond a space), one or more. A word of a '
-        'form beyond a <tt>=</tt> or a space that morphs of such slots fill wholly leans on '
-        'the word before it, or the one after if the canon puts its slot first, and has no '
-        'root of its own: SLAVIC’s REFL is <tt>affix · word</tt>, so bcs <tt>bojati se</tt> '
-        'is *boj-a-ti sę, in the stem family *boj-a- with rus <tt>bojátʹsja</tt>, not a word '
-        '*se. It says how the languages write the morph, not what a grammar calls it: bcs se '
-        'is a clitic, but bcs writes it after a space. The table file has it as '
-        '<tt>&lt;slot name="REFL" bound="affix word"/&gt;</tt>.',
-        '<b>Word</b> keeps every slot; a column of boxes for each level above it (by '
-        'default <b>Stem</b> and <b>Root</b>) says which it keeps. A level keeps no slot the '
-        'level below it drops. <b>Add level</b> adds one above the others; click a level’s '
-        'header to rename or remove it.',
-        'Below the slots, the <b>Canon</b> made from them (<tt>PFX? ROOT SFX* THM? END?</tt>). '
-        'A table whose canon is a pattern, with groups or alternatives '
-        '(<tt>(PFX ROOT | ROOT) END?</tt>), keeps it as it is: the slots are its slots, and '
-        'how often each occurs is the pattern’s.']),
+    Para('The slots, a row each, in the order they come (drag a row to move it). A row says '
+         'how often the slot <b>Occurs</b>, which levels keep it, and its <b>Form</b>: click '
+         'a slot’s Form to change it. Below the slots is the <b>Canon</b> made from them.'),
+    Notation([
+        ('PFX? ROOT SFX* END?', 'a canon: <tt>?</tt> optional, <tt>*</tt> any number, '
+                                '<tt>+</tt> one or more, nothing once'),
+        ('(PFX ROOT | ROOT) END?', 'a canon with groups or alternatives, kept as the table '
+                                   'has it: the rows list its slots, and how often each '
+                                   'occurs is the pattern’s'),
+    ]),
+    Heading('√ ROOT and its shape'),
+    Para('<b>√ ROOT</b> is what is left once the other slots are filled. Every morphology '
+         'has it: it occurs once, every level keeps it, and it is not renamed or removed. A '
+         'new morphology starts with it; ROOT alone, with no morphs, is no morphology.'),
+    Para('ROOT’s Form is its <b>shape</b>: a pattern its correspondences’ syllable types must '
+         'make, written as the syllable canon is, in the letters of the <b>Syllable</b> '
+         'column. It keeps a short morph, matched wherever a form has it, from leaving a root '
+         'of one consonant. With no shape a root is one segment or more.'),
+    Notation([
+        ('..+', 'two segments or more'),
+        ('.*V.*', 'a vowel'),
+        ('C+[VYy][CVYy]*|[VYy]C[CVYy]*', 'SLAVIC’s: a vowel or yer, and a consonant. A '
+                                         'proto-segment with rows of two types (ŭ: Y and '
+                                         'y) meets it with either'),
+    ]),
+    ROOT_SHAPE,
+    Heading('How bound a slot is'),
+    Para('Another slot’s Form says where its morphs may stand: one or more of'),
+    Notation([
+        ('affix', 'inside their word, as every slot’s may unless it says otherwise (shown '
+                  'greyed)'),
+        ('clitic', 'beyond a <tt>=</tt>: <tt>bati=se</tt>'),
+        ('word', 'beyond a space: <tt>bati se</tt>'),
+    ]),
+    Para('A word beyond a <tt>=</tt> or a space that such morphs fill wholly leans on the word '
+         'before it, or on the one after if the canon puts its slot before ROOT, and has no '
+         'root of its own. The degrees say how the languages write a morph, not what a '
+         'grammar calls it: bcs se is a clitic, but bcs writes it after a space, so SLAVIC’s '
+         'REFL is <tt>affix · word</tt>, and bcs <tt>bojati se</tt> is in the stem family '
+         '*boj-a- with rus <tt>bojátʹsja</tt>.'),
+    BOUND,
+    Heading('Levels'),
+    Para('<b>Word</b> keeps every slot; a column of boxes for each level above it (by default '
+         '<b>Stem</b> and <b>Root</b>) says which it keeps. A level keeps no slot the level '
+         'below it drops. <b>Add level</b> adds one above the others; click a level’s header '
+         'to rename or remove it.'),
+    Para('The table file keeps the slots in its <tt>&lt;morphology&gt;</tt> section, SLAVIC’s '
+         'as'),
+    Pre('<morphology>\n'
+        '  <canon value="PFX? ROOT SFX* THM? END? REFL?">\n'
+        '    <slot name="ROOT" shape="C+[VYy][CVYy]*|[VYy]C[CVYy]*"/>\n'
+        '    <slot name="END" kind="inflection"/>\n'
+        '    <slot name="REFL" kind="inflection" bound="affix word"/>\n'
+        '  </canon>\n'
+        '  <morph id="INF" slot="END" function="infinitive"><proto>ti</proto></morph>\n'
+        '  …\n'
+        '</morphology>'),
     Heading('Morphs'),
     Para('A morph has an <b>ID</b>, the <b>Slot</b> it goes in (one of the slots; renaming a '
          'slot renames it), its <b>Function</b>, its proto-form (<b>*</b>), and whether it is '
