@@ -345,6 +345,16 @@ def test_suprasegmentals_are_left_out_of_parsing_and_keys():
     assert keys(m, cs, 'stem', supra={'́'}) == {'tapa', 'tapati'}
 
 
+def test_a_key_has_the_segments_of_a_listed_morph_it_keeps():
+    # the listed *ka is one place of two proto-segments, k and a
+    m = affixes(DIM=['si'])
+    t = table()
+    (dim,) = m.listed_correspondences(t.correspondences)
+    cs = cs_of('tapa', t) + (dim,) + cs_of('ti', t)
+    assert keys(m, cs, 'stem') == {'tapaka'}
+    assert keys(m, cs, 'root') == {'tapa'}
+
+
 def test_a_morphology_read_back_analyses_and_keys_as_before():
     # (in a checkpoint) without what it keeps to go faster, which it makes
     # anew: keys of the proto-segments of this program (segment), as before

@@ -70,6 +70,7 @@ import contextlib
 import functools
 import gc
 import itertools
+import threading
 import unicodedata
 
 import regex
@@ -259,6 +260,7 @@ class Morphology:
         self._starts.update(self._by_proto)
         self._searched = {}     # what a word's analyses depend on -> its analyses
         self._parts = _Parts()  # a place of a shape -> its proto-segments
+        self._texts = _Texts(self._parts)   # ... as the text of a key (_code)
         pattern = self.shapes.get(ROOT)
         self._root_shape = regex.compile(f'(?:{pattern})') if pattern else None
         self._root_fits = {}    # a root's places' syllable types -> whether they fit
@@ -274,8 +276,8 @@ class Morphology:
         # which read back would be other objects than segment gives, and keys
         # made with them unlike keys made with segment's
         state = self.__dict__.copy()
-        for cache in ('_starts', '_searched', '_parts', '_root_shape', '_root_fits',
-                      '_apart_only', '_apart'):
+        for cache in ('_starts', '_searched', '_parts', '_texts', '_root_shape',
+                      '_root_fits', '_apart_only', '_apart'):
             state.pop(cache, None)
         return state
 
@@ -411,6 +413,12 @@ class Morphology:
         return self.analyses_of_shape(self.shape(cs, supra), tuple(breaks))
 
     def analyses_of_shape(self, shape, breaks=(), most=MAX_ANALYSES):
+        return list(self._analyses_of_shape(shape, breaks, most))
+
+    def _analyses_of_shape(self, shape, breaks=(), most=MAX_ANALYSES):
+        """analyses_of_shape's, as a sequence not to be changed: one word's
+        the same object for each word whose analyses depend on the same
+        (_word_analyses), which families goes by."""
         if not any(map(isinstance, shape, itertools.repeat(RE.Boundary))):
             return self._word_analyses(shape, breaks, most)     # one word, as most are
         words, start = [], 0
@@ -581,7 +589,7 @@ class Morphology:
         if found is None:
             found = self._searched[case] = tuple(self._search(n, listed, matches, breaks, most,
                                                               types))
-        return list(found)
+        return found
 
     def root_fits(self, types):
         """Whether a root of places with these syllable types (each a set:
@@ -655,40 +663,48 @@ class Morphology:
         boundary is kept only between morphs the level keeps: not before a
         word that leans on another (bound) and that the level sets aside
         (the stem *boj-a- of *boj-a-ti sę)."""
-        segments, at = self._segments(shape)
-        slots = level.slots
+        return [_key_of_text(text) for text in self._key_texts(shape, analyses, level)]
+
+    def _key_texts(self, shape, analyses, level, spans_of=None):
+        """keys_of_shape's keys as text (_code), which families slices and
+        hashes faster than tuples of proto-segments. spans_of: a dict to keep
+        the analyses' spans (_key_spans) in, by the id of analyses, for
+        words with the same analyses (_analyses_of_shape): the caller keeps
+        analyses while it keeps spans_of."""
+        text = ''.join(map(self._texts.__getitem__, shape))     # (which sees each place's parts)
+        if not self._parts.uneven.keys().isdisjoint(shape):
+            return self._uneven_key_texts(shape, analyses, level.slots)
+        spans = spans_of.get(id(analyses)) if spans_of is not None else None
+        if spans is None:
+            slots = level.slots
+            spans = [_key_spans(analysis, slots) for analysis in analyses]
+            if spans_of is not None:
+                spans_of[id(analyses)] = spans
+        return [text[s] if s.__class__ is slice else ''.join([text[x] for x in s])
+                for s in spans]
+
+    def _uneven_key_texts(self, shape, analyses, slots):
+        """_key_texts of a shape whose places are not a proto-segment each
+        (a zero, a listed morph of more than one)."""
+        pieces = list(map(self._texts.__getitem__, shape))
+        text, at = ''.join(pieces), [0]
+        for piece in pieces:
+            at.append(at[-1] + len(piece))
         keys = []
         for analysis in analyses:
-            kept = []
+            kept = ''
             last_end = between = None
             for (slot, m, start, end) in analysis:
                 if last_end is not None and start > last_end:
-                    between = segments[at[last_end]]        # the word boundary before it
+                    between = text[at[last_end]]            # the word boundary before it
                 if slot in slots:
                     if between is not None and kept:
-                        kept.append(between)
+                        kept += between
                     between = None
-                    kept += segments[at[start]:at[end]]
+                    kept += text[at[start]:at[end]]
                 last_end = end
-            keys.append(tuple(kept))
+            keys.append(kept)
         return keys
-
-    def _segments(self, shape):
-        """The proto-segments of shape's places in a row (_Parts), and
-        where each place's begin in them: shape[i:j]'s are
-        segments[at[i]:at[j]]."""
-        parts = self._parts
-        segments = list(map(parts.__getitem__, shape))
-        if parts.uneven.keys().isdisjoint(shape):       # a proto-segment a place, as mostly
-            return segments, range(len(shape) + 1)
-        segments, at = [], [0]
-        for place in shape:
-            if place in parts.uneven:
-                segments += parts.uneven[place]
-            else:
-                segments.append(parts[place])
-            at.append(len(segments))
-        return segments, at
 
     def display(self, cs, analysis, level=None):
         """kortŭk-ŭjĭ; at a level, only its slots: kortŭk-, a slot left out
@@ -721,6 +737,59 @@ def _strip(proto_form, supra):
 
 _SEGMENTS = {}
 
+# A key as text, each of its objects (a proto-segment, a word boundary, an
+# innovation, a choice_marker) one character: families slices and hashes
+# keys so, not as tuples of objects. The objects are kept as long as the
+# program runs (a few hundred, from the tables read).
+_CODE = {}          # an object of a key -> its character
+_OBJECTS = []       # a character's code point -> its object
+_CODE_LOCK = threading.Lock()   # (the GUI runs a reconstruction in a thread of its own)
+
+
+def _code(obj):
+    found = _CODE.get(obj)
+    if found is None:
+        with _CODE_LOCK:
+            found = _CODE.get(obj)
+            if found is None:
+                found = chr(len(_OBJECTS))
+                _OBJECTS.append(obj)
+                _CODE[obj] = found
+    return found
+
+
+def _key_of_text(text):
+    """The key (a tuple of its objects) that is text (_code)."""
+    return tuple(map(_OBJECTS.__getitem__, map(ord, text)))
+
+
+def _text_of_key(key):
+    return ''.join(map(_code, key))
+
+
+def _key_spans(analysis, slots):
+    """Where an analysis's key (Morphology.keys_of_shape) is in its shape,
+    in a shape of a proto-segment a place: a slice of the shape's places,
+    or a tuple of them, () if it keeps none."""
+    spans = []
+
+    def add(start, end):                # places next to each other, one slice
+        if spans and spans[-1][1] == start:
+            spans[-1] = (spans[-1][0], end)
+        else:
+            spans.append((start, end))
+    last_end = between = None
+    for (slot, m, start, end) in analysis:
+        if last_end is not None and start > last_end:
+            between = last_end                      # the word boundary before it
+        if slot in slots:
+            if between is not None and spans:
+                add(between, between + 1)
+            between = None
+            add(start, end)
+        last_end = end
+    return slice(*spans[0]) if len(spans) == 1 else tuple(slice(*s) for s in spans)
+
 
 class _Places(dict):
     """A correspondence -> its place in a shape (Morphology.shape)."""
@@ -731,6 +800,20 @@ class _Places(dict):
     def __missing__(self, c):
         found = self[c] = Morphology.shape((c,), self.supra)[0]
         return found
+
+
+class _Texts(dict):
+    """A place of a shape -> its proto-segments (_Parts) as the text of a
+    key (_code): a character each, none for a zero."""
+    def __init__(self, parts):
+        super().__init__()
+        self.parts = parts
+
+    def __missing__(self, place):
+        found = self.parts[place]
+        found = self.parts.uneven[place] if found is None else (found,)
+        text = self[place] = ''.join(map(_code, found))
+        return text
 
 
 class _Parts(dict):
@@ -1156,19 +1239,21 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     lower = [('word', s) for s in word_sets]
     below = None          # the level below, if it made families
     for level in morphology.levels[1:]:
-        keyed = [None] * len(ways)                      # way -> [key]
+        keyed = [None] * len(ways)                      # way -> [key, as text (_code)]
+        spans_of = {}                                   # id(analyses) -> their keys' spans
 
-        def projected(wanted=None, level=level, keyed=keyed):
+        def projected(wanted=None, level=level, keyed=keyed, spans_of=spans_of):
             """(cs, analysis, key, forms) for each analysis of each parse,
             in their order, that puts forms in a key of the level (of those
             in wanted, if given)."""
             for cs, _, way, forms in parses:
                 analyses = analysed[way]
                 if analyses is None:
-                    analyses = analysed[way] = morphology.analyses_of_shape(*ways[way])
+                    analyses = analysed[way] = morphology._analyses_of_shape(*ways[way])
                 keys = keyed[way]
                 if keys is None:
-                    keys = keyed[way] = morphology.keys_of_shape(ways[way][0], analyses, level)
+                    keys = keyed[way] = morphology._key_texts(ways[way][0], analyses, level,
+                                                              spans_of)
                 if wanted is not None and wanted.isdisjoint(keys):
                     continue        # (as most parses are, in the second pass)
                 for analysis, key in zip(analyses, keys):
@@ -1190,7 +1275,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         for key, found in seen.items():
             choices = allomorph_choices(found, rows)
             if choices:
-                splits[key] = [(key + (choice_marker(choice),), choice) for choice in choices]
+                splits[key] = [(key + _code(choice_marker(choice)), choice) for choice in choices]
         seen = None
         if splits:
             for key in splits:
@@ -1234,6 +1319,15 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
         made, kept = set(made), RE.filter_subsets(made, scratch, root=True)[0]
         made = keep_other_splits(made, kept, projected,
                                  lambda key: split_of[key][0] if key in split_of else key)
+        # from here on a key is its objects (Family.key), as pick_derivation reads it
+        made = {(_key_of_text(made_set[0]),) + made_set[1:] for made_set in made}
+        splits = {_key_of_text(key): [(_key_of_text(split_key), choice)
+                                      for split_key, choice in parts]
+                  for key, parts in splits.items()}
+        split_of = {_key_of_text(split_key): (_key_of_text(key), choice)
+                    for split_key, (key, choice) in split_of.items()}
+        split_rank = {_key_of_text(split_key): n for split_key, n in split_rank.items()}
+        projected = functools.partial(_keys_projected, projected)
         made, scratch = RE.pick_derivation(made, scratch, only_with_mel)
         projections = None
         # the analyses of the keys of the sets made (of the million keys of
@@ -1258,7 +1352,7 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
                 # shown as the analysis that recognises the most morphs
                 if key not in best or len(analysis) > len(best[key][1]):
                     best[key] = (cs, analysis)
-        projected = keyed = None
+        projected = keyed = spans_of = None
 
         told = set()                    # split keys whose families show their allomorphs
 
@@ -1332,6 +1426,13 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     # the analyses of BIG SLAVIC's words, over a hundred MB, not kept with the morphology
     morphology._searched.clear()
     return result
+
+
+def _keys_projected(projected, wanted):
+    """families' projected(wanted), with keys as their objects, not text."""
+    texts = {_text_of_key(key): key for key in wanted}
+    for cs, analysis, text, forms in projected(set(texts)):
+        yield cs, analysis, texts[text], forms
 
 
 def split_signature(analysis):
