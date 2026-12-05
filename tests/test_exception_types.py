@@ -2,6 +2,7 @@
 about it (morphology, borrowing, ...), kept in the table's XML and CSV and
 counted in the run's notes."""
 
+import itertools
 import types
 
 import lxml.etree as ET
@@ -158,3 +159,43 @@ def test_a_display_may_take_only_the_first_reconstructions_of_each_isolate():
         {'pata': ['a', 'b', 'c'], 'kapa': ['d']}
     assert {f: [p.glyphs for p in ps] for f, ps in RE.extract_isolates(lexicon, 2).items()} == \
         {'pata': ['a', 'b'], 'kapa': ['d']}
+
+
+def test_an_isolates_reconstructions_come_in_one_order_whatever_order_its_singletons_do():
+    # A run's singletons come in no fixed order (a form's parses are a set
+    # of tuples of correspondences, which hash by address), so the
+    # reconstructions are ordered by their correspondences: each one's id
+    # (right-aligned, as correspondences_as_ids writes it: b before ADJ),
+    # then its proto-form, which tells apart listed morphs of one id.
+    a, b, c = (RE.Correspondence(x, (None, None), ['V'], x, {'x': [x]}) for x in 'abc')
+    long_u = RE.Correspondence('ADJ', (None, None), ['V'], 'u', {'x': ['u']})
+    long_i = RE.Correspondence('ADJ', (None, None), ['V'], 'i', {'x': ['i']})
+    pata = RE.ModernForm('x', 'pata', 'to pat', 'x.1')
+    for order in itertools.permutations([(c,), (a, b), (a,), (a, long_u), (a, long_i)]):
+        statistics = types.SimpleNamespace(singleton_support=[
+            (cs, frozenset([pata]), frozenset([pata]), None) for cs in order])
+        lexicon = types.SimpleNamespace(forms=[], statistics=statistics, language='P')
+        assert [p.glyphs for p in RE.extract_isolates(lexicon)[pata]] == \
+            ['a', 'ab', 'ai', 'au', 'c']
+        assert [p.glyphs for p in RE.extract_isolates(lexicon, 3)[pata]] == ['a', 'ab', 'ai']
+
+
+def test_isolates_come_in_the_order_of_the_forms_whose_parses_first_gave_them():
+    # pata was parsed first, and gave *k and *l first, which bata and zata
+    # (parsed later) also have: pata comes first, then bata and zata by
+    # spelling, in whatever order pata's parses came; then kapa, which only
+    # its own parse gave. With pata in a set, bata and zata come first.
+    k, l, m = (RE.Correspondence(x, (None, None), ['V'], x, {'x': [x]}) for x in 'klm')
+    pata, zata, bata, kapa = (RE.ModernForm('x', glyphs, 'g', glyphs)
+                              for glyphs in ['pata', 'zata', 'bata', 'kapa'])
+    keys = {(k,): [pata, zata], (l,): [pata, bata], (m,): [kapa]}
+    def singleton(cs):
+        support = frozenset(keys[cs])
+        return (cs, support, support, None)
+    for first, second in [((k,), (l,)), ((l,), (k,))]:
+        statistics = types.SimpleNamespace(
+            keys=keys, singleton_support=[singleton(first), singleton(second), singleton((m,))])
+        lexicon = types.SimpleNamespace(forms=[], statistics=statistics, language='P')
+        assert [f.glyphs for f in RE.extract_isolates(lexicon)] == ['pata', 'bata', 'zata', 'kapa']
+        lexicon.forms = [types.SimpleNamespace(attested_support=frozenset([pata]))]
+        assert [f.glyphs for f in RE.extract_isolates(lexicon)] == ['bata', 'zata', 'kapa']

@@ -2734,27 +2734,119 @@ def compare_proto_lexicons(lexicon1, lexicon2, languages):
 def extract_isolates(lexicon, limit=None):
     """{isolate (a form in no set): [its reconstructions as ProtoForms]};
     with limit, at most that many of each, for a display that shows no
-    more: a big run's isolates have hundreds of thousands."""
+    more: a big run's isolates have hundreds of thousands.
+
+    Both come in the same order every run, though the singletons do not
+    (statistics.keys has a form's parses in the order of a set of tuples
+    of correspondences, which hash by address). An isolate's
+    reconstructions go by their correspondences' ids (each one's, then
+    its proto-form: see _CorrespondencePlaces), then their MEL's, much as
+    pick_derivation sorts sets, and limit takes the first of them.
+    The isolates go in the order of the forms whose parses first gave
+    them (in statistics.keys, the first form of each reconstruction: the
+    forms come in the input's order); of those one form's parses first
+    gave, that form first, then the others by language, spelling and
+    gloss."""
     non_isolate_forms = set()
     for proto_form in lexicon.forms:
         non_isolate_forms |= proto_form.attested_support
-    isolates = collections.defaultdict(list)
-    for (correspondences, supporting_forms, attested_support, mel) in lexicon.statistics.singleton_support:
+    statistics = lexicon.statistics
+    keys = getattr(statistics, 'keys', None) or {}
+    singletons = {}     # isolate → the singletons it is in
+    order = []          # the isolates
+    group = []          # the isolates the parses of the latest form gave first
+    giver = None        # that form's attested_support
+
+    def put_group():
+        if len(group) > 1:
+            group.sort(key=lambda form: (form.attested_support is not giver,
+                                         _form_order(form)))
+        order.extend(group)
+        group.clear()
+
+    for singleton in statistics.singleton_support:
+        correspondences, supporting_forms, attested_support, _ = singleton
         # Build a map from original ModernForm → FuzzyForm for this set,
         # so that isolates rendered via fuzzying carry both forms.
         fuzzied_by_actual = {sf.actual: sf for sf in supporting_forms
                              if isinstance(sf, FuzzyForm)}
         for form in attested_support:
             if form not in non_isolate_forms:
-                effective_form = fuzzied_by_actual.get(form, form)
-                if limit is not None and len(isolates[effective_form]) >= limit:
+                effective_form = (fuzzied_by_actual.get(form, form) if fuzzied_by_actual
+                                  else form)
+                found = singletons.get(effective_form)
+                if found is not None:
+                    found.append(singleton)
                     continue
-                isolates[effective_form].append(ProtoForm(lexicon.language,
-                                                          correspondences,
-                                                          supporting_forms,
-                                                          attested_support,
-                                                          mel))
+                singletons[effective_form] = [singleton]
+                # the singletons of one form's parses come together, as its
+                # parses do in keys, where the first form to give a
+                # reconstruction is first
+                given = keys.get(correspondences)
+                first = given[0].attested_support if given else singleton
+                if first is not giver:
+                    put_group()
+                    giver = first
+                group.append(effective_form)
+    put_group()
+
+    places = _CorrespondencePlaces()
+    isolates = collections.defaultdict(list)
+    for form in order:
+        isolates[form] = [ProtoForm(lexicon.language, *singleton)
+                          for singleton in _first_singletons(singletons[form], limit, places)]
     return isolates
+
+class _CorrespondencePlaces(dict):
+    """{correspondence: where it goes among others}, each found once: by id,
+    as correspondences_as_ids writes it, then by what tells apart those of
+    one id, as the listed morphs of one id are (SLAVIC's ADJ.LONG, *ŭjĭ
+    and *ĭjĭ)."""
+    def __missing__(self, c):
+        place = self[c] = ('%4s' % c.id, str(c.proto_form), tuple(c.syllable_types),
+                           str(c.context), str(sorted(c.daughter_forms.items())))
+        return place
+
+def _first_singletons(singletons, limit, places):
+    """The first limit of singletons (all, if limit is None) in the order
+    of their reconstructions: by their correspondences one by one (places),
+    a reconstruction before those it begins, then by MEL id. They are
+    sorted a correspondence at a time, so that of an isolate's hundred
+    thousand reconstructions (BIG SLAVIC) only those that begin first are
+    sorted further."""
+    if len(singletons) == 1:
+        return singletons[:limit]
+    first = []
+    def take(singletons, at):
+        # singletons whose reconstructions agree before at
+        buckets = {}
+        for singleton in singletons:
+            correspondences = singleton[0]
+            c = correspondences[at] if at < len(correspondences) else None
+            bucket = buckets.get(c)
+            if bucket is None:
+                buckets[c] = [singleton]
+            else:
+                bucket.append(singleton)
+        ended = buckets.pop(None, ())   # the same reconstruction: by MEL
+        first.extend(sorted(ended, key=lambda s: str(getattr(s[3], 'id', '') or '')))
+        for c in sorted(buckets, key=places.__getitem__):
+            if limit is not None and len(first) >= limit:
+                return
+            bucket = buckets[c]
+            if len(bucket) == 1:
+                first.append(bucket[0])
+            else:
+                take(bucket, at + 1)
+    take(singletons, 0)
+    return first[:limit]
+
+def _form_order(form):
+    """Forms (of no set) by language, spelling and gloss; an alternate form
+    by the form it stands for as well."""
+    actual = getattr(form, 'actual', form)
+    return (form.language, form.glyphs, form.gloss or '',
+            type(form).__name__, actual.glyphs)
 
 # Given a lexicon of protoforms, return a mapping between cognate sets
 # and possible reconstructions.
