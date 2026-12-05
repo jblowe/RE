@@ -203,3 +203,123 @@ def test_a_language_reading_anothers_column_gets_no_empty_one(dialects):
     proto_tables.add_missing_columns(tree, {'X': ['Y', 'c'], 'Y': ['a', 'b']}, str(dialects),
                                      'P', {}, borrowed={'c': 'a'})
     assert tree['X'].table.daughter_languages == ['a', 'b', 'Y']
+
+
+# ── in the run setup editor ─────────────────────────────────────────────────────
+
+from tests.test_presets import chooser, path, run_in, use, window  # noqa: E402,F401
+
+
+@pytest.fixture
+def project(dialects):
+    """The project the chooser and window fixtures open: dialects."""
+    return dialects
+
+
+def note(editor, name):
+    it = editor.store.get_iter(path(editor, name))
+    return editor.column_note(editor.store, it)
+
+
+def menu_items(menu):
+    """{label: item} of a menu and its submenus."""
+    found = {}
+    for item in menu.get_children():
+        label = item.get_label() if hasattr(item, 'get_label') else None
+        if label:
+            found[label] = item
+        if hasattr(item, 'get_submenu') and item.get_submenu() is not None:
+            found.update(menu_items(item.get_submenu()))
+    return found
+
+
+def test_a_language_with_no_column_says_so_and_may_read_a_sisters(chooser):
+    editor = chooser().setup_editor
+    assert note(editor, 'a') is None
+    assert note(editor, 'c') == ('· no column', True)
+    # not a problem: it is just not run
+    assert editor.problems() == []
+    assert editor.problems_label.get_text() == 'c has no column in the table of P, so it is not run:'
+    assert editor.borrow_button.get_visible()
+    items = editor.borrow_menu.get_children()
+    assert [item.get_label() for item in items] == ['a', 'b']
+    items[0].activate()
+    assert editor.columns == {'c': 'a'} and note(editor, 'c') == ('· a’s column', False)
+    assert editor.setup() == presets.RunSetup(table='T', columns={'c': 'a'})
+    assert editor.changed() and not editor.borrow_button.get_visible()
+    assert editor.problems_label.get_text() == ''
+    # unticked, it is not run, and says nothing of it
+    editor.set_column('c', None)
+    editor._on_toggled(None, path(editor, 'c'))
+    assert note(editor, 'c') is None and not editor.borrow_button.get_visible()
+
+
+def test_a_languages_right_click_menu_chooses_its_column(chooser):
+    from gi.repository import Gtk
+    editor = chooser().setup_editor
+    assert editor.column_menu(Gtk.TreePath.new_from_string(path(editor, 'P'))) is None
+    items = menu_items(editor.column_menu(Gtk.TreePath.new_from_string(path(editor, 'b'))))
+    assert list(items) == ['Read with the Column of', 'Its Own', 'a']
+    assert items['Its Own'].get_active() and not items['a'].get_active()
+    items['a'].activate()
+    assert editor.columns == {'b': 'a'}
+    items = menu_items(editor.column_menu(Gtk.TreePath.new_from_string(path(editor, 'b'))))
+    assert items['a'].get_active() and not items['Its Own'].get_active()
+    items['Its Own'].activate()
+    assert editor.columns == {} and not editor.changed()
+
+
+def test_a_preset_with_columns_is_shown_and_saved(chooser, project):
+    write(project, 'TRY', 'table = "T"\n\n[columns]\nc = "b"\n')
+    editor = chooser().setup_editor
+    editor.preset_combo.set_active([r[0] for r in editor.preset_combo.get_model()].index('TRY'))
+    assert editor.columns == {'c': 'b'} and not editor.changed()
+    assert note(editor, 'c') == ('· b’s column', False)
+    editor.set_column('c', 'a')
+    assert editor.changed()
+    editor.save_as('TRY2')
+    assert presets.read_preset(str(project), 'P', 'TRY2').columns == {'c': 'a'}
+    # a column the table lacks cannot be run
+    editor.set_column('c', 'x')
+    assert editor.problems() == ['c is to read the column of x, which the table of P has none of.']
+    assert note(editor, 'c') == ('· x’s column, which its table has none of', True)
+
+
+# ── in the main window ──────────────────────────────────────────────────────────
+
+def reflexes(window):
+    """The reflexes of each set of the last run."""
+    return sorted(sorted(f'{s.language} {s.glyphs}' for s in form.supporting_forms)
+                  for form in window.last_proto_lexicon.forms)
+
+
+def page(window):
+    return window.parameters_widget.get_nth_page(0)
+
+
+def settle():
+    """Do what windows have left to do when idle (the sets pane scrolls to
+    its place once filled), while they are there: done once a window is
+    gone, that fails, in a test after."""
+    from gi.repository import Gtk
+    while Gtk.events_pending():
+        Gtk.main_iteration()
+
+
+def test_a_run_in_the_window_reads_a_language_with_a_sisters_column(window):
+    run_in(window)
+    assert reflexes(window) == [['a ti', 'b de']]
+    assert use(window, setup=presets.RunSetup(columns={'c': 'a'}))
+    assert window.settings.columns == {'c': 'a'}
+    assert window.run_setup_button.label.get_text().startswith('Preset: none, changed')
+    run_in(window)
+    assert reflexes(window) == [['a ti', 'b de', 'c ti']]
+    # the table shown is as it was, and a's column counts c's reflexes too
+    sheet = page(window).correspondence_sheet
+    assert sheet.names == ['a', 'b']
+    assert sheet.uses[('1', 'a', 't')] == 2 and sheet.uses[('1', 'b', 'd')] == 1
+    # a column its table lacks cannot be run
+    window.settings.columns = {'c': 'x'}
+    window.on_batch_all_upstream()
+    assert not window.running and window.messages[-1] == 'This cannot be run.'
+    settle()

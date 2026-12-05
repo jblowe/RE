@@ -1580,10 +1580,14 @@ class ParameterWidget(Gtk.Box):
             self.fuzzy,
             self.morphology_widget.morphology(serialize=serialize, norm=norm))
 
-    def show_usage(self, parameters, toc_usage):
+    def show_usage(self, parameters, toc_usage, columns=None):
         """Colour the correspondences by how often the cognate sets of a run
         with parameters (this table as the run had it) used them; toc_usage
-        is the run's statistics.toc_usage (see RE.tally_set_usage)."""
+        is the run's statistics.toc_usage (see RE.tally_set_usage). The
+        reflexes of a language read with another's column (columns:
+        {language: the language whose column it read}) count for that
+        column."""
+        columns = columns or {}
         usage = (toc_usage or {}).get(self.proto_language_name)
         classes = self.canon_widget.sound_class_widget
         if parameters is None or usage is None:
@@ -1596,9 +1600,11 @@ class ParameterWidget(Gtk.Box):
             uses[(c.id,)] = usage['rows'][c.id]
             by_proto[c.proto_form] += usage['rows'][c.id]
             for language, variants in c.daughter_forms.items():
+                shown = columns.get(language, language)
                 for index, variant in enumerate(variants or ()):
                     if variant:
-                        uses[(c.id, language, variant)] = usage['segs'][(c.id, language, index)]
+                        key = (c.id, shown, variant)
+                        uses[key] = uses.get(key, 0) + usage['segs'][(c.id, language, index)]
         norm = normalizer(self.canon_widget.syllable_canon().context_match_type)
         self.correspondence_sheet.set_usage(uses, norm)
         classes.set_usage(dict(by_proto), norm)
@@ -1651,11 +1657,12 @@ class ParameterTreeWidget(Gtk.Notebook):
                 parameter_widget.parameters(serialize=serialize)
                 for parameter_widget in self}
 
-    def show_usage(self, parameter_tree, toc_usage):
-        """Colour each table by what a run with parameter_tree used."""
+    def show_usage(self, parameter_tree, toc_usage, columns=None):
+        """Colour each table by what a run with parameter_tree used (see
+        ParameterWidget.show_usage)."""
         for parameter_widget in self:
             parameter_widget.show_usage(parameter_tree.get(parameter_widget.proto_language_name),
-                                        toc_usage)
+                                        toc_usage, columns)
 
     def scroll_to(self, language, obj):
         for i in range(self.get_n_pages()):
@@ -3575,6 +3582,13 @@ class REWindow(Gtk.Window):
         parameter_tree = self.read_tables()
         if parameter_tree is None:
             return
+        # a language read with another's column (the run setup's columns) gets a copy of it
+        try:
+            proto_tables.borrow_columns(parameter_tree, self.settings.upstream,
+                                        getattr(self.settings, 'columns', None))
+        except ValueError as e:
+            show_message(self, 'This cannot be run.', str(e), Gtk.MessageType.ERROR)
+            return
         self.running = True
         self._show_running()
         # not slowed by App Nap behind another window, till it is shown (see _let_nap)
@@ -3659,7 +3673,8 @@ class REWindow(Gtk.Window):
                                          getattr(statistics, 'exception_index', None))
         self.lexicon_index_widget.populate(proto_lexicon)
         if parameter_tree is not None:   # colour the tables by what the sets used
-            self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None))
+            self.parameters_widget.show_usage(parameter_tree, getattr(statistics, 'toc_usage', None),
+                                              getattr(self.settings, 'columns', None))
         compared = ''
         if (self.last_proto_lexicon and
                 self.last_proto_lexicon.language == proto_lexicon.language):
@@ -3891,7 +3906,7 @@ class REWindow(Gtk.Window):
         """See proto_tables.add_missing_columns."""
         return proto_tables.add_missing_columns(
             parameter_tree, settings.upstream, settings.directory_path, self.project,
-            settings.proto_languages)
+            settings.proto_languages, borrowed=getattr(settings, 'columns', None) or {})
 
     def open_project(self, widget=None):
         """Show the ProjectManagerDialog and load the selected project."""
@@ -4036,7 +4051,7 @@ class REWindow(Gtk.Window):
         selection.update({key: choice[key] for key in
                           ('preset', 'setup', 'run_setup', 'recon', 'mel', 'fuzzy')})
         for field in ('mel_filename', 'fuzzy_filename', 'attested', 'upstream', 'upstream_target',
-                      'proto_languages', 'context_match_type'):
+                      'proto_languages', 'context_match_type', 'columns'):
             setattr(before, field, getattr(settings, field))
         if new_lexicons or new_tables:
             stay = [language for language in stay if language in self.on_disk_lexicons]
