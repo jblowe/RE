@@ -775,7 +775,7 @@ def members(family):
 
 
 def family_of(families, level, form):
-    language, glyphs = form.split()
+    language, glyphs = form.split(None, 1)
     return [f for f in families[level]
             if any(a.language == language and a.glyphs == glyphs for a in f.attested)]
 
@@ -914,6 +914,78 @@ def test_a_stem_in_a_root_is_shown_by_the_analysis_that_puts_it_in_both():
     # by itself, the stem is shown as it is in the Stems
     assert [shown[:2] for shown in morphology.set_shown(stem, proto_forms, morph)] == [
         ('tapa-pa', ['nominative'])]
+
+
+def compounds():
+    """(morphology, families) of x and y kapa "foot" and kapa tiku
+    "stamp", x tiku "fall" and y kapa puti "knee" (as HALE73's ³pali,
+    ³pali ⁴pjoba, ⁴pja-lə, ³pəle ²puʈi): a morphology of ROOT SFX?, whose
+    root families hold the word sets (HALE73's ROOT SFX*)."""
+    morph = a_morphology(canon='ROOT SFX?', kinds={},
+                         morphs=[Morph('DIM', 'SFX', 'diminutive', 'ka', {})])
+    _, families = run({'x': [('kapa', 'foot'), ('kapa tiku', 'stamp'), ('tiku', 'fall')],
+                       'y': [('kapa', 'foot'), ('kapa tiku', 'stamp'), ('kapa puti', 'knee')]},
+                      morph=morph)
+    return morph, families
+
+
+def test_a_compound_is_in_the_family_of_each_of_its_roots_and_its_own_inside_them():
+    # kapa tiku is in √kapa and in √tiku, as STEDT has it; its own family,
+    # keyed by its roots, a √ before each, is held in each of theirs as a
+    # stem family is in its root's, and is not listed among them
+    morph, families = compounds()
+    roots = {f.display: f for f in families['root']}
+    assert sorted(roots) == ['√kapa', '√tiku']
+    kapa, tiku = roots['√kapa'], roots['√tiku']
+    (compound,) = morphology.compounds_in(kapa)
+    assert morphology.compounds_in(tiku) == [compound]
+    assert compound.compound and compound.display == '√kapa √tiku'
+    assert morphology.kind_of(compound) == 'compound' and morphology.kind_of(kapa) == 'root'
+    assert members(compound) == ['x kapa tiku', 'y kapa tiku']
+    assert [w.glyphs for w in compound.children] == ['kapa tiku']
+    # √kapa holds the set *kapa beside it, and joins y kapa puti, a compound
+    # of one language, which makes no family of its own
+    assert [c.glyphs for c in kapa.children if not isinstance(c, morphology.Family)] == ['kapa']
+    assert members(types.SimpleNamespace(attested=kapa.joined)) == ['y kapa puti']
+    assert members(types.SimpleNamespace(attested=tiku.joined)) == ['x tiku']
+    # in each root's family it is shown by its roots, and its set by the
+    # analysis that puts it in both
+    assert morphology.keys_under(compound, kapa, morph) == ['√kapa √tiku']
+    ((_, proto_forms),) = morphology.word_sets(compound)
+    assert [s[0] for s in morphology.set_shown(compound, proto_forms, morph, tiku)] == ['kapa tiku']
+    assert morphology.interesting(tiku) and morphology.groups(kapa) == 2
+
+
+def test_a_compound_s_family_is_written_once_and_held_by_its_roots():
+    morph, families = compounds()
+    root = ET.Element('sets')
+    morphology.families_element(root, families, morph, lambda proto_form: None, ET)
+    (level,) = root.iter('level')
+    assert level.get('families') == '2'
+    by_key = {f.get('key'): f for f in level.iter('family')}
+    assert sorted(by_key) == ['√kapa', '√kapa √tiku', '√tiku']
+    compound = by_key['√kapa √tiku']
+    assert compound.get('compound') == 'yes'
+    for key in ('√kapa', '√tiku'):
+        assert [m.get('ref') for m in by_key[key].iter('member')] == [compound.get('id')]
+    notes = morphology.summary(families)
+    assert notes == ['root level: 2 families, and 1 compound in them, 1 of them group more '
+                     'than one set; 2 reflexes are in a family but in no set below it']
+
+
+def test_a_word_one_reading_has_as_a_particle_is_no_root_s_in_another(monkeypatch):
+    # x u is *u or *o: x tapati ku is *tapa-ti ku, REFL a word of its own, or
+    # *tapati ko, a compound of a root *ko; it is in no √ko with y ko, as
+    # bcs bojati se, *boj-a-ti sę, is in no √se as *boj-a-ti se
+    entries = {'x': [('tapati ku', 'to tapa oneself')], 'y': [('ko', 'a ko'), ('tapati', 'to tapa')]}
+    rows = [('o', '', 'V', 'o', 'u', 'o')]
+    _, families = run(entries, morph=with_refl('affix word'), rows=rows)
+    assert family_of(families, 'root', 'y ko') == []
+    assert family_of(families, 'root', 'x tapati ku')
+    # (were its readings each judged alone, it would be)
+    monkeypatch.setattr(morphology, 'rootless_words', lambda analyses: set())
+    _, families = run(entries, morph=with_refl('affix word'), rows=rows)
+    assert [members(f) for f in family_of(families, 'root', 'y ko')] == [['x tapati ku', 'y ko']]
 
 
 def test_a_split_refines_itself_and_the_splits_it_divides_further():
