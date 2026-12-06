@@ -240,6 +240,17 @@ def all_columns_search_func(model, column, key, iter_, data):
     return not any(key in (str(v) or "").lower() for v in values)
 
 
+class StoreRows:
+    """Rows added to a Gtk.TreeStore one by one, made with append as with
+    TreeRows (a few, to a store already filled)."""
+
+    def __init__(self, store):
+        self.store = store
+
+    def append(self, parent=None, row=None):
+        row = list(row or ())
+        return self.store.append(parent, row + [None] * (self.store.get_n_columns() - len(row)))
+
 class TreeRows:
     """Rows for an empty Gtk.TreeStore, made with append as with the
     store's, put in it at once (put_in). The store's append takes a step

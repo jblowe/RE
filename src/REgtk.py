@@ -33,7 +33,8 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         sort_indicators, CharacterPicker, WrappingRow, link_color, help_button,
                         link_markup, use_light_selection, TreeRows,
                         wrapped_label, project_characters as characters_in,
-                        show_filled, mel_text, object_row_key, form_key)
+                        show_filled, mel_text, object_row_key, form_key, StoreRows,
+                        dim_markup)
 from gtk_sets import SetsWidget
 from gtk_slots import SlotGrid
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
@@ -1351,14 +1352,27 @@ class LogWidget(Pane):
     def get_buffer(self):
         return self.log_buffer
 
+class More:
+    """What a row of the Isolates pane that shows more of an isolate's
+    reconstructions (or a word's readings) does: first(n) makes the first
+    n of total (None if not counted), shown of them shown, under mels."""
+    def __init__(self, first, total, shown, mels=None):
+        self.first, self.total, self.shown, self.mels = first, total, shown, mels
+
+    def left(self):
+        return None if self.total is None else self.total - self.shown
+
+
 class IsolatesWidget(Gtk.Box):
-    # Columns: language, form, gloss, and the isolate form itself (object),
-    # which the rows of its reconstructions carry too.
-    SHOWN = 11      # the reconstructions shown of an isolate; more are a '...'
+    # Columns: language, form, gloss, the isolate form itself (object),
+    # which the rows of its reconstructions carry too, and, of the row
+    # that shows more of them when clicked, what it shows (More).
+    SHOWN = 11      # the reconstructions shown of an isolate at first
+    MORE = 10       # shown more by a click on its Show more row
     def __init__(self, form_actions=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = Pane(vexpand=True)
-        self.store = Gtk.TreeStore(str, str, str, object)
+        self.store = Gtk.TreeStore(str, str, str, object, object)
 
         view = Gtk.TreeView.new_with_model(self.store)
         self.view = view
@@ -1372,10 +1386,31 @@ class IsolatesWidget(Gtk.Box):
             column.set_sort_column_id(i)
             column.set_resizable(True)
             view.append_column(column)
+        column = view.get_column(0)
+        column.clear_attributes(column.get_cells()[0])
+        column.set_cell_data_func(column.get_cells()[0], self._first_cell)
+        view.connect('button-press-event', self._on_press)
+        view.connect('row-activated', lambda _view, path, _column: self.show_more(path))
         self.window.add(view)
         self.add(self.window)
         if form_actions:
             form_actions.attach(view, object_row_key(3))
+
+    def _first_cell(self, _column, cell, model, iter_, _data=None):
+        text, more = model.get_value(iter_, 0), model.get_value(iter_, 4)
+        if more is None:
+            cell.set_property('text', text)
+            return
+        link, _, rest = text.partition('  ')
+        cell.set_property('markup', link_markup(link, link_color(self.view))
+                          + ('  ' + dim_markup(rest) if rest else ''))
+
+    def _on_press(self, view, event):
+        """A click on a Show more row shows more."""
+        if event.button != 1 or event.type != Gdk.EventType.BUTTON_PRESS:
+            return False
+        found = view.get_path_at_pos(int(event.x), int(event.y))
+        return found is not None and self.show_more(found[0])
 
     def populate(self, isolates):
         # filled while the view does not show it, as a view costs every row
@@ -1383,33 +1418,6 @@ class IsolatesWidget(Gtk.Box):
         self.view.set_model(None)
         self.store.clear()
         rows = TreeRows(self.store)
-
-        def store_row(parent, form, isolate, mels=None):
-            if isinstance(form, RE.ProtoForm):
-                row = rows.append(
-                    parent=parent,
-                    row=[f'{form}   {mels if mels is not None else mel_text(form.mel)}', '', '',
-                         isolate])
-                for supporting_form in form.supporting_forms:
-                    store_row(row, supporting_form, isolate)
-            elif isinstance(form, RE.Stage0Form):
-                row = rows.append(parent=parent,
-                                        row=[str(form), '', '', isolate])
-                ids = None
-                for (stage, rules_applied) in form.history:
-                    if ids:
-                        rows.append(parent=row,
-                                          row=["> *" + stage,
-                                               f"{ids}",
-                                               "",
-                                               isolate])
-                    ids = ",".join([rule.id for rule in rules_applied])
-                rows.append(parent=row,
-                                  row=["> " + str(form.modern),
-                                       f"{ids}",
-                                       "",
-                                       isolate])
-
         for (form, recons) in isolates.items():
             assert isinstance(form, (RE.ModernForm, RE.AlternateForm))
             row = rows.append(parent=None, row=[form.language,
@@ -1427,20 +1435,90 @@ class IsolatesWidget(Gtk.Box):
                         parent=row,
                         row=[f'{text}   {count:,} reading{"s" if count != 1 else ""}', '', '',
                              form])
-                    for recon in readings[:self.SHOWN]:
-                        store_row(word_row, recon, form, mels)
-                    if count > self.SHOWN:
-                        rows.append(parent=word_row,
-                                    row=[f'… {count - self.SHOWN:,} more', '', '', form])
+                    self._show(rows, word_row, readings, form, mels)
                 continue
-            for i, recon in enumerate(recons):
-                # truncate if there are too many reconstructions
-                if i >= self.SHOWN:
-                    rows.append(parent=row, row=['...', '', '', form])
-                    break
-                store_row(row, recon, form)
+            self._show(rows, row, recons, form)
         rows.put_in()
         self.view.set_model(self.store)
+
+    def _show(self, rows, parent, reconstructions, isolate, mels=None):
+        """The first SHOWN of reconstructions (extract_isolates': the rest
+        made when asked, see RE.Reconstructions) under parent, then a row
+        that shows more."""
+        shown = reconstructions[:self.SHOWN]
+        for recon in shown:
+            self._store_row(rows, parent, recon, isolate, mels)
+        more = More(getattr(reconstructions, 'first', lambda n: reconstructions[:n]),
+                    getattr(reconstructions, 'total', len(reconstructions)), len(shown), mels)
+        self._more_row(rows, parent, isolate, more, len(reconstructions) > len(shown))
+
+    def _more_row(self, rows, parent, isolate, more, any_more):
+        """The row under parent that shows MORE more when clicked, if there
+        are any more: 'Show 10 more  (74 not shown)'."""
+        if not any_more:
+            return
+        left = more.left()
+        n = self.MORE if left is None else min(self.MORE, left)
+        label = f'Show {n} more' + (f'  ({left:,} not shown)' if left is not None and left > n
+                                    else '')
+        rows.append(parent=parent, row=[label, '', '', isolate, more])
+
+    def show_more(self, path):
+        """Show MORE more under the Show more row at path, if it is one."""
+        iter_ = self.store.get_iter(path)
+        more = self.store.get_value(iter_, 4)
+        if more is None:
+            return False
+        parent, isolate = self.store.iter_parent(iter_), self.store.get_value(iter_, 3)
+        made = more.first(more.shown + self.MORE + 1)    # (one more: whether any are left)
+        added = made[more.shown:more.shown + self.MORE]
+        self.store.remove(iter_)
+        rows = StoreRows(self.store)
+        for recon in added:
+            self._store_row(rows, parent, recon, isolate, more.mels)
+        shown = More(more.first, more.total, more.shown + len(added), more.mels)
+        self._more_row(rows, parent, isolate, shown, len(made) > shown.shown)
+        return True
+
+    def let_go(self):
+        """Let go of what the Show more rows would make (the singletons of
+        the isolates, which the run that made them no longer keeps), as
+        another run starts: they say how many more there are, and show
+        none."""
+        def plain(model, _path, iter_):
+            more = model.get_value(iter_, 4)
+            if more is not None:
+                left = more.left()
+                model.set(iter_, {0: f'… {left:,} more' if left is not None else '…', 4: None})
+            return False
+        self.store.foreach(plain)
+
+    @staticmethod
+    def _store_row(rows, parent, form, isolate, mels=None):
+        if isinstance(form, RE.ProtoForm):
+            row = rows.append(
+                parent=parent,
+                row=[f'{form}   {mels if mels is not None else mel_text(form.mel)}', '', '',
+                     isolate])
+            for supporting_form in form.supporting_forms:
+                IsolatesWidget._store_row(rows, row, supporting_form, isolate)
+        elif isinstance(form, RE.Stage0Form):
+            row = rows.append(parent=parent,
+                                    row=[str(form), '', '', isolate])
+            ids = None
+            for (stage, rules_applied) in form.history:
+                if ids:
+                    rows.append(parent=row,
+                                      row=["> *" + stage,
+                                           f"{ids}",
+                                           "",
+                                           isolate])
+                ids = ",".join([rule.id for rule in rules_applied])
+            rows.append(parent=row,
+                              row=["> " + str(form.modern),
+                                   f"{ids}",
+                                   "",
+                                   isolate])
 
 class FailedParsesWidget(Pane):
     """The forms with no parse. A form's segment where the parse stopped is
@@ -2444,6 +2522,7 @@ class REWindow(Gtk.Window):
             return
         self.running = True
         self._show_running()
+        self.isolates_widget.let_go()   # not to hold this run's isolates beside the next's
         # not slowed by App Nap behind another window, till it is shown (see _let_nap)
         self._run_activity = app_nap.hold('Batch All Upstream')
         thread = threading.Thread(target=self._batch_upstream, daemon=True,
@@ -2482,7 +2561,9 @@ class REWindow(Gtk.Window):
             # of every form (keys) and of every isolate (singleton_support) can
             # go, read by nothing here once the families and the isolates are
             # made, while the run is kept (to compare the next with): they are
-            # most of a big run (BIG SLAVIC: 450 MB of its 480).
+            # most of a big run (BIG SLAVIC: 450 MB of its 480). The isolates'
+            # stay with the pane, for its Show more rows, till the next run
+            # starts (IsolatesWidget.let_go).
             progress('Finding isolates')
             isolates = RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1, words=True)
             proto_lexicon.statistics.keys = None

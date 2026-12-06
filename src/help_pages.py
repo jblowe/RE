@@ -1157,7 +1157,8 @@ RESULTS_PAGE = [
                  'shows its families instead (see Families).'),
         ('Log', 'what the run did.'),
         ('Isolates', 'forms that parsed but are in no set, with the reconstructions they '
-                     'allow.'),
+                     'allow: the first 11 of each, then <i>Show 10 more</i>, which shows the '
+                     'next ten when clicked (until the next run).'),
         ('Failed Parses', 'forms the table cannot parse at all. The segment where a form\'s '
                           'parse stopped is red, and what it did not reach is grey. Click a '
                           'form to see why: what the segment could have been and why each row '
