@@ -443,8 +443,28 @@ MEL = Example(
     lines=[InSet(['x tapa', 'y tapa'], '*tapa', 'foot and leg are both in m1'),
            NoSet(['x kipu', 'y kipu'], 'hand and stone are in no MEL')])
 
+LOST_MORPH = Example(
+    'a morph lost by sound change, and one lost as a morph',
+    ['it', 'es', 'ro'],
+    rows=[('e1', 'r_#', 'V', 'e', 'e', '∅', 'e'),
+          ('e2', '', 'V', 'e', 'e', 'e', 'e')],
+    same='dormia',
+    morph_canon='ROOT END?',
+    morphs=[('INF', 'END', 'infinitive', 're', {'ro': ['∅']}, False)],
+    lines=[Gives('es dormir', '*dormi-re', 'e1', 'the e lost by sound change'),
+           Gives('es mar', '*mare', 'e1', 'and in a noun too'),
+           Gives('ro dormi', '*dormi-re', 'INF', 'the ending listed as ∅'),
+           Gives('ro mare', '*mare', 'e1', 'the e kept'),
+           Gives('ro mare', '*mare-re', 'INF', 'and read with INF hidden as well'),
+           InSet(['it dormire', 'es dormir', 'ro dormi'], '*dormire'),
+           InSet(['es mar', 'ro mare'], '*mare')],
+    note='es drops a final e after r wherever it is, so e1 does it, and INF’s es column '
+         'stays blank. ro keeps the e of mare, so its dormi lost -re as a morph: INF lists '
+         '∅ for ro.')
+
 EXAMPLES = [TWO_LANGUAGES, WORD_INITIAL, BETWEEN_VOWELS, WORD_FINAL, MORPH_BOUNDARY,
-            PANINI, SLOT_PANINI, CANON, RULE, EXCEPTION, LISTED, ALLOMORPH, OPAQUE, INNOVATION,
+            PANINI, SLOT_PANINI, CANON, RULE, EXCEPTION, LISTED, LOST_MORPH, ALLOMORPH, OPAQUE,
+            INNOVATION,
             MARKED, ROOT_SHAPE, BOUND, FAMILIES, ALLOMORPH_FAMILIES, MEL]
 
 
@@ -542,13 +562,8 @@ CORRESPONDENCES = [
     Para('Several rows may share a proto-segment, in different contexts. Where two rows for '
          'the same proto-segment both fit, the one with the narrower context wins: see '
          '<b>Pāṇini’s Principle</b>.'),
-    Para('A ∅ takes no text, so rows that are ∅ in a language could follow one another at one '
-         'place forever. Their contexts, a more specific row that blocks one (Pāṇini), the '
-         'syllable canon, or an ending (<tt>_#</tt>, which nothing follows) must end such a '
-         'chain. A run checks that first: if a chain has no '
-         'end, it stops before parsing and names its rows (<i>Parsing y would never end: h0 *h, '
-         'e0 *e are ∅ in y … the syllable canon allows CV CV …</i>). Give one of them a context '
-         'that stops it.'),
+    Para('A row that is ∅ in a language needs something to stop it repeating, such as a '
+         'context: see <b>Contexts and Markers ▸ A ∅ needs a context</b>.'),
     Heading('Editing'),
     Bullets([
         '<b>Add</b> (Ctrl-N), <b>Duplicate Row</b> (Ctrl-D: a copy with a new ID such as '
@@ -633,6 +648,21 @@ CONTEXTS = [
     WORD_INITIAL,
     BETWEEN_VOWELS,
     WORD_FINAL,
+    Heading('A ∅ needs a context'),
+    Para('A ∅ takes no letters of the form, so nothing in the form stops it from being read '
+         'again at the same place. Above, s1 is ∅ in it only at the end of a word, so it '
+         '<i>ama</i> is *amas, once: nothing follows the end of a word. With s1’s context '
+         'blank, it <i>ama</i> could be *amas, *amass, *amasss … with no end, since the canon '
+         '<tt>(C*V)+C*</tt> lets consonants pile up.'),
+    Para('So a ∅ row needs something that stops it repeating: a context (s1’s <tt>_#</tt>), '
+         'a more specific row that blocks it (see <b>Pāṇini’s Principle</b>), or a canon that '
+         'does not allow the repeat (<tt>(CV)+C?</tt> has no two consonants in a row). Two ∅ '
+         'rows can also take turns: a ∅ *h and a ∅ *e with no contexts give *he, *hehe, … '
+         'under any canon with CV syllables.'),
+    Para('Before a run, RE looks for such rows in each language. <b>Batch All Upstream</b> '
+         'shows them, each a link to its row, and asks whether to run anyway; REcli stops and '
+         'names them (<i>Parsing it would never end: s1 *s is ∅ in it …</i>). If you run '
+         'anyway and the chain really has no end, the run fails, naming the same rows.'),
     Heading('What a context matches'),
     Bullets([
         'An item is a proto-segment or the name of a sound class (defined under '
@@ -848,18 +878,22 @@ MORPHOLOGY_PAGE = [
          'sound change sees through a morph boundary (*dobr-ŭjĭ: the r before a back '
          'vowel).'),
     Heading('A morph that is lost'),
+    Para('Where a language has lost a morph, look at the same sounds outside the morph.'),
     Bullets([
-        'Where a language has lost a morph, ask whether the same sounds are lost outside it '
-        'too. If they are (a final *o gone from roots as well), it is sound change: give the '
-        'correspondence the reflex ∅ with its context (<tt>_#</tt>), and leave the morph’s '
-        'column blank.',
-        'If the morph is lost as a morph, whatever its shape, list <tt>∅</tt> as the '
-        'language’s reflex: an ending, a suffix or a prefix alike. Its words are then also read '
-        'with the morph hidden, and join the sets of words that have it (y <i>tapa</i> with x '
-        '<i>tapati</i>, as *tapa-ti); each keeps its reading without it as well, so every ∅ '
-        'listed adds readings. A listed ∅ is read at most once at a place, as ∅ ∅ is ∅.',
-        'If only a word or a few lost it (cz <i>několik</i>), list nothing: the word is in no '
-        'set with the others, but in their stem family, which sets the ending apart.']),
+        'Lost there too: it is sound change, a row of the table. Spanish <i>dormir</i> lost '
+        'the -e of *dormire just as <i>mar</i> ‘sea’ lost the -e of *mare, so es is ∅ for *e '
+        'after r at the end of a word, and INF’s es column stays blank.',
+        'Kept there: the morph was lost as a morph. Romanian <i>dormi</i> lost the -re of '
+        '*dormire, yet <i>mare</i> ‘sea’ keeps it, so INF lists <tt>∅</tt> for ro. A prefix '
+        'or a suffix is listed as ∅ the same way.',
+        'Lost in a word or a few: list nothing. Czech <i>několik</i> lost the -o of *nekoliko, '
+        'which other Czech words keep. It is in no set with them, but it is in their stem '
+        'family.']),
+    LOST_MORPH,
+    Para('A listed ∅ gives every word of the language a second reading with the morph '
+         'hidden: ro <i>mare</i> is also *mare-re. That reading joins a set only where '
+         'another language has the morph, as it <i>dormire</i> does for ro <i>dormi</i>, but '
+         'each listed ∅ makes the run do more work.'),
     Heading('Allomorphs'),
     Para('An allomorph is a row of its own with the <b>same ID</b> as the morph, in the same '
          'slot with the same function: INF *ti and INF *tʹi (the infinitive of velar stems, '

@@ -2,6 +2,8 @@
 example's table is built, RE runs on its forms, and every line it shows is
 checked (a form's reconstruction and the rows it names, a form that does
 not parse, a set, a family)."""
+import dataclasses
+
 import pytest
 
 import help_pages as hp
@@ -155,3 +157,12 @@ def test_the_pages_keep_the_topics_the_help_buttons_open():
     names = [name for name, *_ in hp.PAGES]
     assert {'start', 'contexts', 'mels', 'results', 'tree', 'lexicons'} <= set(names)
     assert len(names) == len(set(names))
+
+
+def test_a_zero_with_no_context_has_no_end_as_the_help_says():
+    # Contexts and Markers ▸ A ∅ needs a context: with s1's context blank,
+    # it ama could be *amas, *amass, … under (C*V)+C*, but not under (CV)+C?
+    blank = [('s1', '', 'C', 's', 's', '∅'), ('s2', '', 'C', 's', 's', 's')]
+    with pytest.raises(RE.EndlessParse, match=r'^Parsing it would never end: s1 \*s is ∅ in it'):
+        run(dataclasses.replace(hp.WORD_FINAL, rows=blank, lines=[]))
+    run(dataclasses.replace(hp.WORD_FINAL, rows=blank, canon='(CV)+C?', lines=[]))
