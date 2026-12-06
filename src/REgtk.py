@@ -32,7 +32,7 @@ from gtk_common import (Pane, Sheet, all_columns_search_func, choose_file,
                         sort_indicators, CharacterPicker, WrappingRow, link_color, help_button,
                         link_markup, use_light_selection, TreeRows,
                         wrapped_label, project_characters as characters_in,
-                        show_filled, mel_text, object_row_key)
+                        show_filled, mel_text, object_row_key, form_key)
 from gtk_sets import SetsWidget
 from gtk_slots import SlotGrid
 from gtk_help import CONTEXT_TOOLTIP, HelpWindow
@@ -43,6 +43,7 @@ from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
 from gtk_dictionary import DictionaryWindow
 import gtk_endless
+import gtk_failures
 import app_nap
 import mel_edit
 
@@ -574,7 +575,7 @@ class ExpandableSheet(Gtk.Expander):
 
     def scroll_to_row_matching(self, predicate):
         self.set_expanded(True)
-        self.sheet.scroll_to_row_matching(predicate)
+        return self.sheet.scroll_to_row_matching(predicate)
 
 class DisableableRowsMixin:
     def setup_disableable_rows(self, sheet, enabled_index):
@@ -1224,6 +1225,13 @@ class ParameterWidget(Gtk.Box):
         elif isinstance(obj, RE.Rule):
             self.rule_sheet.scroll_to_rule(obj)
 
+    def scroll_to_row_id(self, row_id):
+        """Show the correspondence row_id, or else the morph."""
+        if not self.correspondence_sheet.scroll_to_row_matching(lambda row: row[0] == row_id):
+            self.morphology_widget.set_expanded(True)
+            self.morphology_widget.morph_sheet.scroll_to_row_matching(
+                lambda row: row[0] == row_id)
+
     def has_daughter_language(self, language):
         return language in self.correspondence_sheet.names
 
@@ -1290,6 +1298,15 @@ class ParameterTreeWidget(Gtk.Notebook):
             if widget.proto_language_name == language:
                 self.set_current_page(i)
                 widget.scroll_to(obj)
+                break
+
+    def scroll_to_row_id(self, language, row_id):
+        """Show the row row_id of the table that has the daughter language."""
+        for i in range(self.get_n_pages()):
+            widget = self.get_nth_page(i)
+            if widget.has_daughter_language(language):
+                self.set_current_page(i)
+                widget.scroll_to_row_id(row_id)
                 break
 
     # Make (or find) an exception for an attested form, given the attested
@@ -1390,12 +1407,17 @@ class IsolatesWidget(Gtk.Box):
         self.view.set_model(self.store)
 
 class FailedParsesWidget(Pane):
+    """The forms with no parse. A form's segment where the parse stopped is
+    red, and a row clicked (or activated) pops up why (gtk_failures)."""
     # Columns: language, form, gloss, and the form itself (object).
     def __init__(self, form_actions=None):
         super().__init__(vexpand=True, hexpand=True)
         self.store = Gtk.ListStore(str, str, str, object)
+        self.form_actions = form_actions
+        self.popover = None
 
         view = Gtk.TreeView.new_with_model(self.store)
+        self.view = view
 
         view.set_search_equal_func(all_columns_search_func, None)
         view.set_search_column(0)
@@ -1405,9 +1427,80 @@ class FailedParsesWidget(Pane):
             column = Gtk.TreeViewColumn(column_title, cell, text=i)
             column.set_sort_column_id(i)
             view.append_column(column)
+            if i == 1:
+                self.form_column, self.form_cell = column, cell
+                column.set_cell_data_func(cell, self._form_cell)
         self.add(view)
         if form_actions:
             form_actions.attach(view, object_row_key(3))
+        view.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK)
+        view.connect('button-release-event', self._on_click)
+        view.connect('row-activated', lambda _view, path, _column: self.explain(path))
+
+    @staticmethod
+    def _form_cell(_column, cell, model, iter_, _data=None):
+        form = model.get_value(iter_, 3)
+        prefix = '‡' if isinstance(form, RE.QuirkyForm) else ''
+        failure = getattr(form, 'failure_whys', None)
+        cell.set_property('markup', gtk_failures.form_markup(
+            RE.boundary_text(form.glyphs), failure, prefix) if failure
+            else GLib.markup_escape_text(model.get_value(iter_, 1)))
+
+    def _on_click(self, view, event):
+        if (event.button != 1 or event.state & Gtk.accelerator_get_default_mod_mask()
+                or event.window != view.get_bin_window()):     # (a header)
+            return False
+        found = view.get_path_at_pos(int(event.x), int(event.y))
+        if found is not None:
+            self.explain(found[0])
+        return False
+
+    def explain(self, path):
+        """Pop up why the form at path has no parse, pointing at where its
+        parse stopped."""
+        form = self.store[path][3]
+        failure = getattr(form, 'failure_whys', None)
+        if failure is None or not failure.whys:
+            return
+        if self.popover is not None:
+            self.popover.destroy()
+        window = self.form_actions.window if self.form_actions else None
+
+        def show_row(row_id):
+            if window is not None:
+                window.parameters_widget.scroll_to_row_id(form.language, row_id)
+                window.present()
+
+        def make_exception():
+            if self.form_actions:
+                self.form_actions.make_exception(form_key(form))
+        text = RE.boundary_text(form.glyphs)
+        parsed_as = ('' if failure.text == text
+                     else gtk_failures.form_markup(failure.text, failure))
+        self.popover = gtk_failures.failure_popover(self.view, form.language, failure, show_row,
+                                                    make_exception, parsed_as)
+        self.popover.set_pointing_to(self._segment_area(path, form, failure))
+        self.popover.set_position(Gtk.PositionType.BOTTOM)
+        self.popover.popup()
+
+    def _segment_area(self, path, form, failure):
+        """Where the marked segment of the form at path is drawn, in the
+        view's coordinates (the form's cell if it is not marked)."""
+        area = self.view.get_cell_area(path, self.form_column)
+        x, y = self.view.convert_bin_window_to_widget_coords(area.x, area.y)
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = x, y, area.width, area.height
+        span = gtk_failures.marked(failure)
+        if span is None or failure.text != RE.boundary_text(form.glyphs):
+            return rect
+        prefix = '‡' if isinstance(form, RE.QuirkyForm) else ''
+        layout = self.view.create_pango_layout(prefix + failure.text)
+        start, end = (len((prefix + failure.text[:n]).encode()) for n in span)
+        left = layout.index_to_pos(start).x // Pango.SCALE
+        right = layout.index_to_pos(end).x // Pango.SCALE if end > start else left
+        pad = self.form_cell.get_property('xpad')
+        rect.x, rect.width = x + pad + left, max(right - left, 1)
+        return rect
 
     def populate(self, failed_parses):
         self.store.clear()
