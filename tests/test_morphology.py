@@ -583,6 +583,11 @@ def test_a_chain_of_zeros_with_no_end_stops_the_run_and_says_why():
     with pytest.raises(RE.EndlessParse, match=r'^Parsing y would never end: h0 \*h, e0 \*e are ∅ '
                                               r'in y, .*canon allows CV CV …\)\. Give one of them'):
         run({'x': [('tapa', 'a tap')], 'y': [('tapa', 'a tap')]}, rows=rows)
+    # run anyway (REgtk asks first): a parse that does not end fails, naming the chain
+    lexicons = [RE.Lexicon('y', [RE.ModernForm('y', 'tapa', 'a tap', 'y.0')])]
+    with pytest.raises(RE.EndlessParse, match=r'^Parsing y never ended \(it ran out of recursion\): '
+                                              r'h0 \*h, e0 \*e are ∅ in y'):
+        RE.project_back(lexicons, parameters(rows), RE.Statistics(), endless_ok=True)
     # the syllable canon ends a chain of one ∅ consonant (no CC), and
     # Panini one that a more specific row blocks (*e after *h is e)
     assert tokenizer(parameters(rows[:1]), 'y')('tapa') == {'t a p a'}

@@ -1419,8 +1419,38 @@ def endless_chains(parameters, zeros, next_map, blocked_given_map, correspondenc
     return found
 
 
-def endless_text(chains, language):
-    """Why the parse of language would never end, from endless_chains."""
+def endless_in(parameters, languages, next_map=None, blocked_given_map=None):
+    """{language: endless_chains} for each of languages (of the table's
+    columns) whose parse would never end, as make_tokenizer finds them: for
+    a warning before a run (REgtk's)."""
+    if next_map is None:
+        next_map, blocked_given_map = next_correspondence_map(parameters)
+    correspondences = parsing_correspondences(parameters)
+    listed = frozenset(correspondences[len(parameters.table.correspondences):])
+    final = word_final_only_of(correspondences)
+    found = {}
+    for language in languages:
+        if language not in parameters.table.daughter_languages:
+            continue
+        rule_map, _ = partition_correspondences(correspondences,
+                                                lambda c: c.daughter_forms[language])
+        chains = endless_chains(parameters, [c for c in rule_map.get(ZERO, ()) if c not in listed],
+                                next_map, blocked_given_map, correspondences, final)
+        if chains:
+            found[language] = chains
+    return found
+
+
+def word_final_only_of(correspondences):
+    """The correspondences whose right context is only the end of the word."""
+    return frozenset(c for c in correspondences
+                     if c.context[1] and c.expanded_context[1] == {'#'}
+                     and not boundary_context(c)[1])
+
+
+def endless_text(chains, language, ran=False):
+    """Why the parse of language would never end, from endless_chains (or,
+    ran, why it did not: it was run anyway, and ran out of recursion)."""
     def name(c):
         return f'{c.id} *{c.proto_form}'
     in_ = f' in {language}' if language else ''
@@ -1436,7 +1466,8 @@ def endless_text(chains, language):
                         f'it, and {again})')
     more = f'; and {len(chains) - 3} more such' if len(chains) > 3 else ''
     whom = 'it' if len(chains) == 1 and len(chains[0][0]) == 1 else 'one of them'
-    return (f'Parsing {language or "a language"} would never end: {"; ".join(told)}{more}. '
+    end = 'never ended (it ran out of recursion)' if ran else 'would never end'
+    return (f'Parsing {language or "a language"} {end}: {"; ".join(told)}{more}. '
             f'Give {whom} a context that stops it, or make it an ending (nothing follows an ending).')
 
 
@@ -1444,8 +1475,11 @@ def endless_text(chains, language):
 # which also conform to the syllable canon.
 # The ToC's tokens are matched as written; any fuzzying has already been
 # applied to the input form.
-# Raises EndlessParse if a chain of zeros would make a parse go on forever.
-def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language=''):
+# Raises EndlessParse if a chain of zeros would make a parse go on forever,
+# unless endless_ok (run anyway): then if a parse does not end, the
+# RecursionError becomes an EndlessParse that names the chain.
+def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='',
+                   endless_ok=False):
     regex = parameters.syllable_canon.regex
     supra_segmentals = parameters.syllable_canon.supra_segmentals
     correspondences = parsing_correspondences(parameters)
@@ -1602,15 +1636,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
     for (c, nextc), slots in getattr(next_map, 'narrowed', {}).items():
         narrowed_after.setdefault(c, {})[nextc] = slots
     # correspondences whose right context is only the end of the word
-    word_final_only = frozenset(c for c in correspondences
-                                if c.context[1] and c.expanded_context[1] == {'#'}
-                                and not boundary_context(c)[1])
+    word_final_only = word_final_only_of(correspondences)
     none_here = frozenset()
     # a listed morph taken as ∅ is taken once a place (see gen's here), so
     # none is in a chain with no end
     chains = endless_chains(parameters, [c for c in epenthesis if c not in listed], next_map,
                             blocked_given_map, correspondences, word_final_only)
-    if chains:
+    if chains and not endless_ok:
         raise EndlessParse(endless_text(chains, language))
 
     def tokenize(form, statistics):
@@ -1826,6 +1858,13 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
              statistics._pending_all_failure_reasons) = failures.reasons()
 
         return parses
+    if chains:      # (endless_ok) run anyway: say why, if it does not end
+        def tokenize_anyway(form, statistics):
+            try:
+                return tokenize(form, statistics)
+            except RecursionError:
+                raise EndlessParse(endless_text(chains, language, ran=True)) from None
+        return tokenize_anyway
     return tokenize
 
 # set of all possible forms for a daughter language given correspondences
@@ -1847,9 +1886,11 @@ def postdict_daughter_forms(proto_form, parameters):
     return postdict
 
 # return a mapping from reconstructions to its supporting forms
-def project_back(lexicons, parameters, statistics, progress=None):
+def project_back(lexicons, parameters, statistics, progress=None, endless_ok=False):
     """progress(text), if given, is told each language as it is parsed
-    ('Parsing cz'), for REgtk to show while it runs."""
+    ('Parsing cz'), for REgtk to show while it runs. endless_ok: parse a
+    language even if a chain of zeros may make it go on forever (see
+    make_tokenizer)."""
     reconstructions = collections.defaultdict(list)
     next_map, blocked_given_map = next_correspondence_map(parameters)
     morphology = getattr(parameters, 'morphology', None)
@@ -1874,7 +1915,7 @@ def project_back(lexicons, parameters, statistics, progress=None):
         if progress is not None:
             progress(f'Parsing {lexicon.language}')
         tokenize = make_tokenizer(parameters, daughter_form, next_map, blocked_given_map,
-                                  lexicon.language)
+                                  lexicon.language, endless_ok)
         apply_rules = make_apply_rules(parameters, lexicon.language)
 
         # Build fuzzy-pairing map: id(original_form) → FuzzyForm.
@@ -2334,8 +2375,8 @@ def tally_set_usage(root_forms, param_tree, statistics):
                 statistics.alignment_failures += 1
 
 def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table,
-                   progress=None):
-    projections, statistics = project_back(lexicons, params, Statistics(), progress)
+                   progress=None, endless_ok=False):
+    projections, statistics = project_back(lexicons, params, Statistics(), progress, endless_ok)
     if progress is not None:
         progress('Making sets')
 
@@ -2377,7 +2418,7 @@ def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table,
     return final_sets, statistics
 
 def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
-                  associated_mels_table, merge_decisions=None, progress=None):
+                  associated_mels_table, merge_decisions=None, progress=None, endless_ok=False):
     # progress(text), if given, is told what the run is doing as it goes
     # ('Parsing cz', 'Making sets'), for REgtk to show while it runs
     # batch upstream repeatedly up the action graph tree from leaves,
@@ -2414,7 +2455,7 @@ def upstream_tree(target, tree, param_tree, attested_lexicons, only_with_mel,
                                            only_with_mel if root else False,
                                            root,
                                            associated_mels_table,
-                                           progress)
+                                           progress, endless_ok)
         # Accumulate stats from every level so the top-level Statistics object
         # reflects the full tree, not just the root level.
         accumulated_language_stats.update(statistics.language_stats)
