@@ -277,6 +277,17 @@ in SLAVIC's, 125 in DEMO93's); the canon ends every one, and none of the
 138 languages is reported. The check ignores a context's need of a morph
 boundary (=boundary_needed=), which could end a chain it reports.
 
+As that can be wrong, the run is the user's to try. In REgtk, Batch All
+Upstream first asks =RE.endless_in= of each table for the languages it
+parses (=gtk_endless=): a dialog names each chain with an example of
+it (*he, *hehe, *hehehe, …) and its rows as links (one clicked shows
+the row and cancels), with Cancel the default and Run anyway.
+=endless_ok= (=make_tokenizer=, passed down from =upstream_tree=) runs
+such a table: if the chain does end, the run is as usual; if not, the
+=RecursionError= is turned into an =EndlessParse= that names the rows
+("Parsing y never ended (it ran out of recursion): h0 *h, e0 *e are ∅
+in y"). REcli does not ask: it stops, naming them.
+
 *** The morph canon
 
 A regular expression over slots, as the syllable canon is over sound
