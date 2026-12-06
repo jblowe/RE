@@ -2212,12 +2212,6 @@ def in_no_set(family):
     return family.attested - covered
 
 
-def worth_showing(family):
-    """Whether family holds more than one set (see family_sets), or
-    reflexes in none of them."""
-    return len(family_sets(family)) > 1 or bool(in_no_set(family))
-
-
 def reconstructions_text(proto_forms, most=3):
     """*a ~ *b ~ *c ~ … (5): a set's reconstructions."""
     recons = sorted({f'*{pf.glyphs}' for pf in proto_forms})

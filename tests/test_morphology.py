@@ -828,7 +828,6 @@ def test_a_family_whose_reflexes_share_no_gloss_says_its_meanings_differ():
     _, families = run({'x': [('tapati', 'to tap')], 'y': [('tapapa', 'a tap')]})
     (family,) = family_of(families, 'stem', 'x tapati')
     assert morphology.family_meaning(family) == (['a tap', 'to tap'], True)
-    assert morphology.worth_showing(family)          # its reflexes are in no set
     assert morphology.in_no_set(family) == family.attested
 
 
