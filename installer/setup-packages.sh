@@ -15,12 +15,16 @@ pacman -Sy --noconfirm
 stamp "Installing GTK3, Python and core dependencies"
 # --overwrite '*' forces file restoration even when packages appear up to date,
 # repairing any files that pip or other tools may have corrupted.
+# python-cairo is named although python-gobject depends on it: -S upgrades only
+# the packages named, so a copy left from an older Python would stay, and
+# REgtk's Euler diagram (the one thing it draws with cairo) would fail.
 pacman -S --noconfirm --overwrite '*' \
   mingw-w64-ucrt-x86_64-python \
   mingw-w64-ucrt-x86_64-perl \
   mingw-w64-ucrt-x86_64-gtk3 \
   mingw-w64-ucrt-x86_64-gobject-introspection \
   mingw-w64-ucrt-x86_64-python-gobject \
+  mingw-w64-ucrt-x86_64-python-cairo \
   mingw-w64-ucrt-x86_64-python-lxml \
   mingw-w64-ucrt-x86_64-python-matplotlib \
   mingw-w64-ucrt-x86_64-python-markupsafe \
