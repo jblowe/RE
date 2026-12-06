@@ -811,6 +811,26 @@ On the =morphology= branch:
   *orz-sŭkazŭ. The rule also reads /kostʹ/ as *koz-ti (*koz and the
   infinitive): a context can say that a morph boundary is there, not
   which morphs meet at it.
+  (2026-12-06) A phrase is parsed a word at a time, each word once a
+  language (=make_tokenizer='s =search= and =of_word=): a word boundary
+  ends a word as the end of the form does and starts the next as the
+  start does, so a phrase's parses are its words' in every combination,
+  as before (all 3,211 phrases of =projects/= and HALE73 that parsed in
+  five seconds, under each table). The listed morphs read from regular
+  reflexes and the morph canon still judge the phrase whole: x su,
+  listed REFL, is a word beside tapati but none alone, as bcs se of
+  bojati se. A phrase with a word that does not parse fails at once,
+  and only that word is searched again to say why, as in the phrase: its
+  reasons begin with the words before it, as the text they take
+  ('Xkuŋ po kuŋ ' + 150 'b' + 'o' : left context ᴬ fails), and go on to
+  the words after it. The search of the whole phrase, which told every
+  end of every path and remembered none, took minutes over tang's
+  phrases (Xale muli kʌ tsʌ ʃjʌ lʌ, three); it also told a dead end of a
+  word before as if the phrase failed there (syang Xʃja ᴸgum: "the word
+  cannot end before word boundary"), as a canon that prunes every path
+  of the word that fails (ᴸ) is told only if nothing else is. A phrase
+  that parses still has every reading of each word with every other's
+  (tang Xkoleː lase nio: 85 million).
 - Morphology table and morph canon :: the =<morphology>= section as in
   section 2 (with =<slot name="ROOT" shape="…"/>= for the shape a root
   must have: see Root shape, below), read with the table and written
