@@ -542,6 +542,12 @@ CORRESPONDENCES = [
     Para('Several rows may share a proto-segment, in different contexts. Where two rows for '
          'the same proto-segment both fit, the one with the narrower context wins: see '
          '<b>Pāṇini’s Principle</b>.'),
+    Para('A ∅ takes no text, so rows that are ∅ in a language could follow one another at one '
+         'place forever. Their contexts, the syllable canon, or an ending (<tt>_#</tt>, which '
+         'nothing follows) must end such a chain. A run checks that first: if a chain has no '
+         'end, it stops before parsing and names its rows (<i>Parsing y would never end: h0 *h, '
+         'e0 *e are ∅ in y … the syllable canon allows CV CV …</i>). Give one of them a context '
+         'that stops it.'),
     Heading('Editing'),
     Bullets([
         '<b>Add</b> (Ctrl-N), <b>Duplicate Row</b> (Ctrl-D: a copy with a new ID such as '
@@ -852,8 +858,8 @@ MORPHOLOGY_PAGE = [
         'keeps its reading without it as well, so every ∅ listed adds readings.',
         'If only a word or a few lost it (cz <i>několik</i>), list nothing: the word is in no '
         'set with the others, but in their stem family, which sets the ending apart.',
-        'Only an ending may be ∅ for now: a ∅ prefix or suffix is not supported (it stops '
-        'the run).']),
+        'Only an ending may be ∅ for now: a ∅ prefix or suffix could follow itself forever, '
+        'so a run stops before parsing and says so (Help ▸ Correspondences).']),
     Heading('Allomorphs'),
     Para('An allomorph is a row of its own with the <b>same ID</b> as the morph, in the same '
          'slot with the same function: INF *ti and INF *tʹi (the infinitive of velar stems, '

@@ -1326,11 +1326,94 @@ def make_apply_rules(parameters, language):
     else:
         return lambda form: [(form, [])]
 
+class EndlessParse(ValueError):
+    """A table whose parse of a language would never end (see endless_chains)."""
+
+
+ENDLESS_ROUNDS = 40     # how often a chain of zeros goes round with the canon still allowing it
+
+
+def endless_chains(parameters, zeros, next_map, correspondences, word_final_only):
+    """[(chain, its syllable types)]: the chains of zeros (correspondences
+    that take no text in the language: its reflex ∅) that a parse would
+    follow at one place with no end: each zero allowed after the last by
+    the contexts (next_map), none an ending (word_final_only, which nothing
+    follows), and the syllable canon still allowing the chain once it has
+    gone round ENDLESS_ROUNDS times, after nothing or after any syllable
+    type. That is the only way a parse can go on forever: every other step
+    takes text, and the canon is what ends the chains of zeros that tables
+    have (SLAVIC's, DEMO93's). A suprasegmental leaves last as it was, so a
+    zero one may follow itself wherever it may come at all. A listed ∅ of
+    a prefix or a suffix has nothing to end it: it may follow itself."""
+    canon = parameters.syllable_canon
+    supra = frozenset(canon.supra_segmentals)
+    after = [''] + sorted({t for c in correspondences for t in c.syllable_types})
+
+    def goes_on(chain):
+        """The chain's syllable types the canon lets repeat, else None."""
+        for types in itertools.islice(itertools.product(*(c.syllable_types for c in chain)), 200):
+            round_ = ''.join(types)
+            if any(canon.regex.fullmatch(p + round_ * ENDLESS_ROUNDS, partial=True) is not None
+                   for p in after):
+                return round_
+        return None
+
+    found = []
+    for s in zeros:
+        if s.proto_form in supra and any(s in nexts for c, nexts in next_map.items()
+                                         if c not in word_final_only):
+            round_ = goes_on([s])
+            if round_ is not None:
+                found.append(([s], round_))
+    plain = [c for c in zeros if c.proto_form not in supra and c not in word_final_only]
+    order = {c: n for n, c in enumerate(plain)}
+
+    def cycles():
+        """Each cycle among the plain zeros once, from its first in plain."""
+        for start in plain:
+            paths = [[start]]
+            while paths:
+                path = paths.pop()
+                for c in next_map.get(path[-1], ()):
+                    if c is start:
+                        yield path
+                    elif order.get(c, -1) > order[start] and c not in path and len(path) < 6:
+                        paths.append(path + [c])
+
+    for chain in itertools.islice(cycles(), 1000):
+        round_ = goes_on(chain)
+        if round_ is not None:
+            found.append((chain, round_))
+    return found
+
+
+def endless_text(chains, language):
+    """Why the parse of language would never end, from endless_chains."""
+    def name(c):
+        return f'{c.id} *{c.proto_form}'
+    in_ = f' in {language}' if language else ''
+    told = []
+    for chain, round_ in chains[:3]:
+        again = f'the syllable canon allows {round_} {round_} …'
+        if len(chain) == 1:
+            told.append(f'{name(chain[0])} is ∅{in_}, so it takes no text, and may follow itself '
+                        f'at one place again and again (its contexts allow it, and {again})')
+        else:
+            told.append(f'{", ".join(map(name, chain))} are ∅{in_}, so they take no text, and may '
+                        f'follow one another at one place again and again (their contexts allow '
+                        f'it, and {again})')
+    more = f'; and {len(chains) - 3} more such' if len(chains) > 3 else ''
+    whom = 'it' if len(chains) == 1 and len(chains[0][0]) == 1 else 'one of them'
+    return (f'Parsing {language or "a language"} would never end: {"; ".join(told)}{more}. '
+            f'Give {whom} a context that stops it, or make it an ending (nothing follows an ending).')
+
+
 # tokenize an input string and return the set of all parses
 # which also conform to the syllable canon.
 # The ToC's tokens are matched as written; any fuzzying has already been
 # applied to the input form.
-def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
+# Raises EndlessParse if a chain of zeros would make a parse go on forever.
+def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language=''):
     regex = parameters.syllable_canon.regex
     supra_segmentals = parameters.syllable_canon.supra_segmentals
     correspondences = parsing_correspondences(parameters)
@@ -1490,6 +1573,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
     word_final_only = frozenset(c for c in correspondences
                                 if c.context[1] and c.expanded_context[1] == {'#'}
                                 and not boundary_context(c)[1])
+    chains = endless_chains(parameters, epenthesis, next_map, correspondences, word_final_only)
+    if chains:
+        raise EndlessParse(endless_text(chains, language))
 
     def tokenize(form, statistics):
         parses = set()
@@ -1747,7 +1833,8 @@ def project_back(lexicons, parameters, statistics, progress=None):
         count_of_no_parses = 0
         if progress is not None:
             progress(f'Parsing {lexicon.language}')
-        tokenize = make_tokenizer(parameters, daughter_form, next_map, blocked_given_map)
+        tokenize = make_tokenizer(parameters, daughter_form, next_map, blocked_given_map,
+                                  lexicon.language)
         apply_rules = make_apply_rules(parameters, lexicon.language)
 
         # Build fuzzy-pairing map: id(original_form) → FuzzyForm.

@@ -251,7 +251,7 @@ def analyze_language(params, lang, lex_path, next_map, blocked_map, fuzzy_map=No
     no_parses items: {orig, gloss, context, spans} where spans is [(text, is_unknown)].
     """
     accessor = lambda c: [v for v in c.daughter_forms.get(lang, []) if v is not None]
-    tokenize = RE.make_tokenizer(params, accessor, next_map, blocked_map)
+    tokenize = RE.make_tokenizer(params, accessor, next_map, blocked_map, lang)
     lang_fuzzy = _build_lang_fuzzy(fuzzy_map, lang) if fuzzy_map else {}
     seg_slots  = _build_seg_slots(params, lang)   # SLOT_ORDER slots only (for counting)
     known_segs = _build_known_segs(params, lang)  # all slots (for known/unknown display)
