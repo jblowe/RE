@@ -1623,7 +1623,23 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             last_slot is the slot last was parsed in (None for the start of a
             word), which Panini's principle may block it in (see
             next_correspondence_map).
+            Returns the rests of the parses from here: each the tuple to put
+            after parse.
             '''
+            # where many paths meet (BIG SLAVIC: five a state), the rests
+            # are found once: they depend on no more of the path than its
+            # state; but the failures do (_format_left)
+            if track or Debug.debug:
+                found = []
+            else:
+                key = (position, last, lastlast, syllable_parse, last_slot,
+                       across_after.get(last) is not None and (
+                           crossed_morph_boundary(parse),
+                           bool(parse) and parse[-1] is BOUNDARIES['=']))
+                found = rests.get(key)
+                if found is not None:
+                    return found
+                found = rests[key] = []     # (no state is reached again below itself)
             # we can abandon parses that we know can't be completed
             # to satisfy the syllable canon. for DEMO93 this cuts the
             # number of branches from 182146 to 61631
@@ -1633,7 +1649,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 if track and position > _prune_max_pos[0]:
                     _prune_max_pos[0]  = position
                     _prune_max_syll[0] = syllable_parse
-                return
+                return found
             if Debug.debug:
                 pass
                 #filler = '. ' * len(parse)
@@ -1656,7 +1672,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                             f"Panini's principle at word-final")
                 elif may_end:
                     if match.partial is False:
-                        parses.add(tuple(parse))
+                        found.append(())
                     elif track:
                         # Reason 3: syllable structure complete but doesn't match
                         _note_dead_end(position,
@@ -1677,7 +1693,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             b = BOUNDARIES.get(form[position]) if position < form_length else None
             if b is not None and b.kind == 'morph':
                 parse.append(b)
-                gen(position + 1, parse, last, lastlast, syllable_parse, last_slot)
+                found += [(b,) + rest
+                          for rest in gen(position + 1, parse, last, lastlast, syllable_parse,
+                                          last_slot)]
                 parse.pop()
             elif b is not None:
                 blocked_given = blocked.get(WORD_END)
@@ -1687,7 +1705,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                              or (b.proto_form == '=' and ('=', '') in boundary_context(last)[1]))
                         and not (blocked_given is not None and blocked_given(lastlast, last_slot))):
                     parse.append(b)
-                    gen(position + 1, parse, parameters.table.initial_marker, None, '', None)
+                    found += [(b,) + rest
+                              for rest in gen(position + 1, parse,
+                                              parameters.table.initial_marker, None, '', None)]
                     parse.pop()
                 elif track:
                     left_ann = _format_left(parse)
@@ -1696,7 +1716,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         f"before {b.kind} boundary '{b.proto_form}'")
             # if the last token was marked as only word final then stop
             if last in word_final_only:
-                return
+                return found
             # otherwise keep building parses from epenthesis rules
             # text_progress tracks only text-consuming transitions so that a
             # context or constituent failure on the text is always reported,
@@ -1714,6 +1734,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         if need:
                             parse.append(morph_boundary)
                         parse.append(c)
+                        step = (morph_boundary, c) if need else (c,)
                         supra_c = c.proto_form in supra
                         if supra_c:
                             next_last, next_lastlast = last, lastlast
@@ -1726,13 +1747,15 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                             # than taken to stop (but tracked, for the failures)
                             next_syllables = syllable_parse + syllable_type
                             if track or partial_regex_match(next_syllables) is not None:
-                                gen(position, parse, next_last, next_lastlast,
-                                    next_syllables, last_slot if supra_c else syllable_type)
+                                found += [step + rest
+                                          for rest in gen(position, parse, next_last, next_lastlast,
+                                                          next_syllables,
+                                                          last_slot if supra_c else syllable_type)]
                         parse.pop()
                         if need:
                             parse.pop()
             if position >= form_length:
-                return
+                return found
             text_matched_corrs = []   # (c, next_pos) pairs whose daughter form matches here
             for token_length in token_lengths:
                 next_position = position + token_length
@@ -1750,6 +1773,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                             if need:
                                 parse.append(morph_boundary)
                             parse.append(c)
+                            step = (morph_boundary, c) if need else (c,)
                             supra_c = c.proto_form in supra
                             if supra_c:
                                 next_last, next_lastlast = last, lastlast
@@ -1759,8 +1783,11 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                                                   else c.syllable_types):
                                 next_syllables = syllable_parse + syllable_type
                                 if track or partial_regex_match(next_syllables) is not None:
-                                    gen(next_position, parse, next_last, next_lastlast,
-                                        next_syllables, last_slot if supra_c else syllable_type)
+                                    found += [step + rest
+                                              for rest in gen(next_position, parse, next_last,
+                                                              next_lastlast, next_syllables,
+                                                              last_slot if supra_c
+                                                              else syllable_type)]
                             parse.pop()
                             if need:
                                 parse.pop()
@@ -1801,8 +1828,11 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                     _note_dead_end(position,
                         f'Constituent “{form[position:]}” not found'
                         + (f' after {left_ann}' if left_ann else ''))
+            return found
 
-        gen(0, [], parameters.table.initial_marker, None, '', None)
+        rests = {}              # a state of gen -> its rests
+        parses.update(gen(0, [], parameters.table.initial_marker, None, '', None))
+        rests = None
         if blank and parses:
             parses.update([v for p in list(parses) for v in regular_as_listed(p)])
         unplaced = set()
@@ -1812,7 +1842,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         if not parses and not unplaced:
             # No parse: search again, this time recording the dead ends.
             track = True
-            gen(0, [], parameters.table.initial_marker, None, '', None)
+            parses.update(gen(0, [], parameters.table.initial_marker, None, '', None))
         if Debug.debug:
             statistics.add_debug_note(f'{len(parses)} reconstructions generated')
             for p in attempts:
