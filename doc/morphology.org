@@ -254,10 +254,13 @@ logs "listed reflexes of INF (*ti), at the end of a word: y ∅"): y tapa
 is *tapa-INF, in the set of x tapati, and also *tapa, both readings
 kept. That second reading is the cost: every word of the language that
 may end there has it, so one ∅ ending is cheap and several multiply the
-readings. Only an ending may be ∅: a ∅ prefix or suffix, which a zero
-could follow again at the same place, sent the tokenizer into endless
-recursion (RecursionError). Now the run stops before parsing and says why
-(=RE.endless_chains=, below); a ∅ prefix or suffix is still not built.
+readings. A ∅ prefix or suffix, which could follow itself at the same
+place, sent the tokenizer into endless recursion (RecursionError); now
+(2026-12-06) a listed morph is taken as ∅ at most once a place (=gen='s
+=here=, the listed zeros taken since a step last took text, in the memo
+key), as ∅ ∅ is ∅, so it ends: y tapa joins x patapa as *pa-tapa, y
+tapati x tapakati as *tapa-ka-ti. Every word of the language has the
+reading with the morph hidden wherever the canon can place it.
 
 =make_tokenizer= checks every table so (=RE.endless_chains=, raising
 =RE.EndlessParse=): a chain of zeros (correspondences or listed morphs
@@ -266,9 +269,10 @@ as every other step takes text and rules undo a loss once per place. A
 chain has no end when each zero may follow the last by the contexts,
 none is an ending (nothing follows one), and the syllable canon still
 allows the chain after forty rounds, after nothing or after any syllable
-type. Contexts alone allow chains of zeros in nine of the 21 tables of
-the projects (15 in SLAVIC's, 125 in DEMO93's); the canon ends every
-one, and none is reported.
+type. A listed morph, taken as ∅ once a place, is in no such chain.
+Contexts alone allow chains of zeros in nine of the 21 tables of the
+projects (15 in SLAVIC's, 125 in DEMO93's); the canon ends every one,
+and none is reported.
 
 *** The morph canon
 

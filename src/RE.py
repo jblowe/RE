@@ -1343,8 +1343,8 @@ def endless_chains(parameters, zeros, next_map, correspondences, word_final_only
     type. That is the only way a parse can go on forever: every other step
     takes text, and the canon is what ends the chains of zeros that tables
     have (SLAVIC's, DEMO93's). A suprasegmental leaves last as it was, so a
-    zero one may follow itself wherever it may come at all. A listed ∅ of
-    a prefix or a suffix has nothing to end it: it may follow itself."""
+    zero one may follow itself wherever it may come at all. (A listed morph,
+    taken as ∅ once a place, is never one of zeros.)"""
     canon = parameters.syllable_canon
     supra = frozenset(canon.supra_segmentals)
     after = [''] + sorted({t for c in correspondences for t in c.syllable_types})
@@ -1573,7 +1573,11 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
     word_final_only = frozenset(c for c in correspondences
                                 if c.context[1] and c.expanded_context[1] == {'#'}
                                 and not boundary_context(c)[1])
-    chains = endless_chains(parameters, epenthesis, next_map, correspondences, word_final_only)
+    none_here = frozenset()
+    # a listed morph taken as ∅ is taken once a place (see gen's here), so
+    # none is in a chain with no end
+    chains = endless_chains(parameters, [c for c in epenthesis if c not in listed], next_map,
+                            correspondences, word_final_only)
     if chains:
         raise EndlessParse(endless_text(chains, language))
 
@@ -1586,7 +1590,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
         # each path's end is told to, to say why (see parse_failures)
         failures = None
 
-        def gen(position, parse, last, lastlast, syllable_parse, last_slot):
+        def gen(position, parse, last, lastlast, syllable_parse, last_slot, here=none_here):
             '''We generate context and "phonotactic" sensitive parses recursively,
             making sure to skip over suprasegmental features when matching
             contexts.
@@ -1596,6 +1600,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
             last_slot is the slot last was parsed in (None for the start of a
             word), which Panini's principle may block it in (see
             next_correspondence_map).
+            here is the listed morphs taken as ∅ at this place (since a step
+            last took text): each is taken once, as ∅ ∅ is ∅, and so a ∅
+            prefix or suffix, which could follow itself, ends.
             Returns the rests of the parses from here: each the tuple to put
             after parse.
             '''
@@ -1605,7 +1612,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
             if failures or Debug.debug:
                 found = []
             else:
-                key = (position, last, lastlast, syllable_parse, last_slot,
+                key = (position, last, lastlast, syllable_parse, last_slot, here,
                        across_after.get(last) is not None and (
                            crossed_morph_boundary(parse),
                            bool(parse) and parse[-1] is BOUNDARIES['=']))
@@ -1680,7 +1687,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
             text_progress = False   # whether a step takes text from here (else a failure)
             successors = next_map.get(last, no_successors)
             for c in epenthesis:
-                if c in successors:
+                if c in successors and c not in here:
                     blocked_given = blocked.get(c)
                     need = boundary_needed(needs, c, parse) if needs else None
                     if need is not False and (blocked_given is None
@@ -1704,7 +1711,8 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
                                 found += [step + rest
                                           for rest in gen(position, parse, next_last, next_lastlast,
                                                           next_syllables,
-                                                          last_slot if supra_c else syllable_type)]
+                                                          last_slot if supra_c else syllable_type,
+                                                          here | {c} if c in listed else here)]
                         parse.pop()
                         if need:
                             parse.pop()

@@ -563,20 +563,28 @@ def test_a_lost_ending_is_listed_as_zero_and_a_word_that_lost_it_alone_is_left_t
     assert family.display == 'tapa-' and members(family) == ['x tapati', 'y tapa']
 
 
+def test_a_lost_prefix_or_suffix_is_listed_as_zero_as_an_ending_is():
+    # each listed ∅ is taken once a place (∅ ∅ is ∅), so a ∅ suffix or
+    # prefix, which could follow itself, ends
+    def sets(words):
+        return [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
+                for w in words]
+    words, _ = run({'x': [('tapakati', 'to tap a little')], 'y': [('tapati', 'to tap a little')]},
+                   affixes(DIM=['∅']))
+    assert sets(words) == [('tapakati', ['x tapakati', 'y tapati'])]
+    words, _ = run({'x': [('patapa', 'to retap')], 'y': [('tapa', 'to retap')]}, affixes(PA=['∅']))
+    assert sets(words) == [('patapa', ['x patapa', 'y tapa'])]
+    assert tokenizer(parameters(morph=affixes(DIM=['∅'])), 'y')('tapa') == {'t a p a', 't a p a DIM'}
+
+
 def test_a_chain_of_zeros_with_no_end_stops_the_run_and_says_why():
-    # a ∅ suffix (or prefix) may follow itself at one place: nothing ends it
-    with pytest.raises(RE.EndlessParse, match=r'^Parsing y would never end: DIM \*ka is ∅ in y, '):
-        run({'x': [('tapakati', 'to tap')], 'y': [('tapati', 'to tap')]}, affixes(DIM=['∅']))
-    with pytest.raises(RE.EndlessParse, match=r'PA \*pa is ∅, .* syllable canon allows CV CV …'):
-        tokenizer(parameters(morph=affixes(PA=['∅'])), 'y')
-    # nor two ∅ correspondences with no context, one after the other: CV CV …
+    # two ∅ correspondences with no context may follow one another: CV CV …
     rows = [('h0', '', 'C', 'h', 'h', '∅'), ('e0', '', 'V', 'e', 'e', '∅')]
-    with pytest.raises(RE.EndlessParse, match=r'h0 \*h, e0 \*e are ∅, .*Give one of them'):
-        tokenizer(parameters(rows), 'y')
-    # the syllable canon ends a chain of one ∅ consonant (no CC), and
-    # nothing follows an ending
+    with pytest.raises(RE.EndlessParse, match=r'^Parsing y would never end: h0 \*h, e0 \*e are ∅ '
+                                              r'in y, .*canon allows CV CV …\)\. Give one of them'):
+        run({'x': [('tapa', 'a tap')], 'y': [('tapa', 'a tap')]}, rows=rows)
+    # the syllable canon ends a chain of one ∅ consonant (no CC)
     assert tokenizer(parameters(rows[:1]), 'y')('tapa') == {'t a p a'}
-    assert tokenizer(parameters(morph=with_listed(y=['∅'])), 'y')('tapa') == {'t a p a', 't a p a INF'}
 
 
 def test_an_analysis_keeps_a_listed_ending_as_its_morph():
