@@ -189,11 +189,12 @@ class Lexicon:
                 set(self.forms) == set(other.forms))
 
     # Given a lexicon and a set of quirks, return a list of forms
-    # marked to use the exceptional form for parsing.
+    # marked to use the exceptional form for parsing. In a tree, a
+    # daughter may be a proto-language, whose forms have no gloss.
     def quirky_forms(self, quirks):
         quirky_forms = []
         for form in self.forms:
-            quirk = quirks.get((form.language, form.glyphs, form.gloss))
+            quirk = quirks.get((form.language, form.glyphs, getattr(form, 'gloss', None)))
             if quirk:
                 quirky_forms.append(QuirkyForm(quirk.alternative, form))
         return quirky_forms

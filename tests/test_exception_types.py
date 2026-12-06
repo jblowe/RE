@@ -111,6 +111,30 @@ def test_the_table_index_has_the_sets_each_exception_brings_a_form_into():
     assert quirk(gloss='').brief_summary() == 'Exception: cz krátký → ‡krátek'
 
 
+def test_a_tree_whose_upper_table_has_exceptions_reads_its_proto_language_daughter():
+    # Q's daughters are P (reconstructed from x and y) and z; Q's table has
+    # an exception, looked for in P's forms too, which have no gloss
+    def table_of(*languages):
+        table = RE.TableOfCorrespondences(list(languages))
+        for segment in 'ptau':
+            table.add_correspondence(RE.Correspondence(
+                segment, (None, None), ['V' if segment in 'au' else 'C'], segment,
+                {language: [segment] for language in languages}))
+        return table
+    canon = RE.SyllableCanon({'V': ['a', 'u']}, '(CV)+', [], 'constituent')
+    upper = table_of('P', 'z')
+    upper.add_quirk(quirk('z', 'tupa', 'to tap', 'tapa'))
+    params = {'Q': RE.Parameters(upper, canon, 'Q', None, None),
+              'P': RE.Parameters(table_of('x', 'y'), canon, 'P', None, None)}
+    lexicons = {language: RE.Lexicon(language, [RE.ModernForm(language, glyphs, 'to tap',
+                                                              f'{language}.0')])
+                for language, glyphs in [('x', 'tapa'), ('y', 'tapa'), ('z', 'tupa')]}
+    result = RE.upstream_tree('Q', {'Q': ['P', 'z'], 'P': ['x', 'y']}, params, lexicons,
+                              False, None)
+    assert [(f.glyphs, sorted(r.glyphs for r in f.attested_support)) for f in result.forms] == \
+        [('tapa', ['tapa', 'tapa', 'tupa'])]
+
+
 def test_the_statistics_xml_counts_the_sets_of_each_exception(tmp_path):
     statistics = a_run_with(quirk('y', 'tapu', 'to tap', 'tapa'))
     statistics.language_stats = {}
