@@ -9,6 +9,7 @@ import collections
 import mel
 import utils
 import overlaps
+import parse_failures
 import merges as merge_decisions_module
 import unicodedata
 from functools import lru_cache
@@ -20,7 +21,6 @@ class Debug:
 
 # Maximum number of distinct failure reasons kept per form.
 # When the true count exceeds this, a trailing "… and N more" entry is added.
-_MAX_FAILURE_REASONS = 10
 
 class SyllableCanon:
     def __init__(self, sound_classes, syllable_regex, supra_segmentals, context_match_type,
@@ -1496,122 +1496,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
         attempts = set()
         form_length = len(form)
 
-        # ── Failure tracking (only consumed when parses is empty) ─────────────
-        # Recording why each path dies costs far more than the search itself,
-        # and most forms parse, so the first search runs with track False; if
-        # it finds no parse, the same search is run again with track True.
-        # Tracking never changes which paths are explored or which parses are
-        # found.
-        track = False
-        _fail_max_pos = [-1]   # deepest position reached at a dead-end
-        _fail_reasons = []     # distinct reason strings at that depth (capped)
-        _fail_total   = [0]    # total dead-ends at that depth (for "and N more")
-        # All-depths tracking: collects every dead-end at every position so the
-        # Interactive pane can show the full parse-tree table.
-        _all_fail_reasons = {}  # position → [distinct reason strings] (capped)
-        _all_fail_totals  = {}  # position → total dead-end count
-        # Syllable-canon pruning tracker: records the deepest position and
-        # the syllable-type string built up to that point, for the fallback
-        # message when every path is pruned silently (no dead-end recorded).
-        _prune_max_pos  = [-1]
-        _prune_max_syll = ['']
-
-        def _note_dead_end(position, reason_str):
-            # ── Deepest-position tracking (Failures table) ──────────────────
-            if position > _fail_max_pos[0]:
-                _fail_max_pos[0] = position
-                _fail_reasons.clear()
-                _fail_total[0] = 0
-            if position == _fail_max_pos[0]:
-                if reason_str not in _fail_reasons:
-                    # Count and store only distinct reasons; the cap controls
-                    # how many are displayed — "… and N more" reflects truly
-                    # distinct reasons beyond the limit, not repeated paths.
-                    _fail_total[0] += 1
-                    if len(_fail_reasons) < _MAX_FAILURE_REASONS:
-                        _fail_reasons.append(reason_str)
-            # ── All-depths tracking (Interactive parse-tree table) ───────────
-            bucket = _all_fail_reasons.setdefault(position, [])
-            if position not in _all_fail_totals:
-                _all_fail_totals[position] = 0
-            if reason_str not in bucket:
-                _all_fail_totals[position] += 1
-                if len(bucket) < _MAX_FAILURE_REASONS:
-                    bucket.append(reason_str)
-
-
-        def _format_left(parse):
-            """Annotate each text-consuming step of parse as 'char' c.id.
-
-            Example: parse consumed '⁴' via c4 then 't' via c146 →
-                     "'⁴' c4 + 't' c146"
-
-            Epenthesis rules (no text consumed) and supra-segmentals are
-            omitted.  Returns '' when nothing has been consumed yet.
-            """
-            parts = []
-            pos   = 0
-            for c in parse:
-                if not c.id:
-                    continue   # initial_marker
-                if c.proto_form in supra_segmentals:
-                    continue   # supra-segmentals don't consume text
-                try:
-                    forms     = accessor(c)
-                    non_empty = [f for f in forms if f and f not in ('∅', '')]
-                except Exception:
-                    non_empty = []
-                matched = None
-                for f in sorted(non_empty, key=len, reverse=True):
-                    end = pos + len(f)
-                    if end <= len(form) and form[pos:end] == f:
-                        matched = f
-                        break
-                if matched:
-                    parts.append(f"'{matched}' {c.id}")
-                    pos += len(matched)
-                # epenthesis (matched is None): no text — skip
-            return ' + '.join(parts)
-
-        def _context_desc(c, last, lastlast):
-            """Return (is_panini, description) for correspondence c blocked after last.
-
-            is_panini=False  →  description is the context-failure suffix
-                                (used as part of a grouped message).
-            is_panini=True   →  description is the Panini suffix
-                                (the correspondence ID is prepended by the caller).
-            """
-            last_label = last.id if last.id else 'word-initial'
-
-            if c not in next_map[last]:
-                # Determine which side of the context failed.
-                if context_match_type == 'glyphs':
-                    left_ok = (c.context[0] is None or
-                               any(glyphs_context_matches(last, ctx, -1)
-                                   for ctx in c.expanded_context[0]))
-                    right_ok = (last.context[1] is None or
-                                any(glyphs_context_matches(c, ctx, 0)
-                                    for ctx in last.expanded_context[1]))
-                else:
-                    left_ok  = (c.context[0] is None or
-                                seen_by_context(last, -1) in c.expanded_context[0])
-                    right_ok = (last.context[1] is None or
-                                seen_by_context(c, 0) in last.expanded_context[1])
-
-                if not left_ok and c.context[0] is not None:
-                    return (False, f"left context {', '.join(c.context[0])} fails")
-                elif not right_ok and last.context[1] is not None:
-                    ctx_vals = ', '.join(last.context[1])
-                    return (False, f"right context {last_label} '{ctx_vals}' fails")
-                else:
-                    return (False, 'context unmet')
-            else:
-                # Panini's principle blocked the transition.
-                if lastlast is not None:
-                    ll_label = lastlast.id if lastlast.id else 'word-initial'
-                    return (True, f"blocked by Panini's principle "
-                                  f"after {last_label} given {ll_label}")
-                return (True, f"blocked by Panini's principle after {last_label}")
+        # a form with no parse is searched again with a ParseFailures, which
+        # each path's end is told to, to say why (see parse_failures)
+        failures = None
 
         def gen(position, parse, last, lastlast, syllable_parse, last_slot):
             '''We generate context and "phonotactic" sensitive parses recursively,
@@ -1628,8 +1515,8 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             '''
             # where many paths meet (BIG SLAVIC: five a state), the rests
             # are found once: they depend on no more of the path than its
-            # state; but the failures do (_format_left)
-            if track or Debug.debug:
+            # state; but the failures do (they tell the path)
+            if failures or Debug.debug:
                 found = []
             else:
                 key = (position, last, lastlast, syllable_parse, last_slot,
@@ -1645,10 +1532,8 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             # number of branches from 182146 to 61631
             match = partial_regex_match(syllable_parse)
             if match is None:
-                # Track the deepest pruning point for the fallback message.
-                if track and position > _prune_max_pos[0]:
-                    _prune_max_pos[0]  = position
-                    _prune_max_syll[0] = syllable_parse
+                if failures:
+                    failures.pruned(position, syllable_parse)
                 return found
             if Debug.debug:
                 pass
@@ -1665,28 +1550,17 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                            '#' in last.expanded_context[1])
                 blocked_given = blocked.get(WORD_END)
                 if may_end and blocked_given is not None and blocked_given(lastlast, last_slot):
-                    if track:
-                        left_ann = _format_left(parse)
-                        _note_dead_end(position,
-                            f"{left_ann if left_ann else repr('')} : {last.id} blocked by "
-                            f"Panini's principle at word-final")
+                    if failures:
+                        failures.blocked_at_end(position, parse, last)
                 elif may_end:
                     if match.partial is False:
                         found.append(())
-                    elif track:
-                        # Reason 3: syllable structure complete but doesn't match
-                        _note_dead_end(position,
-                            f'Syllable structure not satisfied: {syllable_parse}')
+                    elif failures:
+                        failures.canon_unmet(position, syllable_parse)
                     if Debug.debug:
                         attempts.add(tuple(parse))
-                elif track:
-                    # Reason 4: last correspondence forbids word-final position.
-                    last_label = last.id if last.id else 'word-initial'
-                    ctx_vals   = ', '.join(last.context[1]) if last.context[1] else ''
-                    left_ann   = _format_left(parse)
-                    left_q     = left_ann if left_ann else "''"
-                    _note_dead_end(position,
-                        f"{left_q} + '' : right context {last_label} '{ctx_vals}' fails at word-final")
+                elif failures:
+                    failures.no_end(position, parse, last)
             # A boundary the form marks (see BOUNDARY_SYMBOLS) is read here,
             # before word_final_only stops the parse: the end of a word is
             # where those correspondences go.
@@ -1709,21 +1583,15 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                               for rest in gen(position + 1, parse,
                                               parameters.table.initial_marker, None, '', None)]
                     parse.pop()
-                elif track:
-                    left_ann = _format_left(parse)
-                    _note_dead_end(position,
-                        f"{left_ann if left_ann else repr('')} : the word cannot end "
-                        f"before {b.kind} boundary '{b.proto_form}'")
+                elif failures:
+                    failures.no_end_before(position, parse, b)
             # if the last token was marked as only word final then stop
             if last in word_final_only:
                 return found
-            # otherwise keep building parses from epenthesis rules
-            # text_progress tracks only text-consuming transitions so that a
-            # context or constituent failure on the text is always reported,
-            # even when epenthesis rules fired earlier in this same call.
+            # otherwise keep building parses from epenthesis rules.
             # A suprasegmental is skipped over when matching contexts, so it
             # does not become last.
-            text_progress = False
+            text_progress = False   # whether a step takes text from here (else a failure)
             successors = next_map.get(last, no_successors)
             for c in epenthesis:
                 if c in successors:
@@ -1744,9 +1612,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                                               else c.syllable_types):
                             # most steps (BIG SLAVIC: two in three) are ones the
                             # syllable canon ends, which are quicker not taken
-                            # than taken to stop (but tracked, for the failures)
+                            # than taken to stop (but taken, for the failures)
                             next_syllables = syllable_parse + syllable_type
-                            if track or partial_regex_match(next_syllables) is not None:
+                            if failures or partial_regex_match(next_syllables) is not None:
                                 found += [step + rest
                                           for rest in gen(position, parse, next_last, next_lastlast,
                                                           next_syllables,
@@ -1756,14 +1624,11 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                             parse.pop()
             if position >= form_length:
                 return found
-            text_matched_corrs = []   # (c, next_pos) pairs whose daughter form matches here
             for token_length in token_lengths:
                 next_position = position + token_length
                 if next_position > form_length:
                     break
                 for c in rule_map.get(form[position:next_position], ()):
-                    if track:
-                        text_matched_corrs.append((c, next_position))
                     if c in successors:
                         blocked_given = blocked.get(c)
                         need = boundary_needed(needs, c, parse) if needs else None
@@ -1782,7 +1647,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                             for syllable_type in (narrowed.get(c, c.syllable_types) if narrowed
                                                   else c.syllable_types):
                                 next_syllables = syllable_parse + syllable_type
-                                if track or partial_regex_match(next_syllables) is not None:
+                                if failures or partial_regex_match(next_syllables) is not None:
                                     found += [step + rest
                                               for rest in gen(next_position, parse, next_last,
                                                               next_lastlast, next_syllables,
@@ -1791,43 +1656,8 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                             parse.pop()
                             if need:
                                 parse.pop()
-            if track and not text_progress and b is None:
-                if text_matched_corrs:
-                    # Reason 2: constituent exists but every candidate was context-blocked.
-                    # Group by (left, actual_char, right, context_description) so that
-                    # correspondences sharing the same failure produce one compact message
-                    # listing all blocked IDs, e.g.:
-                    #   '³k' + c5, c6, c21 'i' + 'oʱ' : right context c106 'w' fails
-                    seg_groups    = {}  # (left_q, actual_char, right_q, ctx_desc) → [id,…]
-                    panini_groups = {}  # panini_desc → [id,…]
-                    left_ann = _format_left(parse)   # same for all corrs at this position
-                    for (c, np) in text_matched_corrs:
-                        actual_char     = form[position:np]
-                        is_panini, desc = _context_desc(c, last, lastlast)
-                        if is_panini:
-                            panini_groups.setdefault(desc, [])
-                            if c.id not in panini_groups[desc]:
-                                panini_groups[desc].append(c.id)
-                        else:
-                            left_q  = left_ann if left_ann else "''"
-                            right_q = f"'{form[np:]}'" if form[np:] else "''"
-                            key = (left_q, actual_char, right_q, desc)
-                            seg_groups.setdefault(key, [])
-                            if c.id not in seg_groups[key]:
-                                seg_groups[key].append(c.id)
-                    for (left_q, actual_char, right_q, ctx_desc), ids in seg_groups.items():
-                        ids_str = ', '.join(ids)
-                        _note_dead_end(position,
-                            f"{left_q} + {ids_str} '{actual_char}' + {right_q} : {ctx_desc}")
-                    for panini_desc, ids in panini_groups.items():
-                        ids_str = ', '.join(ids)
-                        _note_dead_end(position, f"{ids_str} {panini_desc}")
-                else:
-                    # Reason 1: no correspondence covers form[position:] at all
-                    left_ann = _format_left(parse)
-                    _note_dead_end(position,
-                        f'Constituent “{form[position:]}” not found'
-                        + (f' after {left_ann}' if left_ann else ''))
+            if failures and not text_progress and b is None:
+                failures.no_step(position, parse, last, lastlast)
             return found
 
         rests = {}              # a state of gen -> its rests
@@ -1840,8 +1670,9 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
             unplaced = {p for p in parses if not placed(p)}
             parses -= unplaced
         if not parses and not unplaced:
-            # No parse: search again, this time recording the dead ends.
-            track = True
+            # no parse: the same search again, telling why each path ends
+            failures = parse_failures.ParseFailures(form, accessor, supra_segmentals, next_map,
+                                                    context_match_type, rule_map, token_lengths)
             parses.update(gen(0, [], parameters.table.initial_marker, None, '', None))
         if Debug.debug:
             statistics.add_debug_note(f'{len(parses)} reconstructions generated')
@@ -1849,7 +1680,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                 if p in parses:
                     # Append the step breakdown (tab-separated) so the
                     # Interactive pane can render a proper tree table.
-                    steps = _format_left(p)
+                    steps = parse_failures.consumed(form, p, accessor, supra_segmentals)
                     base  = (f' *{correspondences_as_proto_form_string(p)} - '
                              f'{correspondences_as_ids(p)} {syllable_structure(p)}')
                     statistics.add_debug_note(
@@ -1859,66 +1690,14 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map):
                         f' xx {correspondences_as_proto_form_string(p)} - '
                         f'{correspondences_as_ids(p)} {syllable_structure(p)}')
 
-        # ── Sort key shared by deepest-only and all-depths assemblies ─────────
-        def _reason_sort_key(r):
-            if 'word-final'       in r:            return 4   # before right-context
-            if ': left context'   in r:            return 0
-            if ': right context'  in r:            return 1
-            if r.startswith('Syllable structure'): return 2
-            if r.startswith('Constituent '):       return 3
-            if 'Panini'           in r:            return 5
-            if r.startswith('Syllable canon'):     return 6
-            if r.startswith('…') or r.startswith('...'): return 10
-            return 7
-
-        # Store failure reasons for project_back to pick up if this form failed.
+        # the reasons, for project_back to pick up if this form failed
+        statistics._pending_failure_reasons = statistics._pending_all_failure_reasons = None
         if not parses and unplaced:
             # every parse had a listed morph where the morph canon has no place
-            reasons = sorted({
-                f'*{correspondences_as_proto_form_string(p)}: the morph canon has no place for '
-                + (', '.join(dict.fromkeys(c.id for c in p if c in listed))
-                   or 'a morph boundary where the form or a context puts one')
-                for p in unplaced})
-            extra = len(reasons) - _MAX_FAILURE_REASONS
-            reasons = reasons[:_MAX_FAILURE_REASONS] + ([f'… and {extra} more'] if extra > 0 else [])
-            statistics._pending_failure_reasons = reasons
-            statistics._pending_all_failure_reasons = None
+            statistics._pending_failure_reasons = parse_failures.unplaced(unplaced, listed)
         elif not parses:
-            if _fail_total[0] == 0:
-                # No dead-end was ever recorded: every parse path was pruned by
-                # the syllable canon before reaching any constituent check or
-                # word-final position.  Report the deepest pruning point.
-                pos     = max(_prune_max_pos[0], 0)
-                left    = form[:pos]
-                right   = form[pos:]
-                syll    = _prune_max_syll[0]
-                left_q  = f"'{left}'"  if left  else "''"
-                right_q = f"'{right}'" if right else "''"
-                syll_s  = f" (syllable '{syll}')" if syll else ''
-                _note_dead_end(0,
-                    f"Syllable canon: all paths pruned: "
-                    f"{left_q} + {right_q}{syll_s}")
-            # ── Deepest-only list (for the Failures table in sets.xml) ───────
-            _fail_reasons.sort(key=_reason_sort_key)
-            reasons = list(_fail_reasons)
-            extra = _fail_total[0] - len(reasons)
-            if extra > 0:
-                reasons.append(f'… and {extra} more')
-            statistics._pending_failure_reasons = reasons
-            # ── All-depths dict (for the Interactive parse-tree table) ────────
-            # Keys are positions sorted deepest-first; reasons within each
-            # position are sorted by type.
-            all_depths = {}
-            for pos in sorted(_all_fail_reasons.keys(), reverse=True):
-                sorted_r = sorted(_all_fail_reasons[pos], key=_reason_sort_key)
-                xtra = _all_fail_totals.get(pos, len(sorted_r)) - len(sorted_r)
-                if xtra > 0:
-                    sorted_r.append(f'… and {xtra} more')
-                all_depths[pos] = sorted_r
-            statistics._pending_all_failure_reasons = all_depths or None
-        else:
-            statistics._pending_failure_reasons     = None
-            statistics._pending_all_failure_reasons = None
+            (statistics._pending_failure_reasons,
+             statistics._pending_all_failure_reasons) = failures.reasons()
 
         return parses
     return tokenize
