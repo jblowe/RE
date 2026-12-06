@@ -1154,7 +1154,10 @@ RESULTS_PAGE = [
         ('Sets', 'each reconstruction with its supporting forms. Filter by an attested '
                  'language, form or gloss. In the IDs column, click a correspondence to jump '
                  'to its row. When a table has a morphology, the button at the end of the bar '
-                 'shows its families instead (see Families).'),
+                 'shows its families instead (see Families). Right-click a form (here or in any '
+                 'pane) and choose <b>Show all reconstructions of this form</b> to see every one '
+                 'the tables as they are allow it, set or no set, as Isolates shows them; those '
+                 'its fuzzied form adds are under a heading of their own.'),
         ('Log', 'what the run did.'),
         ('Isolates', 'forms that parsed but are in no set, with the reconstructions they '
                      'allow: the first 11 of each, then <i>Show 10 more</i>, which shows the '

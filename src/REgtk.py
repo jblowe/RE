@@ -23,6 +23,8 @@ from version import get_version
 from datetime import datetime
 import traceback
 import collections
+import contextlib
+import io
 import itertools
 import re
 import regex
@@ -1401,6 +1403,9 @@ class IsolatesWidget(Gtk.Box):
         if more is None:
             cell.set_property('text', text)
             return
+        if isinstance(more, str):       # a heading's markup (FormReconstructions)
+            cell.set_property('markup', more)
+            return
         link, _, rest = text.partition('  ')
         cell.set_property('markup', link_markup(link, link_color(self.view))
                           + ('  ' + dim_markup(rest) if rest else ''))
@@ -1425,21 +1430,26 @@ class IsolatesWidget(Gtk.Box):
                                                       else form.glyphs,
                                                       form.gloss,
                                                       form])
-            if isinstance(recons, wordwise.PhraseReadings):
-                # a phrase's readings word by word, every combination of a
-                # reading of each word one of it: too many to list (tang
-                # Xkoleː lase nio has 85 million)
-                mels = '; '.join(map(mel_text, recons.mels))
-                for text, readings, count in recons.words:
-                    word_row = rows.append(
-                        parent=row,
-                        row=[f'{text}   {count:,} reading{"s" if count != 1 else ""}', '', '',
-                             form])
-                    self._show(rows, word_row, readings, form, mels)
-                continue
-            self._show(rows, row, recons, form)
+            self._fill(rows, row, recons, form)
         rows.put_in()
         self.view.set_model(self.store)
+
+    def _fill(self, rows, parent, recons, isolate):
+        """The rows of isolate's reconstructions (extract_isolates') under
+        parent."""
+        if isinstance(recons, wordwise.PhraseReadings):
+            # a phrase's readings word by word, every combination of a
+            # reading of each word one of it: too many to list (tang
+            # Xkoleː lase nio has 85 million)
+            mels = '; '.join(map(mel_text, recons.mels))
+            for text, readings, count in recons.words:
+                word_row = rows.append(
+                    parent=parent,
+                    row=[f'{text}   {count:,} reading{"s" if count != 1 else ""}', '', '',
+                         isolate])
+                self._show(rows, word_row, readings, isolate, mels)
+        else:
+            self._show(rows, parent, recons, isolate)
 
     def _show(self, rows, parent, reconstructions, isolate, mels=None):
         """The first SHOWN of reconstructions (extract_isolates': the rest
@@ -1467,7 +1477,7 @@ class IsolatesWidget(Gtk.Box):
         """Show MORE more under the Show more row at path, if it is one."""
         iter_ = self.store.get_iter(path)
         more = self.store.get_value(iter_, 4)
-        if more is None:
+        if not isinstance(more, More):
             return False
         parent, isolate = self.store.iter_parent(iter_), self.store.get_value(iter_, 3)
         made = more.first(more.shown + self.MORE + 1)    # (one more: whether any are left)
@@ -1519,6 +1529,80 @@ class IsolatesWidget(Gtk.Box):
                                    f"{ids}",
                                    "",
                                    isolate])
+
+def reconstruction_count(recons):
+    """How many reconstructions extract_isolates' recons are, or None if
+    not counted: a phrase's word by word are not (its words' counts
+    multiplied are more, if a fuzzied form's are what is left of them
+    without the form's: see wordwise.WordReadings.without)."""
+    if isinstance(recons, wordwise.PhraseReadings):
+        return None
+    return getattr(recons, 'total', len(recons))
+
+class FormReconstructions(IsolatesWidget):
+    """Every reconstruction of a form, parsed alone (found:
+    RE.reconstructions_alone's), as the Isolates pane shows an isolate's,
+    with Show more rows: Show all reconstructions of this form. A form
+    fuzzying changes (or with an exception) has those it gives as written,
+    then those the fuzzied form adds, under a heading each."""
+    def __init__(self, found):
+        super().__init__()
+        self.view.set_headers_visible(False)
+        self.window.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.window.set_propagate_natural_height(True)
+        self.window.set_max_content_height(340)
+        headed = len(found) > 1 or not isinstance(found[0][0], RE.ModernForm)
+        rows = TreeRows(self.store)
+        for key, recons in found:
+            parent = None
+            if headed:
+                text, markup = self.heading(key, reconstruction_count(recons))
+                parent = rows.append(row=[text, '', '', key, markup])
+            self._fill(rows, parent, recons, key)
+        rows.put_in()
+        if headed:      # the headings open once shown: rows expanded before, or as the
+            # view is mapped, it is measured without, and its popover stays that small
+            self.view.connect('map', lambda _view: GLib.idle_add(self._open_headings))
+
+    def _open_headings(self):
+        for row in self.store:
+            self.view.expand_row(row.path, False)
+
+    @staticmethod
+    def heading(key, count):
+        """(text, markup) of the heading of key's reconstructions: 'As
+        written, tu  1', 'Fuzzied to ti  2 more'."""
+        if isinstance(key, RE.FuzzyForm):
+            words, glyphs, more = 'Fuzzied to', key.glyphs, ' more'
+        elif isinstance(key, RE.QuirkyForm):
+            words, glyphs, more = 'By its exception,', '‡' + key.glyphs, ''
+        else:
+            words, glyphs, more = 'As written,', key.glyphs, ''
+        n = '' if count is None else f'{count:,}{more}'
+        return (f'{words} {glyphs}  {n}',
+                f'{words} <b>{GLib.markup_escape_text(glyphs)}</b>  {dim_markup(n)}')
+
+def form_reconstructions_popover(relative_to, form, found):
+    """A popover of every reconstruction of form, parsed alone (found:
+    RE.reconstructions_alone's), under a head: 'tag ⁴keː ‘rib’: 9
+    reconstructions'. Destroyed when closed, letting go of them."""
+    popover = Gtk.Popover.new(relative_to)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    box.set_border_width(12)
+    counts = [reconstruction_count(recons) for _, recons in found]
+    name = (f'<b>{GLib.markup_escape_text(f"{form.language} {form.glyphs}")}</b>'
+            + (f' ‘{GLib.markup_escape_text(form.gloss)}’' if form.gloss else ''))
+    if not found:
+        head = f'{name}: the tables give it no reconstruction'
+    else:
+        head = name if None in counts else f'{name}: {plural(sum(counts), "reconstruction")}'
+    box.pack_start(wrapped_label(head), False, False, 0)
+    if found:
+        box.pack_start(FormReconstructions(found), True, True, 0)
+    popover.add(box)
+    box.show_all()
+    popover.connect('closed', lambda popover: GLib.idle_add(popover.destroy))
+    return popover
 
 class FailedParsesWidget(Pane):
     """The forms with no parse. A form's segment where the parse stopped is
@@ -1859,11 +1943,12 @@ def accel_str(label):
 
 MAKE_EXCEPTION_LABEL = 'Make new/find existing exception'
 SHOW_SETS_LABEL = 'Show sets containing this form'
+SHOW_RECONSTRUCTIONS_LABEL = 'Show all reconstructions of this form'
 SHOW_MEL_LABEL = 'Show the MEL of this gloss'
 NEW_MEL_LABEL = 'New MEL of this gloss'
 FIND_GLOSS_LABEL = 'Find this gloss in every lexicon'
 FORM_ITEMS = [(MAKE_EXCEPTION_LABEL, 'shortcut'), (SHOW_SETS_LABEL, None),
-              (FIND_GLOSS_LABEL, None),
+              (SHOW_RECONSTRUCTIONS_LABEL, None), (FIND_GLOSS_LABEL, None),
               (SHOW_MEL_LABEL, None), (NEW_MEL_LABEL, None)]   # the form menu
 FORM_SHORTCUT = accel_str('<Ctrl>e')
 
@@ -1895,6 +1980,19 @@ def _set_shown_shortcut(item, accel):
     child = item.get_child()
     if isinstance(child, Gtk.AccelLabel):
         child.set_accel(key, mods)
+
+def cursor_area(view):
+    """Where the cursor's row of view is drawn, in its coordinates: the
+    cell of the cursor's column, if it is in one, else the whole row."""
+    path, column = view.get_cursor()
+    if path is None:
+        model, iter_ = view.get_selection().get_selected()
+        path = model.get_path(iter_)
+    area = view.get_cell_area(path, column)
+    rect = Gdk.Rectangle()
+    rect.x, rect.y = view.convert_bin_window_to_widget_coords(area.x, area.y)
+    rect.width, rect.height = (area.width if column else view.get_allocated_width()), area.height
+    return rect
 
 class FormActions:
     def __init__(self, window):
@@ -1938,6 +2036,36 @@ class FormActions:
         sets_widget.form_entry.set_text(glyphs)
         sets_widget.gloss_entry.set_text(gloss)
 
+    def show_reconstructions(self, key):
+        """Every reconstruction the tables as they are give the form key,
+        parsed alone (RE.reconstructions_alone), in a popover at its row in
+        the form pane last focused, whose menu asked for them."""
+        window, (language, glyphs, gloss) = self.window, key
+        tree = window.read_tables()
+        if tree is None:
+            return
+        settings, norm = window.settings, window.lexicons_widget.norm
+        form = RE.ModernForm(language, norm(glyphs) if norm else glyphs, gloss, None)
+        try:
+            proto_tables.borrow_columns(tree, settings.upstream,
+                                        getattr(settings, 'columns', None))
+            with NORMALIZE_LOCK:   # the MEL window may be matching glosses
+                table = mel.compile_associated_mels(window.mels, [gloss] if gloss else [])
+            with contextlib.redirect_stdout(io.StringIO()):     # (what a run says)
+                found = RE.reconstructions_alone(
+                    form, settings.upstream_target, settings.upstream, tree,
+                    window.lexicon_languages(), table, IsolatesWidget.SHOWN + 1,
+                    only_with_mel=True)     # as REgtk runs
+        except ValueError as e:     # (RE.EndlessParse too)
+            show_message(window, f'The reconstructions of {glyphs} cannot be made.', str(e),
+                         Gtk.MessageType.ERROR)
+            return
+        view = self.focused[0]
+        popover = form_reconstructions_popover(view, form, found)
+        popover.set_pointing_to(cursor_area(view))
+        popover.set_position(Gtk.PositionType.BOTTOM)
+        popover.popup()
+
     # -- the Form menu in the menu bar ------------------------------------
 
     def focused_key(self):
@@ -1956,8 +2084,12 @@ class FormActions:
             return {}
         gloss = key[2]
         mel = bool(gloss) and getattr(self.window, 'mel_document', None) is not None
+        # (not while a run goes: it and the run would each take sys.stdout)
+        parsed = (key[0] in self.window.lexicon_languages()
+                  and not getattr(self.window, 'running', False))
         return {MAKE_EXCEPTION_LABEL: lambda: self.make_exception(key),
                 SHOW_SETS_LABEL: lambda: self.show_sets(key, sets_widget),
+                SHOW_RECONSTRUCTIONS_LABEL: parsed and (lambda: self.show_reconstructions(key)),
                 FIND_GLOSS_LABEL: bool(gloss) and (lambda: self.window.find_gloss(gloss)),
                 SHOW_MEL_LABEL: mel and (lambda: self.window.show_mel_of_gloss(gloss)),
                 NEW_MEL_LABEL: mel and (lambda: self.window.new_mel_of_gloss(gloss))}
