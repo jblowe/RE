@@ -583,8 +583,10 @@ def test_a_chain_of_zeros_with_no_end_stops_the_run_and_says_why():
     with pytest.raises(RE.EndlessParse, match=r'^Parsing y would never end: h0 \*h, e0 \*e are ∅ '
                                               r'in y, .*canon allows CV CV …\)\. Give one of them'):
         run({'x': [('tapa', 'a tap')], 'y': [('tapa', 'a tap')]}, rows=rows)
-    # the syllable canon ends a chain of one ∅ consonant (no CC)
+    # the syllable canon ends a chain of one ∅ consonant (no CC), and
+    # Panini one that a more specific row blocks (*e after *h is e)
     assert tokenizer(parameters(rows[:1]), 'y')('tapa') == {'t a p a'}
+    assert 't a p a' in tokenizer(parameters(rows + [('e1', 'h_', 'V', 'e', 'e', 'e')]), 'y')('tapa')
 
 
 def test_an_analysis_keeps_a_listed_ending_as_its_morph():

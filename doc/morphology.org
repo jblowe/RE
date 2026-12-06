@@ -266,13 +266,16 @@ reading with the morph hidden wherever the canon can place it.
 =RE.EndlessParse=): a chain of zeros (correspondences or listed morphs
 that are ∅ in the language) is the only way a parse can go on forever,
 as every other step takes text and rules undo a loss once per place. A
-chain has no end when each zero may follow the last by the contexts,
-none is an ending (nothing follows one), and the syllable canon still
-allows the chain after forty rounds, after nothing or after any syllable
-type. A listed morph, taken as ∅ once a place, is in no such chain.
-Contexts alone allow chains of zeros in nine of the 21 tables of the
-projects (15 in SLAVIC's, 125 in DEMO93's); the canon ends every one,
-and none is reported.
+chain has no end when each zero may follow the last by the contexts and
+is not blocked there by a more specific row (Panini, given the one
+before and the slot it took), in a slot it may take there, none is an
+ending (nothing follows one), and the syllable canon still allows the
+chain after forty rounds, after nothing or after any syllable type. A
+listed morph, taken as ∅ once a place, is in no such chain. Contexts
+alone allow chains of zeros in nine of the 21 tables of the projects (15
+in SLAVIC's, 125 in DEMO93's); the canon ends every one, and none of the
+138 languages is reported. The check ignores a context's need of a morph
+boundary (=boundary_needed=), which could end a chain it reports.
 
 *** The morph canon
 

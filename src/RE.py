@@ -1333,36 +1333,68 @@ class EndlessParse(ValueError):
 ENDLESS_ROUNDS = 40     # how often a chain of zeros goes round with the canon still allowing it
 
 
-def endless_chains(parameters, zeros, next_map, correspondences, word_final_only):
+def endless_chains(parameters, zeros, next_map, blocked_given_map, correspondences,
+                   word_final_only):
     """[(chain, its syllable types)]: the chains of zeros (correspondences
     that take no text in the language: its reflex ∅) that a parse would
-    follow at one place with no end: each zero allowed after the last by
-    the contexts (next_map), none an ending (word_final_only, which nothing
-    follows), and the syllable canon still allowing the chain once it has
-    gone round ENDLESS_ROUNDS times, after nothing or after any syllable
-    type. That is the only way a parse can go on forever: every other step
-    takes text, and the canon is what ends the chains of zeros that tables
-    have (SLAVIC's, DEMO93's). A suprasegmental leaves last as it was, so a
-    zero one may follow itself wherever it may come at all. (A listed morph,
-    taken as ∅ once a place, is never one of zeros.)"""
+    follow at one place with no end, as gen takes them: each zero allowed
+    after the last by the contexts (next_map) and not blocked there by a
+    more specific row (blocked_given_map, Panini, given the one before and
+    the slot it took), in a slot it may take there (next_map.narrowed),
+    none an ending (word_final_only, which nothing follows), and the
+    syllable canon still allowing the chain once it has gone round
+    ENDLESS_ROUNDS times, after nothing or after any syllable type. That is
+    the only way a parse can go on forever: every other step takes text,
+    and the canon is what ends the chains of zeros that tables have
+    (SLAVIC's, DEMO93's). A suprasegmental leaves last as it was, so a zero
+    one may follow itself wherever it may come at all, unblocked. (A
+    listed morph, taken as ∅ once a place, is never one of zeros.)"""
     canon = parameters.syllable_canon
     supra = frozenset(canon.supra_segmentals)
+    narrowed = getattr(next_map, 'narrowed', {})
     after = [''] + sorted({t for c in correspondences for t in c.syllable_types})
 
-    def goes_on(chain):
-        """The chain's syllable types the canon lets repeat, else None."""
-        for types in itertools.islice(itertools.product(*(c.syllable_types for c in chain)), 200):
+    def canon_goes_on(round_):
+        return any(canon.regex.fullmatch(p + round_ * ENDLESS_ROUNDS, partial=True) is not None
+                   for p in after)
+
+    def goes_round(chain):
+        """The chain's syllable types, going round unblocked, that the canon
+        lets repeat; else None."""
+        n = len(chain)
+        slots = [narrowed.get((chain[i - 1], chain[i]), chain[i].syllable_types) for i in range(n)]
+        for types in itertools.islice(itertools.product(*slots), 200):
+            if any(blocked_given_map.get((chain[i], chain[(i + 1) % n]), lambda *_: False)(
+                    chain[i - 1], types[i]) for i in range(n)):
+                continue
             round_ = ''.join(types)
-            if any(canon.regex.fullmatch(p + round_ * ENDLESS_ROUNDS, partial=True) is not None
-                   for p in after):
+            if canon_goes_on(round_):
                 return round_
+        return None
+
+    def supra_goes_on(s):
+        """The supra zero s's syllable type the canon lets repeat after some
+        last it may follow unblocked, else None."""
+        before = collections.defaultdict(list)       # x -> the ones x may follow
+        for c, nexts in next_map.items():
+            for x in nexts:
+                before[x].append(c)
+        for x, nexts in next_map.items():
+            if s not in nexts or x in word_final_only:
+                continue
+            blocked_given = blocked_given_map.get((x, s))
+            if blocked_given is not None and all(
+                    blocked_given(y, slot) for y in before[x] + [None] for slot in x.syllable_types):
+                continue
+            for t in narrowed.get((x, s), s.syllable_types):
+                if canon_goes_on(t):
+                    return t
         return None
 
     found = []
     for s in zeros:
-        if s.proto_form in supra and any(s in nexts for c, nexts in next_map.items()
-                                         if c not in word_final_only):
-            round_ = goes_on([s])
+        if s.proto_form in supra:
+            round_ = supra_goes_on(s)
             if round_ is not None:
                 found.append(([s], round_))
     plain = [c for c in zeros if c.proto_form not in supra and c not in word_final_only]
@@ -1381,7 +1413,7 @@ def endless_chains(parameters, zeros, next_map, correspondences, word_final_only
                         paths.append(path + [c])
 
     for chain in itertools.islice(cycles(), 1000):
-        round_ = goes_on(chain)
+        round_ = goes_round(chain)
         if round_ is not None:
             found.append((chain, round_))
     return found
@@ -1577,7 +1609,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
     # a listed morph taken as ∅ is taken once a place (see gen's here), so
     # none is in a chain with no end
     chains = endless_chains(parameters, [c for c in epenthesis if c not in listed], next_map,
-                            correspondences, word_final_only)
+                            blocked_given_map, correspondences, word_final_only)
     if chains:
         raise EndlessParse(endless_text(chains, language))
 

@@ -543,8 +543,9 @@ CORRESPONDENCES = [
          'the same proto-segment both fit, the one with the narrower context wins: see '
          '<b>Pāṇini’s Principle</b>.'),
     Para('A ∅ takes no text, so rows that are ∅ in a language could follow one another at one '
-         'place forever. Their contexts, the syllable canon, or an ending (<tt>_#</tt>, which '
-         'nothing follows) must end such a chain. A run checks that first: if a chain has no '
+         'place forever. Their contexts, a more specific row that blocks one (Pāṇini), the '
+         'syllable canon, or an ending (<tt>_#</tt>, which nothing follows) must end such a '
+         'chain. A run checks that first: if a chain has no '
          'end, it stops before parsing and names its rows (<i>Parsing y would never end: h0 *h, '
          'e0 *e are ∅ in y … the syllable canon allows CV CV …</i>). Give one of them a context '
          'that stops it.'),
