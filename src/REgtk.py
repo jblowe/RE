@@ -1366,11 +1366,12 @@ class IsolatesWidget(Gtk.Box):
         self.store.clear()
         rows = TreeRows(self.store)
 
-        def store_row(parent, form, isolate):
+        def store_row(parent, form, isolate, mels=None):
             if isinstance(form, RE.ProtoForm):
                 row = rows.append(
                     parent=parent,
-                    row=[f'{form}   {mel_text(form.mel)}', '', '', isolate])
+                    row=[f'{form}   {mels if mels is not None else mel_text(form.mel)}', '', '',
+                         isolate])
                 for supporting_form in form.supporting_forms:
                     store_row(row, supporting_form, isolate)
             elif isinstance(form, RE.Stage0Form):
@@ -1398,6 +1399,22 @@ class IsolatesWidget(Gtk.Box):
                                                       else form.glyphs,
                                                       form.gloss,
                                                       form])
+            if isinstance(recons, RE.PhraseReadings):
+                # a phrase's readings word by word, every combination of a
+                # reading of each word one of it: too many to list (tang
+                # Xkoleː lase nio has 85 million)
+                mels = '; '.join(map(mel_text, recons.mels))
+                for text, readings, count in recons.words:
+                    word_row = rows.append(
+                        parent=row,
+                        row=[f'{text}   {count:,} reading{"s" if count != 1 else ""}', '', '',
+                             form])
+                    for recon in readings[:self.SHOWN]:
+                        store_row(word_row, recon, form, mels)
+                    if count > self.SHOWN:
+                        rows.append(parent=word_row,
+                                    row=[f'… {count - self.SHOWN:,} more', '', '', form])
+                continue
             for i, recon in enumerate(recons):
                 # truncate if there are too many reconstructions
                 if i >= self.SHOWN:
@@ -2449,7 +2466,7 @@ class REWindow(Gtk.Window):
             # made, while the run is kept (to compare the next with): they are
             # most of a big run (BIG SLAVIC: 450 MB of its 480).
             progress('Finding isolates')
-            isolates = RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1)
+            isolates = RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1, words=True)
             proto_lexicon.statistics.keys = None
             proto_lexicon.statistics.singleton_support = None
         except Exception:
@@ -2485,7 +2502,7 @@ class REWindow(Gtk.Window):
         morph = getattr(statistics, 'morphology', None)
         self.sets_widget.populate(proto_lexicon, families, morph)
         self.isolates_widget.populate(isolates if isolates is not None
-                                      else RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1))
+                                      else RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1, words=True))
         self.failed_parses_widget.populate(statistics.failed_parses)
         self.table_index_widget.populate(statistics.correspondence_index, statistics.rule_index,
                                          getattr(statistics, 'morph_index', None),
