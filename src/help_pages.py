@@ -840,6 +840,20 @@ MORPHOLOGY_PAGE = [
     Para('The correspondences beside a listed morph see the proto-segment at its edge, as '
          'sound change sees through a morph boundary (*dobr-ŭjĭ: the r before a back '
          'vowel).'),
+    Heading('A morph that is lost'),
+    Bullets([
+        'Where a language has lost a morph, ask whether the same sounds are lost outside it '
+        'too. If they are (a final *o gone from roots as well), it is sound change: give the '
+        'correspondence the reflex ∅ with its context (<tt>_#</tt>), and leave the morph’s '
+        'column blank.',
+        'If the morph is lost as a morph, whatever its shape, list <tt>∅</tt> as the '
+        'language’s reflex. Its words are then also read with the ending hidden, and join the '
+        'sets of words that have it (y <i>tapa</i> with x <i>tapati</i>, as *tapa-ti); each '
+        'keeps its reading without it as well, so every ∅ listed adds readings.',
+        'If only a word or a few lost it (cz <i>několik</i>), list nothing: the word is in no '
+        'set with the others, but in their stem family, which sets the ending apart.',
+        'Only an ending may be ∅ for now: a ∅ prefix or suffix is not supported (it stops '
+        'the run).']),
     Heading('Allomorphs'),
     Para('An allomorph is a row of its own with the <b>same ID</b> as the morph, in the same '
          'slot with the same function: INF *ti and INF *tʹi (the infinitive of velar stems, '

@@ -225,6 +225,39 @@ Rows with a proto-form are diachronic morphology; rows without one are
 synchronic. The staged Rules already are each language's synchronic
 phonology; with boundaries in them they become its morphophonology.
 
+*** A morph that is lost
+
+(2026-12-06) Where a language has lost a morph, the question is whether
+the same sounds are lost outside it too:
+
+- They are: phonology :: a final *o gone from roots as well is sound
+  change. The correspondence gets the reflex ∅ with its context (=_#=),
+  and the morph's cell stays blank (regular): the morph is still found
+  on the reconstruction. Written as morphology, the sound law would be
+  hidden.
+- The morph goes as a morph, whatever its shape: morphology :: ∅ is the
+  language's listed reflex. This is what the morph table is for (analogy
+  recorded "instead of bending the sound correspondences", above); as
+  phonology it would be a sound change whose context names one morph,
+  which is no sound change and makes zero parses elsewhere. Lost in some
+  environments only: phonology if they are phonological, else the
+  reflex and ∅ both listed.
+- Only a word or a few lost it: nothing :: cz několik lost *-o, Czech
+  did not. The word is in no set with the others, but in their stem
+  family, which sets the ending's slot apart; that gap is the finding
+  ("which language never formed, or lost, which derivative", section 3).
+  A ∅ listed for it would say the whole language lost the morph, and
+  give every word of it a hidden ending.
+
+As built, a listed ∅ ending is read as any listed reflex is (the run
+logs "listed reflexes of INF (*ti), at the end of a word: y ∅"): y tapa
+is *tapa-INF, in the set of x tapati, and also *tapa, both readings
+kept. That second reading is the cost: every word of the language that
+may end there has it, so one ∅ ending is cheap and several multiply the
+readings. Only an ending may be ∅: a ∅ prefix or suffix, which a zero
+could follow again at the same place, sends the tokenizer into endless
+recursion (RecursionError); not built.
+
 *** The morph canon
 
 A regular expression over slots, as the syllable canon is over sound
@@ -681,7 +714,7 @@ particles keeps that in bounds.
 | 15 adjectives (krátký, právyj, czerwony, …)  | ordinary members of stem-level sets; ADJ.LONG vs. ADJ.SHORT     |
 | cz mysleti, pl myśleć                        | one root √mysl; the theme is part of the stem, so not one stem |
 | bcs, sl stopalo; ocs kruglŭ; pl krągły, rus krúglyj; pl skrzydło | derived members of root families: √stop, √krǫgl; skrzydło is s- plus *kridlo |
-| cz několik                                   | ∅ as a listed cz reflex of the ending *-o                       |
+| cz několik                                   | nothing listed: one word lost *-o, not Czech; its stem family has it (A morph that is lost) |
 | pl jeśli, rus jésli                          | stay, typed morphology (two words become one)                   |
 | pl liść                                      | stays, typed back-formation (or a derivation, if analysed)      |
 | glavá, kryló, mlha, déšť, nehet, mówić, magla, megla | stay, with a type                                       |
