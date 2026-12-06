@@ -71,6 +71,19 @@ const OverlapsPane = (function () {
   }
 
   const pluralize = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+
+  // 'play, jouer': a set's (or a cluster's) meaning, its reflexes' glosses the
+  // commonest first, not its MEL's (as morphology.meaning_text: '; ' between
+  // them where one has a comma).
+  function meaningText(glosses, most = 2) {
+    const shown = (glosses || []).slice(0, most);
+    const between = shown.some(g => g.includes(',')) ? '; ' : ', ';
+    return shown.join(between) + ((glosses || []).length > most ? between + '…' : '');
+  }
+
+  // A set's meaning with its MEL's id: 'play, jouer · m0125'.
+  const meaningAndMel = set => [meaningText(set.meaning), set.mel].filter(Boolean).join(' · ');
+
   const cluster = n => model.clusters[n - 1];
   const reflexLabel = r => (r.lxf ? `${r.lx} » ${r.lxf}` : r.lx);
 
@@ -473,14 +486,14 @@ const OverlapsPane = (function () {
       rows = rows.slice().sort(sorters[st.sort] || sorters.size);
       els.count.textContent = pluralize(rows.length, 'cluster');
       for (const c of rows) {
-        const mel = model.sets[c.sets[0]].melgloss.split(',')[0];
+        const meaning = meaningText(c.meaning);
         items.push(h('button', { type: 'button', role: 'option',
                                  class: 'ov-item' + (c.n === st.cluster && st.reflex === null ? ' active' : ''),
                                  'aria-selected': c.n === st.cluster ? 'true' : 'false',
                                  onclick: () => selectCluster(c.n) },
           h('span', { class: 'ov-lg', text: `#${c.n}` }),
           h('span', { class: 'ov-item-form', text: clusterLabel(c) }),
-          h('span', { class: 'ov-item-gl', text: mel }),
+          h('span', { class: 'ov-item-gl', text: meaning }),
           h('span', { class: 'ov-n', title: `${c.sets.length} sets, ${c.reflexes.length} reflexes` },
             `${c.sets.length}·${c.reflexes.length}`)));
       }
@@ -669,7 +682,7 @@ const OverlapsPane = (function () {
                         onclick: () => { st.focus = i; renderMain(); } }),
           set.merged ? h('span', { class: 'ov-merged', title: `Made by merging sets (merge ${set.merged.id})`, text: ' ⧉' }) : null,
           h('div', { class: 'ov-pfm', text: firstPfm(set) }),
-          h('div', { class: 'ov-mel', text: [set.mel, set.melgloss.split(',')[0]].filter(Boolean).join(' ') }));
+          h('div', { class: 'ov-mel', text: meaningAndMel(set) }));
       }));
 
     const body = [];
@@ -823,12 +836,12 @@ const OverlapsPane = (function () {
   // A set as the diagram names it: its (first) reconstruction (with the
   // correspondence ids that tell it apart); if another set shown still has
   // the same name (the same correspondences, another MEL), the first of its
-  // MEL's glosses the other's lacks, else its MEL, else its number.
+  // reflexes' glosses the others' lack, else its MEL, else its number.
   function vennName(i, sets) {
     const own = firstPfm(model.sets[i]);
     const alike = sets.filter(x => x !== i && firstPfm(model.sets[x]) === own);
     if (!alike.length) return own;
-    const glosses = x => (model.sets[x].melgloss || '').split(',').map(g => g.trim()).filter(Boolean);
+    const glosses = x => model.sets[x].meaning || [];
     const others = new Set(alike.flatMap(glosses));
     const gloss = glosses(i).find(g => !others.has(g));
     if (gloss) return `${own} (${gloss})`;
@@ -837,7 +850,7 @@ const OverlapsPane = (function () {
   }
 
   function vennGloss(i, sets) {
-    const gloss = model.sets[i].melgloss || '';
+    const gloss = meaningText(model.sets[i].meaning);
     return gloss && !vennName(i, sets).endsWith(`(${gloss})`) ? gloss : '';
   }
 
@@ -1494,7 +1507,7 @@ const OverlapsPane = (function () {
       h('table', { class: 'ov-members' }, h('tbody', {}, sets.map(set => h('tr', {},
         h('td', {}, h('strong', { text: set.id })),
         h('td', { class: 'ov-pfm-big', text: set.recons.map(r => r.pfm).join(', ') }),
-        h('td', { class: 'ov-gl', text: [set.mel, set.melgloss.split(',')[0]].filter(Boolean).join(' ') }),
+        h('td', { class: 'ov-gl', text: meaningAndMel(set) }),
         h('td', { class: 'ov-also', text: pluralize(set.reflexes.length, 'reflex', 'reflexes') }))))),
       h('p', { class: 'ov-merge-sum',
                text: `The merged set has ${pluralize(union.size, 'reflex', 'reflexes')} and keeps every reconstruction, ` +

@@ -451,6 +451,11 @@ class TestViewModel:
         assert two['merged'] is None
         assert len(two['reflexes']) == 3
 
+    def test_a_set_means_what_its_reflexes_mean_not_what_its_mel_does(self, model):
+        # (HALE73's *ᴬklaŋ read "abattre", its MEL's first gloss, though its reflexes mean "play")
+        assert model['sets'][1]['meaning'] == ['x'] and model['sets'][1]['melgloss'] == 'itch'
+        assert [c['meaning'] for c in model['clusters']] == [['x'], ['y']]
+
     def test_reflexes_know_their_sets_cluster_and_fuzzied_form(self, model):
         by_lx = {r['lx']: r for r in model['reflexes']}
         assert by_lx['c']['lxf'] == 'cc'
@@ -547,3 +552,10 @@ class TestEulerRoute:
 
     def test_refuses_what_is_not_json(self, client):
         assert client.post('/api/overlaps/euler', data='n=3').status_code == 400
+
+
+def test_glosses_are_what_reflexes_mean_the_commonest_first():
+    reflexes = {k: overlaps.Reflex(k, k, 'lg', k, gloss)
+                for k, gloss in zip('abcdef', ['jouer', 'play', 'play ', '', 'jouer', 'play'])}
+    assert overlaps.glosses(reflexes, reflexes) == ['play', 'jouer']
+    assert overlaps.glosses('ae', reflexes) == ['jouer']
