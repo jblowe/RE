@@ -42,6 +42,7 @@ from gtk_mel import MelWindow, NORMALIZE_LOCK, ask_new_mel_file
 from gtk_compare import CompareTablesWindow
 from gtk_overlaps import OverlapsWindow
 from gtk_dictionary import DictionaryWindow
+import gtk_endless
 import app_nap
 import mel_edit
 
@@ -2307,16 +2308,21 @@ class REWindow(Gtk.Window):
         except ValueError as e:
             show_message(self, 'This cannot be run.', str(e), Gtk.MessageType.ERROR)
             return
+        # rows that are ∅ and may follow one another forever: named, and asked about
+        findings = gtk_endless.endless_findings(parameter_tree, self.settings.upstream,
+                                                set(lexicons))
+        if findings and not gtk_endless.ask_to_run(self, findings, self.show_correspondence):
+            return
         self.running = True
         self._show_running()
         # not slowed by App Nap behind another window, till it is shown (see _let_nap)
         self._run_activity = app_nap.hold('Batch All Upstream')
         thread = threading.Thread(target=self._batch_upstream, daemon=True,
                                   args=(lexicons, parameter_tree,
-                                        time.monotonic(), self.loads))
+                                        time.monotonic(), self.loads, bool(findings)))
         thread.start()
 
-    def _batch_upstream(self, lexicons, parameter_tree, started, loads):
+    def _batch_upstream(self, lexicons, parameter_tree, started, loads, endless_ok=False):
         out = sys.stdout
         sys.stdout = self.log_widget.get_buffer()
 
@@ -2338,6 +2344,7 @@ class REWindow(Gtk.Window):
                 True,   # only_with_mel — strict mode is the default for REgtk
                 associated_mels_table,
                 progress=progress,
+                endless_ok=endless_ok,     # asked first (see on_batch_all_upstream)
             )
             # the families of the root's morphology, if it has one
             RE.add_families(proto_lexicon, parameter_tree.get(self.settings.upstream_target),
