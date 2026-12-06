@@ -3049,7 +3049,11 @@ def extract_isolates(lexicon, limit=None, words=False):
     them (in statistics.keys, the first form of each reconstruction: the
     forms come in the input's order); of those one form's parses first
     gave, that form first, then the others by language, spelling and
-    gloss."""
+    gloss.
+
+    With limit, each isolate's (or each word's) are Reconstructions, which
+    make the rest when asked: REgtk's Isolates pane shows more of them
+    that way, keeping the isolates' singletons only till its next run."""
     non_isolate_forms = set()
     for proto_form in lexicon.forms:
         non_isolate_forms |= proto_form.attested_support
@@ -3101,9 +3105,24 @@ def extract_isolates(lexicon, limit=None, words=False):
             isolates[form] = wordwise.isolate_readings(lexicon.language, found, limit, places,
                                                        words)
         else:
-            isolates[form] = [ProtoForm(lexicon.language, *singleton)
-                              for singleton in _first_singletons(found, limit, places)]
+            isolates[form] = _reconstructions(lexicon.language, found, limit, places)
     return isolates
+
+class Reconstructions(list):
+    """An isolate's first reconstructions (extract_isolates, with a limit),
+    of total (None if not counted); first(n) makes its first n, the rest
+    made only when asked."""
+    def __init__(self, reconstructions, total, first):
+        super().__init__(reconstructions)
+        self.total, self.first = total, first
+
+def _reconstructions(language, singletons, limit, places):
+    """The first limit reconstructions of an isolate from its singletons
+    (all, if limit is None), as Reconstructions if limit is given."""
+    def first(n):
+        return [ProtoForm(language, *singleton)
+                for singleton in _first_singletons(singletons, n, places)]
+    return first(None) if limit is None else Reconstructions(first(limit), len(singletons), first)
 
 class _CorrespondencePlaces(dict):
     """{correspondence: where it goes among others}, each found once: by id,

@@ -204,6 +204,20 @@ def test_an_isolates_reconstructions_come_in_one_order_whatever_order_its_single
         assert [p.glyphs for p in RE.extract_isolates(lexicon, 3)[pata]] == ['a', 'ab', 'ai']
 
 
+def test_an_isolates_reconstructions_after_the_first_are_made_when_asked():
+    # (as REgtk's Isolates pane shows more): the first n of them all
+    a, b, c = (RE.Correspondence(x, (None, None), ['V'], x, {'x': [x]}) for x in 'abc')
+    pata = RE.ModernForm('x', 'pata', 'to pat', 'x.1')
+    statistics = types.SimpleNamespace(singleton_support=[
+        (cs, frozenset([pata]), frozenset([pata]), None) for cs in [(c,), (a, b), (a,), (b,)]])
+    lexicon = types.SimpleNamespace(forms=[], statistics=statistics, language='P')
+    shown = RE.extract_isolates(lexicon, 2)[pata]
+    assert [p.glyphs for p in shown] == ['a', 'ab'] and shown.total == 4
+    assert [p.glyphs for p in shown.first(3)] == ['a', 'ab', 'b']
+    assert [p.glyphs for p in shown.first(9)] == ['a', 'ab', 'b', 'c']
+    assert not isinstance(RE.extract_isolates(lexicon)[pata], RE.Reconstructions)
+
+
 def test_isolates_come_in_the_order_of_the_forms_whose_parses_first_gave_them():
     # pata was parsed first, and gave *k and *l first, which bata and zata
     # (parsed later) also have: pata comes first, then bata and zata by

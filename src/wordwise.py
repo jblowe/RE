@@ -225,7 +225,8 @@ def isolate_readings(language, singletons, limit, places, words=False):
     singletons with its forms there as support; at most limit, or
     PHRASE_RECONSTRUCTIONS_MADE. With words, if each of its other
     singletons' reading is a Phrase's, word by word instead
-    (PhraseReadings), limit of each word's."""
+    (PhraseReadings), limit of each word's. With limit, they are
+    RE.Reconstructions, which make more when asked."""
     phrases = {}            # id(phrase) -> (phrase, its singletons)
     others = []
     for singleton in singletons:
@@ -254,10 +255,17 @@ def isolate_readings(language, singletons, limit, places, words=False):
                     for reading in word:
                         found.setdefault(reading, {})[id(phrase)] = phrase.support
         attested = phrases[0][1][0][2]
+
+        def readings(found):
+            ordered = order(found)
+
+            def first(n):
+                return [RE.ProtoForm(language, reading, tuple(found[reading].values()), attested,
+                                     None) for reading in ordered[:n]]
+            return first(None) if limit is None else RE.Reconstructions(first(limit), len(found),
+                                                                        first)
         return PhraseReadings(
-            [(text, [RE.ProtoForm(language, reading, tuple(found[reading].values()), attested,
-                                  None) for reading in order(found)[:limit]], len(found))
-             for text, found in zip(texts, each)],
+            [(text, readings(found), len(found)) for text, found in zip(texts, each)],
             sorted({id(s[3]): s[3] for s in singletons}.values(), key=mel_order))
     found = [RE.ProtoForm(language, *singleton)
              for singleton in RE._first_singletons(others, limit, places)]
@@ -271,7 +279,11 @@ def isolate_readings(language, singletons, limit, places, words=False):
                         for singleton in under:
                             yield RE.ProtoForm(language, reading, *singleton[1:])
     most = limit if limit is not None else PHRASE_RECONSTRUCTIONS_MADE
-    return found + list(itertools.islice(made(), max(most - len(found), 0)))
+    shown = found + list(itertools.islice(made(), max(most - len(found), 0)))
+    if limit is None:
+        return shown
+    return RE.Reconstructions(shown, None, lambda n: isolate_readings(language, singletons, n,
+                                                                     places))
 
 
 def family_readings(phrases, place):

@@ -223,11 +223,15 @@ def test_a_phrase_isolate_has_its_words_readings_or_the_first_of_every_combinati
     assert isinstance(shown, wordwise.PhraseReadings)
     assert [(text, protos(readings), n) for text, readings, n in shown.words] == \
         [('pata', ['pada'], 2), ('ti', ['di'], 2)]
+    assert [protos(readings.first(2)) for _, readings, _ in shown.words] == \
+        [['pada', 'pata'], ['di', 'ti']]                    # (the rest, when asked)
     # made, each word's readings as _first_singletons orders them (*d before
     # *t), as many as there are, or PHRASE_RECONSTRUCTIONS_MADE
     (made,) = RE.extract_isolates(lexicon).values()
     assert protos(made) == ['pada di', 'pada ti', 'pata di', 'pata ti']
-    assert protos(next(iter(RE.extract_isolates(lexicon, 2).values()))) == ['pada di', 'pada ti']
+    (first,) = RE.extract_isolates(lexicon, 2).values()
+    assert protos(first) == ['pada di', 'pada ti']
+    assert protos(first.first(3)) == ['pada di', 'pada ti', 'pata di'] and first.total is None
     monkeypatch.setattr(wordwise, 'PHRASE_RECONSTRUCTIONS_MADE', 3)
     (made,) = RE.extract_isolates(lexicon).values()
     assert protos(made) == ['pada di', 'pada ti', 'pata di']
