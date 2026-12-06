@@ -1,11 +1,14 @@
 """The question before Batch All Upstream: rows that are ∅ and may follow
 one another forever (gtk_endless)."""
 
-import gi
-gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk
+import pytest
 
-import gtk_endless
+# GTK is not installed on the CI runner: skip the module there
+gi = pytest.importorskip('gi')
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk  # noqa: E402
+
+import gtk_endless  # noqa: E402
 from .test_morphology import parameters
 
 # a ∅ *h and a ∅ *e with no contexts take turns: *he, *hehe, …
