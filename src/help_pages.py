@@ -1158,7 +1158,11 @@ RESULTS_PAGE = [
         ('Log', 'what the run did.'),
         ('Isolates', 'forms that parsed but are in no set, with the reconstructions they '
                      'allow.'),
-        ('Failed Parses', 'forms the table cannot parse at all.'),
+        ('Failed Parses', 'forms the table cannot parse at all. The segment where a form\'s '
+                          'parse stopped is red, and what it did not reach is grey. Click a '
+                          'form to see why: what the segment could have been and why each row '
+                          'may not be it (click a row to show it), what was read before it, '
+                          'and its syllables, when the canon is why.'),
         ('Table index', 'for each correspondence, rule, morph and exception, the sets that '
                         'use it (a morph: the sets that have it in one of their analyses; an '
                         'exception: the sets its form joins by its alternative); rows used by '
