@@ -455,6 +455,7 @@ class ModernForm(Form):
         self.attested_support = frozenset([self])
         self.failure_reasons     = None  # deepest dead-ends only (for Failures table)
         self.all_failure_reasons = None  # all depths {pos: [reasons]} (for Interactive)
+        self.failure_whys        = None  # the deepest as facts (parse_failures.Failure, for REgtk)
 
     def __str__(self):
         return f'{super().__str__()}\t{self.gloss}\t{self.id}'
@@ -1696,7 +1697,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
             match = partial_regex_match(syllable_parse)
             if match is None:
                 if failures:
-                    failures.pruned(position, syllable_parse)
+                    failures.pruned(position, syllable_parse, parse)
                 return found
             if Debug.debug:
                 pass
@@ -1890,12 +1891,17 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
 
         # the reasons, for project_back to pick up if this form failed
         statistics._pending_failure_reasons = statistics._pending_all_failure_reasons = None
+        statistics._pending_failure_whys = None
         if not parses and unplaced:
             # every parse had a listed morph where the morph canon has no place
             statistics._pending_failure_reasons = parse_failures.unplaced(unplaced, listed)
+            statistics._pending_failure_whys = parse_failures.Failure(
+                form, '', parse_failures.unplaced_whys(form, unplaced, listed, rule_map))
         elif not parses:
             (statistics._pending_failure_reasons,
              statistics._pending_all_failure_reasons) = failures.reasons()
+            statistics._pending_failure_whys = parse_failures.Failure(
+                form, failures.before, failures.whys())
 
         return parses
     if chains:      # (endless_ok) run anyway: say why, if it does not end
@@ -1977,6 +1983,7 @@ def project_back(lexicons, parameters, statistics, progress=None, endless_ok=Fal
 
         failure_memo     = {}   # glyphs → deepest failure reasons
         all_failure_memo = {}   # glyphs → all-depths {pos: [reasons]} dict
+        failure_whys_memo = {}  # glyphs → the deepest reasons as facts (Failure)
 
         # glyphs → {reconstruction: where its morph boundaries are}, for the
         # forms that mark some (see without_morph_boundaries). Parses of one
@@ -2012,8 +2019,11 @@ def project_back(lexicons, parameters, statistics, progress=None, endless_ok=Fal
                     statistics, '_pending_failure_reasons', None)
                 all_failure_memo[glyphs] = getattr(
                     statistics, '_pending_all_failure_reasons', None)
+                failure_whys_memo[glyphs] = getattr(
+                    statistics, '_pending_failure_whys', None)
                 statistics._pending_failure_reasons     = None
                 statistics._pending_all_failure_reasons = None
+                statistics._pending_failure_whys        = None
             return parses
 
         def commit_parses(form, parses):
@@ -2065,6 +2075,7 @@ def project_back(lexicons, parameters, statistics, progress=None, endless_ok=Fal
                     form.fuzzied = fuzzied
                     form.failure_reasons     = failure_memo.get(form.glyphs)
                     form.all_failure_reasons = all_failure_memo.get(form.glyphs)
+                    form.failure_whys        = failure_whys_memo.get(form.glyphs)
                     statistics.failed_parses.append(form)
             else:
                 # No fuzzied version: original behaviour.
@@ -2087,6 +2098,7 @@ def project_back(lexicons, parameters, statistics, progress=None, endless_ok=Fal
                     count_of_no_parses += 1
                     form.failure_reasons     = failure_memo.get(form.glyphs)
                     form.all_failure_reasons = all_failure_memo.get(form.glyphs)
+                    form.failure_whys        = failure_whys_memo.get(form.glyphs)
                     statistics.failed_parses.append(form)
                     if quirk is not None:
                         statistics.quirk_usage[quirk.id]['seen'] += 1
