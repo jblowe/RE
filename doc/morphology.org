@@ -831,6 +831,46 @@ On the =morphology= branch:
   of the word that fails (ᴸ) is told only if nothing else is. A phrase
   that parses still has every reading of each word with every other's
   (tang Xkoleː lase nio: 85 million).
+  (2026-12-06) At the root of a run those readings are kept word by
+  word, never multiplied out (=WordReadings=; a =Phrase= stands in the
+  reconstructions for them), with a morphology or without: tang
+  finishes. A canon that judges each word on its own places a phrase if
+  it places each word, or the phrase has no listed morph or morph
+  boundary; one where a morph may stand as a word, leaning on another
+  (SLAVIC's se), judges neighbours together, but only by what it reads
+  of each word (=Morphology.word_ways=: the slots of its analyses, and
+  of the morphs that may lean from it), so the parses of a word it reads
+  alike are placed as one (=make_tokenizer='s =fitting=). Each phrase of
+  every project and HALE73 has the readings and failure reasons it had.
+  A reading a phrase of another language shares, or that a phrase made
+  whole has, goes into the reconstructions as it is
+  (=share_phrase_readings=), so the sets are what they were; the rest
+  are the phrase's isolate. Two forms spelt alike in one language are
+  one Phrase, as their readings were one isolate's. The Isolates pane
+  shows a phrase's isolate word by word (each word with how many
+  readings it has, then its first eleven), and so a phrase made whole
+  whose readings are every combination of its words' (HALE73 tuk ˥tsə
+  ²tsjuwə ¹tsəm, 6 × 39 × 4); the sets XML lists a phrase's first two
+  million reconstructions (a reading under a MEL: pra ³wo ¹tʰjepɤ has
+  1,827,360 under C2023-09-14-ed), each with every form of its language
+  that has it as support, as its singleton had (syang ˥ke ˥ʃi and ˥kja
+  ˥ʃi, fuzzied, share readings). In the families a phrase gives the
+  readings they can show (=_phrase_parses=): for each root of its words
+  its first reading with that root and the one that recognises the most
+  morphs, and for each key of all its words that a form of another
+  language has, the first reading with it of each way its words' morphs
+  go; a phrase whose word may lean on another gives every reading. The
+  variants of a listed morph read from a blank cell (at most 16) are
+  counted a word at a time, and a phrase whose word the canon has no
+  place for, whatever its neighbours, says so of that word, after the
+  words before it (x tapati su, su a REFL bound to its word: "*ku: the
+  morph canon has no place for REFL"). Sets, isolates, families,
+  failures and notes are as they were on SLAVIC (morph, and its BIG
+  lexicons), ROMANCE (standard, PIWR), TOTO, DIS, VANUATU, DEMO93, test,
+  TGTM (C794, C796, and C2023-09-14-ed with its nine languages, broad
+  MELs and fuzzying) and HALE73; under C2023-09-14-ed which of two
+  entries alike (tag ³toː reach, twice) stands for both in a set is not
+  fixed, run to run, as it was not.
 - Morphology table and morph canon :: the =<morphology>= section as in
   section 2 (with =<slot name="ROOT" shape="…"/>= for the shape a root
   must have: see Root shape, below), read with the table and written
