@@ -1,14 +1,24 @@
 """The web's Interactive pane draws a failed form's reasons as a tree of the
 paths, from the facts the parse kept (parse_failures.Why), whatever the
-table's ids look like; sets.xml gives each reason its kind."""
+table's ids look like; sets.xml gives each reason its kind, and says why the
+form has no parse as REgtk's popover does (explain_failures), which the
+Failures tab and the Interactive pane show."""
 
 import html
+import os
 
 import lxml.etree as ET
+import pytest
 
 import routes
 import serialize
+import xslt
 from .test_explain_failures import failed
+
+
+@pytest.fixture(autouse=True)
+def _styles(repo_root):
+    xslt.STYLES_DIR = os.path.join(repo_root, 'styles')
 
 
 def tree(form, rows=()):
@@ -49,3 +59,20 @@ def test_sets_xml_gives_each_reason_its_kind():
     (reason,) = root.findall('rfx/reasons/reason')
     assert (reason.get('kind'), reason.text) == (
         'left-context', "'p' p + 'a' a + q 'q' + 'a' : left context i fails")
+
+
+def failures_tab(form):
+    root = ET.Element('sets')
+    serialize.add_entry(ET.SubElement(root, 'failures'), form, 1)
+    return xslt.xml_to_html_from_tree(ET.ElementTree(root), 'failures2html.xsl'), root
+
+
+def test_sets_xml_says_why_as_the_popover_does():
+    _, root = failures_tab(failed('paqa', [('q', 'i_', 'C', 'q', 'q')]))
+    (why,) = root.findall('failures/rfx/why')
+    assert dict(why.find('form').attrib) == {'before': 'pa', 'seg': 'q', 'rest': 'a', 'of': 'lx'}
+    assert ET.tostring(why.find('head'), encoding='unicode') == (
+        '<head>The parse stopped at <seg>q</seg>: no row may read it here.</head>')
+    assert [(row.get('id'), row.text) for row in why.iter('row')] == [('q', 'q *q')]
+    assert [(chip.text, chip.get('ids')) for chip in why.iter('chip')] == [('p', 'p'), ('a', 'a')]
+

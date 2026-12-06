@@ -432,7 +432,81 @@ def add_entry(root, form, number):
             if kinds.get(r):
                 reason_el.set('kind', kinds[r])
             reason_el.text = r
+    why = why_element(form)
+    if why is not None:
+        rfx.append(why)
     return
+
+
+def pieces_into(element, pieces):
+    """pieces (see explain_failures) as element's content: text, <seg> (the
+    segment where the parse stopped), <row id proto> (a row of the table,
+    its label the text) and <tt> (letters of the table's own)."""
+    import explain_failures             # (it imports RE, by parse_failures)
+    last = None
+    for piece in pieces:
+        if isinstance(piece, str):
+            if last is None:
+                element.text = (element.text or '') + piece
+            else:
+                last.tail = (last.tail or '') + piece
+            continue
+        if piece[0] == 'segment':
+            last = ET.SubElement(element, 'seg')
+        elif piece[0] == 'row':
+            last = ET.SubElement(element, 'row', id=piece[1], proto=piece[2])
+        else:
+            last = ET.SubElement(element, 'tt')
+        last.text = (explain_failures.row_label(piece[1], piece[2]) if piece[0] == 'row'
+                     else piece[1])
+    return element
+
+
+def form_tag(form):
+    """The element of form's <rfx> (add_entry) that is form.glyphs."""
+    return ('lxf' if isinstance(form, RE.FuzzyForm) else
+            'lxq' if isinstance(form, RE.QuirkyForm) else 'lx')
+
+
+def why_element(form):
+    """<why>: what explain_failures says of form, failed (its failure_whys),
+    or None if nothing is known:
+      <form before seg rest [reached="yes"] [of]/>  the text parsed, split
+          where the parse stopped (reached: the parse read the rest); of: the
+          element of the <rfx> it is (form_tag), unless rules changed it
+      <head>     the one sentence of what went wrong
+      <strip><syl slot>…</strip>    the syllables, when the canon is why
+      <caption>, <item><what/><says/></item>…   what the segment could be
+      <read><chip ids>…</read>      what was read before it"""
+    import explain_failures             # (it imports RE, by parse_failures)
+    failure = getattr(form, 'failure_whys', None)
+    if failure is None or not failure.whys:
+        return None
+    explanation = explain_failures.explain(form.language, failure)
+    why = ET.Element('why')
+    parts = explain_failures.form_parts(failure.text, failure)
+    if parts is not None:
+        before, segment, rest, reached = parts
+        attributes = {'reached': 'yes'} if reached else {}
+        if failure.text == RE.boundary_text(form.glyphs):
+            attributes['of'] = form_tag(form)
+        ET.SubElement(why, 'form', before=before, seg=segment, rest=rest, **attributes)
+    pieces_into(ET.SubElement(why, 'head'), explanation.head)
+    if explanation.strip:
+        strip = ET.SubElement(why, 'strip')
+        for text, slot in explanation.strip:
+            ET.SubElement(strip, 'syl', slot=slot).text = text
+    if explanation.items:
+        pieces_into(ET.SubElement(why, 'caption'), explanation.caption)
+        for what, says in explanation.items:
+            item = ET.SubElement(why, 'item')
+            pieces_into(ET.SubElement(item, 'what'), what)
+            pieces_into(ET.SubElement(item, 'says'), says)
+    if explanation.read:
+        read = ET.SubElement(why, 'read')
+        for text, ids in explanation.read:
+            ET.SubElement(read, 'chip', ids=ids).text = text
+    return why
 
 
 def render_sets(forms, sets, languages, set_type, integer_ids=False):
