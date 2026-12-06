@@ -940,3 +940,13 @@ def test_the_panes_keep_their_sort_when_filled_again():
     assert [(row[0], row[1]) for row in index.sorted] == [
         ('Exception: x kapi (to cap) → ‡kapa', 2), ('Exception: y tapu (to tap) → ‡tapa', 1)]
     assert index.view.get_model() is index.sorted
+
+
+def test_the_morphs_are_closed_till_opened_and_close_with_the_morphology():
+    w = widget(read_xml())
+    assert not w.morph_sheet.get_expanded() and not w.slot_canon.get_expanded()
+    w.set_expanded(True)
+    w.morph_sheet.set_expanded(True)
+    w.slot_canon.set_expanded(True)
+    w.set_expanded(False)               # an open sheet inside would keep its room
+    assert not w.morph_sheet.get_expanded() and not w.slot_canon.get_expanded()

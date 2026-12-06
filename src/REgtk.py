@@ -153,6 +153,7 @@ def normalized_row(row, norm=None):
 class SyllableCanonWidget(Gtk.Expander):
     def __init__(self, syllable_canon, status_bar):
         super().__init__(label='Syllable Canon')
+        closes_inside(self)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.add(box)
         self.regex_entry = Entry(syllable_canon.regex.pattern, status_bar)
@@ -558,6 +559,22 @@ def natural_compare(model, row1, row2, outer_model):
     value1 = natural_sort_key(model.get_value(row1, sort_column))
     value2 = natural_sort_key(model.get_value(row2, sort_column))
     return (value1 > value2) - (value1 < value2)
+
+def closes_inside(expander):
+    """Closing expander closes the expanders inside it, so they are closed
+    when it opens again; an open sheet inside a closed expander would keep
+    asking for room, a gap under the expander (see ExpandableSheet)."""
+    def inside(widget):
+        for child in widget.get_children() if isinstance(widget, Gtk.Container) else ():
+            if isinstance(child, Gtk.Expander):
+                yield child
+            yield from inside(child)
+
+    def on_expanded(widget, _spec):
+        if not widget.get_expanded():
+            for inner in inside(widget):
+                inner.set_expanded(False)
+    expander.connect('notify::expanded', on_expanded)
 
 class ExpandableSheet(Gtk.Expander):
     def __init__(self, column_names, store, name, on_change=lambda: None):
@@ -1044,7 +1061,6 @@ class MorphSheet(ExpandableSheet, DisableableRowsMixin):
                 column.get_button().set_tooltip_text(
                     'Listed reflexes, where they are not regular (comma-separated): '
                     'matched whole wherever the slot canon can place the morph')
-        self.set_expanded(True)
 
     def _opaque_cell(self, column, cell, model, iter_, data=None):
         cell.set_property('active', model.get_value(iter_, self.OPAQUE) == 'yes')
@@ -1096,6 +1112,7 @@ class MorphologyWidget(Gtk.Expander):
     """The table's morphology: its slots (SlotGrid), then its morphs."""
     def __init__(self, morph, languages, status_bar):
         super().__init__(label='Morphology')
+        closes_inside(self)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.add(box)
         self.slot_grid = SlotGrid(morph, lambda: status_bar.add_dirty('morphology'))
