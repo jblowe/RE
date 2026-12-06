@@ -747,4 +747,5 @@ def test_the_run_menu(window):
     menus = {item.get_label(): [sub.get_label() for sub in item.get_submenu().get_children()]
              for item in menu_bar.get_children()}
     assert menus['Run'] == ['Batch All Upstream', 'Run Setup…', '', 'Compare with Previous Run…']
-    assert not any('compare' in item.lower() for item in menus['View'] if item and 'Tables' not in item)
+    # View keeps it too, where it was
+    assert menus['View'][:2] == ['Show quick compare…', 'Compare Tables…']

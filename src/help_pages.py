@@ -513,6 +513,7 @@ START = [
         'when, in how long, and how many sets were gained and lost since the previous run '
         '(click that to compare). What it made is counted in the Log.',
         'Change the tables, run again, and compare: <b>Run ▸ Compare with Previous Run…</b> '
+        '(or <b>View ▸ Show quick compare…</b>, the same) '
         'lists the sets lost and gained since the previous run (also after changing the '
         'languages, MEL or fuzzy file). The last run is kept, so the next one is compared '
         'with it, when both reconstruct the same proto-language at the top.']),
@@ -1110,8 +1111,8 @@ RESULTS_PAGE = [
                         'none show what may be unneeded.')]),
     Heading('More views'),
     Bullets([
-        '<b>Run ▸ Compare with Previous Run…</b>: sets lost and gained since the previous '
-        'run.',
+        '<b>Run ▸ Compare with Previous Run…</b> (or <b>View ▸ Show quick compare…</b>): '
+        'sets lost and gained since the previous run.',
         '<b>View ▸ Show sets indexed by lexicons…</b>: each attested form with the sets it is '
         'in.',
         '<b>View ▸ Etymological Dictionary…</b>: the sets of the last run laid out as an '

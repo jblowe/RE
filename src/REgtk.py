@@ -3329,6 +3329,9 @@ class REMenuBar(Gtk.MenuBar):
                  lambda _, kind=kind, write=write: self.window.export_csv(kind, write), None)
                 for label, kind, _, write in csv_kinds],
             "View": [
+                # the same as Run ▸ Compare with Previous Run…, where users
+                # have long found it
+                ("Show quick compare…", self.window.show_quick_compare, None),
                 ("Compare Tables…", self.window.show_compare_tables, None),
                 ("Overlapping Sets…", self.window.show_overlaps, None),
                 ("Etymological Dictionary…", self.window.show_dictionary, None),
