@@ -11,6 +11,9 @@
        no effect on a file that has no diff annotations -->
   <xsl:include href="diff-common.xsl"/>
 
+  <!-- why a failure has no parse, as RE says it (the <why> of its <rfx>) -->
+  <xsl:include href="failure-why.xsl"/>
+
   <!--
     linkify-rcn: split a space-separated rcn string into individual
     <a class="rcn-link"> elements so each correspondence ID is clickable.
@@ -319,16 +322,14 @@
                     data-reflex="{lx}"
                     data-gloss="{gl}"
                     title="Load in Interactive tab">
+                <xsl:call-template name="parsed"><xsl:with-param name="tag" select="'lx'"/></xsl:call-template>
                 <xsl:choose>
                   <xsl:when test="lxf">
-                    <xsl:value-of select="lx"/>
-                    <small style="color:#888;"> &#187; <xsl:value-of select="lxf"/></small>
+                    <small style="color:#888;"> &#187; <xsl:call-template name="parsed"><xsl:with-param name="tag" select="'lxf'"/></xsl:call-template></small>
                   </xsl:when>
                   <xsl:when test="lxq">
-                    <xsl:value-of select="lx"/>
-                    <small style="color:#888;"> &#8674; <xsl:value-of select="lxq"/></small>
+                    <small style="color:#888;"> &#8674; <xsl:call-template name="parsed"><xsl:with-param name="tag" select="'lxq'"/></xsl:call-template></small>
                   </xsl:when>
-                  <xsl:otherwise><xsl:value-of select="lx"/></xsl:otherwise>
                 </xsl:choose>
               </span>
             </td>
@@ -346,22 +347,49 @@
             <td class="col-reasons">
               <xsl:call-template name="dattrs"><xsl:with-param name="f" select="'reasons'"/><xsl:with-param name="base" select="'col-reasons'"/></xsl:call-template>
               <xsl:call-template name="dold"><xsl:with-param name="f" select="'reasons'"/></xsl:call-template>
-              <xsl:for-each select="reasons/reason">
-                <span>
-                  <!-- the reason's kind, as RE gives it (parse_failures.kind_name);
-                       a sets.xml written before RE gave it has none -->
-                  <xsl:attribute name="class"><xsl:text>iso-badge iso-fail-reason</xsl:text><xsl:if test="@kind"> fail-<xsl:value-of select="@kind"/></xsl:if></xsl:attribute>
-                  <xsl:value-of select="."/>
-                </span>
-              </xsl:for-each>
-              <xsl:if test="not(reasons/reason)">
-                <span class="text-muted" style="font-size:0.85em;">—</span>
-              </xsl:if>
+              <xsl:choose>
+                <!-- the one sentence of what went wrong; a click opens the rest
+                     (in the cell: the table is sortable, so no row of its own) -->
+                <xsl:when test="why">
+                  <details class="fail-why">
+                    <summary><xsl:apply-templates select="why/head/node()" mode="why"/></summary>
+                    <xsl:for-each select="why"><xsl:call-template name="why-details"/></xsl:for-each>
+                    <div class="fail-cap">Reasons</div>
+                    <xsl:call-template name="reason-badges"/>
+                  </details>
+                </xsl:when>
+                <xsl:otherwise><xsl:call-template name="reason-badges"/></xsl:otherwise>
+              </xsl:choose>
             </td>
           </tr>
         </xsl:for-each>
       </tbody>
     </table>
+  </xsl:template>
+
+  <!-- the text of the <rfx>'s element $tag (lx, lxf or lxq), the segment
+       where its parse stopped marked if it is the text parsed -->
+  <xsl:template name="parsed">
+    <xsl:param name="tag"/>
+    <xsl:choose>
+      <xsl:when test="why/form[@of = $tag]"><xsl:apply-templates select="why/form" mode="why"/></xsl:when>
+      <xsl:otherwise><xsl:value-of select="*[name() = $tag]"/></xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
+  <!-- the reasons of the <rfx> as RE lists them -->
+  <xsl:template name="reason-badges">
+    <xsl:for-each select="reasons/reason">
+      <span>
+        <!-- the reason's kind, as RE gives it (parse_failures.kind_name);
+             a sets.xml written before RE gave it has none -->
+        <xsl:attribute name="class"><xsl:text>iso-badge iso-fail-reason</xsl:text><xsl:if test="@kind"> fail-<xsl:value-of select="@kind"/></xsl:if></xsl:attribute>
+        <xsl:value-of select="."/>
+      </span>
+    </xsl:for-each>
+    <xsl:if test="not(reasons/reason)">
+      <span class="text-muted" style="font-size:0.85em;">—</span>
+    </xsl:if>
   </xsl:template>
 
 </xsl:stylesheet>

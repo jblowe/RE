@@ -76,3 +76,22 @@ def test_sets_xml_says_why_as_the_popover_does():
     assert [(row.get('id'), row.text) for row in why.iter('row')] == [('q', 'q *q')]
     assert [(chip.text, chip.get('ids')) for chip in why.iter('chip')] == [('p', 'p'), ('a', 'a')]
 
+
+def test_the_failures_tab_marks_the_segment_and_says_why():
+    drawn, _ = failures_tab(failed('paqa', [('q', 'i_', 'C', 'q', 'q')]))
+    assert 'title="Load in Interactive tab">pa<span class="fail-seg">q</span><span class="fail-rest">a</span></span>' in drawn
+    assert ('<details class="fail-why"><summary>The parse stopped at <span class="fail-seg">q</span>: '
+            'no row may read it here.</summary>') in drawn
+    assert '<div><a class="rcn-link" href="#" data-corr-id="q">q *q</a></div>' in drawn
+    assert '<span class="iso-badge iso-fail-reason fail-left-context">' in drawn   # the reasons too
+
+
+def test_a_form_rules_changed_is_said_as_parsed():
+    form = failed('paqa', [('q', 'i_', 'C', 'q', 'q')])
+    form.glyphs = 'baqa'                        # as written, before the rules
+    drawn, root = failures_tab(form)
+    assert root.find('failures/rfx/why/form').get('of') is None
+    assert 'title="Load in Interactive tab">baqa</span>' in drawn
+    assert ('Parsed as pa<span class="fail-seg">q</span><span class="fail-rest">a</span>, '
+            'after the rules') in drawn
+

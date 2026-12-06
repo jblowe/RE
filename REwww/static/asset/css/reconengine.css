@@ -426,6 +426,32 @@ body.re-splitting-row    { cursor: row-resize !important; }
 .fail-panini          { background: #e2e3e5; color: #383d41; } /* grey    – Panini's principle         */
 .fail-more            { background: #f5f5f5; color: #555;    } /* lt-grey – "… and N more"             */
 
+/* ── Why a failure has no parse (failure-why.xsl: Failures table + Interactive) ─ */
+/* The segment where the parse stopped, red as in REgtk's Failed Parses pane;
+   what the parse did not reach, dim. */
+.fail-seg  { color: #c01c28; text-decoration: underline wavy #c01c28;
+             text-decoration-skip-ink: none; text-underline-offset: 2px; }
+.fail-rest { opacity: .5; }
+details.fail-why > summary { list-style: none; cursor: pointer; }
+details.fail-why > summary::-webkit-details-marker { display: none; }
+details.fail-why > summary::after { content: " \25B8  why"; color: #0d6efd; font-size: .85em;
+                                    white-space: nowrap; }
+details.fail-why[open] > summary::after { content: " \25BE  why"; }
+details.fail-why[open] > summary { margin-bottom: 4px; }
+.fail-cap   { font-size: .78em; color: #6c757d; margin: 6px 0 2px; }
+.fail-items { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px;
+              font-size: .92em; }
+.fail-chip  { display: inline-block; border: 1px solid #ced4da; border-radius: 4px;
+              padding: 0 6px; margin: 0 4px 2px 0; }
+.fail-chip small { color: #6c757d; }
+table.fail-strip { border-collapse: collapse; }
+table.fail-strip td { padding: 0 6px 0 0; text-align: center; border: 0; }
+.fail-slots td { font-size: .75em; color: #6c757d; }
+.fail-slots td.fail-seg-slot { color: #c01c28; }
+/* letters of the table's own: monospace, not Bootstrap's pink, which would
+   vie with the segment's red */
+details.fail-why code { color: inherit; }
+
 /* ── ToC fuzzy from-forms ─────────────────────────────────────────────────── */
 /* ">>" marks "comes from": the ToC daughter form accepts input from the
    original lexicon form shown to its right.
