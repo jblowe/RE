@@ -44,6 +44,7 @@ from gtk_overlaps import OverlapsWindow
 from gtk_dictionary import DictionaryWindow
 import gtk_endless
 import gtk_failures
+import explain_failures
 import app_nap
 import mel_edit
 
@@ -1490,7 +1491,7 @@ class FailedParsesWidget(Pane):
         x, y = self.view.convert_bin_window_to_widget_coords(area.x, area.y)
         rect = Gdk.Rectangle()
         rect.x, rect.y, rect.width, rect.height = x, y, area.width, area.height
-        span = gtk_failures.marked(failure)
+        span = explain_failures.marked(failure)
         if span is None or failure.text != RE.boundary_text(form.glyphs):
             return rect
         prefix = '‡' if isinstance(form, RE.QuirkyForm) else ''
