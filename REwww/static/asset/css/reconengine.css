@@ -448,9 +448,10 @@ table.fail-strip { border-collapse: collapse; }
 table.fail-strip td { padding: 0 6px 0 0; text-align: center; border: 0; }
 .fail-slots td { font-size: .75em; color: #6c757d; }
 .fail-slots td.fail-seg-slot { color: #c01c28; }
+.fail-explanation { margin-bottom: 8px; }
 /* letters of the table's own: monospace, not Bootstrap's pink, which would
    vie with the segment's red */
-details.fail-why code { color: inherit; }
+details.fail-why code, .fail-explanation code { color: inherit; }
 
 /* ── ToC fuzzy from-forms ─────────────────────────────────────────────────── */
 /* ">>" marks "comes from": the ToC daughter form accepts input from the

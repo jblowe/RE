@@ -23,6 +23,7 @@ import xslt
 import projects as proj_module
 import runlog
 import run_compare
+import serialize
 from utils import (find_candidates, spec_display, spec_for_storage,
                    read_protolanguage_from_correspondences,
                    list_attested_languages)
@@ -427,15 +428,23 @@ def _build_process_html(debug_notes, notes, failed_parses=None):
     # (language, glyphs) → all-depths {pos: [reasons]} for the full tree table.
     # Falls back to the deepest-only flat list when all_failure_reasons is absent.
     # The facts the reasons tell (parse_failures.Failure) draw the tree.
+    # What is said of a failed form (its <why>, as the Failures tab says it)
+    # goes over the tree.
     all_fail_map  = {}
     flat_fail_map = {}
     whys_map      = {}
+    why_map       = {}
     for form in (failed_parses or []):
         key = (form.language, form.glyphs)
         if key not in all_fail_map:
             all_fail_map[key]  = getattr(form, 'all_failure_reasons', None) or {}
             flat_fail_map[key] = form.failure_reasons or []
             whys_map[key]      = getattr(form, 'failure_whys', None)
+            why_map[key]       = serialize.why_element(form)
+
+    def why_html(why, part):
+        return xslt.xml_to_html_from_tree(ET.ElementTree(why), 'why2html.xsl',
+                                          {'part': part}).strip()
 
     n_parsing = sum(1 for n in debug_notes if n.startswith('!Parsing '))
     parts = ['<div class="interactive-process-body">']
@@ -448,7 +457,10 @@ def _build_process_html(debug_notes, notes, failed_parses=None):
     def flush():
         if cur['lang'] is None:
             return
-        label = f'<strong>{esc(cur["lang"])}</strong> {esc(cur["glyphs"])}'
+        why = None if cur['parses'] else why_map.get((cur['lang'], cur['glyphs']))
+        marked = why is not None and why.find('form[@of]') is not None
+        label = (f'<strong>{esc(cur["lang"])}</strong> '
+                 + (why_html(why, 'form') if marked else esc(cur["glyphs"])))
         if cur['gloss']:
             label += f' <em class="text-secondary">{esc(cur["gloss"])}</em>'
         parts.append(
@@ -522,6 +534,8 @@ def _build_process_html(debug_notes, notes, failed_parses=None):
             flat       = flat_fail_map.get(key, [])
             # Prefer the rich all-depths data; fall back to the deepest-only list
             reasons_by_depth = all_depths or ({0: flat} if flat else {})
+            if why is not None:
+                parts.append(why_html(why, 'explanation'))
             tree_html = _render_tree_table(reasons_by_depth, esc, whys_map.get(key))
             if tree_html:
                 parts.append(tree_html)

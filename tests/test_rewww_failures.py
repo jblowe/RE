@@ -95,3 +95,12 @@ def test_a_form_rules_changed_is_said_as_parsed():
     assert ('Parsed as pa<span class="fail-seg">q</span><span class="fail-rest">a</span>, '
             'after the rules') in drawn
 
+
+def test_the_interactive_pane_says_why_over_the_tree():
+    form = failed('paqa', [('q', 'i_', 'C', 'q', 'q')])
+    drawn = routes._build_process_html(['!Parsing x paqa\tgloss'], [], [form])
+    assert ('<div class="process-form-label"><strong>x</strong> '
+            'pa<span class="fail-seg">q</span><span class="fail-rest">a</span>') in drawn
+    said = drawn.index('<div class="fail-explanation">')
+    assert drawn.index('The parse stopped at', said) < drawn.index('process-tree-table')
+    assert 'Read so far' not in drawn                # the tree shows it
