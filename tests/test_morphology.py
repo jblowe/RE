@@ -253,6 +253,19 @@ def test_a_morph_bound_as_a_word_stands_beyond_a_space_with_no_root():
         [(ROOT, 'END', ROOT), (ROOT, ROOT)]
 
 
+def test_a_phrase_parsed_a_word_at_a_time_is_placed_whole():
+    # x su is REFL only, listed: a word of its own after tapati, but alone,
+    # with no root, no word (as bcs se of bojati se)
+    m = a_morphology(canon='ROOT SFX? END? REFL?',
+                     morphs=[Morph('INF', 'END', 'infinitive', 'ti', {}),
+                             Morph('REFL', 'REFL', 'reflexive', 'ku', {'x': ['su']})],
+                     kinds={'END': 'inflection', 'REFL': 'inflection'},
+                     bounds={'REFL': 'affix word'})
+    x = tokenizer(parameters(morph=m), 'x')
+    assert x('tapati su') == {'t a p a t i # REFL'}
+    assert x('su') == set()
+
+
 def test_a_slot_bound_only_beyond_a_boundary_is_not_read_inside_a_word():
     m = with_refl('word')
     assert all('REFL' not in a for a in slots(m, cs_of('tapatiku')))

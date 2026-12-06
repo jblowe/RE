@@ -94,6 +94,28 @@ def test_a_word_that_cannot_end_says_so():
     assert failed.failure_reasons
 
 
+def test_a_phrase_is_its_words_readings_in_every_combination():
+    # parsed a word at a time: t is also *d
+    rows = [('d', '', 'C', 'd', 't')]
+    assert reconstructions('pata ti', parameters(rows)) == {
+        ('pata ti', ()), ('pada ti', ()), ('pata di', ()), ('pada di', ())}
+
+
+def test_a_phrase_says_why_its_first_word_with_no_parse_has_none():
+    # as the search of the whole phrase did, but the words before it, which
+    # parse, are the text they take, and their dead ends are not told
+    for form, place, reason in [
+            ('pata tixa pa', 7, "Constituent “xa pa” not found after 'pata ' + 't' t + 'i' i"),
+            ('pata tik pa', 8, "'pata ' + 't' t + 'i' i + 'k' k : "
+                               "the word cannot end before word boundary ' '"),
+            ('pat aki', 3, "'p' p + 'a' a + 't' t : the word cannot end before word boundary ' '")]:
+        lexicon = RE.Lexicon(LANGUAGE, [RE.ModernForm(LANGUAGE, form, 'gloss', 'x.1')])
+        _, statistics = RE.project_back([lexicon], parameters(), RE.Statistics())
+        (failed,) = statistics.failed_parses
+        assert failed.failure_reasons == [reason]
+        assert failed.all_failure_reasons == {place: [reason]}
+
+
 def test_a_reconstruction_divided_in_two_places_keeps_the_later_whatever_the_order(monkeypatch):
     # *t is nothing in x: pa-ki is *pat-ki or *pa-tki, one reconstruction;
     # the later division is kept, *t with the morph before, as a final

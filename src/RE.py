@@ -1645,14 +1645,20 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
     if chains and not endless_ok:
         raise EndlessParse(endless_text(chains, language))
 
-    def tokenize(form, statistics):
-        parses = set()
-        attempts = set()
-        form_length = len(form)
+    # a phrase is parsed a word at a time (tokenize): the parse of a word
+    # does not depend on the words before it, as a word boundary ends one
+    # word as the end of the form does and starts the next as the start of
+    # the form does (gen); but not where a reflex has a space in it
+    words_apart = not any(' ' in text for text in rule_map)
+    word_boundary = BOUNDARIES[' ']
+    word_parses = {}            # a word of a phrase -> its parses (search)
 
-        # a form with no parse is searched again with a ParseFailures, which
-        # each path's end is told to, to say why (see parse_failures)
-        failures = None
+    def search(form, failures=None, attempts=None):
+        """The parses of form, as the tuples of their correspondences: with
+        failures (a ParseFailures), told each end of a path, to say why
+        there is none; with attempts (Debug), each path that reached the
+        end of the form added to it."""
+        form_length = len(form)
 
         def gen(position, parse, last, lastlast, syllable_parse, last_slot, here=none_here):
             '''We generate context and "phonotactic" sensitive parses recursively,
@@ -1713,7 +1719,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
                     if match.partial is False:
                         found.append(())
                     elif failures:
-                        failures.canon_unmet(position, syllable_parse)
+                        failures.canon_unmet(position, syllable_parse, parse)
                     if Debug.debug:
                         attempts.add(tuple(parse))
                 elif failures:
@@ -1819,8 +1825,34 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
             return found
 
         rests = {}              # a state of gen -> its rests
-        parses.update(gen(0, [], parameters.table.initial_marker, None, '', None))
-        rests = None
+        return set(gen(0, [], parameters.table.initial_marker, None, '', None))
+
+    def of_word(word):
+        found = word_parses.get(word)
+        if found is None:
+            found = word_parses[word] = search(word)
+        return found
+
+    def tokenize(form, statistics):
+        attempts = set() if Debug.debug else None
+        # a form with no parse is searched again with a ParseFailures, which
+        # each path's end is told to, to say why (see parse_failures): a
+        # phrase, its first word with none, after the words before it
+        failures = None
+        words = (form.split(' ') if ' ' in form and words_apart and not Debug.debug
+                 else None)
+        if words is None:
+            parses = search(form, attempts=attempts)
+        else:
+            each = [of_word(word) for word in words]
+            parses = set()
+            if all(each):
+                for rests in itertools.product(*each):
+                    parse = list(rests[0])
+                    for rest in rests[1:]:
+                        parse.append(word_boundary)
+                        parse += rest
+                    parses.add(tuple(parse))
         if blank and parses:
             parses.update([v for p in list(parses) for v in regular_as_listed(p)])
         unplaced = set()
@@ -1829,9 +1861,17 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
             parses -= unplaced
         if not parses and not unplaced:
             # no parse: the same search again, telling why each path ends
-            failures = parse_failures.ParseFailures(form, accessor, supra_segmentals, next_map,
-                                                    context_match_type, rule_map, token_lengths)
-            parses.update(gen(0, [], parameters.table.initial_marker, None, '', None))
+            if words is None:
+                at, before, after = form, '', ''
+            else:
+                n = next(n for n, found in enumerate(each) if not found)
+                at = words[n]
+                before = ''.join(word + ' ' for word in words[:n])
+                after = ''.join(' ' + word for word in words[n + 1:])
+            failures = parse_failures.ParseFailures(at, accessor, supra_segmentals, next_map,
+                                                    context_match_type, rule_map, token_lengths,
+                                                    before, after)
+            parses.update(search(at, failures, attempts))
         if Debug.debug:
             statistics.add_debug_note(f'{len(parses)} reconstructions generated')
             for p in attempts:

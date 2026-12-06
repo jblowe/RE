@@ -7,7 +7,15 @@ the search to tell each end to, only when it has no parse; the search takes
 the same paths, and finds the same parses (none). A reason is kept at the
 place in the form where its path ended: the deepest place's are the
 Failures table's (sets.xml), and every place's, deepest first, are the
-Interactive pane's parse tree."""
+Interactive pane's parse tree.
+
+A phrase is parsed a word at a time, and only its first word with no
+parse is searched again, as it would be in the phrase: its reasons begin
+with the words before it, as the text they take ("'kuŋ po ' + 150 'b' +
+'o' : left context ᴬ fails"), go on to the words after it, and are kept
+at their places in the phrase; and if a word after it is, that it cannot
+end before the word boundary. Those of the words before it, which do
+parse, are not told."""
 
 import operator
 
@@ -64,11 +72,17 @@ class ParseFailures:
     """The ends of the paths of one form's search, which the search tells
     as it meets them (place: a position in the form); reasons() then says
     why there is no parse. The tokenizer's tables are those the search
-    reads."""
+    reads. Of a word of a phrase (form), before: the words before it,
+    which parse, each with the space after it; after: the words after it,
+    each with the space before it."""
 
     def __init__(self, form, accessor, supra_segmentals, next_map, context_match_type,
-                 rule_map, token_lengths):
+                 rule_map, token_lengths, before='', after=''):
         self.form = form
+        self.before = before
+        self.after = after
+        # the end of form is, in the phrase, a word boundary
+        self.end = RE.BOUNDARIES[after[0]] if after else None
         self.accessor = accessor
         self.supra_segmentals = supra_segmentals
         self.next_map = next_map
@@ -86,8 +100,16 @@ class ParseFailures:
             if len(bucket) < MAX_REASONS:
                 bucket.append((kind, reason))
 
+    def taken(self, parse):
+        """The text the path has taken: the words before, then each
+        correspondence's ('' if none)."""
+        text = consumed(self.form, parse, self.accessor, self.supra_segmentals)
+        if self.before:
+            return f"'{self.before}'" + (f' + {text}' if text else '')
+        return text
+
     def left(self, parse):
-        return consumed(self.form, parse, self.accessor, self.supra_segmentals) or "''"
+        return self.taken(parse) or "''"
 
     def pruned(self, place, syllables):
         """The syllable canon ends a path here: what is told if nothing
@@ -96,14 +118,20 @@ class ParseFailures:
             self.deepest_pruned = (place, syllables)
 
     def blocked_at_end(self, place, parse, last):
+        if self.end is not None:
+            return self.no_end_before(place, parse, self.end)
         self.note(place, WORD_FINAL,
                   f"{self.left(parse)} : {last.id} blocked by Panini's principle at word-final")
 
-    def canon_unmet(self, place, syllables):
+    def canon_unmet(self, place, syllables, parse=()):
+        if self.end is not None:
+            return self.no_end_before(place, parse, self.end)
         self.note(place, SYLLABLES, f'Syllable structure not satisfied: {syllables}')
 
     def no_end(self, place, parse, last):
         """last's right context does not let the word end here."""
+        if self.end is not None:
+            return self.no_end_before(place, parse, self.end)
         last_label = last.id if last.id else 'word-initial'
         ctx_vals = ', '.join(last.context[1]) if last.context[1] else ''
         self.note(place, WORD_FINAL,
@@ -128,9 +156,9 @@ class ParseFailures:
                 break
             matched += [(c, end) for c in self.rule_map.get(form[place:end], ())]
         if not matched:
-            consumed_text = consumed(form, parse, self.accessor, self.supra_segmentals)
+            consumed_text = self.taken(parse)
             self.note(place, CONSTITUENT,
-                      f'Constituent “{form[place:]}” not found'
+                      f'Constituent “{form[place:] + self.after}” not found'
                       + (f' after {consumed_text}' if consumed_text else ''))
             return
         refused = {}                # (kind, left, text, right, why) -> [id]
@@ -141,7 +169,8 @@ class ParseFailures:
             if kind == PANINI:
                 ids = panini.setdefault(why, [])
             else:
-                right = f"'{form[end:]}'" if form[end:] else "''"
+                rest = form[end:] + self.after
+                right = f"'{rest}'" if rest else "''"
                 ids = refused.setdefault((kind, left, form[place:end], right, why), [])
             if c.id not in ids:
                 ids.append(c.id)
@@ -186,7 +215,7 @@ class ParseFailures:
             # check: tell where the deepest was
             pos, syll = self.deepest_pruned
             pos = max(pos, 0)
-            left, right = self.form[:pos], self.form[pos:]
+            left, right = self.before + self.form[:pos], self.form[pos:] + self.after
             left_q = f"'{left}'" if left else "''"
             right_q = f"'{right}'" if right else "''"
             syll_s = f" (syllable '{syll}')" if syll else ''
@@ -197,5 +226,5 @@ class ParseFailures:
             more = self.counts[place] - len(found)
             if more > 0:
                 found.append(f'… and {more} more')
-            every[place] = found
+            every[len(self.before) + place] = found
         return list(every[max(every)]), every
