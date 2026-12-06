@@ -899,8 +899,8 @@ FAMILIES_PAGE = [
          'Etymological Dictionary it is a subhead in the entry of each.'),
     Heading('What a family shows'),
     Bullets([
-        'Its key, and its meaning: its MEL’s glosses, or else its reflexes’ glosses, the '
-        'commonest first. “Meanings differ” marks words that only look alike: a stem family '
+        'Its key, and its meaning: its reflexes’ glosses, the commonest first (not its '
+        'MEL’s, which a broad MEL fills with glosses no reflex has). “Meanings differ” marks words that only look alike: a stem family '
         'whose sets, and reflexes in no set, fall into groups that share no gloss (*my-: '
         '*my ‘we’, *myti ‘to wash’), and a root family (or one holding compounds, whose '
         'meanings are their own) no two of whose reflexes share one. '
