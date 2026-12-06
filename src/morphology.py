@@ -343,6 +343,41 @@ class Morphology:
             found = self._placed[key] = bool(self._analyses_of_shape(shape, tuple(breaks)))
         return found
 
+    def word_ways(self, cs, breaks=(), supra=(), first=True, last=True):
+        """All the canon reads of a word of an entry of several to place the
+        entry (_analyses_of_shape), cs without its morph boundaries (breaks
+        where they were), first and last whether it is the entry's: for each
+        of its words between = (clitic boundaries), the slots of each of its
+        analyses with a root and of each as morphs that may stand there
+        leaning on the boundary before it, or after it (_piece_analyses), as
+        letters. Words of an entry that the canon may place the same ways
+        are alike in it (RE.make_tokenizer's fitting)."""
+        if not isinstance(supra, frozenset):
+            supra = frozenset(supra)
+        places = self._places.get(supra)
+        if places is None:
+            places = self._places[supra] = _Places(supra)
+        shape = tuple(map(places.__getitem__, cs))
+        letters = lambda analyses: frozenset(''.join(self._letter[slot] for (slot, _, _, _) in a)
+                                             for a in analyses)
+        spans, start = [], 0
+        for i, p in enumerate(shape):
+            if isinstance(p, RE.Boundary):
+                spans.append((start, i))
+                start = i + 1
+        spans.append((start, len(shape)))
+        found = []
+        for (start, end) in spans:
+            proto, at = shape[start:end], tuple(b - start for b in breaks if start < b < end)
+            before = (shape[start - 1].kind if start > 0 else None if first else 'word')
+            after = (shape[end].kind if end < len(shape) else None if last else 'word')
+            found.append((letters(self._word_analyses(proto, at)),
+                          letters(self._piece_analyses(proto, before, at))
+                          if self._apart and before else None,
+                          letters(self._piece_analyses(proto, after, at))
+                          if self._apart and after else None))
+        return tuple(found)
+
     def listed_correspondences(self, correspondences):
         """A Listed for each morph with listed reflexes, for a table of these
         correspondences (an Innovation for one with no proto-form): the same
@@ -1341,7 +1376,13 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     parses = []                      # (cs, breaks, way, forms)
     ways = {}                        # (shape, breaks) -> its number: the parses of a way are analysed once
     places = _Places(supra)
+    phrases = []                     # (a phrase kept word by word, its support)
     for cs, support in statistics.keys.items():
+        if isinstance(cs, RE.Phrase):
+            # (one in a set is in the families by its sets' readings)
+            if not set().union(*(readings.get(a, ()) for a in cs.attested_support)):
+                phrases.append((cs, list(support)))
+            continue
         if readings:
             support = [form for form in support if chosen_by_its_sets(form, cs)]
         shape = tuple(map(places.__getitem__, cs))
@@ -1363,6 +1404,9 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     def place(c):
         return (c.id, rows.get((c.id, c.proto_form), -1), c.proto_form)
     rows = row_order(morphology)
+    for cs, breaks, support in _phrase_parses(morphology, phrases, parses, supra, place):
+        shape = tuple(map(places.__getitem__, cs))
+        parses.append((cs, breaks, ways.setdefault((shape, breaks), len(ways)), support))
     letter = dict(zip(sorted({place(c) for c in places}), map(chr, itertools.count())))
     letter = {c: letter[place(c)] for c in places}
     parses.sort(key=lambda p: (len(p[0]), ''.join(map(letter.__getitem__, p[0])), p[1]))
@@ -1622,6 +1666,160 @@ def families(morphology, statistics, word_sets, associated_mels_table, only_with
     # the analyses of BIG SLAVIC's words, over a hundred MB, not kept with the morphology
     morphology._searched.clear()
     return result
+
+
+def _phrase_parses(morphology, phrases, parses, supra, place):
+    """(cs, breaks, support) of each reading the families can show of each
+    phrase kept word by word (RE.Phrase; phrases: [(Phrase, its support)]),
+    in place of every reading of it: tang Xkoleː lase nio has 85 million.
+    Where the canon judges each word of a phrase on its own
+    (RE.make_tokenizer's fitting), a reading's analyses are every
+    combination of its words', and its key at a level its words' keys one
+    after another. Of a phrase, a family takes, for each root of its words
+    (each_root), its first reading with that root (how, below) and the one
+    that recognises the most morphs (recognised: best, below); for each key
+    of all its words that a form of another language has too, the first
+    reading with it of each way its words' morphs go (Family.splits, which
+    nest_compounds and keys_under read); and no other key of all its words
+    makes a family. parses: the others' (cs, breaks, way, forms), whose
+    keys of more than one word are looked at. A phrase where a word may
+    lean on another (a morph standing as a word: SLAVIC's se) is judged
+    whole, and every reading of it taken. place(c): a correspondence's
+    place in the order of reconstructions (families')."""
+    found = []
+    if not phrases:
+        return found
+    levels = morphology.levels[1:]
+    places = _Places(supra)
+    boundary = RE.BOUNDARIES[' ']
+    sep = morphology._texts[boundary]
+
+    def order(cs):
+        return (len(cs), tuple(map(place, cs)))
+    # the keys of more than one word the others have: (level, number of
+    # words, the first word's) -> {key, as its words: their languages}
+    others = collections.defaultdict(lambda: collections.defaultdict(set))
+    for cs, breaks, _, forms in parses:
+        if boundary not in cs:
+            continue
+        shape = tuple(map(places.__getitem__, cs))
+        analyses = morphology._analyses_of_shape(shape, breaks)
+        languages = {form.language for form in forms}
+        for level in levels:
+            for key in morphology._key_texts(shape, analyses, level):
+                if sep in key:
+                    words = tuple(key.split(sep))
+                    others[level.name, len(words), words[0]][words] |= languages
+    entries = []        # (phrase, support, [each word's [(order, reading, shape, analyses)]])
+    for phrase, support in phrases:
+        readings = phrase.readings
+        if readings.leaning:
+            for product in readings.products:
+                for words in itertools.product(*product):
+                    found.append((RE.reading_of_words(words), readings.breaks_of(words), support))
+            continue
+        for product in readings.products:
+            each = []
+            for w, word in enumerate(product):
+                options = []
+                for reading in word:
+                    shape = tuple(map(places.__getitem__, reading))
+                    analyses = morphology._analyses_of_shape(shape, readings.breaks[w].get(reading, ()))
+                    if analyses:
+                        options.append((order(reading), reading, shape, analyses))
+                if not options:         # (a word the canon has no analysis of: no keys)
+                    break
+                options.sort(key=lambda option: option[0])
+                each.append(options)
+            else:
+                entries.append((phrase, support, each))
+    taken = [set() for _ in entries]    # each entry's readings, as its words'
+    for level in levels:
+        # each entry's words' keys: {key: [(order, reading, analysis)]}
+        keyed = []
+        for _, _, each in entries:
+            keyed.append([])
+            for options in each:
+                by_key = collections.defaultdict(list)
+                for o, reading, shape, analyses in options:
+                    for analysis, key in zip(analyses, morphology._key_texts(shape, analyses, level)):
+                        by_key[key].append((o, reading, analysis, shape))
+                keyed[-1].append(by_key)
+        shared = [set() for _ in entries]   # keys of all its words another language has
+        index = collections.defaultdict(list)   # (number of words, the first's key) -> [entry]
+        for n, ((phrase, _, _), words) in enumerate(zip(entries, keyed)):
+            for first in words[0]:
+                index[len(words), first].append(n)
+            for (_, _, first), keys in [(where, keys) for where, keys in others.items()
+                                        if where[0] == level.name and where[1] == len(words)
+                                        and where[2] in words[0]]:
+                for key, languages in keys.items():
+                    if languages - {phrase.language} and all(k in by_key for k, by_key
+                                                            in zip(key, words)):
+                        shared[n].add(key)
+        tried = set()
+        for bucket in index.values():
+            for a, b in itertools.combinations(bucket, 2):
+                if entries[a][0].language == entries[b][0].language or (a, b) in tried:
+                    continue
+                tried.add((a, b))
+                common = [mine.keys() & theirs.keys() for mine, theirs in zip(keyed[a], keyed[b])]
+                if all(common):
+                    for key in itertools.product(*common):
+                        shared[a].add(key)
+                        shared[b].add(key)
+        for n, ((_, _, each), words) in enumerate(zip(entries, keyed)):
+            firsts = [options[0][1] for options in each]
+
+            def with_word(w, reading, firsts=firsts):
+                return tuple(reading if v == w else first for v, first in enumerate(firsts))
+            if bare(level):
+                first, best = {}, {}    # root -> its first reading's (order, readings), best's
+                for w, by_key in enumerate(words):
+                    for key, uses in by_key.items():
+                        for o, reading, analysis, shape in uses:
+                            for root, morphs in _roots_of(key, analysis, shape, morphology._texts):
+                                readings_ = with_word(w, reading)
+                                at = order(RE.reading_of_words(readings_))
+                                if root not in first or at < first[root][0]:
+                                    first[root] = (at, readings_)
+                                if (root not in best
+                                        or (-morphs, at) < (-best[root][0], best[root][1])):
+                                    best[root] = (morphs, at, readings_)
+                taken[n].update(readings_ for _, readings_ in first.values())
+                taken[n].update(readings_ for _, _, readings_ in best.values())
+            for key in shared[n]:
+                # the first reading of each way its words' morphs go
+                each_way = []
+                for by_key, part in zip(words, key):
+                    by_slots = {}
+                    for o, reading, analysis, _ in by_key[part]:
+                        slots = tuple(slot for slot, _, _, _ in analysis)
+                        if slots not in by_slots or o < by_slots[slots][0]:
+                            by_slots[slots] = (o, reading)
+                    each_way.append([reading for _, reading in by_slots.values()])
+                taken[n].update(itertools.product(*each_way))
+    for (phrase, support, _), readings_ in zip(entries, taken):
+        for words in sorted(readings_, key=lambda words: order(RE.reading_of_words(words))):
+            found.append((RE.reading_of_words(words), phrase.readings.breaks_of(words), support))
+    return found
+
+
+def _roots_of(key, analysis, shape, texts):
+    """(root, the morphs of its word between =s) of each root of a word's
+    key at a root level (bare), of analysis, over shape: as each_root splits
+    a compound's key at its boundaries (texts: Morphology._texts)."""
+    words, last_end = [[]], None
+    for (slot, _, start, end) in analysis:
+        if last_end is not None and start > last_end:
+            words.append([])
+        words[-1].append(slot)
+        last_end = end
+    morphs = [len(word) for word in words if ROOT in word]
+    inner = {texts[p] for p in shape if isinstance(p, RE.Boundary)}
+    roots = (regex.split('[' + regex.escape(''.join(sorted(inner))) + ']', key) if inner
+             else [key])
+    return list(zip(roots, morphs)) if len(roots) == len(morphs) else []
 
 
 def _keys_projected(projected, wanted):

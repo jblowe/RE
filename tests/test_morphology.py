@@ -3,6 +3,7 @@ reconstruction into morphs, the keys of the levels above the word, reading
 and writing a table's <morphology> section, and the families made of
 reconstructions alike at a level."""
 
+import itertools
 import pickle
 import types
 
@@ -264,6 +265,39 @@ def test_a_phrase_parsed_a_word_at_a_time_is_placed_whole():
     x = tokenizer(parameters(morph=m), 'x')
     assert x('tapati su') == {'t a p a t i # REFL'}
     assert x('su') == set()
+
+
+def x_su(bound):
+    """x su is REFL only, listed, as bound as bound."""
+    return a_morphology(canon='ROOT SFX? END? REFL?',
+                        morphs=[Morph('INF', 'END', 'infinitive', 'ti', {}),
+                                Morph('REFL', 'REFL', 'reflexive', 'ku', {'x': ['su']})],
+                        kinds={'END': 'inflection', 'REFL': 'inflection'},
+                        bounds={'REFL': bound})
+
+
+def project_x(form, m):
+    lexicon = RE.Lexicon('x', [RE.ModernForm('x', form, 'g', 'x.1')])
+    return RE.project_back([lexicon], parameters(morph=m), RE.Statistics(), words=True)
+
+
+def test_a_phrase_with_a_word_leaning_on_another_is_judged_whole_and_kept_word_by_word():
+    (phrase,), _ = project_x('tapati su', x_su('affix word'))
+    assert isinstance(phrase, RE.Phrase) and phrase.readings.leaning
+    assert {' '.join(c.id for c in RE.reading_of_words(words))
+            for product in phrase.readings.products
+            for words in itertools.product(*product)} == {'t a p a t i # REFL'}
+
+
+def test_a_phrase_with_a_word_the_canon_has_no_place_for_says_which():
+    # su, bound to the word before it, is no word alone: the failure is that
+    # word's, after the text of the words before it
+    reconstructions, statistics = project_x('tapati su', x_su('affix'))
+    assert not reconstructions
+    (failed,) = statistics.failed_parses
+    assert failed.failure_reasons == ['*ku: the morph canon has no place for REFL']
+    assert failed.failure_whys.before == 'tapati '
+    assert [(why.place, why.end) for why in failed.failure_whys.whys] == [(7, 9)]
 
 
 def test_a_slot_bound_only_beyond_a_boundary_is_not_read_inside_a_word():

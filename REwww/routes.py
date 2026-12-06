@@ -786,6 +786,10 @@ def api_run():
                 for _af in _pf.attested_support:
                     _raw_rcn_langs.setdefault(_rcn_str, set()).add(_af.language)
             for (_corr, _sf, _att, _mel) in B.statistics.singleton_support:
+                if isinstance(_corr, RE.Phrase):
+                    # a phrase's readings kept word by word: those another
+                    # language has too are reconstructions of their own
+                    continue
                 _rcn_str = RE.correspondences_as_ids(_corr).strip()
                 for _af in _att:
                     _raw_rcn_langs.setdefault(_rcn_str, set()).add(_af.language)

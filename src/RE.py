@@ -1,4 +1,6 @@
+import heapq
 import itertools
+import math
 import operator
 import read
 import regex as re
@@ -6,6 +8,7 @@ import os
 import sys
 import serialize
 import collections
+import dataclasses
 import mel
 import utils
 import overlaps
@@ -550,6 +553,107 @@ class FuzzyForm(AlternateForm):
 
     def __str__(self):
         return f'{str(self.actual)} (fuzzied to {self.glyphs})'
+
+class WordReadings:
+    """A phrase's readings word by word, for a phrase is read a word at a
+    time and every combination of its words' readings is one of it: tang
+    Xkoleː lase nio has 1,040 × 224 × 367, 85 million, too many to make
+    (project_back, with words). products: each a tuple of one {reading:
+    how many parses give it} per word, every combination of a reading of
+    each word of one product a reading of the phrase, no two products
+    giving the same one (most phrases have one: see without); words: the
+    phrase's words, as they were parsed; breaks: of each word,
+    {reading: where its morph boundaries are}, of those the form marks some
+    in (see without_morph_boundaries); leaning: whether a word may lean on
+    another (a morph standing as a word: make_tokenizer's fitting), so
+    that the canon judges the words together."""
+    def __init__(self, products, words, breaks=None, leaning=False):
+        self.products = products
+        self.words = words
+        self.breaks = breaks if breaks is not None else [{} for _ in words]
+        self.leaning = leaning
+
+    def breaks_of(self, words):
+        """Where the morph boundaries of the reading of these words (one
+        reading of each) are: each word's, after the words before it."""
+        found, at = [], 0
+        for marked, word in zip(self.breaks, words):
+            found += [b + at for b in marked.get(word, ())]
+            at += len(word) + 1
+        return tuple(found)
+
+    def parses(self):
+        """How many parses give these readings."""
+        return sum(math.prod(sum(word.values()) for word in product)
+                   for product in self.products)
+
+    def count(self):
+        """How many readings these are."""
+        return sum(math.prod(map(len, product)) for product in self.products)
+
+    def without(self, others):
+        """These readings but those of others (WordReadings): a form
+        fuzzying changed is not given again fuzzied a reading it gives as
+        it is (project_back)."""
+        products = self.products
+        for other in others:
+            if len(other.words) == len(self.words):
+                for theirs in other.products:
+                    products = [rest for mine in products for rest in _less(mine, theirs)]
+        return WordReadings(products, self.words, self.breaks, self.leaning)
+
+def _less(mine, theirs):
+    """The readings of product mine but those of product theirs, as
+    products giving no reading twice: those whose first word's reading
+    theirs has not; of the rest, those whose second's it has not; and so on."""
+    found = []
+    agreeing = []           # mine's words before the one at hand, less what theirs has not
+    for i, (word, their_word) in enumerate(zip(mine, theirs)):
+        rest = {reading: n for reading, n in word.items() if reading not in their_word}
+        if rest:
+            found.append((*agreeing, rest, *mine[i + 1:]))
+        common = {reading: n for reading, n in word.items() if reading in their_word}
+        if not common:
+            return found
+        agreeing.append(common)
+    return found
+
+class Phrase:
+    """A phrase's readings, kept word by word (WordReadings): in a run's
+    reconstructions (project_back, with words), a key in place of each of
+    them, their support the form's, wrapped as its readings' would be
+    (support). The readings a phrase of another language shares with it
+    are in the reconstructions too, as any reading is
+    (share_phrase_readings); a Phrase is a singleton (create_sets) for its
+    isolate to show (extract_isolates). forms: those spelt alike, of one
+    language, each with the same readings, for the same phrase twice is no
+    set (add)."""
+    def __init__(self, form, readings, history):
+        self.form = form
+        self.forms = [form]
+        self.language = form.language
+        self.readings = readings
+        self.history = history
+        self.support = self._support(form)
+
+    def _support(self, form):
+        return form if self.history == [] else Stage0Form(form, self.history)
+
+    def add(self, form):
+        """Another form with these readings; its support."""
+        self.forms.append(form)
+        return self._support(form)
+
+    @property
+    def attested_support(self):
+        return set().union(*(form.attested_support for form in self.forms))
+
+    def supports(self, n):
+        """What a reading of it that n parses give has as support from its
+        forms, as project_back's commit_parses would put it."""
+        if self.history == []:
+            return [form for form in self.forms for _ in range(n)]
+        return [Stage0Form(form, self.history) for form in self.forms for _ in range(n)]
 
 class ProjectSettings:
     def __init__(self, directory_path, mel_filename, attested, proto_languages,
@@ -1652,7 +1756,8 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
     # the form does (gen); but not where a reflex has a space in it
     words_apart = not any(' ' in text for text in rule_map)
     word_boundary = BOUNDARIES[' ']
-    word_parses = {}            # a word of a phrase -> its parses (search)
+    word_parses = {}            # a word of a phrase -> its parses (of_word)
+    word_ways = {}              # (a parse of a word of a phrase, first, last) -> what the canon reads of it (fitting)
 
     def search(form, failures=None, attempts=None):
         """The parses of form, as the tuples of their correspondences: with
@@ -1829,10 +1934,135 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
         return set(gen(0, [], parameters.table.initial_marker, None, '', None))
 
     def of_word(word):
+        """A word of a phrase's parses: search's, and with a listed morph
+        blank here, as that morph too (regular_as_listed: of a phrase, its
+        words' are its)."""
         found = word_parses.get(word)
         if found is None:
-            found = word_parses[word] = search(word)
+            found = search(word)
+            if blank and found:
+                found = found | {v for p in found for v in regular_as_listed(p)}
+            word_parses[word] = found
         return found
+
+    def join(parses):
+        """A phrase's parse of one parse of each of its words."""
+        parse = list(parses[0])
+        for rest in parses[1:]:
+            parse.append(word_boundary)
+            parse += rest
+        return tuple(parse)
+
+    def fitting(words, each):
+        """The parses of a phrase (words, each: each's parses, of_word) that
+        the morph canon places (placed), as products: [a tuple of one list
+        of parses per word], every combination of a parse of each word of a
+        product one of them, no two products giving the same; and, if there
+        are none, why: (the words before those it says why by, the parses
+        that say why: unplaced); and whether a word may lean on another
+        (WordReadings.leaning). Never every combination: tang Xkoleː lase
+        nio has 1,040 × 224 × 367 (85 million).
+        A canon that judges each word on its own places a phrase if it
+        places each of its words, or the phrase has no listed morph nor
+        morph boundary (placed). One where a morph may stand as a word of
+        its own, leaning on a word, judges neighbours together, but only by
+        the slots their analyses have (Morphology.word_ways): the parses of
+        a word it reads alike go together, and each way of taking one such
+        group of each word is placed as one parse of it would be."""
+        if morphology is None:
+            return [tuple(map(list, each))], None, False
+        k = len(words)
+
+        def ways(parse, w):
+            key = (parse, w == 0, w == k - 1)
+            found = word_ways.get(key)
+            if found is None:
+                cs, breaks = (without_morph_boundaries(parse) if morph_boundary in parse
+                              else (parse, ()))
+                found = word_ways[key] = morphology.word_ways(cs, breaks, supra, w == 0,
+                                                              w == k - 1)
+            return found
+
+        def placeable(parse, w):         # its every word between = has an analysis
+            return all(hosts for hosts, _, _ in ways(parse, w))
+        clean = [[p for p in found if listed_or_boundary.isdisjoint(p)] for found in each]
+        leaning = [any(before or after for p in found for _, before, after in ways(p, w))
+                   for w, found in enumerate(each)]
+        if not any(leaning):
+            alone = [[p for p in found if placeable(p, w)] for w, found in enumerate(each)]
+            products = [tuple(dict.fromkeys(found) for found in alone)] if all(alone) else []
+            if all(clean):
+                mine = tuple(dict.fromkeys(found) for found in clean)
+                products += _less(mine, products[0]) if products else [mine]
+            products = [tuple(map(list, product)) for product in products]
+            groups = None
+        else:
+            # a word that leans, or that one may lean on, by the slots of its
+            # analyses; any other by whether it has one at all
+            near = [leaning[w] or (w > 0 and leaning[w - 1]) or (w < k - 1 and leaning[w + 1])
+                    for w in range(k)]
+            groups = []
+            for w, found in enumerate(each):
+                by = {}
+                for p in found:
+                    by.setdefault((listed_or_boundary.isdisjoint(p),
+                                   ways(p, w) if near[w] else placeable(p, w)), []).append(p)
+                groups.append([group for (fine, way), group in by.items()
+                               if near[w] or fine or way])
+            products = [combination for combination in itertools.product(*groups)
+                        if placed(join([group[0] for group in combination]))]
+        if products:
+            return products, None, any(leaning)
+        # why: the first word with a listed morph that the canon has no place
+        # for whatever its neighbours, or else a parse of each way of taking
+        # its words
+        for w, found in enumerate(each):
+            if not leaning[w] and not any(placeable(p, w) for p in found):
+                listed_ = [p for p in found if not listed_or_boundary.isdisjoint(p)]
+                if listed_:
+                    return [], (''.join(word + ' ' for word in words[:w]), listed_), any(leaning)
+        if groups is None:
+            groups = []
+            for w, found in enumerate(each):
+                by = {}
+                for p in found:
+                    by.setdefault((listed_or_boundary.isdisjoint(p), placeable(p, w)), [p])
+                groups.append(list(by.values()))
+        return [], ('', [join([group[0] for group in combination])
+                         for combination in itertools.product(*groups)]), any(leaning)
+
+    def readings_of_words(form):
+        """A phrase's readings word by word, for project_back to keep so
+        (WordReadings): products, each a tuple of one {reading (a parse of a
+        word without its morph boundaries): how many of its parses give it}
+        per word, every combination of a reading of each word of one product
+        a reading of the phrase, as tokenize's parses of it are (fitting);
+        and of each word {reading: where its morph boundaries are}, of those
+        that have some; and whether a word may lean on another. None if
+        form is one word, or has no parse."""
+        if ' ' not in form or not words_apart or Debug.debug:
+            return None
+        words = form.split(' ')
+        each = [of_word(word) for word in words]
+        if not all(each):
+            return None
+        products, _, leaning = fitting(words, each)
+        if not products:
+            return None
+        found, breaks = [], [{} for _ in words]
+        for product in products:
+            counted = []
+            for w, parses in enumerate(product):
+                readings = collections.Counter()
+                for parse in parses:
+                    cs, at = (without_morph_boundaries(parse) if morph_boundary in parse
+                              else (parse, ()))
+                    readings[cs] += 1
+                    if at and at > breaks[w].get(cs, ()):     # (the latest: see project_back)
+                        breaks[w][cs] = at
+                counted.append(readings)
+            found.append(tuple(counted))
+        return found, breaks, leaning
 
     def tokenize(form, statistics):
         attempts = set() if Debug.debug else None
@@ -1842,24 +2072,24 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
         failures = None
         words = (form.split(' ') if ' ' in form and words_apart and not Debug.debug
                  else None)
+        unplaced, unplaced_before = set(), ''
         if words is None:
             parses = search(form, attempts=attempts)
+            if blank and parses:
+                parses.update([v for p in list(parses) for v in regular_as_listed(p)])
+            if morphology is not None and parses:
+                unplaced = {p for p in parses if not placed(p)}
+                parses -= unplaced
         else:
+            # every combination of its words' parses the canon places (fitting)
             each = [of_word(word) for word in words]
             parses = set()
             if all(each):
-                for rests in itertools.product(*each):
-                    parse = list(rests[0])
-                    for rest in rests[1:]:
-                        parse.append(word_boundary)
-                        parse += rest
-                    parses.add(tuple(parse))
-        if blank and parses:
-            parses.update([v for p in list(parses) for v in regular_as_listed(p)])
-        unplaced = set()
-        if morphology is not None and parses:
-            unplaced = {p for p in parses if not placed(p)}
-            parses -= unplaced
+                products, why, _ = fitting(words, each)
+                for product in products:
+                    parses.update(map(join, itertools.product(*product)))
+                if why is not None:
+                    unplaced_before, unplaced = why[0], set(why[1])
         if not parses and not unplaced:
             # no parse: the same search again, telling why each path ends
             if words is None:
@@ -1894,9 +2124,15 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
         statistics._pending_failure_whys = None
         if not parses and unplaced:
             # every parse had a listed morph where the morph canon has no place
+            # (of a phrase, perhaps a word's: see fitting)
             statistics._pending_failure_reasons = parse_failures.unplaced(unplaced, listed)
+            at = form[len(unplaced_before):].split(' ')[0] if unplaced_before else form
+            shift = len(unplaced_before)
             statistics._pending_failure_whys = parse_failures.Failure(
-                form, '', parse_failures.unplaced_whys(form, unplaced, listed, rule_map))
+                form, unplaced_before,
+                tuple(dataclasses.replace(why, place=why.place + shift, start=why.start + shift,
+                                          end=why.end + shift) if shift else why
+                      for why in parse_failures.unplaced_whys(at, unplaced, listed, rule_map)))
         elif not parses:
             (statistics._pending_failure_reasons,
              statistics._pending_all_failure_reasons) = failures.reasons()
@@ -1909,7 +2145,15 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
                 return tokenize(form, statistics)
             except RecursionError:
                 raise EndlessParse(endless_text(chains, language, ran=True)) from None
+
+        def readings_of_words_anyway(form):
+            try:
+                return readings_of_words(form)
+            except RecursionError:
+                raise EndlessParse(endless_text(chains, language, ran=True)) from None
+        tokenize_anyway.words = readings_of_words_anyway
         return tokenize_anyway
+    tokenize.words = readings_of_words
     return tokenize
 
 # set of all possible forms for a daughter language given correspondences
@@ -1931,11 +2175,16 @@ def postdict_daughter_forms(proto_form, parameters):
     return postdict
 
 # return a mapping from reconstructions to its supporting forms
-def project_back(lexicons, parameters, statistics, progress=None, endless_ok=False):
+def project_back(lexicons, parameters, statistics, progress=None, endless_ok=False,
+                 words=False):
     """progress(text), if given, is told each language as it is parsed
     ('Parsing cz'), for REgtk to show while it runs. endless_ok: parse a
     language even if a chain of zeros may make it go on forever (see
-    make_tokenizer)."""
+    make_tokenizer). words: keep a phrase's readings word by word where
+    every combination of its words' readings is one (a Phrase, in place of
+    them: see make_tokenizer's readings_of_words), but those a phrase of
+    another language shares (share_phrase_readings); batch_upstream's at
+    the root, where the rest are an isolate's, shown so."""
     reconstructions = collections.defaultdict(list)
     next_map, blocked_given_map = next_correspondence_map(parameters)
     morphology = getattr(parameters, 'morphology', None)
@@ -1994,6 +2243,17 @@ def project_back(lexicons, parameters, statistics, progress=None, endless_ok=Fal
         # order the parses come in. (With a morphology, a division no
         # analysis has is gone already: see make_tokenizer's placed.)
         breaks_memo = {}
+        phrases = {}            # id(WordReadings) -> the Phrase with them
+        withouts = {}           # (id(WordReadings), ids of a form's own) -> the first without the rest
+
+        def without(cs, own_words):
+            """cs.without(own_words), once for forms spelt alike, which
+            share a Phrase then (commit_parses)."""
+            key = (id(cs), *map(id, own_words))
+            found = withouts.get(key)
+            if found is None:
+                found = withouts[key] = cs.without(own_words)
+            return found
 
         def get_parses(glyphs):
             """Return list of (cs, history) for a glyph string, memoised.
@@ -2003,6 +2263,11 @@ def project_back(lexicons, parameters, statistics, progress=None, endless_ok=Fal
                 return memo[glyphs]
             parses = []
             for (stage_0_form, history) in apply_rules(boundary_text(glyphs)):
+                found = tokenize.words(stage_0_form) if words else None
+                if found is not None:   # a phrase's, word by word
+                    parses.append((WordReadings(found[0], stage_0_form.split(' '), found[1],
+                                                found[2]), history))
+                    continue
                 for x in tokenize(stage_0_form, statistics):
                     cs, breaks = (without_morph_boundaries(x) if morph_boundary in x
                                   else (x, ()))
@@ -2030,6 +2295,17 @@ def project_back(lexicons, parameters, statistics, progress=None, endless_ok=Fal
             nonlocal count_of_parses
             marked = breaks_memo.get(form.glyphs, {})
             for (cs, history) in parses:
+                if isinstance(cs, WordReadings):
+                    if not cs.products:     # (fuzzied, all the form's as it is)
+                        continue
+                    count_of_parses += cs.parses()
+                    phrase = phrases.get(id(cs))    # a form spelt alike's (get_parses memoizes)
+                    if phrase is None:
+                        phrase = phrases[id(cs)] = Phrase(form, cs, history)
+                        reconstructions[phrase].append(phrase.support)
+                    else:
+                        reconstructions[phrase].append(phrase.add(form))
+                    continue
                 count_of_parses += 1
                 if history == []:
                     reconstructions[cs].append(form)
@@ -2059,8 +2335,10 @@ def project_back(lexicons, parameters, statistics, progress=None, endless_ok=Fal
                     # but a reconstruction the form gives as it is does not
                     # get it again fuzzied, which would list it twice in a set
                     own = {cs for cs, _ in orig_parses}
-                    commit_parses(fuzzied, [(cs, history) for cs, history in fuzz_parses
-                                            if cs not in own])
+                    own_words = [cs for cs in own if isinstance(cs, WordReadings)]
+                    commit_parses(fuzzied, [(without(cs, own_words), history)
+                                            if isinstance(cs, WordReadings) else (cs, history)
+                                            for cs, history in fuzz_parses if cs not in own])
                 elif orig_parses:
                     # Only original parsed; fuzzied silently discarded.
                     commit_parses(form, orig_parses)
@@ -2117,9 +2395,161 @@ def project_back(lexicons, parameters, statistics, progress=None, endless_ok=Fal
     statistics.add_stat('lexicons', len(lexicons))
     statistics.add_stat('reflexes', number_of_forms)
     statistics.add_note(f'{number_of_forms} attested forms')
-    statistics.add_note(f'{len(reconstructions)} reconstructions generated')
+    if words:
+        reconstructions = share_phrase_readings(reconstructions, statistics.morph_breaks)
+    statistics.add_note(f'{readings_made(reconstructions)} reconstructions generated')
     statistics.keys = reconstructions
     return reconstructions, statistics
+
+def words_of(reading):
+    """A reading's words: its correspondences between word boundaries."""
+    found, word = [], []
+    for c in reading:
+        if c is BOUNDARIES[' ']:
+            found.append(tuple(word))
+            word = []
+        else:
+            word.append(c)
+    found.append(tuple(word))
+    return tuple(found)
+
+def reading_of_words(words):
+    """words_of's reading."""
+    reading = list(words[0])
+    for word in words[1:]:
+        reading.append(BOUNDARIES[' '])
+        reading += word
+    return tuple(reading)
+
+def readings_made(reconstructions):
+    """How many readings reconstructions (project_back's) has, each once:
+    a Phrase's as many as they are, but those an earlier Phrase of its
+    language has too or that are keys themselves (share_phrase_readings)."""
+    made = 0
+    found = collections.defaultdict(list)   # (language, number of words) -> its Phrases' products, disjoint
+    starting = collections.defaultdict(list)    # (language, number of words, a first word) -> those with it
+    for key in reconstructions:
+        if not isinstance(key, Phrase):
+            made += 1
+            continue
+        where = (key.language, len(key.readings.words))
+        new = []
+        for product in key.readings.products:
+            earlier = {id(theirs): theirs for first in product[0]
+                       for theirs in starting.get((*where, first), ())}
+            rest = [product]
+            for theirs in earlier.values():
+                rest = [less for mine in rest for less in _less(mine, theirs)]
+            new += rest
+        for product in new:
+            for first in product[0]:
+                starting[(*where, first)].append(product)
+        found[where] += new
+        made += sum(math.prod(map(len, product)) for product in new)
+    index = collections.defaultdict(set)    # (number of words, a first word) -> its languages' products
+    for (language, n), products in found.items():
+        for product in products:
+            for first in product[0]:
+                index[n, first].add((language, id(product)))
+    products = {id(product): product for each in found.values() for product in each}
+    for key in reconstructions:
+        if not isinstance(key, Phrase) and BOUNDARIES[' '] in key:
+            words = words_of(key)
+            made -= len({language for language, at in index.get((len(words), words[0]), ())
+                         if all(word in products[at][i] for i, word in enumerate(words))})
+    return made
+
+def share_phrase_readings(reconstructions, morph_breaks=None):
+    """reconstructions (project_back's) with each reading of a Phrase that
+    a phrase of another language has too in them as that reading, its
+    forms all those with it, for create_sets to make the sets it would of
+    every reading of a phrase: no form of one word has it, only a phrase of
+    as many words; and so a reading of a phrase made whole (a language
+    whose table has a space in a cell parses a phrase whole). The rest of a
+    Phrase's are kept word by word, a singleton (create_sets) for its
+    isolate to show, those it shares with a phrase of its own language
+    too: the same phrase twice is no set. A reading goes where the first
+    form to give it would have put it, its forms in the order they gave it;
+    where a phrase marks its morph boundaries, in morph_breaks (Statistics')."""
+    phrases = []
+    whole = []                  # the readings of a phrase made whole
+    place = {}                  # a phrase, or such a reading -> where it is among the readings
+    for i, key in enumerate(reconstructions):
+        if isinstance(key, Phrase):
+            phrases.append(key)
+            place[key] = i
+        elif BOUNDARIES[' '] in key:
+            whole.append(key)
+            place[key] = i
+    if not phrases:
+        return reconstructions
+    # (number of words, a reading of the first) -> [(phrase, product with it)]
+    index = collections.defaultdict(list)
+    for phrase in phrases:
+        for product in phrase.readings.products:
+            for first in product[0]:
+                index[len(product), first].append((phrase, product))
+
+    def giving(words):
+        """[(each phrase with the reading of these words, how many parses
+        of it give it)]: a phrase's products give none twice."""
+        return [(phrase, math.prod(product[i][word] for i, word in enumerate(words)))
+                for phrase, product in index.get((len(words), words[0]), ())
+                if all(word in product[i] for i, word in enumerate(words))]
+
+    shared = {}                 # reading -> giving's
+    for reading in whole:
+        found = giving(words_of(reading))
+        if found:
+            shared[reading] = found
+    tried = set()
+    for bucket in index.values():
+        for (a, mine), (b, theirs) in itertools.combinations(bucket, 2):
+            if a.language == b.language or (id(a), id(mine), id(b), id(theirs)) in tried:
+                continue
+            tried.add((id(a), id(mine), id(b), id(theirs)))
+            common = [word.keys() & their_word.keys() for word, their_word in zip(mine, theirs)]
+            if all(common):
+                for words in itertools.product(*common):
+                    reading = reading_of_words(words)
+                    if reading not in shared:
+                        shared[reading] = giving(words)
+    if not shared:
+        return reconstructions
+    if morph_breaks is not None:
+        for reading, found in shared.items():
+            words = words_of(reading)
+            for phrase, _ in found:
+                breaks = phrase.readings.breaks_of(words)
+                if breaks:
+                    for attested in phrase.attested_support:
+                        morph_breaks.setdefault((attested, reading), breaks)
+
+    def support(reading):
+        at = place.get(reading)         # if made whole too, where
+        found = shared[reading]
+        return ([form for phrase, n in found if at is None or place[phrase] < at
+                 for form in phrase.supports(n)]
+                + (reconstructions[reading] if at is not None else [])
+                + [form for phrase, n in found if at is not None and place[phrase] > at
+                   for form in phrase.supports(n)])
+    first_by = collections.defaultdict(list)   # phrase -> the readings it gives first
+    for reading, found in shared.items():
+        first = found[0][0]
+        if reading not in place or place[first] < place[reading]:
+            first_by[first].append(reading)
+    result = collections.defaultdict(list)
+    for key, forms in reconstructions.items():
+        if isinstance(key, Phrase):
+            for reading in first_by.get(key, ()):
+                result[reading] = support(reading)
+            result[key] = forms
+        elif key in shared:
+            if key not in result:
+                result[key] = support(key)
+        else:
+            result[key] = forms
+    return result
 
 # we create cognate sets by comparing meaning.
 #
@@ -2224,6 +2654,8 @@ def create_sets(projections, statistics, associated_mels_table, only_with_mel, r
                                                      frozen_support,
                                                      attested_support,
                                                      distinct_mel))
+    if root:    # (a form no MEL takes is a singleton alone: extract_isolates)
+        statistics.unmatched_alone = associated_mels_table is not None and only_with_mel
     statistics.add_note(
         f'{len(cognate_sets)} sets supported by multiple languages'
         if root else
@@ -2427,7 +2859,8 @@ def tally_set_usage(root_forms, param_tree, statistics):
 
 def batch_upstream(lexicons, params, only_with_mel, root, associated_mels_table,
                    progress=None, endless_ok=False):
-    projections, statistics = project_back(lexicons, params, Statistics(), progress, endless_ok)
+    projections, statistics = project_back(lexicons, params, Statistics(), progress, endless_ok,
+                                           words=root)
     if progress is not None:
         progress('Making sets')
 
@@ -2672,6 +3105,18 @@ def dump_keys(lexicon, filename):
     forms = []
     with open(filename, 'w', encoding='utf-8') as sys.stdout:
         for reconstruction, support in lexicon.statistics.keys.items():
+            if isinstance(reconstruction, Phrase):
+                # each word's readings, not every combination of them
+                words = reconstruction.readings.words
+                for i, word in enumerate(words):
+                    for reading in {reading: None for product in reconstruction.readings.products
+                                    for reading in product[i]}:
+                        for support1 in support:
+                            forms.append(
+                                f'{support1}\t*{correspondences_as_proto_form_string(reading)}'
+                                f'\t*{correspondences_as_ids(reading)}'
+                                f'\tword {i + 1} of {len(words)}, {word}')
+                continue
             proto_form_string = correspondences_as_proto_form_string(reconstruction)
             id_string = correspondences_as_ids(reconstruction)
             for support1 in support:
@@ -2839,10 +3284,15 @@ def compare_proto_lexicons(lexicon1, lexicon2, languages):
 # grovelling over the singleton sets. This process can be done
 # post-subset-filtering since non-isolates do not get lost during
 # filtering.
-def extract_isolates(lexicon, limit=None):
+def extract_isolates(lexicon, limit=None, words=False):
     """{isolate (a form in no set): [its reconstructions as ProtoForms]};
     with limit, at most that many of each, for a display that shows no
-    more: a big run's isolates have hundreds of thousands.
+    more: a big run's isolates have hundreds of thousands. With words, a
+    phrase whose readings are every combination of its words' has them
+    word by word instead (PhraseReadings), limit of each word's; without,
+    a phrase kept so (Phrase) has its first limit made, or, with no limit,
+    its first PHRASE_RECONSTRUCTIONS_MADE: tang Xkoleː lase nio has 85
+    million readings.
 
     Both come in the same order every run, though the singletons do not
     (statistics.keys has a form's parses in the order of a set of tuples
@@ -2899,11 +3349,245 @@ def extract_isolates(lexicon, limit=None):
     put_group()
 
     places = _CorrespondencePlaces()
+    givers = _PhraseGivers(statistics.singleton_support,
+                           getattr(statistics, 'unmatched_alone', False))
     isolates = collections.defaultdict(list)
     for form in order:
-        isolates[form] = [ProtoForm(lexicon.language, *singleton)
-                          for singleton in _first_singletons(singletons[form], limit, places)]
+        isolates[form] = _readings_of(form, lexicon.language, singletons[form], limit, places,
+                                      words, givers)
     return isolates
+
+class _PhraseGivers:
+    """The Phrases of a run's singletons, for each reading of a phrase's
+    isolate to have as support every form of its language with it under
+    its MEL, as the reading's singleton would have had (create_sets): two
+    phrases spelt apart may share readings (syang ˥ke ˥ʃi and ˥kja ˥ʃi,
+    fuzzied, coiffer), as may a form's stage-0 forms' Phrases. A form whose
+    gloss no MEL takes, with only_with_mel, is a singleton alone
+    (unmatched_alone: create_sets)."""
+    def __init__(self, singleton_support, unmatched_alone=False):
+        self.unmatched_alone = unmatched_alone
+        self.under = {}         # (id(phrase), id(mel)) -> its forms with that MEL (a singleton's)
+        self.index = None       # (language, number of words, a first word) -> [(phrase, product)]
+        self.phrases = {}
+        for singleton in singleton_support or ():
+            phrase = singleton[0]
+            if isinstance(phrase, Phrase):
+                self.under[id(phrase), id(singleton[3])] = singleton[1]
+                self.phrases[id(phrase)] = phrase
+        self.attested = {}      # support -> its attested forms (create_sets' attested_forms)
+        self.alone_memo = {}    # id(a product) -> alone's
+
+    def support(self, language, words, m, own):
+        """The support of the reading of these words (one of each word) of
+        a phrase of language under MEL m, as commit_parses and create_sets
+        would have put it, a stage-0 form once a parse, for an isolate
+        whose Phrases' forms under each MEL are own ({(id(phrase), id(m)):
+        forms}, its singletons')."""
+        alone = self.unmatched_alone and m is mel.default_mel
+        found = []
+        for phrase, product in self._index().get((language, len(words), words[0]), ()):
+            if all(word in readings for word, readings in zip(words, product)):
+                forms = own.get((id(phrase), id(m)))
+                if forms is None and not alone:
+                    forms = self.under.get((id(phrase), id(m)))
+                if forms:
+                    parses = math.prod(readings[word] for word, readings in zip(words, product))
+                    found += [Stage0Form(form.modern, form.history) for form in forms
+                              if isinstance(form, Stage0Form) for _ in range(parses)]
+                    found += [form for form in forms if not isinstance(form, Stage0Form)]
+        return frozenset(found)
+
+    def _index(self):
+        if self.index is None:
+            self.index = collections.defaultdict(list)
+            for phrase in self.phrases.values():
+                for product in phrase.readings.products:
+                    for first in product[0]:
+                        self.index[phrase.language, len(product), first].append((phrase, product))
+        return self.index
+
+    def alone(self, phrase, product):
+        """Whether no other product of a Phrase has a reading of this one."""
+        found = self.alone_memo.get(id(product))
+        if found is None:
+            others = {id(theirs): theirs for first in product[0]
+                      for _, theirs in self._index().get((phrase.language, len(product), first), ())
+                      if theirs is not product}
+            found = self.alone_memo[id(product)] = not any(
+                all(mine.keys() & their_word.keys() for mine, their_word in zip(product, theirs))
+                for theirs in others.values())
+        return found
+
+    def forms(self, phrase, m, own):
+        """support's of a reading only phrase has, if that is its forms
+        under m whatever the reading (no stage-0 form among them); else None."""
+        forms = own.get((id(phrase), id(m)))
+        if forms is None and not (self.unmatched_alone and m is mel.default_mel):
+            forms = self.under.get((id(phrase), id(m)))
+        if forms is None:
+            return frozenset()
+        return None if any(isinstance(form, Stage0Form) for form in forms) else forms
+
+    def attested_of(self, support):
+        found = self.attested.get(support)
+        if found is None:
+            found = self.attested[support] = frozenset().union(
+                *(form.attested_support for form in support))
+        return found
+
+# the reconstructions (a reading under a MEL) made of a phrase kept word by
+# word (Phrase), when all are asked for: TGTM C2023-09-14-ed pra ³wo ¹tʰjepɤ
+# has 1,827,360 (67,680 readings, each under 27 MELs)
+PHRASE_RECONSTRUCTIONS_MADE = 2000000
+
+class PhraseReadings:
+    """An isolate's readings, a phrase's, word by word, as the Isolates
+    pane shows them (extract_isolates, with words). words: for each word,
+    (its text, its readings as ProtoForms, how many it has), every
+    combination of a reading of each word a reading of the phrase, those
+    made, with a limit, the first limit of them; mels: the MELs its
+    readings are under, each under every one."""
+    def __init__(self, words, mels):
+        self.words = words
+        self.mels = mels
+
+def _readings_of(form, language, singletons, limit, places, words, givers):
+    """An isolate's readings, its singletons' (extract_isolates)."""
+    phrases = {}            # id(WordReadings) -> a Phrase with them
+    for singleton in singletons:
+        if isinstance(singleton[0], Phrase):
+            phrases.setdefault(id(singleton[0].readings), singleton[0])
+    if not phrases:
+        found = _word_by_word(form, language, singletons, limit, places) if words else None
+        if found is not None:
+            return found
+        return [ProtoForm(language, *singleton)
+                for singleton in _first_singletons(singletons, limit, places)]
+    # its readings are its Phrases' (a form's stage-0 forms' each), the ones
+    # another language's shares among them
+    phrases = list(phrases.values())
+    sources = [(phrase, product) for phrase in phrases for product in phrase.readings.products]
+    others = [singleton for singleton in singletons if not isinstance(singleton[0], Phrase)]
+    made = {(singleton[0], id(singleton[3])) for singleton in others}   # (a reading, id(its MEL))
+    own = {}            # (id(phrase), id(mel)) -> its forms in the isolate's singletons
+    for singleton in singletons:
+        if isinstance(singleton[0], Phrase):
+            key = (id(singleton[0]), id(singleton[3]))
+            own[key] = own.get(key, frozenset()) | singleton[1]
+    mels = sorted({id(singleton[3]): singleton[3] for singleton in singletons}.values(),
+                  key=lambda m: str(getattr(m, 'id', '') or ''))
+    attested = next(singleton[2] for singleton in singletons if isinstance(singleton[0], Phrase))
+    texts = phrases[0].readings.words
+    if (words and all(len(product) == len(texts) for _, product in sources)
+            and not any(not any(_gives(phrase, singleton[0]) for phrase in phrases)
+                        for singleton in others)):
+        each = [{} for _ in texts]      # a word's reading -> {id(phrase): its support} of those with it
+        for phrase, product in sources:
+            for found, word in zip(each, product):
+                for reading in word:
+                    found.setdefault(reading, {})[id(phrase)] = phrase.support
+        if math.prod(map(len, each)) == sum(phrase.readings.count() for phrase in phrases):
+            return _phrase_readings(language, texts, each, attested, mels, limit, places)
+    # the first readings, of every product and the others, in _first_singletons' order
+    def place(reading):
+        return tuple(map(places.__getitem__, reading))
+    between = (BOUNDARIES[' '],)
+
+    def mel_order(m):
+        return str(getattr(m, 'id', '') or '')
+
+    def made_of(phrase, product):
+        # a word before another goes by its places and then the boundary's
+        last = len(product) - 1
+        each = [_in_order(word, places) if i == last else
+                [w[:-1] for w in _in_order([w + between for w in word], places)]
+                for i, word in enumerate(product)]
+        alone = givers.alone(phrase, product)
+        for combination in itertools.product(*each):
+            yield place(reading_of_words(combination)), combination, phrase, alone
+
+    quick = {}          # (id(phrase), id(mel)) -> givers.forms'
+
+    most = limit if limit is not None else PHRASE_RECONSTRUCTIONS_MADE
+
+    def phrases_made():
+        n = 0           # reconstructions made
+        for at, alike in itertools.groupby(
+                heapq.merge(*itertools.starmap(made_of, sources), key=lambda made: made[0]),
+                key=lambda made: made[0]):
+            # (two Phrases of a form may share a reading)
+            by = {}
+            for _, combination, phrase, alone in alike:
+                by.setdefault(combination, []).append((phrase, alone))
+            for combination, giving in by.items():
+                reading = reading_of_words(combination)
+                for m in mels:
+                    if (reading, id(m)) in made:    # (a singleton of its own: others)
+                        continue
+                    # most readings only their own product has: their support
+                    # is its forms under m, if no stage-0 form, whatever the reading
+                    support = None
+                    if len(giving) == 1 and giving[0][1]:
+                        key = (id(giving[0][0]), id(m))
+                        support = quick.get(key, quick)
+                        if support is quick:
+                            support = quick[key] = givers.forms(giving[0][0], m, own)
+                    if support is None:
+                        support = givers.support(phrases[0].language, combination, m, own)
+                    if support:
+                        if n == most:
+                            return
+                        n += 1
+                        yield (at, mel_order(m)), ProtoForm(language, reading, support,
+                                                            givers.attested_of(support), m)
+
+    def others_made():
+        for singleton in _first_singletons(others, limit, places):
+            yield (place(singleton[0]), mel_order(singleton[3])), ProtoForm(language, *singleton)
+    return [proto_form for _, proto_form in
+            itertools.islice(heapq.merge(phrases_made(), others_made(), key=lambda made: made[0]),
+                             limit)]
+
+def _gives(phrase, reading):
+    """Whether a Phrase has this reading."""
+    if BOUNDARIES[' '] not in reading:
+        return False
+    words = words_of(reading)
+    return any(len(product) == len(words) and all(word in product[i] for i, word in enumerate(words))
+               for product in phrase.readings.products)
+
+def _word_by_word(form, language, singletons, limit, places):
+    """An isolate's readings word by word (PhraseReadings), if it is a
+    phrase made whole whose readings are every combination of its words'
+    (HALE73 tuk ˥tsə ²tsjuwə ¹tsəm: 6 × 39 × 4); else None."""
+    readings = {singleton[0] for singleton in singletons}
+    texts = boundary_text(form.glyphs).split(' ')
+    if len(texts) < 2 or not all(BOUNDARIES[' '] in reading for reading in readings):
+        return None
+    each = [{} for _ in texts]          # a word's reading -> {str(form): form} supporting it
+    for singleton in singletons:
+        words = words_of(singleton[0])
+        if len(words) != len(texts):
+            return None
+        for found, word in zip(each, words):
+            found.setdefault(word, {}).update((str(f), f) for f in singleton[1])
+    if math.prod(map(len, each)) != len(readings):
+        return None
+    mels = sorted({id(singleton[3]): singleton[3] for singleton in singletons}.values(),
+                  key=lambda m: str(getattr(m, 'id', '') or ''))
+    return _phrase_readings(language, texts, each, singletons[0][2], mels, limit, places)
+
+def _phrase_readings(language, texts, each, attested, mels, limit, places):
+    """PhraseReadings of words texts with readings each ({reading: {key:
+    a form supporting it}} each, in the order they came)."""
+    words = []
+    for text, readings in zip(texts, each):
+        first = _in_order(readings, places)[:limit]
+        words.append((text, [ProtoForm(language, word, tuple(readings[word].values()), attested,
+                                       None) for word in first],
+                      len(readings)))
+    return PhraseReadings(words, mels)
 
 class _CorrespondencePlaces(dict):
     """{correspondence: where it goes among others}, each found once: by id,
@@ -2914,6 +3598,26 @@ class _CorrespondencePlaces(dict):
         place = self[c] = ('%4s' % c.id, str(c.proto_form), tuple(c.syllable_types),
                            str(c.context), str(sorted(c.daughter_forms.items())))
         return place
+
+def _in_order(readings, places):
+    """readings in _first_singletons' order: by their correspondences one
+    by one, a reading before those it begins, those of correspondences
+    alike in place (of one id, told apart only by their expanded contexts)
+    in the order they came."""
+    found = []
+    def take(readings, at):
+        buckets = {}
+        for reading in readings:
+            buckets.setdefault(reading[at] if at < len(reading) else None, []).append(reading)
+        found.extend(buckets.pop(None, ()))
+        for c in sorted(buckets, key=places.__getitem__):
+            bucket = buckets[c]
+            if len(bucket) == 1:
+                found.append(bucket[0])
+            else:
+                take(bucket, at + 1)
+    take(list(readings), 0)
+    return found
 
 def _first_singletons(singletons, limit, places):
     """The first limit of singletons (all, if limit is None) in the order
