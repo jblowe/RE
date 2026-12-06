@@ -2519,9 +2519,12 @@ class REWindow(Gtk.Window):
         families = getattr(statistics, 'families', None)
         morph = getattr(statistics, 'morphology', None)
         self.sets_widget.populate(proto_lexicon, families, morph)
-        self.isolates_widget.populate(isolates if isolates is not None
-                                      else RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1, words=True))
-        self.failed_parses_widget.populate(statistics.failed_parses)
+        if isolates is None:
+            isolates = RE.extract_isolates(proto_lexicon, IsolatesWidget.SHOWN + 1, words=True)
+        place = self.language_place()
+        self.isolates_widget.populate(dict(sorted(isolates.items(),
+                                                  key=lambda item: place(item[0]))))
+        self.failed_parses_widget.populate(sorted(statistics.failed_parses, key=place))
         self.table_index_widget.populate(statistics.correspondence_index, statistics.rule_index,
                                          getattr(statistics, 'morph_index', None),
                                          getattr(statistics, 'exception_index', None))
@@ -2634,9 +2637,10 @@ class REWindow(Gtk.Window):
         settings = getattr(self, 'settings', None)
         match_type = (settings.context_match_type if settings is not None
                       else next(iter(initial_parameter_tree.values())).syllable_canon.context_match_type)
+        # every list of the languages goes in the order of the tables' columns
+        languages = table_order(attested_lexicons, initial_parameter_tree)
         self.lexicons_widget = LexiconsWidget(
-            [attested_lexicons[language]
-             for language in table_order(attested_lexicons, initial_parameter_tree)],
+            [attested_lexicons[language] for language in languages],
             form_actions=self.form_actions,
             on_change=lambda: self.status_bar.add_dirty('lexicons'),
             norm=normalizer(match_type))
@@ -2651,7 +2655,6 @@ class REWindow(Gtk.Window):
         self.log_widget = LogWidget()
         self.isolates_widget = IsolatesWidget(self.form_actions)
         self.failed_parses_widget = FailedParsesWidget(self.form_actions)
-        languages = [lexicon.language for lexicon in attested_lexicons.values()]
         self.table_index_widget = TableIndexWidget(
             self.sets_widget.scroll_to_form,
             languages)
@@ -3156,6 +3159,13 @@ class REWindow(Gtk.Window):
         """The languages, in the order of the lexicons' tabs."""
         widget = getattr(self, 'lexicons_widget', None)
         return [page.language for page in widget] if widget is not None else []
+
+    def language_place(self):
+        """A form's place by its language, in the order of the lexicons'
+        tabs (the tables' columns: see table_order), to sort forms by: a
+        stable sort keeps the forms of a language as they came."""
+        rank = {language: n for n, language in enumerate(self.lexicon_languages())}
+        return lambda form: rank.get(form.language, len(rank))
 
     def show_overlaps(self, widget=None):
         """View > Overlapping Sets...: see gtk_overlaps."""

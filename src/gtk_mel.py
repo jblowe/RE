@@ -39,6 +39,7 @@ class MelWindow(Gtk.Window):
                          transient_for=parent, destroy_with_parent=True)
         self.set_default_size(1100, 680)
         self.document, self.on_change = document, on_change
+        self.languages = [lexicon.language for lexicon in lexicons]   # in the window's order
         self.matcher = None              # set once matching is done
         self._edited = set()             # MELs edited while matching ran
         self._pending = None             # what to show once matching is done
@@ -271,7 +272,8 @@ class MelWindow(Gtk.Window):
         self.free.clear()
         counted = [(gloss, self.matcher.forms[gloss]) for gloss in self.matcher.unmatched()]
         for gloss, forms in sorted(counted, key=lambda gf: (-len(gf[1]), gf[0].casefold())):
-            languages = sorted({form.language for form in forms})
+            found = {form.language for form in forms}
+            languages = [language for language in self.languages if language in found]
             self.free.append([gloss, len(forms), ', '.join(languages)])
         self.free_label.set_markup(f'<b>Glosses in no MEL</b> ({len(counted)}): '
                                    f'their forms go into no set')
