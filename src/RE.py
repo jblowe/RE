@@ -3116,6 +3116,22 @@ class Reconstructions(list):
         super().__init__(reconstructions)
         self.total, self.first = total, first
 
+def reconstructions_alone(form, target, tree, param_tree, languages,
+                          associated_mels_table=None, limit=None, only_with_mel=False):
+    """The reconstructions form allows, parsed alone with param_tree (the
+    tables of tree, up to target): with no other form to share a set with,
+    each is a set of one, and comes as an isolate's would (extract_isolates,
+    with limit). [(form, or the fuzzied form it was also read as, its
+    reconstructions)], as written first; [] if it has no parse. Fuzzying
+    gives only those the form does not as written (see project_back).
+    EndlessParse if a parse might not end."""
+    lexicons = {language: Lexicon(language, [form] if language == form.language else [], [])
+                for language in languages}
+    result = upstream_tree(target, tree, param_tree, lexicons, only_with_mel,
+                           associated_mels_table)
+    return sorted(extract_isolates(result, limit, words=True).items(),
+                  key=lambda found: isinstance(found[0], FuzzyForm))
+
 def _reconstructions(language, singletons, limit, places):
     """The first limit reconstructions of an isolate from its singletons
     (all, if limit is None), as Reconstructions if limit is given."""
