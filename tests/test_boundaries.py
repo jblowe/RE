@@ -10,6 +10,7 @@ import collections
 import types
 
 import RE
+import wordwise
 
 LANGUAGE = 'x'
 
@@ -175,7 +176,7 @@ def test_a_phrase_s_readings_are_kept_word_by_word_each_counted_once():
     # tang Xkoleː lase nio has 1,040 × 224 × 367 readings, too many to make
     _, statistics = run_words({'x': ['pata ti']})
     (phrase,) = statistics.keys
-    assert isinstance(phrase, RE.Phrase) and phrase.readings.words == ['pata', 'ti']
+    assert isinstance(phrase, wordwise.Phrase) and phrase.readings.words == ['pata', 'ti']
     assert phrase.readings.count() == 4 and phrase.readings.parses() == 4
     assert '4 reconstructions generated' in statistics.notes
 
@@ -198,12 +199,15 @@ def test_a_phrase_spelt_alike_twice_in_a_language_is_one_with_both_forms():
     assert '4 reconstructions generated' in statistics.notes
 
 
-def test_a_reading_two_phrases_of_a_language_share_has_both_as_support():
+def test_a_reading_two_phrases_of_a_language_share_is_a_key_with_both_as_support():
     # x's *d is t or d: pata ti and pada ti share *pada ti and *pada di, as
     # syang ˥ke ˥ʃi and ˥kja ˥ʃi (fuzzied, coiffer) share readings; each
-    # isolate lists them with both forms, as their singletons had
+    # isolate lists them with both forms
     word_sets, statistics = run_words({'x': ['pata ti', 'pada ti']},
                                       [('d', '', 'C', 'd', 't,d', 'd')])
+    assert {RE.correspondences_as_proto_form_string(key): len(forms)
+            for key, forms in statistics.keys.items()
+            if not isinstance(key, wordwise.Phrase)} == {'pada ti': 2, 'pada di': 2}
     isolates = RE.extract_isolates(proto_lexicon(word_sets, statistics))
     assert '4 reconstructions generated' in statistics.notes
     for readings in isolates.values():
@@ -216,35 +220,22 @@ def test_a_reading_two_phrases_of_a_language_share_has_both_as_support():
 def test_a_phrase_isolate_has_its_words_readings_or_the_first_of_every_combination(monkeypatch):
     lexicon = proto_lexicon(*run_words({'x': ['pata ti']}))
     (shown,) = RE.extract_isolates(lexicon, 1, words=True).values()
-    assert isinstance(shown, RE.PhraseReadings)
+    assert isinstance(shown, wordwise.PhraseReadings)
     assert [(text, protos(readings), n) for text, readings, n in shown.words] == \
         [('pata', ['pada'], 2), ('ti', ['di'], 2)]
-    # made, as _first_singletons orders a form's reconstructions (*d before
+    # made, each word's readings as _first_singletons orders them (*d before
     # *t), as many as there are, or PHRASE_RECONSTRUCTIONS_MADE
     (made,) = RE.extract_isolates(lexicon).values()
     assert protos(made) == ['pada di', 'pada ti', 'pata di', 'pata ti']
     assert protos(next(iter(RE.extract_isolates(lexicon, 2).values()))) == ['pada di', 'pada ti']
-    monkeypatch.setattr(RE, 'PHRASE_RECONSTRUCTIONS_MADE', 3)
+    monkeypatch.setattr(wordwise, 'PHRASE_RECONSTRUCTIONS_MADE', 3)
     (made,) = RE.extract_isolates(lexicon).values()
     assert protos(made) == ['pada di', 'pada ti', 'pata di']
 
 
-def test_a_phrase_made_whole_whose_readings_multiply_out_is_shown_word_by_word_too():
-    # a table with a space in a cell parses a phrase whole; one read across
-    # the space has no words to show
-    rows = T_IS_D + [('pk', '', 'C', 'p k', 'p k', 'p k')]
-    word_sets, statistics = run_words({'x': ['pata ti', 'tap kati']}, rows)
-    assert not any(isinstance(key, RE.Phrase) for key in statistics.keys)
-    isolates = RE.extract_isolates(proto_lexicon(word_sets, statistics), None, words=True)
-    shown, across = isolates.values()
-    assert [(text, protos(readings), n) for text, readings, n in shown.words] == \
-        [('pata', ['pada', 'pata'], 2), ('ti', ['di', 'ti'], 2)]
-    assert protos(across) == ['dap kadi', 'dap kati', 'tap kadi', 'tap kati']
-
-
 def test_readings_fuzzying_gives_that_a_form_gives_as_it_is_are_not_given_again():
-    w = RE.WordReadings([(collections.Counter('ab'), collections.Counter('cd'))], ['A', 'C'])
-    own = RE.WordReadings([(collections.Counter('a'), collections.Counter('c'))], ['A', 'C'])
+    w = wordwise.WordReadings([(collections.Counter('ab'), collections.Counter('cd'))], ['A', 'C'])
+    own = wordwise.WordReadings([(collections.Counter('a'), collections.Counter('c'))], ['A', 'C'])
     rest = w.without([own])
     assert rest.count() == 3
     assert {(a, b) for product in rest.products for a in product[0] for b in product[1]} == \

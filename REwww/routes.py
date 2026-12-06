@@ -662,7 +662,7 @@ def api_projects():
 @bp.route('/api/run', methods=['POST'])
 def api_run():
     """Start an upstream run.  Returns { run_id, run_name }."""
-    import RE, read, serialize, load_hooks
+    import RE, read, serialize, load_hooks, wordwise
 
     body               = request.get_json(force=True)
     project            = body.get('project')
@@ -786,7 +786,7 @@ def api_run():
                 for _af in _pf.attested_support:
                     _raw_rcn_langs.setdefault(_rcn_str, set()).add(_af.language)
             for (_corr, _sf, _att, _mel) in B.statistics.singleton_support:
-                if isinstance(_corr, RE.Phrase):
+                if isinstance(_corr, wordwise.Phrase):
                     # a phrase's readings kept word by word: those another
                     # language has too are reconstructions of their own
                     continue

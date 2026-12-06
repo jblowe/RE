@@ -13,6 +13,7 @@ import pytest
 import morphology
 import read
 import RE
+import wordwise
 import serialize
 from morphology import Level, Morph, Morphology, ROOT
 
@@ -283,8 +284,8 @@ def project_x(form, m):
 
 def test_a_phrase_with_a_word_leaning_on_another_is_judged_whole_and_kept_word_by_word():
     (phrase,), _ = project_x('tapati su', x_su('affix word'))
-    assert isinstance(phrase, RE.Phrase) and phrase.readings.leaning
-    assert {' '.join(c.id for c in RE.reading_of_words(words))
+    assert isinstance(phrase, wordwise.Phrase) and phrase.readings.leaning
+    assert {' '.join(c.id for c in wordwise.reading_of_words(words))
             for product in phrase.readings.products
             for words in itertools.product(*product)} == {'t a p a t i # REFL'}
 

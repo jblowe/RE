@@ -7,6 +7,7 @@ import proto_tables
 import read
 import mel
 import morphology
+import wordwise
 from utils import parse_spec_value, spec_for_storage, all_glosses, nfc, nfd
 import threading
 import types
@@ -1399,7 +1400,7 @@ class IsolatesWidget(Gtk.Box):
                                                       else form.glyphs,
                                                       form.gloss,
                                                       form])
-            if isinstance(recons, RE.PhraseReadings):
+            if isinstance(recons, wordwise.PhraseReadings):
                 # a phrase's readings word by word, every combination of a
                 # reading of each word one of it: too many to list (tang
                 # Xkoleː lase nio has 85 million)
