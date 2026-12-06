@@ -546,6 +546,23 @@ def test_an_ending_s_listed_reflex_joins_a_set_and_its_family():
     assert words == [] and family_of(families, 'stem', 'y tapasu') == []
 
 
+def test_a_lost_ending_is_listed_as_zero_and_a_word_that_lost_it_alone_is_left_to_its_family():
+    # y lost the infinitive as a morph (not by a sound law): its listed ∅
+    # puts y tapa in the set of x tapati, as *tapa-INF
+    entries = {'x': [('tapati', 'to tap')], 'y': [('tapa', 'to tap')]}
+    words, families = run(entries, with_listed(y=['∅']))
+    assert [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
+            for w in words] == [('tapati', ['x tapati', 'y tapa'])]
+    # the hidden ending is a second reading: the one without it is kept
+    assert tokenizer(parameters(morph=with_listed(y=['∅'])), 'y')('tapa') == {
+        't a p a', 't a p a INF'}
+    # a word that lost it alone has nothing listed: no set, but one stem family
+    words, families = run(entries)
+    assert words == []
+    (family,) = family_of(families, 'stem', 'y tapa')
+    assert family.display == 'tapa-' and members(family) == ['x tapati', 'y tapa']
+
+
 def test_an_analysis_keeps_a_listed_ending_as_its_morph():
     m = with_listed(y=['su'])
     t = table()
