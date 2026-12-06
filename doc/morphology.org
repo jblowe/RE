@@ -225,6 +225,69 @@ Rows with a proto-form are diachronic morphology; rows without one are
 synchronic. The staged Rules already are each language's synchronic
 phonology; with boundaries in them they become its morphophonology.
 
+*** A morph that is lost
+
+(2026-12-06) Where a language has lost a morph, the question is whether
+the same sounds are lost outside it too:
+
+- They are: phonology :: a final *o gone from roots as well is sound
+  change. The correspondence gets the reflex ∅ with its context (=_#=),
+  and the morph's cell stays blank (regular): the morph is still found
+  on the reconstruction. Written as morphology, the sound law would be
+  hidden.
+- The morph goes as a morph, whatever its shape: morphology :: ∅ is the
+  language's listed reflex. This is what the morph table is for (analogy
+  recorded "instead of bending the sound correspondences", above); as
+  phonology it would be a sound change whose context names one morph,
+  which is no sound change and makes zero parses elsewhere. Lost in some
+  environments only: phonology if they are phonological, else the
+  reflex and ∅ both listed.
+- Only a word or a few lost it: nothing :: cz několik lost *-o, Czech
+  did not. The word is in no set with the others, but in their stem
+  family, which sets the ending's slot apart; that gap is the finding
+  ("which language never formed, or lost, which derivative", section 3).
+  A ∅ listed for it would say the whole language lost the morph, and
+  give every word of it a hidden ending.
+
+As built, a listed ∅ ending is read as any listed reflex is (the run
+logs "listed reflexes of INF (*ti), at the end of a word: y ∅"): y tapa
+is *tapa-INF, in the set of x tapati, and also *tapa, both readings
+kept. That second reading is the cost: every word of the language that
+may end there has it, so one ∅ ending is cheap and several multiply the
+readings. A ∅ prefix or suffix, which could follow itself at the same
+place, sent the tokenizer into endless recursion (RecursionError); now
+(2026-12-06) a listed morph is taken as ∅ at most once a place (=gen='s
+=here=, the listed zeros taken since a step last took text, in the memo
+key), as ∅ ∅ is ∅, so it ends: y tapa joins x patapa as *pa-tapa, y
+tapati x tapakati as *tapa-ka-ti. Every word of the language has the
+reading with the morph hidden wherever the canon can place it.
+
+=make_tokenizer= checks every table so (=RE.endless_chains=, raising
+=RE.EndlessParse=): a chain of zeros (correspondences or listed morphs
+that are ∅ in the language) is the only way a parse can go on forever,
+as every other step takes text and rules undo a loss once per place. A
+chain has no end when each zero may follow the last by the contexts and
+is not blocked there by a more specific row (Panini, given the one
+before and the slot it took), in a slot it may take there, none is an
+ending (nothing follows one), and the syllable canon still allows the
+chain after forty rounds, after nothing or after any syllable type. A
+listed morph, taken as ∅ once a place, is in no such chain. Contexts
+alone allow chains of zeros in nine of the 21 tables of the projects (15
+in SLAVIC's, 125 in DEMO93's); the canon ends every one, and none of the
+138 languages is reported. The check ignores a context's need of a morph
+boundary (=boundary_needed=), which could end a chain it reports.
+
+As that can be wrong, the run is the user's to try. In REgtk, Batch All
+Upstream first asks =RE.endless_in= of each table for the languages it
+parses (=gtk_endless=): a dialog names each chain with an example of
+it (*he, *hehe, *hehehe, …) and its rows as links (one clicked shows
+the row and cancels), with Cancel the default and Run anyway.
+=endless_ok= (=make_tokenizer=, passed down from =upstream_tree=) runs
+such a table: if the chain does end, the run is as usual; if not, the
+=RecursionError= is turned into an =EndlessParse= that names the rows
+("Parsing y never ended (it ran out of recursion): h0 *h, e0 *e are ∅
+in y"). REcli does not ask: it stops, naming them.
+
 *** The morph canon
 
 A regular expression over slots, as the syllable canon is over sound
@@ -681,7 +744,7 @@ particles keeps that in bounds.
 | 15 adjectives (krátký, právyj, czerwony, …)  | ordinary members of stem-level sets; ADJ.LONG vs. ADJ.SHORT     |
 | cz mysleti, pl myśleć                        | one root √mysl; the theme is part of the stem, so not one stem |
 | bcs, sl stopalo; ocs kruglŭ; pl krągły, rus krúglyj; pl skrzydło | derived members of root families: √stop, √krǫgl; skrzydło is s- plus *kridlo |
-| cz několik                                   | ∅ as a listed cz reflex of the ending *-o                       |
+| cz několik                                   | nothing listed: one word lost *-o, not Czech; its stem family has it (A morph that is lost) |
 | pl jeśli, rus jésli                          | stay, typed morphology (two words become one)                   |
 | pl liść                                      | stays, typed back-formation (or a derivation, if analysed)      |
 | glavá, kryló, mlha, déšť, nehet, mówić, magla, megla | stay, with a type                                       |

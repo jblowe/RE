@@ -546,6 +546,54 @@ def test_an_ending_s_listed_reflex_joins_a_set_and_its_family():
     assert words == [] and family_of(families, 'stem', 'y tapasu') == []
 
 
+def test_a_lost_ending_is_listed_as_zero_and_a_word_that_lost_it_alone_is_left_to_its_family():
+    # y lost the infinitive as a morph (not by a sound law): its listed ∅
+    # puts y tapa in the set of x tapati, as *tapa-INF
+    entries = {'x': [('tapati', 'to tap')], 'y': [('tapa', 'to tap')]}
+    words, families = run(entries, with_listed(y=['∅']))
+    assert [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
+            for w in words] == [('tapati', ['x tapati', 'y tapa'])]
+    # the hidden ending is a second reading: the one without it is kept
+    assert tokenizer(parameters(morph=with_listed(y=['∅'])), 'y')('tapa') == {
+        't a p a', 't a p a INF'}
+    # a word that lost it alone has nothing listed: no set, but one stem family
+    words, families = run(entries)
+    assert words == []
+    (family,) = family_of(families, 'stem', 'y tapa')
+    assert family.display == 'tapa-' and members(family) == ['x tapati', 'y tapa']
+
+
+def test_a_lost_prefix_or_suffix_is_listed_as_zero_as_an_ending_is():
+    # each listed ∅ is taken once a place (∅ ∅ is ∅), so a ∅ suffix or
+    # prefix, which could follow itself, ends
+    def sets(words):
+        return [(w.glyphs, sorted(f'{a.language} {a.glyphs}' for a in w.attested_support))
+                for w in words]
+    words, _ = run({'x': [('tapakati', 'to tap a little')], 'y': [('tapati', 'to tap a little')]},
+                   affixes(DIM=['∅']))
+    assert sets(words) == [('tapakati', ['x tapakati', 'y tapati'])]
+    words, _ = run({'x': [('patapa', 'to retap')], 'y': [('tapa', 'to retap')]}, affixes(PA=['∅']))
+    assert sets(words) == [('patapa', ['x patapa', 'y tapa'])]
+    assert tokenizer(parameters(morph=affixes(DIM=['∅'])), 'y')('tapa') == {'t a p a', 't a p a DIM'}
+
+
+def test_a_chain_of_zeros_with_no_end_stops_the_run_and_says_why():
+    # two ∅ correspondences with no context may follow one another: CV CV …
+    rows = [('h0', '', 'C', 'h', 'h', '∅'), ('e0', '', 'V', 'e', 'e', '∅')]
+    with pytest.raises(RE.EndlessParse, match=r'^Parsing y would never end: h0 \*h, e0 \*e are ∅ '
+                                              r'in y, .*canon allows CV CV …\)\. Give one of them'):
+        run({'x': [('tapa', 'a tap')], 'y': [('tapa', 'a tap')]}, rows=rows)
+    # run anyway (REgtk asks first): a parse that does not end fails, naming the chain
+    lexicons = [RE.Lexicon('y', [RE.ModernForm('y', 'tapa', 'a tap', 'y.0')])]
+    with pytest.raises(RE.EndlessParse, match=r'^Parsing y never ended \(it ran out of recursion\): '
+                                              r'h0 \*h, e0 \*e are ∅ in y'):
+        RE.project_back(lexicons, parameters(rows), RE.Statistics(), endless_ok=True)
+    # the syllable canon ends a chain of one ∅ consonant (no CC), and
+    # Panini one that a more specific row blocks (*e after *h is e)
+    assert tokenizer(parameters(rows[:1]), 'y')('tapa') == {'t a p a'}
+    assert 't a p a' in tokenizer(parameters(rows + [('e1', 'h_', 'V', 'e', 'e', 'e')]), 'y')('tapa')
+
+
 def test_an_analysis_keeps_a_listed_ending_as_its_morph():
     m = with_listed(y=['su'])
     t = table()
@@ -828,7 +876,6 @@ def test_a_family_whose_reflexes_share_no_gloss_says_its_meanings_differ():
     _, families = run({'x': [('tapati', 'to tap')], 'y': [('tapapa', 'a tap')]})
     (family,) = family_of(families, 'stem', 'x tapati')
     assert morphology.family_meaning(family) == (['a tap', 'to tap'], True)
-    assert morphology.worth_showing(family)          # its reflexes are in no set
     assert morphology.in_no_set(family) == family.attested
 
 

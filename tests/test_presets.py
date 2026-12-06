@@ -534,6 +534,26 @@ def run_in(window):
     return said
 
 
+def test_a_run_whose_parse_may_never_end_asks_first(window, monkeypatch):
+    import RE
+    import gtk_endless
+    run_in(window)                      # (none: no question, and a run as usual)
+    asked, ran = [], []
+    answer = [False]
+    monkeypatch.setattr(gtk_endless, 'endless_findings',
+                        lambda tree, upstream, languages: [('P', 'a', ['a chain'])])
+    monkeypatch.setattr(gtk_endless, 'ask_to_run',
+                        lambda parent, findings, show_row: (asked.append(findings), answer[0])[1])
+    upstream = RE.upstream_tree
+    monkeypatch.setattr(RE, 'upstream_tree',
+                        lambda *a, **kw: (ran.append(kw.get('endless_ok')), upstream(*a, **kw))[1])
+    window.on_batch_all_upstream()      # Cancel: no run
+    assert asked == [[('P', 'a', ['a chain'])]] and not window.running and ran == []
+    answer[0] = True                    # Run anyway
+    run_in(window)
+    assert ran == [True] and window.run_status.get_text().startswith('✓ Done at ')
+
+
 def test_a_run_says_what_it_is_doing_then_when_it_was_done(window):
     said = run_in(window)
     making = said.index('Making sets')

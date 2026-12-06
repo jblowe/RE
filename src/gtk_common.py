@@ -7,6 +7,7 @@ import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, GLib, GObject, Pango
 
+import RE
 from utils import natural_sort_key
 
 
@@ -625,3 +626,57 @@ def name_unshared(button, note, below, level):
     button.set_label(f'Hide {below}s found in only one language')
     note.set_text(f'Their exact {below} reconstruction is only supported by 1 language, '
                   f'but matches more when parsing the {level}.')
+
+
+# shown forms and sets, as REgtk's views and the Sets pane (gtk_sets) hold them
+
+def show_filled(view, store, visible, sorted_before=None, sort_funcs=None):
+    """Show store, once it is filled, in view: filtered by visible
+    (model, iter_, data) and sorted, as sorted_before (the sort model it
+    replaces) was sorted, with sort_funcs ({column: compare(model, a, b,
+    sort model)}). Returns (filter, sort model).
+
+    Fill a store before it is shown: GTK passes each row added to a store
+    through the filter and the sort model over it, which costs more the
+    more rows they hold, and BIG SLAVIC's Table index (100,000 rows) took
+    minutes to fill that way, a fresh store seconds."""
+    filtered = store.filter_new()
+    filtered.set_visible_func(visible)
+    sorted_ = Gtk.TreeModelSort(model=filtered)
+    for column, compare in (sort_funcs or {}).items():
+        sorted_.set_sort_func(column, compare, sorted_)
+    column, order = (sorted_before.get_sort_column_id() if sorted_before is not None
+                     else (None, None))
+    if column is not None:
+        sorted_.set_sort_column_id(column, order)
+    view.set_model(sorted_)
+    return filtered, sorted_
+
+def mel_text(m):
+    """A MEL as the panes show it: its id and its glosses."""
+    if m is None or not m.glosses:
+        return 'No mel'
+    return f'{m.id}  {", ".join(m.glosses)}'
+
+def attested_form(form):
+    """The lexicon form behind a displayed form, or None for a reconstruction."""
+    while True:
+        if isinstance(form, RE.AlternateForm):    # quirky and fuzzy forms
+            form = form.actual
+        elif isinstance(form, RE.Stage0Form):
+            form = form.modern
+        elif isinstance(form, RE.ModernForm):
+            return form
+        else:
+            return None
+
+def form_key(form):
+    """(language, glyphs, gloss) of the lexicon form behind form, or None."""
+    form = attested_form(form)
+    if form is None:
+        return None
+    return (form.language, form.glyphs, form.gloss or '')
+
+def object_row_key(column):
+    """A row_key for a view whose model holds a form object in column."""
+    return lambda model, iter_: form_key(model.get_value(iter_, column))

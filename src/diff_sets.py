@@ -10,8 +10,6 @@ Isolates and failures are matched by reflex id (the lexicon id, e.g. tag.4).
 
 import copy
 
-import lxml.etree as ET
-
 from diff_common import (Overlap, attr, diff_list, diff_records, find,
                          new_count, summarize, text)
 

@@ -38,6 +38,7 @@ new entry's id names its source and its row there, e.g. cz.IDS.202-4-374-1
 or sl.NEL.slv-94_hill-2.
 
 usage: python3 slavic_big_lexicons.py IDS_CLDF_DIR NORTHEURALEX_CLDF_DIR [PROJECT_DIR]
+(PROJECT_DIR: this script's folder, projects/SLAVIC, if not given)
 """
 import csv
 import os
@@ -365,8 +366,7 @@ def build(ids_dir, nel_dir, project_dir):
 def main():
     if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
-    project_dir = sys.argv[3] if len(sys.argv) == 4 else os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), '..', 'projects', 'SLAVIC')
+    project_dir = sys.argv[3] if len(sys.argv) == 4 else os.path.dirname(os.path.abspath(__file__))
     for lang, (swadesh, total, counts) in build(*sys.argv[1:3], project_dir).items():
         print(f'{lang}.BIG.data.xml: {total} entries ({swadesh} Swadesh forms); '
               + ', '.join(f'{n} {what}' for what, n in sorted(counts.items())))

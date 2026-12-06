@@ -251,7 +251,7 @@ def analyze_language(params, lang, lex_path, next_map, blocked_map, fuzzy_map=No
     no_parses items: {orig, gloss, context, spans} where spans is [(text, is_unknown)].
     """
     accessor = lambda c: [v for v in c.daughter_forms.get(lang, []) if v is not None]
-    tokenize = RE.make_tokenizer(params, accessor, next_map, blocked_map)
+    tokenize = RE.make_tokenizer(params, accessor, next_map, blocked_map, lang)
     lang_fuzzy = _build_lang_fuzzy(fuzzy_map, lang) if fuzzy_map else {}
     seg_slots  = _build_seg_slots(params, lang)   # SLOT_ORDER slots only (for counting)
     known_segs = _build_known_segs(params, lang)  # all slots (for known/unknown display)
@@ -476,68 +476,3 @@ def write_xml(results, out_path, project='', toc='', fuzzy=''):
     tree = LET.ElementTree(root)
     LET.indent(tree, space='  ')
     tree.write(out_path, xml_declaration=True, encoding='UTF-8', pretty_print=True)
-
-
-# ── Text report ───────────────────────────────────────────────────────────────
-
-def format_text_report(results, project='', toc='', max_no_parse=40):
-    lines = []
-    hdr = 'Slot Analysis'
-    if project:
-        hdr += f'  |  project: {project}'
-    if toc:
-        hdr += f'  |  ToC: {toc}'
-    lines.append(hdr)
-    lines.append('=' * 72)
-
-    for r in results:
-        lang = r['lang']
-        total = r['total']
-        n_parsed = r['n_parsed']
-        n_fallback = r['n_fallback']
-        n_no = len(r['no_parses'])
-        n_types = len(r['struct_type_counts'])
-        lines.append(
-            f'\nLANGUAGE: {lang}   '
-            f'{total} forms  |  {n_parsed} parsed  |  '
-            f'{n_fallback} fallback  |  '
-            f'{n_no} no-parse  |  {n_types} syllable types'
-        )
-        lines.append('-' * 72)
-
-        sc = r['slot_counts']
-        any_slot = False
-        all_slots = list(SLOT_ORDER) + sorted(s for s in sc if s not in _SLOT_RANK)
-        for slot in all_slots:
-            if slot not in sc:
-                continue
-            any_slot = True
-            items = '  '.join(
-                f'{ph} ({cnt})'
-                for ph, cnt in sc[slot].most_common()
-            )
-            lines.append(f'  {slot:3s}  {items}')
-        if not any_slot:
-            lines.append('  (no parsed forms)')
-
-        if r['struct_type_counts']:
-            lines.append(f'\n  Syllable types ({n_types}):')
-            for pattern, cnt in r['struct_type_counts'].most_common(MAX_STRUCT_TYPES):
-                lines.append(f'    {pattern}  [{cnt}]')
-            if n_types > MAX_STRUCT_TYPES:
-                lines.append(f'    … and {n_types - MAX_STRUCT_TYPES} more')
-
-        if r['no_parses']:
-            lines.append(f'\n  No parse ({n_no}):')
-            for np in r['no_parses'][:max_no_parse]:
-                dregs = ''.join(t for t, unk in np['spans'] if unk)
-                note = f'  [context: {np["context"]}]' if np['context'] else ''
-                dreg_note = f'  [unknown: {dregs}]' if dregs else ''
-                label = np.get('label', '')
-                pat_note = (f'  [{label} · {np["pattern"]}]' if label
-                            else f'  [{np["pattern"]}]') if np.get('pattern') else ''
-                lines.append(f'    {np["orig"]}  ({np["gloss"]}){note}{dreg_note}{pat_note}')
-            if n_no > max_no_parse:
-                lines.append(f'    … and {n_no - max_no_parse} more')
-
-    return '\n'.join(lines)
