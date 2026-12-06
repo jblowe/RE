@@ -1900,8 +1900,7 @@ def make_tokenizer(parameters, accessor, next_map, blocked_given_map, language='
         elif not parses:
             (statistics._pending_failure_reasons,
              statistics._pending_all_failure_reasons) = failures.reasons()
-            statistics._pending_failure_whys = parse_failures.Failure(
-                form, failures.before, failures.whys())
+            statistics._pending_failure_whys = failures.failure(form)
 
         return parses
     if chains:      # (endless_ok) run anyway: say why, if it does not end

@@ -17,10 +17,12 @@ at their places in the phrase; and if a word after it is, that it cannot
 end before the word boundary. Those of the words before it, which do
 parse, are not told.
 
-Each reason is also kept as the facts it tells (Why), for REgtk's Failed
-Parses pane to mark the segment where the parse stopped and say why in
-words of its own (gtk_failures); a failed form's are its failure_whys
-(Failure)."""
+Each reason is also kept as the facts it tells (Why), for what shows it to
+say in its own way: the web's Interactive pane draws each place's as a
+tree of the paths, sets.xml gives each reason its kind (kind_name), and
+REgtk's Failed Parses pane marks the segment where the parse stopped and
+says why in words (explain_failures). A failed form's are its
+failure_whys (Failure)."""
 
 import dataclasses
 import operator
@@ -29,11 +31,15 @@ import unicodedata
 import RE
 
 MAX_REASONS = 10        # shown at a place; the rest are counted ('… and 3 more')
-MAX_WHYS = 40           # kept at a place: as many paths may end alike
+MAX_WHYS = 100          # kept at a place, past each shown reason's first
 
 # the kinds of reason, in the order a place shows them
 LEFT_CONTEXT, RIGHT_CONTEXT, SYLLABLES, CONSTITUENT, WORD_FINAL, PANINI, CANON, OTHER = range(8)
 UNPLACED = 8            # (a Why's only) the morph canon has no place for a listed morph
+KIND_NAMES = {LEFT_CONTEXT: 'left-context', RIGHT_CONTEXT: 'right-context',
+              SYLLABLES: 'syllable-final', CONSTITUENT: 'constituent',
+              WORD_FINAL: 'word-final', PANINI: 'panini', CANON: 'syllable-canon',
+              OTHER: 'other', UNPLACED: 'morph-canon'}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -54,9 +60,14 @@ class Why:
       canon: the slots of the word read, if the syllable canon is the
         reason; syllables: the same as (text, slot) of each correspondence
         read, if each has one slot (a listed morph may have more)
-      path: (text, id) of each correspondence read in the word before
-        place that takes text
-      reading: the reconstruction (UNPLACED)"""
+      path: (text, id) of each correspondence of the path, in the word,
+        that takes text (those before the segment, and of a word that
+        cannot end, of a parse the canon stops, the segment's too)
+      reading: the reconstruction (UNPLACED)
+      reason: the reason it is told in (one of the place's)
+      says: what that reason says of the text the path took, if it says
+        it after ' : ' (the reason's tree row, in the web's Interactive
+        pane), else ''"""
     kind: int
     place: int
     start: int
@@ -70,16 +81,38 @@ class Why:
     syllables: tuple = ()
     path: tuple = ()
     reading: str = ''
+    reason: str = ''
+    says: str = ''
+
+
+def kind_name(why):
+    """The kind of the reason why is told in, as sets.xml and the web name
+    it ('left-context', …): why's own, but a word that cannot end is
+    'word-final' (its last row's context, or Panini's principle),
+    'syllable-final' (the canon), or 'other' (before a boundary)."""
+    if why.at_end and why.at_end != '#':
+        return KIND_NAMES[OTHER]
+    if why.at_end and why.kind in (RIGHT_CONTEXT, PANINI):
+        return KIND_NAMES[WORD_FINAL]
+    return KIND_NAMES[why.kind]
 
 
 @dataclasses.dataclass(frozen=True)
 class Failure:
     """Why a form has no parse: the text parsed (its rules applied and its
     spaces tidied), the words before the word that has none (text begins
-    with them: none if one word), and the deepest place's reasons."""
+    with them: none if one word), the deepest place's reasons (whys), and
+    every place's ({place: whys}, as reasons()'s every)."""
     text: str
     before: str
     whys: tuple
+    every: dict = dataclasses.field(default_factory=dict)
+
+    def kinds(self, reasons):
+        """{reason: its kind_name} of reasons (the deepest place's)."""
+        found = {why.reason: kind_name(why) for why in self.whys}
+        return {reason: found.get(reason, 'more' if reason.startswith('…') else None)
+                for reason in reasons}
 
 
 def consumed(form, parse, accessor, supra_segmentals):
@@ -153,14 +186,16 @@ def segment_at(text, place):
     return end
 
 
+def unplaced_reason(parse, listed):
+    return (f'*{RE.correspondences_as_proto_form_string(parse)}: the morph canon has no place for '
+            + (', '.join(dict.fromkeys(c.id for c in parse if c in listed))
+               or 'a morph boundary where the form or a context puts one'))
+
+
 def unplaced(parses, listed):
     """The reasons for a form whose every parse has a listed morph (or a
     morph boundary) where the morph canon has no place for it."""
-    reasons = sorted({
-        f'*{RE.correspondences_as_proto_form_string(p)}: the morph canon has no place for '
-        + (', '.join(dict.fromkeys(c.id for c in p if c in listed))
-           or 'a morph boundary where the form or a context puts one')
-        for p in parses})
+    reasons = sorted({unplaced_reason(p, listed) for p in parses})
     extra = len(reasons) - MAX_REASONS
     return reasons[:MAX_REASONS] + ([f'… and {extra} more'] if extra > 0 else [])
 
@@ -176,7 +211,8 @@ def unplaced_whys(form, parses, listed, rule_map):
         start, end = ((morphs[0][2], morphs[0][2] + len(morphs[0][0])) if morphs else (0, 0))
         whys.append(Why(UNPLACED, start, start, end,
                         rows=tuple(dict.fromkeys(row(c) for _, c, _ in morphs)),
-                        reading=RE.correspondences_as_proto_form_string(p)))
+                        reading=RE.correspondences_as_proto_form_string(p),
+                        reason=unplaced_reason(p, listed)))
     return tuple(whys)
 
 
@@ -203,22 +239,25 @@ class ParseFailures:
         self.token_lengths = token_lengths
         self.at = {}                # place -> [(kind, reason)], each once, MAX_REASONS at most
         self.counts = {}            # place -> reasons met there (past MAX_REASONS, each time)
-        self.why_at = {}            # place -> [Why], each once, MAX_WHYS at most
+        self.why_at = {}            # place -> [Why] of its reasons shown (see note)
         # the canon's deepest end of a path: place, syllables, path
         self.deepest_pruned = (-1, '', ())
         self._reader = None
 
     def note(self, place, kind, reason, why=None):
-        """Keep reason (if any) and why (if any) at place."""
+        """Keep reason (if any) and why (if any) at place: a why only if its
+        reason is one shown (of the first MAX_REASONS), each once, and past
+        MAX_WHYS only a reason's first."""
         if reason is not None:
             bucket = self.at.setdefault(place, [])
             if (kind, reason) not in bucket:
                 self.counts[place] = self.counts.get(place, 0) + 1
                 if len(bucket) < MAX_REASONS:
                     bucket.append((kind, reason))
-        if why is not None:
+        if why is not None and (kind, why.reason) in self.at.get(place, ()):
             whys = self.why_at.setdefault(place, [])
-            if len(whys) < MAX_WHYS and why not in whys:
+            if why not in whys and (len(whys) < MAX_WHYS
+                                    or all(w.reason != why.reason for w in whys)):
                 whys.append(why)
 
     def taken(self, parse):
@@ -240,10 +279,10 @@ class ParseFailures:
         return self._reader.steps(parse)
 
     def why(self, kind, place, parse, rows=(), at_end=False, boundary=None, syllables='',
-            span=None, last=None, lastlast=None, needs=()):
-        """A Why of the path parse, ended at place. The segment it is about
-        is span, if given, else the text of the last correspondence read
-        (the place itself if none took text)."""
+            span=None, last=None, lastlast=None, needs=(), reason='', says=''):
+        """A Why of the path parse, ended at place, told in reason. The
+        segment it is about is span, if given, else the text of the last
+        correspondence read (the place itself if none took text)."""
         steps = self.steps(parse)
         if span is None:
             span = next(((start, start + len(text)) for text, c, start in reversed(steps)
@@ -263,8 +302,8 @@ class ParseFailures:
                    rows=tuple(row(c) for c in rows if c is not None and c.id),
                    last=read(last), lastlast=read(lastlast), needs=tuple(needs or ()),
                    at_end=at_end or '', canon=syllables or '', syllables=slots,
-                   path=tuple((text, c.id) for text, c, start in steps
-                              if text and start < span[0]))
+                   path=tuple((text, c.id) for text, c, _ in steps if text),
+                   reason=reason, says=says)
 
     @staticmethod
     def last_of(parse):
@@ -280,39 +319,46 @@ class ParseFailures:
             self.deepest_pruned = (place, syllables, tuple(parse))
 
     def blocked_at_end(self, place, parse, last):
-        why = self.why(PANINI, place, parse, rows=(last,), at_end=True)
         if self.end is not None:
-            return self.no_end_before(place, parse, self.end, why)
-        self.note(place, WORD_FINAL,
-                  f"{self.left(parse)} : {last.id} blocked by Panini's principle at word-final",
-                  why)
+            return self.no_end_before(place, parse, self.end, PANINI, last)
+        says = f"{last.id} blocked by Panini's principle at word-final"
+        reason = f"{self.left(parse)} : {says}"
+        self.note(place, WORD_FINAL, reason,
+                  self.why(PANINI, place, parse, rows=(last,), at_end=True, reason=reason,
+                           says=says))
 
     def canon_unmet(self, place, syllables, parse=()):
-        why = self.why(SYLLABLES, place, parse, rows=(self.last_of(parse),), at_end=True,
-                       syllables=syllables)
         if self.end is not None:
-            return self.no_end_before(place, parse, self.end, why)
-        self.note(place, SYLLABLES, f'Syllable structure not satisfied: {syllables}', why)
+            return self.no_end_before(place, parse, self.end, SYLLABLES, syllables=syllables)
+        reason = f'Syllable structure not satisfied: {syllables}'
+        self.note(place, SYLLABLES, reason,
+                  self.why(SYLLABLES, place, parse, rows=(self.last_of(parse),), at_end=True,
+                           syllables=syllables, reason=reason))
 
     def no_end(self, place, parse, last):
         """last's right context does not let the word end here."""
-        why = self.why(RIGHT_CONTEXT, place, parse, rows=(last,), at_end=True,
-                       needs=last.context[1])
         if self.end is not None:
-            return self.no_end_before(place, parse, self.end, why)
+            return self.no_end_before(place, parse, self.end, RIGHT_CONTEXT, last,
+                                      needs=last.context[1])
         last_label = last.id if last.id else 'word-initial'
         ctx_vals = ', '.join(last.context[1]) if last.context[1] else ''
-        self.note(place, WORD_FINAL,
-                  f"{self.left(parse)} + '' : right context {last_label} '{ctx_vals}' "
-                  f"fails at word-final", why)
+        says = f"right context {last_label} '{ctx_vals}' fails at word-final"
+        reason = f"{self.left(parse)} + '' : {says}"
+        self.note(place, WORD_FINAL, reason,
+                  self.why(RIGHT_CONTEXT, place, parse, rows=(last,), at_end=True,
+                           needs=last.context[1], reason=reason, says=says))
 
-    def no_end_before(self, place, parse, boundary, why=None):
-        if why is None:
-            why = self.why(OTHER, place, parse, rows=(self.last_of(parse),), at_end=True,
-                           boundary=boundary)
-        self.note(place, OTHER,
-                  f"{self.left(parse)} : the word cannot end "
-                  f"before {boundary.kind} boundary '{boundary.proto_form}'", why)
+    def no_end_before(self, place, parse, boundary, kind=OTHER, last=None, needs=(),
+                      syllables=''):
+        """The word cannot end before boundary; kind: why (blocked_at_end,
+        canon_unmet and no_end tell their ends of a word of a phrase so,
+        with what they would have)."""
+        says = f"the word cannot end before {boundary.kind} boundary '{boundary.proto_form}'"
+        reason = f"{self.left(parse)} : {says}"
+        self.note(place, OTHER, reason,
+                  self.why(kind, place, parse, rows=(last or self.last_of(parse),), at_end=True,
+                           boundary=boundary, needs=needs, syllables=syllables, reason=reason,
+                           says=says))
 
     def no_step(self, place, parse, last, lastlast):
         """No correspondence takes the text from here on after last: none
@@ -328,33 +374,37 @@ class ParseFailures:
             matched += [(c, end) for c in self.rule_map.get(form[place:end], ())]
         if not matched:
             consumed_text = self.taken(parse)
-            self.note(place, CONSTITUENT,
-                      f'Constituent “{form[place:] + self.after}” not found'
-                      + (f' after {consumed_text}' if consumed_text else ''),
+            reason = (f'Constituent “{form[place:] + self.after}” not found'
+                      + (f' after {consumed_text}' if consumed_text else ''))
+            self.note(place, CONSTITUENT, reason,
                       self.why(CONSTITUENT, place, parse, span=(place, segment_at(form, place)),
-                               last=last))
+                               last=last, reason=reason))
             return
-        refused = {}                # (kind, left, text, right, why) -> [id]
-        panini = {}                 # why -> [id]
-        left = self.left(parse)
+        refused = {}                # (kind, where its text ends, why) -> [(c, end)]
+        panini = {}                 # why -> [(c, end)]
         for c, end in matched:
             kind, why = self.refusal(c, last, lastlast)
-            if kind == PANINI:
-                ids = panini.setdefault(why, [])
-            else:
-                rest = form[end:] + self.after
-                right = f"'{rest}'" if rest else "''"
-                ids = refused.setdefault((kind, left, form[place:end], right, why), [])
-            if c.id not in ids:
-                ids.append(c.id)
-            needs = (c.context[0] if kind == LEFT_CONTEXT
-                     else last.context[1] if kind == RIGHT_CONTEXT else ())
-            self.note(place, kind, None, self.why(kind, place, parse, rows=(c,), span=(place, end),
-                                                  last=last, lastlast=lastlast, needs=needs))
-        for (kind, left, text, right, why), ids in refused.items():
-            self.note(place, kind, f"{left} + {', '.join(ids)} '{text}' + {right} : {why}")
-        for why, ids in panini.items():
-            self.note(place, PANINI, f"{', '.join(ids)} {why}")
+            group = (panini.setdefault(why, []) if kind == PANINI
+                     else refused.setdefault((kind, end, why), []))
+            group.append((c, end))
+        left = self.left(parse)
+        told = []                   # (kind, reason, says, [(c, end)])
+        for (kind, end, why), group in refused.items():
+            rest = form[end:] + self.after
+            right = f"'{rest}'" if rest else "''"
+            ids = ', '.join(dict.fromkeys(c.id for c, _ in group))
+            told.append((kind, f"{left} + {ids} '{form[place:end]}' + {right} : {why}", why, group))
+        for why, group in panini.items():
+            told.append((PANINI, f"{', '.join(dict.fromkeys(c.id for c, _ in group))} {why}", '',
+                         group))
+        for kind, reason, says, group in told:
+            self.note(place, kind, reason)
+            for c, end in group:
+                needs = (c.context[0] if kind == LEFT_CONTEXT
+                         else last.context[1] if kind == RIGHT_CONTEXT else ())
+                self.note(place, kind, None,
+                          self.why(kind, place, parse, rows=(c,), span=(place, end), last=last,
+                                   lastlast=lastlast, needs=needs, reason=reason, says=says))
 
     def refusal(self, c, last, lastlast):
         """(kind, why) c may not follow last: a context of either, or
@@ -392,13 +442,7 @@ class ParseFailures:
         if not self.at:
             # every path was ended by the syllable canon before any other
             # check: tell where the deepest was
-            pos, syll, _ = self.deepest_pruned
-            pos = max(pos, 0)
-            left, right = self.before + self.form[:pos], self.form[pos:] + self.after
-            left_q = f"'{left}'" if left else "''"
-            right_q = f"'{right}'" if right else "''"
-            syll_s = f" (syllable '{syll}')" if syll else ''
-            self.note(0, CANON, f"Syllable canon: all paths pruned: {left_q} + {right_q}{syll_s}")
+            self.note(0, CANON, self.canon_reason())
         every = {}
         for place in sorted(self.at, reverse=True):
             found = [reason for _, reason in sorted(self.at[place], key=operator.itemgetter(0))]
@@ -408,17 +452,32 @@ class ParseFailures:
             every[len(self.before) + place] = found
         return list(every[max(every)]), every
 
-    def whys(self):
-        """The deepest place's reasons, as reasons() tells them, as Whys,
-        by kind, at their places in the phrase (if form is a word of one)."""
-        if self.why_at:
-            found = sorted(self.why_at[max(self.why_at)], key=operator.attrgetter('kind'))
-        else:
-            place, syllables, parse = self.deepest_pruned
-            found = [self.why(CANON, max(place, 0), parse, syllables=syllables)]
+    def canon_reason(self):
+        pos, syll, _ = self.deepest_pruned
+        pos = max(pos, 0)
+        left, right = self.before + self.form[:pos], self.form[pos:] + self.after
+        left_q = f"'{left}'" if left else "''"
+        right_q = f"'{right}'" if right else "''"
+        syll_s = f" (syllable '{syll}')" if syll else ''
+        return f"Syllable canon: all paths pruned: {left_q} + {right_q}{syll_s}"
+
+    def failure(self, text):
+        """Failure of text (the whole phrase, if form is a word of one): the
+        reasons of reasons() as Whys, at their places in the phrase, by
+        kind (each place's)."""
         shift = len(self.before)
-        if shift:
-            found = [dataclasses.replace(why, place=why.place + shift, start=why.start + shift,
-                                         end=why.end + shift)
-                     for why in found]
-        return tuple(found)
+        if self.why_at:
+            places = self.why_at
+        else:
+            # (see reasons)
+            place, syllables, parse = self.deepest_pruned
+            places = {0: [self.why(CANON, max(place, 0), parse, syllables=syllables,
+                                   reason=self.canon_reason())]}
+        every = {}
+        for place in sorted(places, reverse=True):
+            whys = sorted(places[place], key=operator.attrgetter('kind'))
+            every[place + shift] = tuple(
+                dataclasses.replace(why, place=why.place + shift, start=why.start + shift,
+                                    end=why.end + shift) if shift else why
+                for why in whys)
+        return Failure(text, self.before, every[max(every)], every)
