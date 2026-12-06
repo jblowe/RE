@@ -15,6 +15,7 @@ from gi.repository import Gtk
 import morphology
 import RE
 import REgtk
+import gtk_sets
 from gtk_dictionary import DictionaryWindow, NO_RUN, WORD
 from gtk_overlaps import OverlapsWindow
 from utils import nfc
@@ -393,7 +394,7 @@ def test_the_sets_pane_offers_the_levels_of_a_run_that_made_families():
             if isinstance(b, Gtk.Label)] == [
         'The sets of the run', 'sets alike but for END', 'stem families alike but for SFX']
     assert pane.level_label.get_text() == 'Sets ▾' and not pane.hide_single.get_sensitive()
-    assert pane.mode == REgtk.WORD and {text for _, text, _ in rows(pane.sorted)} >= {'*kuku'}
+    assert pane.mode == gtk_sets.WORD and {text for _, text, _ in rows(pane.sorted)} >= {'*kuku'}
 
 
 def test_at_a_level_the_pane_shows_families_holding_their_sets():
@@ -571,7 +572,7 @@ def test_show_set_finds_a_set_in_its_family_or_else_in_the_sets():
     model, selected = pane.view.get_selection().get_selected()
     assert model[selected][6] is kuku and model.iter_parent(selected) is not None
     pane.hide_single.set_active(True)     # its family is not shown now
-    assert pane.show_set(kuku) and pane.mode == REgtk.WORD
+    assert pane.show_set(kuku) and pane.mode == gtk_sets.WORD
 
 
 def test_another_run_keeps_the_level_shown():
@@ -581,7 +582,7 @@ def test_another_run_keeps_the_level_shown():
     pane.populate(result, result.statistics.families, result.statistics.morphology)
     assert pane.mode == 'root'
     pane.populate(result)                 # a run without families: the sets
-    assert pane.mode == REgtk.WORD and not pane.level_button.get_visible()
+    assert pane.mode == gtk_sets.WORD and not pane.level_button.get_visible()
 
 
 def test_a_family_double_clicked_is_shown_in_the_dictionary():
@@ -636,7 +637,7 @@ def test_a_set_s_menu_shows_it_among_the_sets_or_in_its_families():
     title, items = pane._row_items(model, selected)
     dict(items)['Show it among the Sets']()
     model, selected = pane.view.get_selection().get_selected()
-    assert pane.mode == REgtk.WORD and model[selected][6] is kuku
+    assert pane.mode == gtk_sets.WORD and model[selected][6] is kuku
 
 
 def test_the_form_menu_has_a_row_s_items_above_the_form_s():
@@ -928,7 +929,7 @@ def test_the_table_index_lists_the_exceptions_and_their_sets():
 
 
 def test_the_panes_keep_their_sort_when_filled_again():
-    # each fill shows a fresh store (REgtk.show_filled), sorted as before
+    # each fill shows a fresh store (gtk_common.show_filled), sorted as before
     a = RE.Quirk('', '', 'y', 'tapu', 'to tap', 'tapa', '', '', [])
     b = RE.Quirk('', '', 'x', 'kapi', 'to cap', 'kapa', '', '', [])
     index = REgtk.TableIndexWidget(lambda form: None, LANGUAGES)
