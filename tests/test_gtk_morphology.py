@@ -873,6 +873,34 @@ def test_a_window_whose_links_show_sets_is_beside_the_main_window_not_above_it(m
     main.destroy()
 
 
+def test_overlapping_sets_mean_what_their_reflexes_mean_not_what_their_mel_does():
+    # HALE73's *ᴬklaŋ and *ᴮklaŋ, by a MEL of "abattre, beat, …", both read "abattre"
+    mel = types.SimpleNamespace(id='m0125', glosses=['abattre', 'beat', 'jouer', 'play'])
+    klan = [RE.ModernForm(lg, 'klaŋ', gloss, f'{lg}.1')
+            for lg, gloss in (('ris', 'play'), ('sahu', 'play'), ('mar', 'jouer'))]
+    kjan = RE.ModernForm('tuk', 'kjaŋ', 'play', 'tuk.1')
+
+    def proto(glyphs, support):
+        return types.SimpleNamespace(glyphs=glyphs, supporting_forms=tuple(support),
+                                     attested_support=support, mel=mel, correspondences=[])
+    window = OverlapsWindow(None)
+    window.set_result(types.SimpleNamespace(forms=[proto('ᴬklaŋ', klan), proto('ᴮklaŋ', klan[2:] + [kjan])]),
+                      ['ris', 'sahu', 'mar', 'tuk'])
+    window.mode = 'clusters'
+    window.fill_list()
+    assert [row[2] for row in window.list_store] == ['play, jouer']
+    window.cluster = 1
+    assert [(window.set_name(i), window.set_gloss(i)) for i in window.shown_sets()] == [
+        ('*ᴬklaŋ', 'play, jouer'), ('*ᴮklaŋ', 'jouer, play')]
+    # in the Euler diagram, a long meaning is cut short (as the web's is)
+    klan[0].gloss = klan[1].gloss = 'boiled grain: ideally rice, but more frequently maize'
+    window.set_result(types.SimpleNamespace(forms=[proto('ᴬklaŋ', klan), proto('ᴮklaŋ', klan[2:] + [kjan])]),
+                      ['ris', 'sahu', 'mar', 'tuk'])
+    window.cluster = 1
+    assert window._venn_label(0, '#000000').endswith(
+        '<small><span alpha="70%">boiled grain: ideally rice, b…</span></small>')
+
+
 def test_without_a_morphology_the_dictionary_has_the_sets():
     window = DictionaryWindow(None)
     assert text_of(window) == NO_RUN and len(window.index) == 0

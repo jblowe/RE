@@ -25,6 +25,7 @@ gi.require_version('PangoCairo', '1.0')
 from gi.repository import Gtk, Gdk, GLib, Pango, PangoCairo
 
 import RE
+import morphology
 import overlaps
 from gtk_common import (Pane, beside, help_button, make_clickable_button, use_light_selection,
                         wrapped_label)
@@ -35,6 +36,7 @@ LANGUAGE_GROUND = '#ececec'   # a language's heading row
 FOOT_GROUND = '#f6f6f6'
 VENN_GROW_MAX = 1.5           # a diagram drawn at most this many times the size its words need
 VENN_HOMOPHONE_GLOSS = 24     # the most of a meaning written beside reflexes that read the same
+VENN_SET_GLOSS = 30           # the most of a set's meaning written under its name (as the web's)
 SIDE_WIDTH = 300              # the list of the diagram's reflexes with their meanings
 OUT_SWATCH = '#d4d4d4'        # in that list, a set a region is not in
 HELP = ('<b>Overlapping sets</b>\n'
@@ -193,9 +195,14 @@ class Model:
     def mel_glosses(self, index):
         return list(getattr(self.mel(index), 'glosses', None) or [])
 
-    def mel_gloss(self, index):
-        glosses = self.mel_glosses(index)
-        return glosses[0] if glosses else ''
+    def meaning(self, index):
+        """What a set means: its reflexes' glosses, the commonest first (see
+        overlaps.glosses); its MEL is named by its id."""
+        return overlaps.glosses(self.ov.sets[index].reflexes, self.ov.reflexes)
+
+    def meaning_text(self, index):
+        """'play, jouer': a set's meaning as a line shows it."""
+        return morphology.meaning_text(self.meaning(index), 2)
 
     def mel_id(self, index):
         return getattr(self.mel(index), 'id', '') or ''
@@ -522,7 +529,9 @@ class OverlapsWindow(Gtk.Window):
                             if recon not in recons:
                                 recons.append(recon)
                     label = ' / '.join('*' + r for r in recons[:3]) + (' …' if len(recons) > 3 else '')
-                    self.list_store.append([f'#{number}', label, self.model.mel_gloss(cluster[0]),
+                    meaning = morphology.meaning_text(
+                        overlaps.glosses(ov.cluster_reflexes(cluster), ov.reflexes), 2)
+                    self.list_store.append([f'#{number}', label, meaning,
                                             f'{len(cluster)} · {len(ov.cluster_reflexes(cluster))}', number])
                     shown += 1
                 self.count.set_text(f'{shown} cluster{"" if shown == 1 else "s"}')
@@ -768,7 +777,7 @@ class OverlapsWindow(Gtk.Window):
         the correspondence ids that tell it from other sets of the cluster
         with the same reconstruction; if another set shown still has the
         same name (the same correspondences, another MEL), the first of its
-        MEL's glosses the other's lacks, else its MEL, else its number."""
+        reflexes' glosses the others' lack, else its MEL, else its number."""
         def name(i):
             recons, tag = self.model.reconstructions(i), self.model.tag(i)
             return ('*' + recons[0] + (f' [{tag}]' if tag else '')
@@ -777,8 +786,8 @@ class OverlapsWindow(Gtk.Window):
         alike = [i for i in self.shown_sets() if i != index and name(i) == own]
         if not alike:
             return own
-        others = {gloss for i in alike for gloss in self.model.mel_glosses(i)}
-        gloss = next((g for g in self.model.mel_glosses(index) if g not in others), None)
+        others = {gloss for i in alike for gloss in self.model.meaning(i)}
+        gloss = next((g for g in self.model.meaning(index) if g not in others), None)
         if gloss:
             return f'{own} ({gloss})'
         mel = self.model.mel_id(index)
@@ -788,7 +797,7 @@ class OverlapsWindow(Gtk.Window):
 
     def set_gloss(self, index):
         """The meaning shown under a set's name, unless the name has it."""
-        gloss = self.model.mel_gloss(index)
+        gloss = self.model.meaning_text(index)
         return '' if self.set_name(index).endswith(f'({gloss})') else gloss
 
     def show_venn(self, sets):
@@ -972,6 +981,8 @@ class OverlapsWindow(Gtk.Window):
         """A set's name as the diagram shows it, with its meaning under it
         (underlined, as a link is, under the pointer)."""
         gloss = self.set_gloss(index)
+        if len(gloss) > VENN_SET_GLOSS:
+            gloss = gloss[:VENN_SET_GLOSS - 1] + '…'
         name = esc(self.set_name(index))
         if hover:
             name = f'<u>{name}</u>'
@@ -1194,7 +1205,7 @@ class OverlapsWindow(Gtk.Window):
         else:
             lines.append(f'Also in {len(others)} set{"" if len(others) == 1 else "s"} not drawn:')
             for index in others[:8]:
-                gloss = model.mel_gloss(index)
+                gloss = model.meaning_text(index)
                 lines.append(f'  {esc(self.set_name(index))}'
                              + (f'  <span alpha="70%">{esc(gloss)}</span>' if gloss else ''))
             if len(others) > 8:

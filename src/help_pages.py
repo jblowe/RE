@@ -1131,11 +1131,11 @@ RESULTS_PAGE = [
         'On the left, the reflexes in more than one set, or the clusters (chains of sets '
         'sharing reflexes), with a search and filters.',
         'On the right, the chosen cluster as a table: a column per set (its reconstruction and '
-        'meaning), a row per reflex grouped by language, ● where the reflex is in the set, on '
+        'meaning: its reflexes’ glosses, the commonest first, not its MEL’s), a row per reflex grouped by language, ● where the reflex is in the set, on '
         'yellow when it is in more than one of the sets shown.',
         'Sets with the same reconstruction are told apart by the correspondence ids they '
         'differ in, in brackets, and sets with the same correspondences too (split by '
-        'meaning) by a gloss of their MEL that the other’s lacks; a header’s tooltip lists '
+        'meaning) by a gloss of their reflexes that the other’s lack; a header’s tooltip lists '
         'each reconstruction with all its ids. Click a set’s header for its details and '
         '<b>Show in the Sets pane</b>.']),
     Heading('The Euler diagram'),
