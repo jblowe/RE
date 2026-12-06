@@ -417,6 +417,8 @@ body.re-splitting-row    { cursor: row-resize !important; }
    These classes supply only the colour for each failure category. */
 .fail-syllable-canon  { background: #fff3cd; color: #856404; } /* amber   – syllable pruned mid-parse  */
 .fail-constituent     { background: #f8d7da; color: #721c24; } /* red     – no correspondence found    */
+.fail-other, .fail-morph-canon
+                      { background: #f8d7da; color: #721c24; } /* red     – before a boundary; the morph canon */
 .fail-left-context    { background: #ffe5cc; color: #7c3f00; } /* orange  – left  context blocked */
 .fail-right-context   { background: #cce5ff; color: #004085; } /* blue    – right context blocked */
 .fail-syllable-final  { background: #e2d9f3; color: #432874; } /* purple  – syllable at word-final     */

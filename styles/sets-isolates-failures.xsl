@@ -348,17 +348,9 @@
               <xsl:call-template name="dold"><xsl:with-param name="f" select="'reasons'"/></xsl:call-template>
               <xsl:for-each select="reasons/reason">
                 <span>
-                  <xsl:attribute name="class"><xsl:text>iso-badge iso-fail-reason </xsl:text><xsl:choose>
-                    <xsl:when test="starts-with(., 'Syllable canon:')">fail-syllable-canon</xsl:when>
-                    <xsl:when test="starts-with(., 'Syllable structure')">fail-syllable-final</xsl:when>
-                    <xsl:when test="contains(., 'word-final')">fail-word-final</xsl:when>
-                    <xsl:when test="contains(., 'Panini')">fail-panini</xsl:when>
-                    <xsl:when test="contains(., ': left context')">fail-left-context</xsl:when>
-                    <xsl:when test="contains(., ': right context')">fail-right-context</xsl:when>
-                    <xsl:when test="starts-with(., 'Constituent ')">fail-constituent</xsl:when>
-                    <xsl:when test="starts-with(., '…') or starts-with(., '...')">fail-more</xsl:when>
-                    <xsl:otherwise>fail-constituent</xsl:otherwise>
-                  </xsl:choose></xsl:attribute>
+                  <!-- the reason's kind, as RE gives it (parse_failures.kind_name);
+                       a sets.xml written before RE gave it has none -->
+                  <xsl:attribute name="class"><xsl:text>iso-badge iso-fail-reason</xsl:text><xsl:if test="@kind"> fail-<xsl:value-of select="@kind"/></xsl:if></xsl:attribute>
                   <xsl:value-of select="."/>
                 </span>
               </xsl:for-each>

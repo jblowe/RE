@@ -18,6 +18,7 @@ from flask import (Blueprint, abort, jsonify, render_template,
 
 import browse
 import browse_diff
+import parse_failures
 import xslt
 import projects as proj_module
 import runlog
@@ -156,17 +157,20 @@ def _annotate_fuzzy(tree, fuzzy_path, fuzzy_cov_path=None):
 
 # ── Interactive process-pane HTML builder ────────────────────────────────────
 
-def _failure_reason_class(reason):
-    """Return the CSS class for a failure reason string."""
-    if reason.startswith('Syllable canon:'):    return 'fail-syllable-canon'
-    if reason.startswith('Syllable structure'): return 'fail-syllable-final'
-    if 'word-final'  in reason:                return 'fail-word-final'
-    if 'Panini'      in reason:                return 'fail-panini'
-    if ': left context'  in reason:            return 'fail-left-context'
-    if ': right context' in reason:            return 'fail-right-context'
-    if reason.startswith('Constituent '):      return 'fail-constituent'
-    if reason.startswith(('…', '...')):        return 'fail-more'
-    return 'fail-constituent'   # safe default
+def _reason_kinds(failure):
+    """{reason: its kind} of every place of failure (a form's failure_whys,
+    parse_failures.Failure; None: none known), the kind as sets.xml names it
+    (parse_failures.kind_name), which the CSS class of its badge is."""
+    if failure is None:
+        return {}
+    return {why.reason: parse_failures.kind_name(why)
+            for whys in failure.every.values() for why in whys}
+
+
+def _reason_class(kinds, reason):
+    """The CSS class of reason's badge: fail-<its kind> (kinds: _reason_kinds)."""
+    kind = kinds.get(reason) or ('more' if reason.startswith('…') else 'other')
+    return f'fail-{kind}'
 
 
 def _parse_steps_str(steps_str):
@@ -269,103 +273,46 @@ def _render_parse_success_tree(parse_rows, esc):
     return '\n'.join(html)
 
 
-def _parse_failure_for_tree(msg):
-    """Parse a structured failure message into tree-table components.
-
-    Recognised format (built by _context_desc / gen()):
-        {left_steps} + {failing_ids} '{char}' + '{right}' : {desc}
-    where left_steps is zero or more  'char' cN  terms joined by ' + '.
-
-    Returns a dict on success:
-      steps        – [(char_text, corr_id), …]   — left-side parse steps
-      failing_ids  – [corr_id, …]                — IDs of blocked correspondences
-      failing_char – str or None                 — actual character tried
-      right        – str                         — remaining unconsumed form
-      desc         – str                         — context failure description
-    Returns None when the message is not in the expected format (syllable
-    canon, Constituent not found, Panini, etc.) — those are rendered as
-    spanning flat rows in the table.
-    """
-    if ' + ' not in msg or ' : ' not in msg:
-        return None
-    colon_idx = msg.rfind(' : ')
-    if colon_idx < 0:
-        return None
-    before = msg[:colon_idx]
-    desc   = msg[colon_idx + 3:]
-
-    parts = before.split(' + ')
-    if len(parts) < 2:
-        return None
-
-    steps        = []
-    failing_ids  = []
-    failing_char = None
-    right        = None
-
-    for i, raw in enumerate(parts):
-        part    = raw.strip()
-        is_last = (i == len(parts) - 1)
-
-        if is_last:
-            # Last segment is the right-side quoted text
-            if part in ("''", '""', ''):
-                right = ''
-            elif part.startswith("'") and part.endswith("'"):
-                right = part[1:-1]
-            else:
-                right = part
-            continue
-
-        # Empty '' = start-of-form marker; no step
-        if part in ("''", '""', ''):
-            continue
-
-        # Left step: 'char' cN
-        m = _re.match(r"^'(.+)'\s+(c\d+)$", part)
-        if m:
-            steps.append((m.group(1), m.group(2)))
-            continue
-
-        # Failing element: cN1, cN2, … 'char'
-        m = _re.match(r"^(c\d+(?:,\s*c\d+)*)\s+'(.*)'$", part)
-        if m:
-            failing_ids  = [x.strip() for x in m.group(1).split(',')]
-            failing_char = m.group(2)
-            continue
-
-        return None   # unrecognised segment
-
-    if right is None:
-        return None
-
-    return dict(steps=steps, failing_ids=failing_ids,
-                failing_char=failing_char, right=right, desc=desc)
-
-
-def _render_tree_table(depth_reasons, esc):
+def _render_tree_table(depth_reasons, esc, failure=None):
     """Build an HTML parse-tree table from all-depths failure data.
 
     Layout: one column per parse position (0 … max_depth), spreading left
     to right; one row per unique parse path.  The failing element is
     highlighted; cells that repeat the same prefix as the row above are
     shown in muted grey so the branching point is visually obvious.
-    Unstructured messages (syllable canon, Panini, etc.) are appended as
-    full-width spanning rows below the tree rows.
+
+    A reason is a tree row if it says something of the path it took
+    (parse_failures.Why.says, from failure, the form's failure_whys): the
+    path's steps, then the rows refused there with the text they would read
+    (none if the word cannot end there). Other reasons (syllable canon,
+    Panini, not found, etc.) are appended as full-width spanning rows
+    below the tree rows.
 
     Returns an HTML string, or '' if there is nothing to render.
     """
     if not depth_reasons:
         return ''
 
+    whys_of = {}       # reason -> the Whys it is told for
+    for whys in (failure.every.values() if failure is not None else ()):
+        for why in whys:
+            whys_of.setdefault(why.reason, []).append(why)
+    kinds = _reason_kinds(failure)
+
     parsed_rows = []   # structured context / word-final paths
     raw_rows    = []   # everything else (syllable, not-found, etc.)
 
     for pos in sorted(depth_reasons.keys()):
         for msg in depth_reasons[pos]:
-            p = _parse_failure_for_tree(msg)
-            if p:
-                parsed_rows.append(dict(pos=pos, raw=msg, **p))
+            whys = whys_of.get(msg, [])
+            if whys and whys[0].says:
+                why = whys[0]
+                refused = not why.at_end
+                parsed_rows.append(dict(
+                    pos=pos, raw=msg, steps=list(why.path), desc=why.says,
+                    failing_ids=(list(dict.fromkeys(id_ for w in whys for id_, _ in w.rows))
+                                 if refused else []),
+                    failing_char=failure.text[why.start:why.end] if refused else None))
             else:
                 raw_rows.append(dict(pos=pos, raw=msg))
 
@@ -445,7 +392,7 @@ def _render_tree_table(depth_reasons, esc):
             else:
                 html.append('<td></td>')
 
-        cls = _failure_reason_class(r['raw'])
+        cls = _reason_class(kinds, r['raw'])
         html.append(
             f'<td><span class="iso-badge iso-fail-reason {cls}"'
             f' style="font-size:.78em;white-space:normal">'
@@ -456,7 +403,7 @@ def _render_tree_table(depth_reasons, esc):
 
     # Flat rows for unstructured messages (syllable canon, Panini, etc.)
     for r in raw_rows:
-        cls = _failure_reason_class(r['raw'])
+        cls = _reason_class(kinds, r['raw'])
         html.append(
             f'<tr><td colspan="{max_cols + 1}">'
             f'<span class="iso-badge iso-fail-reason {cls}">'
@@ -479,13 +426,16 @@ def _build_process_html(debug_notes, notes, failed_parses=None):
 
     # (language, glyphs) → all-depths {pos: [reasons]} for the full tree table.
     # Falls back to the deepest-only flat list when all_failure_reasons is absent.
+    # The facts the reasons tell (parse_failures.Failure) draw the tree.
     all_fail_map  = {}
     flat_fail_map = {}
+    whys_map      = {}
     for form in (failed_parses or []):
         key = (form.language, form.glyphs)
         if key not in all_fail_map:
             all_fail_map[key]  = getattr(form, 'all_failure_reasons', None) or {}
             flat_fail_map[key] = form.failure_reasons or []
+            whys_map[key]      = getattr(form, 'failure_whys', None)
 
     n_parsing = sum(1 for n in debug_notes if n.startswith('!Parsing '))
     parts = ['<div class="interactive-process-body">']
@@ -572,7 +522,7 @@ def _build_process_html(debug_notes, notes, failed_parses=None):
             flat       = flat_fail_map.get(key, [])
             # Prefer the rich all-depths data; fall back to the deepest-only list
             reasons_by_depth = all_depths or ({0: flat} if flat else {})
-            tree_html = _render_tree_table(reasons_by_depth, esc)
+            tree_html = _render_tree_table(reasons_by_depth, esc, whys_map.get(key))
             if tree_html:
                 parts.append(tree_html)
             elif reasons_by_depth:
@@ -581,9 +531,10 @@ def _build_process_html(debug_notes, notes, failed_parses=None):
                     '<table class="table table-sm table-bordered process-parse-table">'
                     '<thead class="thead-light"><tr><th>Reason</th></tr></thead><tbody>'
                 )
+                kinds = _reason_kinds(whys_map.get(key))
                 for pos in sorted(reasons_by_depth.keys(), reverse=True):
                     for r in reasons_by_depth[pos]:
-                        cls = _failure_reason_class(r)
+                        cls = _reason_class(kinds, r)
                         parts.append(
                             f'<tr><td>'
                             f'<span class="iso-badge iso-fail-reason {cls}">{esc(r)}</span>'

@@ -423,9 +423,15 @@ def add_entry(root, form, number):
         ET.SubElement(rfx, 'gl').text = 'missing'
     reasons = getattr(form, 'failure_reasons', None)
     if reasons:
+        # each with its kind (parse_failures.kind_name), when the facts are known
+        failure = getattr(form, 'failure_whys', None)
+        kinds = failure.kinds(reasons) if failure is not None else {}
         reasons_el = ET.SubElement(rfx, 'reasons')
         for r in reasons:
-            ET.SubElement(reasons_el, 'reason').text = r
+            reason_el = ET.SubElement(reasons_el, 'reason')
+            if kinds.get(r):
+                reason_el.set('kind', kinds[r])
+            reason_el.text = r
     return
 
 
