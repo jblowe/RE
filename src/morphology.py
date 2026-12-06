@@ -261,12 +261,15 @@ class Morphology:
         morphology read back from a checkpoint, which does not hold them
         (__getstate__)."""
         # each beginning of a morph's proto-form -> the morphs it is the whole
-        # proto-form of (none if it only begins some), in their order
-        self._starts = {}
+        # proto-form of (none if it only begins some), in their order; and
+        # each ending of one, the same
+        self._starts, self._ends = {}, {}
         for proto in self._by_proto:
             for k in range(1, len(proto)):
                 self._starts.setdefault(proto[:k], [])
+                self._ends.setdefault(proto[k:], [])
         self._starts.update(self._by_proto)
+        self._ends.update(self._by_proto)
         self._searched = {}     # what a word's analyses depend on -> its analyses
         self._places = {}       # suprasegmentals -> their _Places, for can_place
         self._parts = _Parts()  # a place of a shape -> its proto-segments
@@ -287,7 +290,7 @@ class Morphology:
         # which read back would be other objects than segment gives, and keys
         # made with them unlike keys made with segment's
         state = self.__dict__.copy()
-        for cache in ('_starts', '_searched', '_places', '_parts', '_texts', '_root_shape',
+        for cache in ('_starts', '_ends', '_searched', '_places', '_parts', '_texts', '_root_shape',
                       '_root_fits', '_types_of', '_apart_only', '_apart'):
             state.pop(cache, None)
         return state
@@ -559,23 +562,34 @@ class Morphology:
         at its end), but those of the slots in skip; listed, the places
         that are a listed morph's correspondence (Listed), the last first:
         that morph and no other, and no other morph, nor the ROOT, has a
-        part of it."""
+        part of it.
+        Only the matches an analysis may take: there is a ROOT at most
+        (_search, _piece_analyses), the morphs before it a run from the
+        word's start and those after it a run to its end, so a match in
+        neither run leads nowhere (BIG SLAVIC: two in three). The runs are
+        followed from the start on and from the end back."""
         n = len(proto)
-        matches = []
         listed = []
-        starts, order = self._starts, self._order
-        last = n                # the first place from i on that is Listed
+        stop = [n] * (n + 1)    # i -> the first place from i on that is Listed
         for i in range(n - 1, -1, -1):
+            if isinstance(proto[i], Listed):
+                listed.append(i)
+                stop[i] = i
+            else:
+                stop[i] = stop[i + 1]
+        found = {}              # (i, morph, j), each once
+        starts, ends = self._starts, self._ends
+        reached = [True] + [False] * n          # from the start
+        for i in range(n):
+            if not reached[i]:
+                continue
             piece = proto[i]
             if isinstance(piece, Listed):
                 if piece.morph.slot not in skip:
-                    matches.append((i, piece.morph, i + 1))
-                listed.append(i)
-                last = i
+                    found[(i, piece.morph, i + 1)] = reached[i + 1] = True
                 continue
-            first = len(matches)
             text = ''
-            for j in range(i, last):
+            for j in range(i, stop[i]):
                 piece = proto[j]
                 if piece:
                     text += piece
@@ -584,16 +598,37 @@ class Morphology:
                         break
                     for m in morphs:
                         if m.slot not in skip:
-                            matches.append((i, m, j + 1))
-            if len(matches) - first > 1:
-                matches[first:] = sorted(matches[first:], key=lambda imj: order[imj[1]])
-        return n, listed, matches
+                            found[(i, m, j + 1)] = reached[j + 1] = True
+        reaching = [False] * n + [True]         # the end
+        for j in range(n, 0, -1):
+            piece = proto[j - 1]
+            if not reaching[j] or not piece:    # (no morph ends in a zero)
+                continue
+            if isinstance(piece, Listed):
+                if piece.morph.slot not in skip:
+                    found[(j - 1, piece.morph, j)] = reaching[j - 1] = True
+                continue
+            text = ''
+            for i in range(j - 1, -1, -1):
+                piece = proto[i]
+                if isinstance(piece, Listed):
+                    break
+                if piece:
+                    text = piece + text
+                    morphs = ends.get(text)
+                    if morphs is None:          # no morph's proto-form ends so
+                        break
+                for m in morphs:                # (a zero before it is the morph's)
+                    if m.slot not in skip:
+                        found[(i, m, j)] = reaching[i] = True
+        order = self._order
+        return n, listed, sorted(found, key=lambda imj: (-imj[0], order[imj[1]], imj[2]))
 
     def _word_analyses(self, proto, breaks, most=MAX_ANALYSES):
         # the morphs of a slot that is never inside a word are not taken here
         n, listed, matches = self._matches(proto, self._apart_only)
         # the analyses depend on no more than that, which many words share
-        # (BIG SLAVIC's million words, a hundred and fifty thousand)
+        # (BIG SLAVIC's million words, nine thousand)
         case = (n, tuple(listed), tuple(matches), tuple(breaks), most)
         found = self._searched.get(case)
         if found is None:
