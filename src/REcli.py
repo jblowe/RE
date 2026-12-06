@@ -16,8 +16,8 @@ from read import read_settings
 def check_setup(command, args, settings):
     # only for checking 'upstream' setup at the moment; other setups mostly checked earlier
     errors = False
-    if args.recon is None and args.upstream is None:
-        print('a --recon (or -t) argument is required if a --upstream argument is not present.')
+    if args.recon is None and args.upstream is None and args.preset is None:
+        print('a --recon (or -t) argument is required if no --upstream or --preset argument is present.')
         errors = True
     if args.run is None:
         print('a --run (or -r) argument is required.')
