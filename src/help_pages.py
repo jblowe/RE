@@ -119,8 +119,10 @@ class Example:
     the syllable regex over slots. rules: (Context, Input, Outcome,
     Languages, Stage); exceptions: (form, alternative); morphs: (ID, Slot,
     Function, *, {language: listed reflexes}, opaque) in the slots of
-    morph_canon, END an inflection; mels: (id, [glosses]); glosses:
-    {form: gloss}. The lexicons are the forms the lines name, and extra."""
+    morph_canon, the inflections those slots (END); root_shape: the
+    ROOT's shape (two segments or more unless it says otherwise); bounds:
+    {slot: how bound it is}; mels: (id, [glosses]); glosses: {form:
+    gloss}. The lexicons are the forms the lines name, and extra."""
     title: str
     languages: list
     rows: list = field(default_factory=list)
@@ -133,6 +135,9 @@ class Example:
     exceptions: list = field(default_factory=list)
     morph_canon: str = ''
     morphs: list = field(default_factory=list)
+    inflections: tuple = ('END',)
+    root_shape: str = '..+'
+    bounds: dict = field(default_factory=dict)
     mels: list = field(default_factory=list)
     glosses: dict = field(default_factory=dict)
     extra: list = field(default_factory=list)
@@ -247,6 +252,23 @@ PANINI = Example(
          'table says *k became tʃ before e. Give such a form an exception, or a row '
          'of its own.')
 
+SLOT_PANINI = Example(
+    '*o became ə before a final p',
+    ['x'],
+    rows=[('o1', '', 'R,V', 'o', 'o'),
+          ('o2', '_p', 'V', 'o', 'ə'),
+          ('a', '', 'R,V', 'a', 'a'),
+          ('p', '', 'C', 'p', 'p'),
+          ('pF', '', 'F', 'p', 'p')],
+    same='l',
+    canon='C?(R|VF)(C?(R|VF))*',
+    show_slot=True,
+    lines=[Gives('x lopa', '*lopa', 'o1 p', 'o ends a syllable (R), where o2 cannot stand'),
+           Gives('x ləpla', '*lopla', 'o2 pF'),
+           Fails('x lopla', 'o is a V before the final p, where o2 blocks o1')],
+    note='The canon has R for a vowel ending a syllable and V F for a vowel and its final. '
+         'If o2 blocked o1 before every p, x lopa could not be *lopa at all.')
+
 CANON = Example(
     'a parse the canon rules out',
     ['x'],
@@ -347,6 +369,36 @@ MARKED = Example(
            Not('x pat-k-i', '*patk-i', 'the form marks a boundary after t'),
            Gives('x patki', '*patk-i', note='unmarked, every analysis that fits')])
 
+ROOT_SHAPE = Example(
+    'a root with a vowel',
+    ['x', 'y'],
+    same='bdior',
+    morph_canon='PFX? ROOT END?',
+    root_shape='.*V.*',
+    morphs=[('DO', 'PFX', 'up to', 'do', {}, False),
+            ('ADJ', 'END', 'adjective', 'i', {}, False)],
+    lines=[Gives('x dobri', '*dobr-i'),
+           Not('x dobri', '*do-br-i', 'the root br has no vowel'),
+           InSet(['x dobri', 'y dobri'], '*dobri')],
+    note='With the shape ..+, two segments or more, *do-br-i would be a reading too, with '
+         'a root br.')
+
+BOUND = Example(
+    'a morph written after a space',
+    ['x', 'y'],
+    same='abeikst',
+    morph_canon='ROOT SFX? END? REFL?',
+    inflections=('END', 'REFL'),
+    bounds={'REFL': 'affix word'},
+    morphs=[('DIM', 'SFX', 'diminutive', 'k', {}, False),
+            ('INF', 'END', 'infinitive', 'ti', {}, False),
+            ('REFL', 'REFL', 'reflexive', 'se', {}, False)],
+    lines=[Gives('x bati se', '*ba-ti se'),
+           Gives('y batise', '*ba-ti-se'),
+           InFamily(['x bati se', 'y batise'], 'stem', '*ba-')],
+    note='x writes REFL after a space, y inside the word. x se has no root of its own: it '
+         'leans on bati, and the stem drops it with the ending, inflections both.')
+
 FAMILIES = Example(
     'stem and root families',
     ['x', 'y'],
@@ -392,8 +444,8 @@ MEL = Example(
            NoSet(['x kipu', 'y kipu'], 'hand and stone are in no MEL')])
 
 EXAMPLES = [TWO_LANGUAGES, WORD_INITIAL, BETWEEN_VOWELS, WORD_FINAL, MORPH_BOUNDARY,
-            PANINI, CANON, RULE, EXCEPTION, LISTED, ALLOMORPH, OPAQUE, INNOVATION,
-            MARKED, FAMILIES, ALLOMORPH_FAMILIES, MEL]
+            PANINI, SLOT_PANINI, CANON, RULE, EXCEPTION, LISTED, ALLOMORPH, OPAQUE, INNOVATION,
+            MARKED, ROOT_SHAPE, BOUND, FAMILIES, ALLOMORPH_FAMILIES, MEL]
 
 
 # ── the pages ───────────────────────────────────────────────────────────────────
@@ -414,6 +466,8 @@ START = [
         'one of that language. A lexicon declares its language, '
         '<tt>&lt;lexicon dialecte="cz"&gt;</tt>, so <tt>cz.BIG.data.xml</tt> beside '
         '<tt>cz.data.xml</tt> is another lexicon of cz, and the tables serve it as they are.',
+        'Right-click a language to read it with another’s column of the table, a sister '
+        'dialect’s, say (see Correspondences: <b>Dialects sharing a column</b>).',
         'To reconstruct in stages, select languages and click <b>Split Off…</b>: they become a '
         'subgroup, with copies of the tables to edit (see Reconstruction Trees).',
         '<b>New Project…</b> there makes a project from your lexicon files or from entries you '
@@ -454,10 +508,12 @@ START = [
         '<b>Batch All Upstream</b> (<b>Run ▸ Batch All Upstream</b>, Ctrl-R) reconstructs: '
         'every form of every lexicon is parsed into correspondences, and forms whose parses '
         'give the same proto-form make a set (Correspondences has an example). While it runs, '
-        'the button is greyed out; when it is done, the line beside it says when, how many '
-        'sets it made, and how many were gained and lost since the previous run (click that '
-        'to compare).',
+        'the button is greyed out, and the line beside it says what it is doing '
+        '(<i>Parsing cz…</i>, <i>Making sets…</i>, <i>Stem families…</i>); when it is done, '
+        'when, in how long, and how many sets were gained and lost since the previous run '
+        '(click that to compare). What it made is counted in the Log.',
         'Change the tables, run again, and compare: <b>Run ▸ Compare with Previous Run…</b> '
+        '(or <b>View ▸ Show quick compare…</b>, the same) '
         'lists the sets lost and gained since the previous run (also after changing the '
         'languages, MEL or fuzzy file). The last run is kept, so the next one is compared '
         'with it, when both reconstruct the same proto-language at the top.']),
@@ -500,6 +556,27 @@ CORRESPONDENCES = [
         'light red one, by a single reflex. <b>View ▸ Show Usage Counts</b> shows each '
         'value’s count after it. The sound classes show the same for each member: how often '
         'the rows for that proto-segment were used.']),
+    Heading('Dialects sharing a column'),
+    Para('Closely related dialects may share their correspondences. To run a dialect with a '
+         'sister’s column before it has a column of its own:'),
+    Bullets([
+        '<b>Try it</b>: in the run setup (<b>Run ▸ Run Setup…</b>, or the project list), '
+        'right-click the dialect and choose <b>Read with the Column of ▸</b> its sister. Its '
+        'lexicon then says <i>· tuk’s column</i>, and a run gives it a copy of that column, with '
+        'the rules its sister is in and its listed morph reflexes; its exceptions stay its own. '
+        'The table stays as it is. <b>Its Own</b> goes back. A dialect the table has no column '
+        'for says <i>no column</i> there, and is not run until it reads one (<b>Read With…</b> '
+        'beside the note). A preset keeps the choice, <tt>[columns]</tt> <tt>syang = "tuk"</tt>; '
+        'in a tree, a dialect reads a column of its own stage’s table.',
+        'With <b>View ▸ Colour Tables by Last Run</b>, the sister’s cells count the dialect’s '
+        'reflexes too.',
+        '<b>Keep it</b>: right-click the sister’s column header and choose <b>Duplicate '
+        'Column…</b> (or <b>Edit ▸ Duplicate a Column…</b>), and name the dialect. Its column '
+        'is a copy of the sister’s, after it, and it is in the rules its sister is in, with its '
+        'listed morph reflexes; edit them as its own, and save the project to keep them. A '
+        'dialect that read the sister’s column reads its own from then on. Naming a column the '
+        'table has replaces it (you are asked first): its reflexes, rules and listed reflexes '
+        'become the sister’s.']),
     Heading('Import and export'),
     Para('<b>File ▸ Import</b> and <b>Export</b> read and write the correspondences, rules or '
          'exceptions of the proto-language whose tab is shown, as CSV files: tab-separated '
@@ -601,6 +678,13 @@ PANINI_PAGE = [
          '<tt>_V,#</tt>, and after a vowel at the end of a word <tt>V_#</tt> beats a row with '
          'no context. (Contexts and Markers has an example: it <i>filo</i> is *filo by f1, '
          'not f2.)'),
+    Heading('Only in its own slots'),
+    Para('A row blocks another only where it could stand itself: in the slots (the '
+         '<b>Slot</b> column) the two share. A row for *o before p in slot V, a vowel before '
+         'a final, blocks a context-free *o of slots R, V where *o is a V before a final p, '
+         'but not where it is an R, ending a syllable before an onset p. Rows with no slot in '
+         'common do not block each other.'),
+    SLOT_PANINI,
 ]
 
 CANON_PAGE = [
@@ -679,21 +763,63 @@ MORPHOLOGY_PAGE = [
          'the reconstructions that share a stem or a root, its <b>families</b> (see '
          'Families). A prototype: see <tt>doc/morphology.org</tt>.'),
     Heading('The slot canon'),
-    Bullets([
-        'The slots, a row each, in the order they come (drag a row to move it): how often '
-        'each <b>Occurs</b> (once, optional, any number, one or more), which levels keep it, '
-        'and the <b>Fewest segments</b> of <tt>ROOT</tt>, which keeps a root from being a '
-        'single segment.',
-        '<tt>ROOT</tt> is what is left once the other slots are filled, and every level keeps '
-        'it. <b>Word</b> keeps every slot; a column of boxes for each level above it (by '
-        'default <b>Stem</b> and <b>Root</b>) says which it keeps. A level keeps no slot the '
-        'level below it drops. <b>Add level</b> adds one above the others; click a level’s '
-        'header to rename or remove it.',
-        'Below the slots, the <b>Canon</b> made from them (<tt>PFX? ROOT SFX* THM? END?</tt>). '
-        'A table whose canon is a pattern, with groups or alternatives '
-        '(<tt>(PFX ROOT | ROOT) END?</tt>), keeps it as it is: the slots are its slots, and '
-        'how often each occurs is the pattern’s.',
-        'With no slots the table has no morphology.']),
+    Para('The slots, a row each, in the order they come (drag a row to move it). A row says '
+         'how often the slot <b>Occurs</b>, which levels keep it, and its <b>Form</b>: click '
+         'a slot’s Form to change it. Below the slots is the <b>Canon</b> made from them.'),
+    Notation([
+        ('PFX? ROOT SFX* END?', 'a canon: <tt>?</tt> optional, <tt>*</tt> any number, '
+                                '<tt>+</tt> one or more, nothing once'),
+        ('(PFX ROOT | ROOT) END?', 'a canon with groups or alternatives, kept as the table '
+                                   'has it: the rows list its slots, and how often each '
+                                   'occurs is the pattern’s'),
+    ]),
+    Heading('√ ROOT and its shape'),
+    Para('<b>√ ROOT</b> is what is left once the other slots are filled. Every morphology '
+         'has it: it occurs once, every level keeps it, and it is not renamed or removed. A '
+         'new morphology starts with it; ROOT alone, with no morphs, is no morphology.'),
+    Para('ROOT’s Form is its <b>shape</b>: a pattern its correspondences’ syllable types must '
+         'make, written as the syllable canon is, in the letters of the <b>Syllable</b> '
+         'column. It keeps a short morph, matched wherever a form has it, from leaving a root '
+         'of one consonant. With no shape a root is one segment or more.'),
+    Notation([
+        ('..+', 'two segments or more'),
+        ('.*V.*', 'a vowel'),
+        ('C+[VYy][CVYy]*|[VYy]C[CVYy]*', 'SLAVIC’s: a vowel or yer, and a consonant. A '
+                                         'proto-segment with rows of two types (ŭ: Y and '
+                                         'y) meets it with either'),
+    ]),
+    ROOT_SHAPE,
+    Heading('How bound a slot is'),
+    Para('Another slot’s Form says where its morphs may stand: one or more of'),
+    Notation([
+        ('affix', 'inside their word, as every slot’s may unless it says otherwise (shown '
+                  'greyed)'),
+        ('clitic', 'beyond a <tt>=</tt>: <tt>bati=se</tt>'),
+        ('word', 'beyond a space: <tt>bati se</tt>'),
+    ]),
+    Para('A word beyond a <tt>=</tt> or a space that such morphs fill wholly leans on the word '
+         'before it, or on the one after if the canon puts its slot before ROOT, and has no '
+         'root of its own. The degrees say how the languages write a morph, not what a '
+         'grammar calls it: bcs se is a clitic, but bcs writes it after a space, so SLAVIC’s '
+         'REFL is <tt>affix · word</tt>, and bcs <tt>bojati se</tt> is in the stem family '
+         '*boj-a- with rus <tt>bojátʹsja</tt>.'),
+    BOUND,
+    Heading('Levels'),
+    Para('<b>Word</b> keeps every slot; a column of boxes for each level above it (by default '
+         '<b>Stem</b> and <b>Root</b>) says which it keeps. A level keeps no slot the level '
+         'below it drops. <b>Add level</b> adds one above the others; click a level’s header '
+         'to rename or remove it.'),
+    Para('The table file keeps the slots in its <tt>&lt;morphology&gt;</tt> section, SLAVIC’s '
+         'as'),
+    Pre('<morphology>\n'
+        '  <canon value="PFX? ROOT SFX* THM? END? REFL?">\n'
+        '    <slot name="ROOT" shape="C+[VYy][CVYy]*|[VYy]C[CVYy]*"/>\n'
+        '    <slot name="END" kind="inflection"/>\n'
+        '    <slot name="REFL" kind="inflection" bound="affix word"/>\n'
+        '  </canon>\n'
+        '  <morph id="INF" slot="END" function="infinitive"><proto>ti</proto></morph>\n'
+        '  …\n'
+        '</morphology>'),
     Heading('Morphs'),
     Para('A morph has an <b>ID</b>, the <b>Slot</b> it goes in (one of the slots; renaming a '
          'slot renames it), its <b>Function</b>, its proto-form (<b>*</b>), and whether it is '
@@ -761,15 +887,32 @@ FAMILIES_PAGE = [
          'chooses its own. A key whose sets could have either allomorph is one family, shown '
          'without one.'),
     ALLOMORPH_FAMILIES,
+    Heading('Compounds'),
+    Para('A compound, a lexeme of words apart each with its root (HALE73 ³pali ⁴pjoba '
+         '‘stamp’, of ‘foot’ and ‘fall’), is in the root family of each of its roots, as STEDT '
+         'lists a compound under each etymon. Where more than one language has it, it has a '
+         'family of its own, held in each of its roots’ families and shown there with a √ '
+         'before each root (<tt>√ᴬbalje √ᴮbjaː</tt>), among the sets by its key; a compound of '
+         'one language is a reflex the root families join. A word that one reading of an '
+         'entry has as a particle is no root’s in another: bcs bojati se, *boj-a-ti sę, is in '
+         'no √se as *boj-a-ti se. Right-click a compound for the families of its roots; in the '
+         'Etymological Dictionary it is a subhead in the entry of each.'),
     Heading('What a family shows'),
     Bullets([
-        'Its key, and its meaning: its MEL’s glosses, or else its reflexes’ glosses, the '
-        'commonest first; “meanings differ” when no two reflexes share one, as words that '
-        'only look alike do.',
+        'Its key, and its meaning: its reflexes’ glosses, the commonest first (not its '
+        'MEL’s, which a broad MEL fills with glosses no reflex has). “Meanings differ” marks words that only look alike: a stem family '
+        'whose sets, and reflexes in no set, fall into groups that share no gloss (*my-: '
+        '*my ‘we’, *myti ‘to wash’), and a root family (or one holding compounds, whose '
+        'meanings are their own) no two of whose reflexes share one. '
+        'Glosses are compared by their senses: split at commas, a remark in parentheses '
+        'aside (‘long (time)’ is ‘long’).',
         'Its stem families, or its sets, each set as its analysis into morphs '
         '(<tt>*kortŭk-ŭjĭ</tt>) with the functions of its listed morphs, and its meaning where '
         'it is not the family’s. A set of several reconstructions holds them, each by its own '
         'analysis where that puts it in the family.',
+        'In a root family, each stem family and its sets are shown by the analysis that puts '
+        'them in the root: SLAVIC’s oko is the stem <tt>*ok-</tt>, <tt>*ok-o</tt> in '
+        '<tt>√ok</tt>, and <tt>*o-ko</tt>, with a prefix o-, in <tt>√ko</tt>.',
         'A reflex the family has that nothing it holds has, under the reconstruction it joins '
         'by, with that reconstruction’s analysis, as a set’s reflexes do.',
         'Families are in the order of their letters, hyphens and diacritics aside.',
@@ -780,9 +923,16 @@ FAMILIES_PAGE = [
     Bullets([
         'The button at the end of the bar (<b>Sets ▾</b>) shows a level’s families instead of '
         'the sets, each level saying what it sets aside.',
+        'A family’s row gives its key and, after a ~, its other reconstructions, as a set’s '
+        'row does (<tt>√ᴬalje ~ √ᴬaʰlje</tt>; a … where there are more).',
         '<b>Hide stem families that have only one set</b> (in the same popover, off at first; '
         'among roots, <b>Hide root families that have only one stem family</b>) leaves out a '
         'family that holds one thing and no reflex outside it, as it says no more than that.',
+        '<b>Hide words found in only one language</b> (among roots, <b>Hide stems found in only '
+        'one language</b>; in the same popover, off at first) leaves out the reflexes in no '
+        'set that a family has: their exact word (or stem) reconstruction is only supported by '
+        '1 language, but matches more when parsing the stem (or root). A family is then '
+        'judged without them: on SLAVIC, 51 of the 374 root families are left out.',
         'Untick <b>Show stem families inside root families</b> for a root family to hold its '
         'sets as a stem family does, without the stem families between.',
         'Double-click a family to read its entry in the Etymological Dictionary. Right-click a '
@@ -795,9 +945,11 @@ FAMILIES_PAGE = [
          'gloss only where it is not the entry’s meaning); a root’s entry holds its stem '
          'families, each with its sets. A reflex in none of a family’s sets has a line as a set '
          'does, under the reconstruction it joins by (not a link: it is no set). A <b>…</b> '
-         'unfolds a key’s other reconstructions (<b>«</b> folds them again). Tick '
-         '<b>Counts</b> for how many reflexes each entry has, in how many languages, and hide '
-         'the families of one thing as in the Sets pane.'),
+         'unfolds a key’s other reconstructions (<b>«</b> folds them again), each a link as the '
+         'first is. Tick '
+         '<b>Counts</b> for how many reflexes each entry has, in how many languages. '
+         '<b>Hide ▾</b> leaves out families of one thing, and reflexes found in only one '
+         'language, as in the Sets pane.'),
     Heading('Elsewhere'),
     Bullets([
         'Every run’s sets XML has them, in a <tt>&lt;families&gt;</tt> section after '
@@ -919,7 +1071,8 @@ TREE_PAGE = [
         'proto-language keeps a table made for it.',
         'A table has a column for each daughter of its proto-language: a language moved into '
         'a stage gets an empty one in that stage’s table, or, in a copy, the one the table it '
-        'was copied from has.',
+        'was copied from has; one read with another’s column (see Correspondences: '
+        '<b>Dialects sharing a column</b>) reads that column of its stage’s table instead.',
         'A daughter that is a proto-language (a subgroup split off) starts with each '
         'correspondence’s proto-form, as if it kept the segments of the stage above, so its '
         'sets reach the top at once: edit it where it differs (ROMANCE’s PWR table has PIR '
@@ -958,8 +1111,8 @@ RESULTS_PAGE = [
                         'none show what may be unneeded.')]),
     Heading('More views'),
     Bullets([
-        '<b>Run ▸ Compare with Previous Run…</b>: sets lost and gained since the previous '
-        'run.',
+        '<b>Run ▸ Compare with Previous Run…</b> (or <b>View ▸ Show quick compare…</b>): '
+        'sets lost and gained since the previous run.',
         '<b>View ▸ Show sets indexed by lexicons…</b>: each attested form with the sets it is '
         'in.',
         '<b>View ▸ Etymological Dictionary…</b>: the sets of the last run laid out as an '
@@ -978,11 +1131,11 @@ RESULTS_PAGE = [
         'On the left, the reflexes in more than one set, or the clusters (chains of sets '
         'sharing reflexes), with a search and filters.',
         'On the right, the chosen cluster as a table: a column per set (its reconstruction and '
-        'meaning), a row per reflex grouped by language, ● where the reflex is in the set, on '
+        'meaning: its reflexes’ glosses, the commonest first, not its MEL’s), a row per reflex grouped by language, ● where the reflex is in the set, on '
         'yellow when it is in more than one of the sets shown.',
         'Sets with the same reconstruction are told apart by the correspondence ids they '
         'differ in, in brackets, and sets with the same correspondences too (split by '
-        'meaning) by a gloss of their MEL that the other’s lacks; a header’s tooltip lists '
+        'meaning) by a gloss of their reflexes that the other’s lack; a header’s tooltip lists '
         'each reconstruction with all its ids. Click a set’s header for its details and '
         '<b>Show in the Sets pane</b>.']),
     Heading('The Euler diagram'),

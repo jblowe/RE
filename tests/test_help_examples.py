@@ -38,7 +38,8 @@ def run(example):
             example.morph_canon,
             [Morph(id, slot, function, proto, reflexes, opaque)
              for id, slot, function, proto, reflexes, opaque in example.morphs],
-            kinds={'END': 'inflection'}, minimum={ROOT: 2})
+            kinds={slot: 'inflection' for slot in example.inflections},
+            shapes={ROOT: example.root_shape}, bounds=example.bounds)
     mels = [mel.Mel(list(glosses), id) for id, glosses in example.mels] or None
     params = RE.Parameters(table, canon, 'P', mels, None, morphology)
     entries = {language: [] for language in languages}

@@ -106,3 +106,36 @@ def test_contexts_are_read_normalized_like_the_forms(tmp_path):
     assert table.correspondences[0].context == (None, [decomposed])
     assert rebuilt([('r-loss', '_' + decomposed, 'br', 'b', LANGUAGE, '1')],
                    'b' + decomposed, match='glyphs') == ['br' + decomposed]
+
+
+def test_a_form_a_rule_rebuilt_is_among_its_set_s_reflexes_in_the_sets_xml():
+    # x ban is read as *bran (r lost after b before a): the set's reflexes in
+    # the sets XML have it, as x wrote it
+    languages = ['x', 'y']
+    table = RE.TableOfCorrespondences(languages)
+    for segment in SEGMENTS:
+        slot = 'V' if segment in 'aei' else 'C'
+        table.add_correspondence(RE.Correspondence.from_row(
+            [segment, '', slot, segment, segment, segment], languages))
+    table.add_rule(RE.Rule.from_row(['r-loss', 'b_a', 'r', '∅', 'x', '1']))
+    canon = RE.SyllableCanon({'V': ['a', 'e', 'i']}, '(C*V)+C*', [], 'constituent')
+    params = RE.Parameters(table, canon, 'P', None, None)
+    lexicons = {lg: RE.Lexicon(lg, [RE.ModernForm(lg, glyphs, 'brown', f'{lg}.0')])
+                for lg, glyphs in (('x', 'ban'), ('y', 'bran'))}
+    B = RE.upstream_tree('P', {'P': languages}, {'P': params}, lexicons, False, None)
+    B.statistics.is_tree = False
+    B.isolates_dict = RE.extract_isolates(B)
+    B.failures = []
+    root = serialize.create_xml_sets(B, languages, False)
+    (found,) = root.find('sets')
+    assert found.findtext('pfm') == 'bran'
+    assert [(r.findtext('lg'), r.findtext('lx'), r.findtext('id')) for r in found.iter('rfx')] == [
+        ('x', 'ban', 'x.0'), ('y', 'bran', 'y.0')]
+
+
+def test_the_coverage_shows_a_rebuilt_form_as_the_language_has_it():
+    import coverage
+    modern = RE.ModernForm('x', 'ban', 'brown', 'x.0')
+    rebuilt_form = RE.Stage0Form(modern, [('bran', [])])
+    assert coverage._reflex_display(rebuilt_form) == ('ban', 'brown')
+    assert coverage._reflex_id(rebuilt_form) == 'x.0'

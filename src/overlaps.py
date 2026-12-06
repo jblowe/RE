@@ -65,6 +65,16 @@ def reflex_key(language, glyphs, gloss):
     return f'{language}:{glyphs}:{gloss or ""}'
 
 
+def glosses(keys, reflexes):
+    """What reflexes (keys into reflexes) mean, as a set's or a cluster's
+    meaning: their glosses, the commonest first. Not a MEL's, which a broad
+    MEL fills with glosses no reflex has (HALE73's *ᴬklaŋ, ris ¹klaŋ "play",
+    by a MEL of "abattre, beat, …")."""
+    counts = collections.Counter(gloss for gloss in ((reflexes[k].gloss or '').strip() for k in keys)
+                                 if gloss)
+    return [g for g, _ in sorted(counts.items(), key=lambda gc: (-gc[1], gc[0]))]
+
+
 def set_tags(names, recons):
     """What tells sets with the same name apart, by their correspondences.
 
@@ -1310,6 +1320,7 @@ def view_model(source):
             'multi': [reflex_at[k] for k in rows if len(ov.sets_of[k]) > 1],
             'pairs': pairs,
             'causes': dict(collections.Counter(p['cause'] for p in pairs)),
+            'meaning': glosses(rows, reflexes),
         })
 
     out_sets = []
@@ -1319,6 +1330,7 @@ def view_model(source):
                   for r in info['recons']]
         out_sets.append({'id': cogset.id, 'mel': cogset.mel, 'melgloss': info['melgloss'],
                          'merged': info['merged'], 'recons': recons, 'tag': tag_of[index],
+                         'meaning': glosses(cogset.reflexes, reflexes),
                          'reflexes': sorted(reflex_at[k] for k in cogset.reflexes),
                          'cluster': cluster_of_set[index]})
     out_reflexes = []

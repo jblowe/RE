@@ -78,14 +78,16 @@ def test_a_listed_ending_in_the_ids_shows_its_morph():
     assert sheet.store[path][0] == 'INF'
 
 
-def test_no_slots_no_morphology():
-    assert widget().morphology() is None
+def test_a_new_morphology_has_root_and_root_alone_is_no_morphology():
+    w = widget()
+    assert grid_rows(w.slot_grid) == [('ROOT', '', ['root', 'stem'])]
+    assert w.morphology() is None
 
 
 def test_morphs_need_slots():
     w = widget()
     w.morph_sheet.store.append(['INF', 'END', '', 'ti', '', '', '', True])
-    with pytest.raises(ValueError, match='slots'):
+    with pytest.raises(ValueError, match='slots the morph canon "ROOT" does not have: END'):
         w.morphology()
 
 
@@ -115,24 +117,24 @@ def test_what_cannot_be_read_says_why():
     with pytest.raises(ValueError, match='THM'):
         w.morphology()
     w = widget(a_morphology())
-    w.slot_grid.store[0][REgtk.SlotGrid.FEWEST] = 'two'
-    with pytest.raises(ValueError, match='not a number'):
+    w.slot_grid.set_shape('ROOT', 'C+(')
+    with pytest.raises(ValueError, match='shape of the slot ROOT'):
         w.morphology()
 
 
 # ── the slot grid ──
 
 def grid_rows(grid):
-    return [(row[0], row[1], row[2], sorted(level.name for level in row[3])) for row in grid.store]
+    return [(row[0], row[1], sorted(level.name for level in row[2])) for row in grid.store]
 
 
 def test_the_grid_has_a_row_a_slot_and_a_column_a_level():
     w = widget(a_morphology())
     grid = w.slot_grid
     assert [c.get_title() for c in grid.view.get_columns()] == [
-        'Slot', 'Occurs', 'Word', 'Stem', 'Root', 'Fewest segments']
-    assert grid_rows(grid) == [('ROOT', '', '2', ['root', 'stem']), ('SFX', '?', '', ['stem']),
-                               ('END', '?', '', [])]
+        'Slot', 'Occurs', 'Word', 'Stem', 'Root', 'Form']
+    assert grid_rows(grid) == [('ROOT', '', ['root', 'stem']), ('SFX', '?', ['stem']),
+                               ('END', '?', [])]
     assert grid.canon() == 'ROOT SFX? END?'
     assert grid.canon_label.get_text() == 'Canon   ROOT SFX? END?'     # shown, not typed in
     # the slots have an expander of their own in the Morphology sheet
@@ -155,9 +157,9 @@ def test_a_level_keeps_no_slot_the_level_below_drops():
     grid = widget(a_morphology()).slot_grid
     stem, root = grid.levels
     grid._toggle(None, '2', root)              # END at the root: at the stem too
-    assert grid_rows(grid)[2][3] == ['root', 'stem']
+    assert grid_rows(grid)[2][2] == ['root', 'stem']
     grid._toggle(None, '2', stem)              # and not at the stem: nor at the root
-    assert grid_rows(grid)[2][3] == []
+    assert grid_rows(grid)[2][2] == []
 
 
 def test_stem_and_root_are_saved_as_kinds_other_levels_as_levels():
@@ -195,16 +197,95 @@ def test_a_slot_renamed_renames_its_morphs():
     assert 'already' in w.slot_grid.message.get_text()
 
 
+def test_a_slot_renamed_keeps_its_shape_and_how_bound_it_is():
+    w = widget(a_morphology(shapes={'ROOT': 'C+V'}, bounds={'SFX': 'affix word'}))
+    w.slot_grid._rename_slot('1', 'DIM')
+    m = w.morphology()
+    assert m.shapes == {'ROOT': 'C+V'}
+    assert m.bounds == {'DIM': frozenset({'affix', 'word'})}
+
+
 def test_a_slot_added_and_removed():
     w = widget(a_morphology())
     grid = w.slot_grid
     grid.view.get_selection().select_path('0')
     grid.add_slot('PFX')                       # after ROOT, kept by the stem
-    assert grid_rows(grid)[1] == ('PFX', '?', '', ['stem'])
+    assert grid_rows(grid)[1] == ('PFX', '?', ['stem'])
     assert grid.canon() == 'ROOT PFX? SFX? END?'
+    grid.set_bound('PFX', {'word'})
     grid.view.get_selection().select_path('1')
     grid.remove_slot()
     assert describe(w.morphology()) == describe(a_morphology())
+    grid.add_slot('PFX')                       # anew: an affix
+    assert 'PFX' not in w.morphology().bounds
+
+
+def test_root_is_always_there_once_in_every_level():
+    w = widget(a_morphology())
+    grid = w.slot_grid
+    grid._rename_slot('0', 'BASE')
+    grid._set_occurs(None, '0', 'optional')
+    grid.view.get_selection().select_path('0')
+    assert not grid.remove_button.get_sensitive()
+    grid.remove_slot()
+    assert grid_rows(grid)[0] == ('ROOT', '', ['root', 'stem'])
+    assert describe(w.morphology()) == describe(a_morphology())
+    grid.view.get_selection().select_path('1')
+    assert grid.remove_button.get_sensitive()
+
+
+def test_the_form_shows_root_s_shape_and_how_bound_the_other_slots_are():
+    grid = widget(a_morphology(shapes={'ROOT': 'C+V<C>'}, bounds={'SFX': 'word affix'})).slot_grid
+    assert grid.form_markup('ROOT') == '<tt>C+V&lt;C&gt;</tt>'
+    assert grid.form_markup('SFX') == 'affix · word'
+    assert grid.form_markup('END') == '<span foreground="#767676">affix</span>'   # as most are
+    grid = widget().slot_grid
+    assert grid.form_markup('ROOT') == '<span foreground="#767676">any</span>'
+
+
+def popover_widgets(popover, kind):
+    found, todo = [], [popover.get_child()]
+    while todo:
+        widget_ = todo.pop(0)
+        if isinstance(widget_, kind):
+            found.append(widget_)
+        if isinstance(widget_, Gtk.Container):
+            todo.extend(widget_.get_children())
+    return found
+
+
+def test_root_s_shape_is_edited_in_its_popover():
+    bar = StatusBar()
+    w = REgtk.MorphologyWidget(a_morphology(), LANGUAGES, bar)
+    popover = w.slot_grid.edit_form('0')
+    (shape,) = popover_widgets(popover, Gtk.Entry)
+    assert shape.get_text() == '..+'
+    shape.set_text('C+VC*')
+    assert bar.dirty == {'morphology'}
+    assert w.morphology().shapes == {'ROOT': 'C+VC*'}
+    shape.set_text('C+(')
+    assert [label for label in popover_widgets(popover, Gtk.Label)
+            if label.get_visible() and 'cannot be read' in label.get_text()]
+    with pytest.raises(ValueError, match='cannot be'):
+        w.morphology()
+    shape.set_text('')
+    assert w.morphology().shapes == {}
+
+
+def test_how_bound_a_slot_is_is_edited_in_its_popover():
+    w = widget(a_morphology())
+    affix, clitic, word = popover_widgets(w.slot_grid.edit_form('2'), Gtk.CheckButton)
+    assert (affix.get_active(), clitic.get_active(), word.get_active()) == (True, False, False)
+    assert not affix.get_sensitive()           # a slot's morphs stand somewhere
+    word.set_active(True)
+    assert w.morphology().bounds == {'END': frozenset({'affix', 'word'})}
+    assert w.slot_grid.form_markup('END') == 'affix · word'
+    affix.set_active(False)
+    assert w.morphology().bounds == {'END': frozenset({'word'})}
+    assert not word.get_sensitive()
+    affix.set_active(True)
+    word.set_active(False)
+    assert w.morphology().bounds == {}
 
 
 def test_a_canon_pattern_from_the_table_is_kept_as_it_is():
@@ -359,6 +440,67 @@ def test_a_root_family_holds_its_stem_families():
     assert not any(text == '√kuku' for _, text, _ in rows(pane.sorted))
 
 
+def test_a_stem_in_a_root_is_shown_by_the_analysis_that_puts_it_there():
+    # tapapa is tapa-pa or ta-papa: in √papa, with x papa "father", its stem
+    # *tapa- is *ta-papa, its set *ta-papa with a prefix ta- (as SLAVIC's
+    # *ok-, oko, is *o-ko in √ko), in the Sets pane and the dictionary
+    morph = a_morphology(canon='PFX? ROOT END?',
+                         morphs=[morphology.Morph('TA', 'PFX', 'prefix ta-', 'ta', {}),
+                                 morphology.Morph('NOM', 'END', 'nominative', 'pa', {})],
+                         shapes={morphology.ROOT: '...+'})
+    result = run({'x': [('tapapa', 'eye'), ('papa', 'father')], 'y': [('tapapa', 'eye')]},
+                 morph=morph)
+    pane = sets_pane(result)
+    pane.set_mode('root')
+    shown = rows(pane.sorted, deepest=2)
+    papa = shown.index((0, '√papa', ''))
+    assert shown[papa + 1:papa + 3] == [(1, '*ta-papa', ''), (2, '*ta-papa', 'prefix ta-')]
+    tapa = shown.index((0, '√tapa', ''))
+    assert shown[tapa + 1] == (1, '*tapa-pa', 'nominative')
+    window = DictionaryWindow(None)
+    window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
+    text = text_of(window)
+    assert ('√papa   ‘eye, father’\n*ta-papa   ‘eye’\n'
+            '*ta-papa  prefix ta-   x tapapa, y tapapa\n') in text
+    assert '√tapa   ‘eye’\n*tapa-pa  nominative   x tapapa, y tapapa' in text
+
+
+def test_a_compound_is_shown_in_the_family_of_each_of_its_roots():
+    # kapa tiku "stamp" (HALE73 ³pali ⁴pjoba): in √kapa and in √tiku, headed
+    # by its roots, a √ before each, among their sets by its key, in the
+    # Sets pane and the dictionary; its menu leads to each root's family
+    morph = a_morphology(canon='ROOT SFX?', kinds={},
+                         morphs=[morphology.Morph('DIM', 'SFX', 'diminutive', 'ka', {})])
+    result = run({'x': [('kapa', 'foot'), ('kapa tiku', 'stamp'), ('tiku', 'fall')],
+                  'y': [('kapa', 'foot'), ('kapa tiku', 'stamp'), ('kapa puti', 'knee')]},
+                 morph=morph)
+    pane = sets_pane(result)
+    pane.set_mode('root')
+    shown = [row for row in rows(pane.sorted, deepest=2) if '\t' not in row[1]]
+    assert shown == [(0, '√kapa', '1 set, 1 compound'), (1, '*kapa', ''), (1, '*kapa puti', ''),
+                     (1, '√kapa √tiku', ''), (2, '*kapa tiku', ''),
+                     (0, '√tiku', ''), (1, '√kapa √tiku', ''), (2, '*kapa tiku', ''),
+                     (1, '*tiku', '')]
+    (compound,) = morphology.compounds_in(result.statistics.families['root'][0])
+    it = pane.sorted.get_iter(pane._find(lambda obj: obj is compound))
+    title, items = pane._row_items(pane.sorted, it)
+    assert title == 'Compound √kapa √tiku'
+    assert [text for text, _ in items] == ['Show its root family √kapa', 'Show its root family √tiku']
+    assert pane.show_family(compound)
+    # a compound's meaning is its own: its roots' families are no look-alikes for it
+    assert morphology.family_meaning(result.statistics.families['root'][0]) == (
+        ['foot', 'stamp', 'knee'], False)
+    window = DictionaryWindow(None)
+    window.set_result(result.statistics.families, result.statistics.morphology, ['x', 'y'])
+    text = text_of(window)
+    assert ("√kapa   ‘foot, stamp, knee’\n*kapa   x kapa, y kapa\n"
+            "*kapa puti   y kapa puti ‘knee’\n√kapa √tiku   ‘stamp’\n"
+            "*kapa tiku   x kapa tiku, y kapa tiku\n") in text
+    assert ("√tiku   ‘stamp, fall’\n√kapa √tiku   ‘stamp’\n*kapa tiku   x kapa tiku, y kapa tiku\n"
+            "*tiku   x tiku ‘fall’") in text
+    assert window.show_entry(compound)
+
+
 def test_a_root_family_may_hold_its_sets_and_not_its_stem_families():
     result = run(ENTRIES)
     pane = sets_pane(result)
@@ -378,6 +520,45 @@ def test_a_root_family_may_hold_its_sets_and_not_its_stem_families():
     assert shown[shown.index((0, '√kuku', '')) + 1] == (1, '*kuku', '')
     pane.nest.set_active(True)
     assert (1, '*tapa-ka-', '') in rows(pane.sorted)
+
+
+def test_the_reflexes_in_no_set_may_be_hidden():
+    # x tapati and y tapapa are in no set, each the only language with its
+    # word, but share the stem *tapa- (and *tapa-ka- has x tapakati, y
+    # tapakapa): hidden, those families hold nothing, and √tapa, all of
+    # them, nothing either; √kuku, a set, stays
+    result = run(ENTRIES)
+    in_sets = morphology.in_sets(result.forms)
+    families = result.statistics.families
+    tapa = next(f for f in families['root'] if f.display == '√tapa')
+    assert morphology.interesting(tapa) and morphology.groups(tapa) == 2
+    assert not morphology.kept(tapa, in_sets) and morphology.groups(tapa, in_sets) == 0
+    pane = sets_pane(result)
+    pane.set_mode('stem')
+    assert pane.hide_unshared.get_label() == 'Hide words found in only one language'
+    assert pane.unshared_note.get_text() == (
+        'Their exact word reconstruction is only supported by 1 language, '
+        'but matches more when parsing the stem.')
+    pane.hide_unshared.set_active(True)
+    assert [text for depth, text, _ in rows(pane.sorted) if depth == 0] == ['*kuku']
+    pane.set_mode('root')
+    assert pane.hide_unshared.get_label() == 'Hide stems found in only one language'
+    assert pane.unshared_note.get_text().endswith('exact stem reconstruction is only supported '
+                                                  'by 1 language, but matches more when parsing the root.')
+    assert [text for depth, text, _ in rows(pane.sorted) if depth == 0] == ['√kuku']
+    pane.hide_unshared.set_active(False)
+    assert {text for depth, text, _ in rows(pane.sorted) if depth == 0} == {'√kuku', '√tapa'}
+    # the dictionary has the same option, in its Hide popover
+    window = DictionaryWindow(None)
+    window.set_result(families, result.statistics.morphology, ['x', 'y'], sets=result.forms)
+    assert window.hide_unshared.get_label() == 'Hide stems found in only one language'
+    assert '√tapa' in text_of(window)
+    window.hide_unshared.set_active(True)
+    assert '√tapa' not in text_of(window) and '√kuku' in text_of(window)
+    window.set_level('stem')
+    assert '*tapa-' not in text_of(window) and window.count.get_text() == '1 / 3'
+    # a family asked for is shown, the option unticked
+    assert window.show_entry(tapa) and not window.hide_unshared.get_active()
 
 
 def test_show_set_finds_a_set_in_its_family_or_else_in_the_sets():
@@ -512,9 +693,16 @@ def test_word_families_folds_a_key_s_other_reconstructions_behind_an_ellipsis():
     window._toggle(fold)
     assert '√kuku ~ √kukku ~ √kokku «   ‘cuckoo’' in text_of(window)
     spans_are_their_text(window)
+    # each a link to the family, as each of a set's reconstructions is to the set
+    assert [text_of_span(window, start, end) for start, end, target in window._links
+            if target is kuku] == ['√kuku', '√kukku', '√kokku']
     window._toggle(fold)
     assert text_of(window) == before
     spans_are_their_text(window)
+    # the Sets pane shows them as it shows a set's reconstructions
+    pane = sets_pane(result)
+    pane.set_mode('root')
+    assert (0, '√kuku ~ √kukku ~ …', '') in rows(pane.sorted)
 
 
 def spans_are_their_text(window):
@@ -526,17 +714,21 @@ def spans_are_their_text(window):
         assert text_of_span(window, start, end) == f'{form.language} {form.glyphs}'
     for start, end, target in window._links:
         text = text_of_span(window, start, end)
-        if isinstance(target, morphology.Family):
-            assert text == morphology.key_text(target.display)
+        if isinstance(target, morphology.Family):     # any of its keys
+            assert text in {morphology.key_text(key)
+                            for key in [target.display] + list(target.alternatives)}
         else:
             assert text.startswith('*') and len(text) > 1
 
 
-def test_a_fold_opened_and_closed_moves_what_follows_it():
+def test_a_fold_opened_and_closed_moves_what_follows_it(monkeypatch):
     result = run(ENTRIES)
     families = result.statistics.families
     for family in families['stem'] + families['root']:      # every key with others
         family.alternatives = [family.display + 'x', family.display + 'yy']
+    # a stem in a root with them all (keys_under would give those of its analyses)
+    monkeypatch.setattr(morphology, 'keys_under',
+                        lambda family, above, morph: [family.display] + family.alternatives)
     window = DictionaryWindow(None)
     window.set_result(families, result.statistics.morphology, ['x', 'y'])
     window.hide_single.set_active(False)
@@ -594,7 +786,7 @@ def test_the_dictionary_has_an_entry_for_each_set():
     # the sets after the families, the coarsest first
     assert [b.get_label() for b in window.level_buttons.get_children()] == ['Roots', 'Stems', 'Words']
     window.set_level(WORD)
-    assert not window.hide_single.get_visible()         # no set is hidden
+    assert not window.hide_button.get_visible()         # no set is hidden
     assert window.count.get_text() == f'{len(result.forms)} / {len(result.forms)}'
     # a set's reconstruction, its meaning, and its reflexes below them
     assert '*kuku   ‘cuckoo’\nx kuku, y kuku' in text_of(window)
@@ -609,7 +801,7 @@ def test_the_dictionary_has_an_entry_for_each_set():
     assert title == 'Set *kuku' and [label for label, _ in items] == ['Read its dictionary entry']
     dict(items)['Read its dictionary entry']()
     window.set_level('root')
-    assert window.hide_single.get_visible()             # among families, it is back
+    assert window.hide_button.get_visible()             # among families, it is back
     assert activated == [kuku] and window.show_entry(kuku) and window.level == WORD
 
 
@@ -679,6 +871,34 @@ def test_a_window_whose_links_show_sets_is_beside_the_main_window_not_above_it(m
     main = Gtk.Window()
     make(main).destroy()                    # closed for good first: main is let go
     main.destroy()
+
+
+def test_overlapping_sets_mean_what_their_reflexes_mean_not_what_their_mel_does():
+    # HALE73's *ᴬklaŋ and *ᴮklaŋ, by a MEL of "abattre, beat, …", both read "abattre"
+    mel = types.SimpleNamespace(id='m0125', glosses=['abattre', 'beat', 'jouer', 'play'])
+    klan = [RE.ModernForm(lg, 'klaŋ', gloss, f'{lg}.1')
+            for lg, gloss in (('ris', 'play'), ('sahu', 'play'), ('mar', 'jouer'))]
+    kjan = RE.ModernForm('tuk', 'kjaŋ', 'play', 'tuk.1')
+
+    def proto(glyphs, support):
+        return types.SimpleNamespace(glyphs=glyphs, supporting_forms=tuple(support),
+                                     attested_support=support, mel=mel, correspondences=[])
+    window = OverlapsWindow(None)
+    window.set_result(types.SimpleNamespace(forms=[proto('ᴬklaŋ', klan), proto('ᴮklaŋ', klan[2:] + [kjan])]),
+                      ['ris', 'sahu', 'mar', 'tuk'])
+    window.mode = 'clusters'
+    window.fill_list()
+    assert [row[2] for row in window.list_store] == ['play, jouer']
+    window.cluster = 1
+    assert [(window.set_name(i), window.set_gloss(i)) for i in window.shown_sets()] == [
+        ('*ᴬklaŋ', 'play, jouer'), ('*ᴮklaŋ', 'jouer, play')]
+    # in the Euler diagram, a long meaning is cut short (as the web's is)
+    klan[0].gloss = klan[1].gloss = 'boiled grain: ideally rice, but more frequently maize'
+    window.set_result(types.SimpleNamespace(forms=[proto('ᴬklaŋ', klan), proto('ᴮklaŋ', klan[2:] + [kjan])]),
+                      ['ris', 'sahu', 'mar', 'tuk'])
+    window.cluster = 1
+    assert window._venn_label(0, '#000000').endswith(
+        '<small><span alpha="70%">boiled grain: ideally rice, b…</span></small>')
 
 
 def test_without_a_morphology_the_dictionary_has_the_sets():
