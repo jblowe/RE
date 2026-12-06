@@ -255,8 +255,20 @@ is *tapa-INF, in the set of x tapati, and also *tapa, both readings
 kept. That second reading is the cost: every word of the language that
 may end there has it, so one ∅ ending is cheap and several multiply the
 readings. Only an ending may be ∅: a ∅ prefix or suffix, which a zero
-could follow again at the same place, sends the tokenizer into endless
-recursion (RecursionError); not built.
+could follow again at the same place, sent the tokenizer into endless
+recursion (RecursionError). Now the run stops before parsing and says why
+(=RE.endless_chains=, below); a ∅ prefix or suffix is still not built.
+
+=make_tokenizer= checks every table so (=RE.endless_chains=, raising
+=RE.EndlessParse=): a chain of zeros (correspondences or listed morphs
+that are ∅ in the language) is the only way a parse can go on forever,
+as every other step takes text and rules undo a loss once per place. A
+chain has no end when each zero may follow the last by the contexts,
+none is an ending (nothing follows one), and the syllable canon still
+allows the chain after forty rounds, after nothing or after any syllable
+type. Contexts alone allow chains of zeros in nine of the 21 tables of
+the projects (15 in SLAVIC's, 125 in DEMO93's); the canon ends every
+one, and none is reported.
 
 *** The morph canon
 
