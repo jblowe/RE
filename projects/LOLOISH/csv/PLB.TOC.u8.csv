@@ -1,0 +1,272 @@
+# Proto-Lolo-Burmese (PLB) from PLB.toc: PLol column -> PL (normalized), WB; PSL dropped. WB tone rows left as in the source.
+N	L	Type	PLB	Env	PL	WB
+98	1	I	a		a	a,e'
+9801	1	I	ya		ya	a,e'
+72	1	I	am		am	um,am
+128	1	I	ʔb		ʔb	ph
+12801	1	I	ʔmp		ʔmp	ph
+46	1	I	c		c	hr
+47	1	I	d		d	
+2	1	I	d		d	t
+3	1	I	d		d	t,th
+301	1	I	md		Nd	t,th
+302	1	I	ʔd		ʔd	t,th
+52	1	I	g		g	kh
+58	1	I	j		j	s
+130	1	I	ʔg		ʔg	k
+6	1	I	dz		dz	ʔ,c
+601	1	I	mts		Nts	ʔ,c
+1	1	I	mdz		Ndz	
+55	1	I	gw		gw	sw,kh,khr
+5501	1	I	g		g	sw,kh,khr
+7	1	I	kr		kr	r
+29	1	I	C		C	hr
+57	1	I	h		h	h
+61	1	I	k		k	kr
+71	1	I	krw		krw	krw
+134	1	I	ʔl		ʔl	hl
+118	1	I	ʃʔp-		ʃʔp-	ph
+121	1	I	ʔ		ʔ	
+38	1	I	Cr		Cr	r
+4	1	I	j		j	j
+401	1	I	s		s	j
+74	1	I	kw		kw	w
+93	1	I	r		r	r,hl
+27	1	I	s		s	j
+119	1	I	ʔ		ʔ	j
+31	1	I	Cgr		Cgr	kr
+3101	1	I	gr		gr	kr
+32	1	I	Ck		Ck	k
+56	1	I	gw		gw	w,ʔ,k
+5601	1	I	r		r	w,ʔ,k
+5602	1	I	g		g	w,ʔ,k
+8	1	I	Ckr		Ckr	khr
+10	1	I	Cʔ-kr		Cʔ-kr	khr
+1001	1	I	kr		kr	khr
+49	1	I	g		g	g
+73	1	I	k		k	kh
+26	1	I	k		k	kh
+69	1	I	kr		kr	kh,khr
+70	1	I	kr		kr	khrw
+7001	1	I	ʔkrw		ʔkrw	khrw
+82	1	I	mg		Ng	
+127	1	I	ʔ		ʔ	ʔ
+11	1	I	bl		bl	l
+1101	1	I	l		l	l
+1102	1	I	ʔl		ʔl	l
+33	1	I	Cl		Cl	khl
+3301	1	I	l		l	khl
+64	1	I	kl		kl	hl
+65	1	I	kl		kl	k,kl
+67	1	I	kl		kl	l
+77	1	I	l		l	mrw
+12	1	I	ml		ml	mr
+133	1	I	ʔl		ʔl	
+34	1	I	Cm		Cm	m
+13	1	I	Cm		Cm	m
+1301	1	I	m		m	m
+1302	1	I	sm		sm	m
+36	1	I	Cmw		Cmw	mw
+98	1	I	m		m	m
+79	1	I	m		m	m
+85	1	I	mr		mr	hr
+86	1	I	mr		mr	mr
+8601	1	I	ʔmr		ʔmr	mr
+99	1	I	sm		sm	hm
+123	1	I	ʔ		ʔ	m
+135	1	I	ʔm		ʔm	m
+136	1	I	ʔm		ʔm	mw
+137	1	I	ʔmr		ʔmr	mr
+35	1	I	Cml		Cml	hmr
+84	1	I	ml		ml	l
+14	1	I	Cn		Cn	n
+1401	1	I	n		n	n
+1402	1	I	sn		sn	n
+1403	1	I	ʔn		ʔn	n
+104	1	I	sɲ		sɲ	h
+114	1	I	ŋ		ŋ	nw
+87	1	I	n		n	n,hn
+8701	1	I	ʔɲ		ʔɲ	n,hn
+8702	1	I	sn		sn	n,hn
+45	1	I	b		b	p
+1	1	I	Cɲ		Cɲ	n,p
+101	1	I	b		b	n,p
+102	1	I	mb		Nb	n,p
+80	1	I	mbl		Nbl	pr
+5	1	I	p		p	
+44	1	I	b		b	
+15	1	I	Cp		Cp	ph
+1501	1	I	ʔp		ʔp	ph
+76	1	I	kʔ-p		kʔ-p	ph,phw
+7601	1	I	p		p	ph,phw
+7602	1	I	pw		pw	ph,phw
+88	1	I	p		p	
+122	1	I	ʔ		ʔ	bh
+37	1	I	Cpl		Cpl	phr
+89	1	I	pl		pl	phr
+94	1	I	r		r	r
+17	1	I	Cn		Cn	ʔ
+18	1	I	Cs		Cs	s
+96	1	I	s		s	s
+101	1	I	srw		srw	hrw
+113	1	I	x		x	s
+112	1	I	x		x	s
+111	1	I	x		x	s
+11101	1	I	ʃ		ʃ	s
+116	1	I	ʃ		ʃ	s
+125	1	I	ʔ		ʔ	s
+42	1	I	Cʃ		Cʃ	hn
+43	1	I	Cʃ		Cʃ	s
+19	1	I	r		r	r
+20	1	I	sw		sw	sw
+138	1	I	ʔw		ʔw	hl
+102	1	I	sw		sw	sw
+107	1	I	t		t	th
+106	1	I	t		t	th
+105	1	I	t		t	th
+10501	1	I	ʔt		ʔt	th
+22	1	I	ap		ap	yap
+21	1	I	Cc		Cc	ch
+2101	1	I	ʔdz		ʔdz	ch
+131	1	I	ʔg		ʔg	kh
+23	1	I	c		c	ch
+25	1	I	k		k	kh
+78	1	I	m		m	
+132	1	I	ʔk		ʔk	kh
+30	1	I	Cdz		Cdz	
+108	1	I	ts		ts	
+24	1	I	kl		kl	kh,ch
+2401	1	I	ts		ts	kh,ch
+109	1	I	w		w	w
+120	1	I	ʔ		ʔ	v
+110	1	I	w		w	w
+9	1	I	Ck		Ck	
+62	1	I	kd-w		kd-w	w
+63	1	I	kdz		kdz	c
+75	1	I	kz		kz	s
+7501	1	I	ʔ		ʔ	s
+97	1	I	s		s	z
+54	1	I	gr		gr	ʔ
+124	1	I	ʔ		ʔ	r
+41	1	I	Cŋ		Cŋ	ŋ
+4101	1	I	ŋ		ŋ	ŋ
+4102	1	I	ŋw		ŋw	ŋ
+103	1	I	sŋ		sŋ	hŋ
+115	1	I	ŋ		ŋ	ŋ
+83	1	I	mg		Ng	ʔ
+117	1	I	ʃ		ʃ	ʔ,añ
+168	1	R	a		a	a,a'
+159	1	R	a		a	a
+170	1	R	a		a	a'
+163	1	R	ak		ak	ak
+173	1	R	ak		ak	ak
+250	1	R	yak		yak	yak
+251	1	R	yak		yak	yak
+271	1	R	əC-ma		əC-ma	a'
+141	1	R	ak		ak	ok,up,ak
+177	1	R	am		am	am
+179	1	R	an		an	an
+149	1	R	ap		ap	ap
+182	1	R	at		at	at
+146	1	R	aw		aw	aw
+189	1	R	ay		ay	ay
+187	1	R	ay		ay	ay
+219	1	R	aŋ		aŋ	
+193	1	R	aŋ		aŋ	aŋ
+202	1	R	e		e	e
+199	1	R	e		e	e
+144	1	R	e		e	e
+140	1	R	ay		ay	
+143	1	R	ay		ay	i,ay
+203	1	R	e		e	e
+204	1	R	e		e	e'
+126	1	R	e		e	v,e
+196	1	R	e		e	e,i
+19601	1	R	i		i	e,i
+205	1	R	e		e	i
+20501	1	R	i		i	i
+211	1	R	i		i	e,i
+210	1	R	i		i	i
+215	1	R	ik		ik	ac
+225	1	R	o		o	yui,ui,ñui,e
+41	1	R	um		um	aŋ
+242	1	R	um		um	u
+254	1	R	yay		yay	ay,yi
+25401	1	R	yi		yi	ay,yi
+259	1	R	yiŋ		yiŋ	añ
+274	1	R	əri		əri	i
+169	1	R	a		a	a
+226	1	R	o		o	ui
+247	1	R	ya		ya	a
+148	1	R	an		an	aw,aŋ
+14801	1	R	aw		aw	aw,aŋ
+14802	1	R	aŋ		aŋ	aw,aŋ
+180	1	R	ap		ap	ñap
+206	1	R	ek		ek	ac
+208	1	R	i		i	
+240	1	R	uk		uk	uik
+233	1	R	ok		ok	ok
+231	1	R	ok		ok	ok
+232	1	R	ok		ok	ok
+234	1	R	ok		ok	ok
+145	1	R	ok		ok	ok
+264	1	R	ök		ök	
+213	1	R	ik		ik	
+230	1	R	ok		ok	ac
+268	1	R	ʒo		ʒo	ui
+272	1	R	ay		ay	
+192	1	R	aŋ		aŋ	u,aŋ',oŋ
+19201	1	R	oŋ		oŋ	u,aŋ',oŋ
+237	1	R	aŋ		aŋ	u
+23701	1	R	u		u	u
+23702	1	R	yu		yu	u
+220	1	R	iŋ		iŋ	añ
+236	1	R	u		u	o
+238	1	R	u		u	u
+275	1	R	u		u	u
+239	1	R	u		u	u'
+273	1	R	uk		uk	u
+245	1	R	up		up	up
+269	1	R	um		um	um
+243	1	R	um		um	um
+246	1	R	up		up	up
+258	1	R	yip		yip	ip
+198	1	R	e		e	e
+201	1	R	e		e	e,e'
+207	1	R	i		i	
+212	1	R	ik		ik	
+218	1	R	in		in	an
+223	1	R	iŋ		iŋ	yañ
+153	1	R	o		o	
+147	1	R	ok		ok	u-hnok
+260	1	R	yo		yo	yui
+276	1	R	əʔ-cik		əʔ-cik	
+249	1	R	ya		ya	ya
+252	1	R	yak		yak	yak
+253	1	R	yan		yan	yan
+261	1	R	yok		yok	yok
+216	1	R	ik		ik	ac,ac?
+262	1	R	yu		yu	
+263	1	R	yup		yup	yup
+154	1	R	a		a	
+183	1	R	at		at	at
+155	1	R	un		un	
+156	1	R	yam		yam	yam
+257	1	R	yin		yin	yañ
+184	1	R	at		at	at
+185	1	R	at		at	at
+158	1	R	it		it	
+229	1	R	ok		ok	
+157	1	R	yet		yet	ac
+255	1	R	yet		yet	yac
+167	1	R	a		a	
+219	1	R	it		it	
+160	1	R	ök		ök	ac
+265	1	R	ök		ök	ok
+161	1	R	ök		ök	ok
+162	1	R	ak		ak	ak
+277	1	T	²		²	ᴹ
+278	1	T	¹		¹	ᴹ
+t268	1	T	³		³	
+t269	1	T	ᴴ		ᴴ	
+t270	1	T	ᴸ		ᴸ	

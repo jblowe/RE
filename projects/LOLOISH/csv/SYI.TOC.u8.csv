@@ -1,0 +1,111 @@
+# Southern Yi (SYI) correspondences: Hansson 1989, ILH8 table from the RE project. Proto = PSL; WB moved to the PLB table.
+N	L	Type	SYI	Env	Akha	HaniW	HaniL	Khatu	Pijo	Haoni	Mpi
+1	1	T	³		³³	³³	³³	³³	³³	³¹,²¹	³,⁴
+2	1	T	²		¹¹	¹¹	¹¹	¹¹	¹¹	⁵⁵	¹,²
+3	1	T	¹		⁵⁵	⁵⁵	⁵⁵	⁵⁵	⁵⁵	⁵⁵	⁵,⁶
+4	1	C	ᴴ		⁵⁵,³³	⁵⁵,³³	⁵⁵,³³	⁵⁵,³³	⁵⁵,³³	³³	³,⁴
+5	1	C	ᴸ		¹¹,³³	¹¹,³³	¹¹,³³	¹¹,³³	¹¹,³³	²¹	¹,²,⁵,⁶
+6	1	I	d		d,th	dd	d	d,tj,t	t,tj	t	t
+7	1	I	dy		dj	dj	dj	ts	ts	k	tɕ
+8	1	I	dz		dz,dj	dz	dz	ts,tj,t	ts,tj	ts,tʃ	t,tɕ
+801	1	I	m+dz		dz,dj	dz	dz	ts,tj,t	ts,tj	ts,tʃ	t,tɕ
+9	1	I	g		g,ɣ	g	ɣ,g	k,tj	k	k	k,kj,kw
+10	1	I	m+gr		ɣ	ɣ	ɣ	k,tj	k	ɣ,k	k
+1001	1	I	gr		ɣ	ɣ	ɣ	k,tj	k	ɣ,k	k
+11	1	I	gr		ɣ,g	hh,gg	ɣ,g	tj	k	ɣ	k
+12	1	I	k		k	k	k	kh,tjh	kh	kh	kh
+13	1	I	l		l	l	l	xh,sjh,l	l	l	l
+14	1	I	lw		l	l	hl	sjh	l	l	l
+15	1	I	m		m	m	m	m	m	m	m
+1501	1	I	my		m	m	m	m	m	m	m
+16	1	I	ml		mj	mj,mi	mj,m	mj,m	m	m	mj,m
+1601	1	I	m+l		mj	mj,mi	mj,m	mj,m	m	m	mj,m
+17	1	I	b		b	b	b	p	p	p,ph	p
+1701	1	I	mp		b	b	b	p	p	p,ph	p
+1702	1	I	m+p		b	b	b	p	p	p,ph	p
+18	1	I	my		m	m	m	mj	mj	m	m
+19	1	I	n		n	n	n	n	n	n	n
+1901	1	I	s+n		n	n	n	n	n	n	n
+20	1	I	p		p	p	p	p	p	ph	ph
+21	1	I	r		ø,ɣ,j,z	ø,hh	ø,xh,ɣ	ɣ,k,xh,tjh	sjh,k,j	j	ʔø,k,l,kw
+22	1	I	s		s,sj	s	sj,s	s,sj,ts	s,sj,ts	s,ʃ	s
+23	1	I	w		0	0	0	0	0	0	0
+24	1	I	sj		j	ss	j	j	j	ʒ	j
+2401	1	I	ʔ+y		j	ss	j	j	j	ʒ	j
+25	1	I	j		j	x,y	sjh	sj	hi	x	h
+2501	1	I	sr		j	x,y	sjh	sj	hi	x	h
+26	1	I	t		th	d,t	t,th	th	t,th	th,d	th
+27	1	I	c		tj	ts,tj,z	tj	tj,ts,j	tj,ts		tɕ
+28	1	I	tj		tj,kh	q	tj,kh	tjh,tsh	tjh,tsh		tɕ,tɕh
+2801	1	I	ky		tj,kh	q	tj,kh	tjh,tsh	tjh,tsh		tɕ,tɕh
+29	1	I	ts		ts	ts	ts,tj	tjh,tsh	tjh,ts		th
+30	1	I	dz		ts	ts,tj	ts,tj	ts,tj	ts,tj	ts,tʃ	t,tɕ
+31	1	I	k		x	x	x	kh,tjh	kh	x,k	
+32	1	I	kr		kh	k	kh	tjh,ɣ	kh		kh,h
+33	1	I	y		z,j	ss,y	j	j,i	i	ʒ	ʔi,j
+34	1	I	z		z,j	z,j	z,j	j	j,ʒ	z,j	l
+35	1	I	ŋ		ŋ	ŋ	ŋ	ŋ,n	ŋ,nj	ŋ	ŋ
+36	1	P	bl		ö	yu	ö	l	l		l
+3601	1	P	b+l		ö	yu	ö	l	l		l
+37	1	P	by		bj	bj	b,p	pj,p	p	p,f	ph,pj
+3701	1	P	b+y		bj	bj	b,p	pj,p	p	p,f	ph,pj
+38	1	P	k+l		xh-l,l	h-l,l	xh-l,l	l	l		l
+3801	1	P	kl		xh-l,l	h-l,l	xh-l,l	l	l		l
+39	1	P	k+r		g,ø	gg,h-z	g	v,tjh	k,h		tɕh
+40	1	P	m+ly		ö	yu	ö	l	l		
+4001	1	P	mr		ö	yu	ö	l	l		
+4002	1	P	ml		ö	yu	ö	l	l		
+41	1	P	ny		nj	ni,nj	nj	n,nj	n,nj		n,ɲ
+4101	1	P	n+y		nj	ni,nj	nj	n,nj	n,nj		n,ɲ
+42	1	P	pl		pj	b	p	pjh	pjh	ph	phj
+4201	1	P	p+l		pj	b	p	pjh	pjh	ph	phj
+43	1	P	pj		pj	pj,p	pj	p,pj	p,pj	ph	phj
+4301	1	P	py		pj	pj,p	pj	p,pj	p,pj	ph	phj
+44	1	P	r		j	y	j	ʒ	ʒ		ʔ
+45	1	P	s+r		j	y	j		j		j
+46	1	P	ʔ+l		ö,l	yu,l	l	tj	k,l	l̥	l,kh
+47	1	P	ʔ+r		h	h	xh	xh	xh	x	h
+48	1	O	a		a	a	a	ɔ,o,a	ɔ,a	ɔ	o
+49	2	O	a		a,ɛ	a,ɛ	a,ɛ	o,a,ɔ,i	ɔ,a,i	ɔ,ɛ	o,a
+50	2	O	a	/N_	a,o	a,uo,o	a,o	ɔ,o,u	ɔ,a,u	ɔ	o,a
+51	1	O	ay		o,y	u,y	y,ɛ	u,i	i,y	v̩,i,ɯ	i
+52	2	O	ay	/D_	e	ɛ	e	y	y	i,ɯ	ə
+53	2	O	ay	/N_	y,i,ə	y,ə,i	y,ə,i	y,u,i	y,i	i,ɯ	ɯ
+54	2	O	e	/D_	aŋ,e	ɔ,i	ɔ,i	i,y	i,y	v̩	i
+55	1	O	e		ɛ,ö	ɛ,ö	i,ö	i	i		i
+56	2	O	e	/V_	y	y	y	i	i	ɯ	i
+57	1	O	i		i,y,e,ö,iq	i,y,ö	i,y,ö,ü	i,y,ə,e	i,y,ə	i	i,ɯ,o,ə
+58	2	O	i	/N_	ö,y	ö,y	ö,y,ü	i,y	i,y	ɯ	ɯ,i
+59	2	O	i	/Z_	i,y,e	i,y	i,y	y,ə,e	y,ə,e	i	ɯ,o,ə,i
+60	1	O	o		ö,i,m	ö,i,u,ɔ	ö,ü,y,i	i,y,e,o	i,y,e,o	u,o	i,ɯ,o
+61	1	O	aw		ɔ	o,ɔ	o	u,ɔ	u	v̩,a	o,oŋ
+62	1	O	u		u	u,o	u	u	u,y	v̩,ɿ	u,o,ə
+63	2	O	u	/L_	u,ɔ	u,ö	u,ö	u,m	u,y	v̩	u
+64	1	O	u		uq	uq	u	u	u		uʔ
+65	1	O	we		y,i	y	y	y	y,i	ɯ	ɯ,i
+66	2	O	we	/V_	y,ɔ	y,o	y,ə	y,i	y,i	ɯ	ɯ,i
+67	1	O	wa		ə	ə	ə	y	y	ɯ	ə,o
+68	1	S	ak		aq,əq	aq,əq	aq,yq,o	a,o,ɔ	a,aq,ɔ,y	a,i,o,e	aʔ,aŋʔ,o
+69	1	S	ak		oq,aq	uq,aq	uq,u,aq	o,a	ə,a	u̯	oʔ,a
+70	1	N	wan		e	ɛ	ɛ	i	i		e
+71	1	S	ap		ɔq	oq,ɔq	oq,ɔq,o	u,ɔ,y,ɛq	a,y,u,ɛq	v̩,o	oŋ,əʔ
+72	1	S	ok		oq,uq	uq	uq,u,yq,oq	oq,o,e	ə,əq,v̩q,i	v̩	oʔ
+73	1	S	ok		əq	əq	əq,y,yq,uq	ə,ɔ,ɔq	ɔq,ɔ,ə	ə,ɔ	aʔ,oʔ
+74	1	S	ök		oq,oq	oq,uq	oq			o,u̯	oʔ,iʔ
+75	1	S	ip		uq	uq	uq	i	i	v̩	iʔ
+76	1	S	up		uq,oq	uq,u	uq,u	o,u	ə,oq,əq	v̩	uʔ,oʔ
+77	1	S	et		yq	yq	yq,y,i,əq	y,əq,ə,i	i,y,yq,əq	ɿ	iʔ,ɯʔ
+78	1	S	ek		əq	iev	əq	ɔ	ɔ	ɔ	ɑʔ
+79	1	S	ut		yq						uʔ,əʔ
+80	1	S	at		ɛq,əq	ɛq,əq	ɛq,əq,ɛ	ɛ,ɛq,i,o	ɛq,eq,yq,i,ɔ,ɛ	i,o,ɿ	əʔ,eʔ,uʔ
+81	1	N	in		aŋ	ɔ	ɔ,y,i	y,i	y,i	u	ɯ
+82	1	N	oŋ		ɔ,aŋ	ɔ,oq	ɔ,u	u,ɔ	u	u	uŋ,oŋ,əŋ
+83	1	N	iŋ		m						iŋ,oŋ,aŋ
+84	1	N	aŋ		ɔ	o	o	u	u	v̩,a	oŋ
+85	1	N	um		m	m,ɔ	m,ɔ	i	i	o	iŋ
+86	1	N	uŋ		ɛ,aŋ	ɛ	ɛ				a,o
+87	1	N	an		ɛ	ɛ	ɛ	i,y	i		e
+88	1	S	ik		yq	iv	y	i	y		iʔ
+89	1	S	uk		ɔq	ov	oq,o	ɔ	ɔ	o	eʔ
+90	1	N	in		y,ɛ,aŋ	y,ɛ	y,ɛ	ɔ,y	ɔ,y		ɯ,e
+91	1	N	am		m	ɔ	ɔ	i	i	u	əŋ,iŋ,e

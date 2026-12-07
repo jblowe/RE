@@ -1,0 +1,8 @@
+# Reconstruct in stages: SYI and NYI (and the TSR languages directly) to PL, then PL and WB to PLB.
+# Each proto-language uses LOLOISH.<name>.correspondences.xml (see RE src/presets.py).
+
+[tree]
+PLB = ["PL", "WB"]
+PL = ["SYI", "NYI", "akT", "lhT", "lcT", "woT", "saT", "ahiT", "naT", "liT", "biT", "mpiT", "moT"]
+SYI = ["Akha", "HaniW", "HaniL", "Khatu", "Pijo", "Haoni", "Mpi"]
+NYI = ["sani", "axi", "nesu", "lalo", "li", "nasu", "neisu", "nosu"]

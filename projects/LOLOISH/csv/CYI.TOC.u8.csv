@@ -1,0 +1,121 @@
+# Central Yi (CYI): the TSR table (Matisoff) on its own; proto = its PL column (normalized). For running the TSR languages as one subgroup; in the tree they go straight to PL.
+N	L	Type	CYI	Env	akT	lhT	lcT	woT	saT	ahiT	naT	liT	biT	mpiT	moT
+1	1	T	ᴴ		ᴴⓈ,ᴸⓈ,²¹,ᴸ,ᴴ,³⁵	⁵⁴,³⁵,²¹	²²Ⓢ,³³	³³,⁵⁵,⁴⁵	⁴⁴,⁴⁴Ⓢ	⁴⁴,²²	³²Ⓢ,⁴⁴	²,¹,⁵,ˊ,³		³	¹¹
+2	1	T	ᴸ		ᴸⓈ,²¹,ᴸⓈ,ᴸ,ᴴ,ᴴⓈ,³⁵	²¹,³⁵,⁵⁴	⁵⁵ⓒ,⁵⁵,⁴⁴Ⓢ	³³,²¹	¹¹,²²Ⓢ,⁵⁵,⁴⁴	⁴⁴,⁴⁴Ⓢ,⁵⁵,²¹,²²	⁴⁴,⁴²,⁵⁵,⁴⁴Ⓢ,²¹³	⁶,⁵,ˋ,²,¹,³	ˋ,⁵⁵ⓒ		⁵⁵,³
+3	1	I	b		b	p									
+4	1	I	Nb		b	b									
+5	1	I	ʔb		b	p		pʻ	b			p			
+6	1	I	Nbr		b	š									
+7	1	I	br		t			p	d	d	d				
+8	1	I	ʔbr		p	p									
+9	1	I	by		b	chp						tb			
+10	1	I	Cc		hc,c	f,c						hch			
+11	1	I	c		c	ch	tʂʻ		tšh	tšh	tšʻ	hch			
+12	1	I	Nc		j										
+13	1	I	ʔc		c								kj		
+14	1	I	ʔcw		c	c			tš						
+15	1	I	d		d	t			d	d		d			
+16	1	I	Nd		d	d			d						dt,nd
+17	1	I	ʔd		t	t,š,n	t	tʻ	d,t	t	t	t			
+18	1	I	dž		j,c	c	dʐ		dʐ	dz	dž	ts	t,tšh		
+19	1	I	ʔdr		t	t									
+20	1	I	dy		t	t									
+21	1	I	ʔdz		ts	c	ts		ts	ts		ts	tsh		
+22	1	I	Ng				ŋkʻ				gʻ	g			
+23	1	I	g		x	q	g	k	g	g	kʻ				
+24	1	I	ʔg			q	k		q	tš,k					
+25	1	I	ʔgl		c	c	tʂ	tʂʻ	tʂ		tʂ	ts			
+26	1	I	gr		g							j	k		
+27	1	I	Ngr			g	dž				dž	jy			
+28	1	I	ʔgr			k									
+29	1	I	Ngw		by	g							k		
+30	1	I	gy												
+31	1	I	ʔgy			c			tš,ts	vtš		ch			
+32	1	I	hŋ		ng							s		ɲ	
+33	1	I	Nj		kʻj	qhj,j									
+34	1	I	ʔj		c	c			tʂ,tɕʻ	tʂ	tʂ	ch	kj		
+35	1	I	Ck		kʻ	qh	kʻ	x	qʻ	kʻ	kʻ	hk			
+36	1	I	k		kʻ	qh,q	kʻ		qʻ,tšʻ	tšʻ	kʻ	t,hk	kh		
+37	1	I	Nk		g	gg									
+38	1	I	ʔk		b	q					k		kh		
+39	1	I	ʔkl		c	c	tʂ	tsʻ	tš	tš	tʂ	hchr			
+40	1	I	Ckr		k	kh									
+41	1	I	kr		k	kh,q	tšʻ,t	kʻ	kh,kʻ	tʂh	k,tšʻ	hchy,hch		kh	tʂʻw
+42	1	I	Nkr		j,g	g		k	g,dž	dž	dž	j		kj	
+43	1	I	ʔkr		k	k	tš					ch	kh		
+44	1	I	Ckw		k	kh						hk			
+45	1	I	ky		c	ch	tʂʻ		c			hchy			
+46	1	I	Nky		j	j									
+47	1	I	ʔky		c				c			ch			
+48	1	I	l		l,t	l	l	l,hl	l,lh	l	l		l	s	l
+49	1	I	ʔl				hl			l		rg			
+50	1	I	ly		my	l			lh			l	b		
+51	1	I	ʔly			l			lh						
+52	1	I	m		m	m			m	m	m	m			
+53	1	I	mr		m	m									
+54	1	I	mw		m	m		m		n		m	b		
+55	1	I	my		my,g	m	n	m	n	n	m,n	n	mj,mhn		mj
+56	1	I	n		y,n,ny	n,nm	n	n	n	n,nm	n	n,m,nm,ny	ʔ,n		n
+57	1	I	ʔn		n,kʻ	n,qh			q,n		n			n	
+58	1	I	ny			n	n		tsʻ,n	tšʻn	tšʻn,n	n		h,ɲ	
+59	1	I	ʔny		y,ny	qh,ŋ,n			n			ny			
+60	1	I	Np		b	b		p	b,g	b	bʻ,gʻ	b	p		
+61	1	I	p		p	ph	pʻ		ph,pʻ	ph,pʻ	pʻ	ph,hp	pʻ		
+62	1	I	ʔp		p	p			p	p,n		p	p		
+63	1	I	Cpl			ph						hpy			
+64	1	I	pr									shpy			
+65	1	I	Cpw			ph,khp			pʻ						
+66	1	I	Npw			b									
+67	1	I	pw		ph	ph									
+68	1	I	Cpy			k									
+69	1	I	Npy		c,by	b									nbj
+70	1	I	py		py	ph,p						hp			
+71	1	I	r		j,d,y,gʻ,z	ɣ,g̈,ng	ɣ	t,x	š,j,y,ɣ	j	t,ɣ,v	t,g,w	šts,hj,kj,g	k	
+72	1	I	ʔr		y	h	x,ʔh	x	h	x	t,x				
+73	1	I	rw		h	g̈			kv						
+74	1	I	s		s,sh,y	š,šp	s,ʂ	ʂ,š	s,x	s,x	s,š	s,sy,sh	ts,s,n	tɕh,j	
+75	1	I	sh		sh	š		ʂ	x,š	š	š	hh	š,ʔ	ʔ	
+76	1	I	sn		sh	š	š		s	ʂ	š				
+77	1	I	sw		y				v	v	v		w		
+78	1	I	Ct		t	th									
+79	1	I	t		d,t	th,t	tʻ	tʻ,tšʻ	tʻ,th	th	tʻ	ht,th	t,th,ʔ	th	d
+80	1	I	Nt		d	d	d		d		d				
+81	1	I	ʔt		t	l,t	t		t	t	t	t	th		
+82	1	I	ʔtr		t	th									
+83	1	I	Cts		ts	ch				tʂh	tšʻ	hts,hch			tsʻ
+84	1	I	Nts		dz	y,j	ntsʻ					dz			
+85	1	I	ts		ts	ch	tsʻ		tsh,tʂʻ	p		htsy	tsh		
+86	1	I	ʔts		ts	ch	ts					ts			
+87	1	I	Ntsr				ntʂ	tʻ	dʐ	dʐ					
+88	1	I	Ctw							tʻ					
+89	1	I	Ntw		d		d	t	d	d	d	d			
+90	1	I	ʔtw		t	t									
+91	1	I	w		z	v		m	v	v	v		w		
+92	1	I	ʔw			f	v		m	f		hch			
+93	1	I	ʔwy		y	v			v	v	v	y			
+94	1	I	y		y	y	j		y,j	j	j	y	j		j
+95	1	I	ʔy						š						
+96	1	I	z			y,m	z	ndʐ	z	z	dz,z				
+97	1	I	ŋ		h	ŋ	ŋ		ŋ	x	ŋ	ny	h	ɲ	
+98	1	I	ʔ			h						wp	ʔ		
+99	1	R	ak		ui,i,u,o,e,ah,ıq,eu	ɛʔuaʔ,an,i,g̈,o,ɛ,ɔg,ib,aʔ-q,ɔ,y,at,u	a,i,u,y,an	a,u,o	e,a,u,y,ɪ,ñ,i	e,i,ie,u,ɤ,ɛ	a,u,an,ɤ,ɔ	u,a,æ̌,¨,y,aw,ï,iɛ,ul,e	a,ā,ath,ɯ,ad,j̄,ɯ̄,ɛ,o	a,aŋʔs,aŋʔŋy,aŋʔ,aŋ	a,ʌ,æ
+100	1	R	ak		a,aw	a,aʔ,əʔ,ɔʔ	a,i,u,y,an	a,u,o	e,a,u,y,ɪ,i	e,i,ie,u,ɤ,ɛ	a,u,an,ɤ,ɔ	u,a,æ̌,¨,y,aw,ï,iɛ,ul,e,rgh	a,ā,ath,ɯ,ad,j̄,ɯ̄,ɛ,o	a,aŋʔs,aŋʔŋy,aŋʔ,aŋ	a,ʌ,æ
+101	1	R	am		aw	o,ɛ						aw			
+102	1	R	an			e			i			i			
+103	1	R	ap		aw,a,ab,u	oʔ,aq,əʔ,u	u,e,ɛn	o	ɤ,v̥,n̥	o	ɤ,ɤn	aw,y,i	ɔ,āw	i,ɤʔ	ʌ
+104	1	R	at		eh,i	eʔ,iʔ,əʔ,š	i,e	i,e	ɯ,ɛ,i,ɤ,a,n̥	o,i,in	ɤ,i,ñ,ɛ	e,ē	ɛ̄,ɛt,ɛ		a
+105	1	R	aŋ		aw	ɔ	a				a	a			
+106	1	R	ek		i,eh	eʔ,ɛʔ,i			ɪ	i		i,e			
+107	1	R	et		eh	ɛʔ					i	i			
+108	1	R	i		i,ɛ	e,i,əʔ		i	i,n̥	u,i	i	i,ï			
+109	1	R	ik		i,eh,ui,y,eu	i,iʔ,ɔ,əʔ	i,ɪ,ʐ̥	ɿ,ɯ	z̥,z̯,i,n̥,a	i,ɿ,o	i,ñ	ï,a,i	ɯ,aš	a,aʔ	
+110	1	R	ip		u	i,iʔ,əʔ	ɪ	ɪ	z̯,i	ɿ,i	i	i	u		i
+111	1	R	it		i,ui,eu,eh	iʔ,eʔ,əʔ,i,ī	ɪ,šʻy,ʐ̥,i,ɛn	i	i,ɯ,z̥,ñ,e	i,ɪ	i,s̥h	ï,i,ē,ï	ıt	e	
+112	1	R	iŋ		u	a	ɐ						ɯŋ,ɯb		
+113	1	R	ok		oq,o,ɔq,u,aw,ui	ɔʔ,ɔʔ-m,a,ɔ̄,ɔ,ɔʔ-	u,ɔ,i,ɲ̥	u,i,o	ɯ,u,o	ɤ,u	u,ɚ,ɛ,ɔ	i,aw	š,ɔ̄,ɛ̄,s̄̌,o,k̄,aʔ,b̄	oʔ,al	a,u
+114	1	R	oŋ		ah,o										
+115	1	R	uk		o,ax,am,eh,ah	oʔ,u,uʔ	u	u	u,ɤ	o,ɤ	u,ɤ	i,aw,ē	ɔ̄,a		
+116	1	R	up		o,aw,u,oe	uʔ,iʔ,ɔ,u	u	u	ʐ̥,ɤ	ɿ,u	ɿ,u	ē,i,ï,o	u,ū		
+117	1	R	ut		ui,i,eu	iʔ,əʔ			i,z̥,m̥	ɤ	ɿ,ɯ	ï,i,ū			ʌ
+118	1	R	uw				ñ̥					w			
+119	1	R	ök		a,eu	ɔʔ		ɤ	ɪ,a	i,a	ɚ	aw	ɤ̄k,ɤ̄		
