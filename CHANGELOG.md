@@ -1,0 +1,282 @@
+## 2.1.0 (2026-12-07)
+
+### Feat
+
+- **REgtk**: Show all reconstructions of this form
+- **RE**: a form's reconstructions, parsed alone
+- **REgtk**: Show 10 more in the Isolates pane
+- **RE**: an isolate's reconstructions after the first, made when asked
+- **REgtk**: the Isolates pane shows a phrase's readings word by word
+- **RE**: a phrase's readings are kept word by word, never multiplied out
+- **REwww**: the Interactive pane says why a form has no parse
+- **REwww**: the Failures tab marks where a parse stopped, and says why
+- **serialize**: a failure's <why>, as REgtk's popover says it
+- **REwww**: failure reasons drawn from the facts, not their strings
+- **RE**: a failed parse's facts at every place, each with its reason
+- **REgtk**: a failed parse shows where it stopped, and why
+- **RE**: a failed parse keeps why as facts, beside its reasons
+- **RE**: a phrase is parsed a word at a time, and a failed one says which word
+- **REgtk**: Batch All Upstream asks first when a parse may never end
+- **RE**: a table whose parse may never end can be run anyway, and fails naming the rows
+- **RE**: a listed ∅ prefix or suffix, taken once a place
+- **RE**: a table whose parse would never end stops the run and says why
+- **REgtk**: View ▸ Show quick compare… back, beside Run ▸ Compare with Previous Run…
+- **gtk**: Duplicate Column copies a language's column for another
+- **gtk**: the run setup reads a language with a sister's column
+- **REgtk**: compounds shown inside each of their roots' families
+- **morphology**: a compound is in the family of each of its roots
+- **RE**: a language may read a sister dialect's column of its table
+- **REgtk**: Hide words (stems) found in only one language
+- **morphology**: a family judged without its reflexes in no set
+- **REgtk**: the run row says what a run is doing, and when it was done
+- **RE**: a run tells a progress callback what it is doing
+- **REgtk**: a stem in a root shows the analysis that puts it there
+- **morphology**: a family keeps every analysis of each reconstruction
+- **morphology**: each level takes a form by every analysis
+- **morphology**: a root's shape replaces min
+- **REgtk**: √ ROOT is always in the slot grid
+- **REgtk**: the slot grid shows each slot's Form
+- **SLAVIC**: REFL is an affix or a word
+- **morphology**: a slot says how bound its morph is
+- **SLAVIC**: a cover segment K for the velar before *t
+- **SLAVIC**: a root has a vowel or yer and a consonant, not two segments
+- **morphology**: a root may have a shape, a pattern of syllable types
+- **SLAVIC**: rus -sja is REFL *sę, in a slot the stem leaves out
+- **SLAVIC**: exceptions for kogdá, óblako, the "four"s, ocs aice and perie
+- **SLAVIC**: rows, reflexes and rules for the sets the table missed
+- **gtk**: the Help window lays out its pages as widgets
+- **help**: the help as blocks, every worked example run and tested
+- **SLAVIC**: INF *tʹi and ADJ.LONG *ĭjĭ are allomorphs of INF and ADJ.LONG
+- **morphology**: a family holds one allomorph of a morph
+- **rewww**: a Families tab, and families views in Browse
+- **sets**: every run's sets XML has the families above the word
+- **morphology**: an innovation, a morph with no proto-form, is parsed
+- **tokenizer**: a correspondence's context may name a morph or clitic boundary
+- **rules**: rules see boundaries, and their contexts may name one
+- **gtk**: after a split, Save to the preset steps aside for Save as Preset…
+- **gtk**: a ? in the run setup editor explains presets, subgroups and tables
+- **gtk**: Split Off… makes languages a subgroup, with copies of the table above
+- **tables**: a subgroup's column in the table above starts as its proto-forms
+- **gtk**: make a new proto-language's table in the run setup editor, and offer to delete it
+- **tables**: make a table for a new proto-language, empty or a copy that notes its source
+- **gtk**: help behind a ? in each window's top row, not small print at its bottom
+- **gtk**: build the tree in the run setup editor, and switch tables and trees at runtime
+- **presets**: a preset may name its table, or a tree of proto-languages
+- **gtk**: a Run menu: Batch All Upstream (Ctrl-R), Run Setup…, Compare with Previous Run…
+- **gtk**: the run setup button: change the languages, MEL and fuzzy file of the project open
+- **gtk**: change the languages of the project open, from a Languages button
+- **gtk**: the project chooser lists the languages to run, and remembers the choice
+- **presets**: a preset says which languages a run reads, and which lexicons
+- **index**: exceptions in the index, now the Table index
+- **SLAVIC**: slavic_big_lexicons.py makes BIG lexicons from IDS and NorthEuraLex
+- **read**: a preset names the lexicons a run reads
+- **morphology**: listed morphs are transparent to their neighbours' contexts unless opaque
+- **SLAVIC**: ADJ.LONG is the hard *ŭjĭ, ADJ.LONG.1 the soft *ĭjĭ
+- **index**: morphs in the correspondence/rule index
+- **SLAVIC**: suffixes -ŭk-, -ĭk-, -ĭn- and the theme -nǫ-
+- **SLAVIC**: verbal prefixes po-, u-, za-, vy-, pri-, na-, do-, raz-, sŭ-, otŭ-, jĭz-, ob-, pro-
+- **SLAVIC**: ADJ.LONG lists rus -ój, -oj and ocs -ii, -yi
+- **SLAVIC**: the velar-stem infinitive *tʹi is INF.1, an allomorph of INF
+- **morphology**: a blank cell's regular parse is the listed morph too
+- **morphology**: any affix's listed reflexes are parsed where the canon can place it
+- **REgtk**: a listed ending in the IDs opens its morph's row
+- **morphology**: an ending's listed reflexes are parsed
+- **REgtk**: the Hide box says "have only one", and is off at first
+- **Etymological Dictionary**: its sets are the Words
+- **Etymological Dictionary**: the sets too, with or without a morphology
+- **morphology**: a root is written √krǫgl; families in the order of their letters
+- **REgtk**: stem families inside root families, or not
+- **Word Families**: counts beside the key when asked, not a line of their own
+- **Word Families**: a key's or a set's other reconstructions fold behind a …
+- **REgtk**: the slots in a Slot Canon expander, the canon shown, not typed
+- **REgtk**: a family's reflexes in no set are listed as sets are
+- **REgtk**: the morphology's slots and levels in one grid
+- **REgtk**: root families hold their stem families in the Sets pane
+- **REgtk**: links and menus between the Sets pane's families and Word Families
+- **REgtk**: the Sets pane's Sets | Stems | Roots is a button at the end of its bar
+- **morphology**: a root family takes a form as its stem family divides it
+- **REgtk**: View > Word Families, laid out as an etymological dictionary
+- **REgtk**: Show: Sets | Stems | Roots, a run's families in the Sets pane
+- **morphology**: what a family means, and how it shows its sets
+- **REgtk**: a Families pane, the families of a run's morphology
+- **REgtk**: a Morphology sheet in the table editor
+- **morphology**: families at the stem and root levels
+- **morphology**: a table's morphology section, and the analyses of reconstructions into morphs
+- **RE**: forms may mark boundaries: - between morphs, = before a clitic, a space between words
+- **exceptions**: a Type for each exception, counted in the run notes
+- **REwww**: short run ids in API URLs
+- **REgtk**: Compare Tables compares the whole table, as the web does
+- **REwww**: the Overlaps tab tells what keeps sets apart, across runs
+- **REgtk**: the Sets pane keeps its place across runs
+- **overlaps**: REgtk tells what keeps overlapping sets apart
+- **overlaps**: tell sets with the same reconstruction apart
+- **REwww**: the Overlaps tab draws the same Euler diagram
+- **REgtk**: Overlapping Sets draws an Euler diagram, words in its regions
+- **overlaps**: Venn and Euler diagrams with the reflexes in their regions
+- **REgtk**: View > Overlapping Sets..., the sets that share reflexes
+- **RE**: a cognate set's forms in the order the user gave them
+- **REgtk**: lexicon tabs in the order of the table's columns
+- **REgtk**: usage colours as View menu toggles, off by default
+- **compare**: pair rows sharing a repeated ID by what they hold
+- **REgtk**: a light selection everywhere; the comparison colours letters
+- **REgtk**: View > Compare Tables..., a diff of two tables of correspondences
+- **REgtk**: colour the tables by what the last run's sets used, as the web interface does
+- **REgtk**: the form menu and Ctrl-E in the All Languages list
+- **REgtk**: a phonetic character picker
+- **REgtk**: lexicon search: Ctrl-F in the lexicons only, whole words, All Languages
+- **REgtk**: Ctrl-N adds a row, Ctrl-D duplicates one; Duplicate Row for rules
+- **REgtk**: start a MEL file for a project opened without one
+- **REgtk**: ask on save before removing deleted MELs from the MEL file
+- **REgtk**: link each set's MEL in the Sets pane to the MEL window
+- **REgtk**: Show the MEL of this gloss and New MEL of this gloss in the form menu
+- **REgtk**: a MEL window to see and edit the project's MELs
+- **mel_edit**: edit a MEL file in place, and match glosses one MEL at a time
+- add Slots tab with per-project slot analysis
+- **REgtk**: show that Batch All Upstream is running, and what it made
+- **REgtk**: say a checkpoint is invalid instead of failing to load it
+- **REgtk**: Import Project… adds existing project folders to the list
+- **REgtk**: Ctrl-F search bar that filters the lexicons
+- **REgtk**: Help menu with a help window
+- **REgtk**: edit the reconstruction tree as a tree
+- **REgtk**: save rows deleted in the lexicon editor, after asking
+- **REgtk**: Duplicate Row in the correspondences table
+- **REgtk**: New Project assistant in the project chooser
+- create a new project on disk (new_project.py)
+- **REgtk**: one right-click form menu for every pane that shows forms
+- slot analysis report
+- **REwww**: the Research pane shows the Table of correspondences open
+- number sets with integers when the run has no tree
+- canonical POS glosses and comma-gloss cleanup in make_merged_mels.py
+- part-of-speech codes in gloss normalization
+- **REwww**: hover a form to see its lexicon record
+- merge decisions for overlapping cognate sets; sorry kinda large changed
+- **REwww**: read-only Overlaps tab for cognate sets that share reflexes
+- overlapping cognate sets analysis and statistics
+- **Lex2XML, addngl, addlang**: add xml:lang attributes to TGTM glosses. copies xml:lang to gl/ngl, reports missing hw/gloss, writes UTF-8; new addlang.py labels gloss bands with xml:lang
+- **Lex2XML, addngl**: keep [[ transcriptions in-band as <xcr n=…>, encode <…> as <tbr>, join continuation lines, fix stale mode level, mark the entry band headword="true"; addngl takes hw only from that band (never var), glosses from the element's own text, reports missing hw/gloss on stderr, writes UTF-8
+- **REgtk**: Ctrl/Cmd-E in Lexicon pane creates or finds an exception and edits its Alternative
+- **REwww**: use « instead of << in the fuzzied ToC view
+- **REwww**: render fuzzied forms as "original » fuzzied"
+- **REwww**: diff legend names the left and right files; no strikethrough
+- **REwww**: render diffs GitHub-style: a change is a deletion plus an addition
+- **REwww**: diff files in the Browse pane against another file or an earlier commit
+- **REwww**: user-resizable panes
+- show version in REwww footer and REgtk status bar
+
+### Fix
+
+- **REgtk**: the languages in the order of the tables' columns everywhere
+- **REgtk**: expanders start closed, and close with the one they are in
+- **REcli**: a preset may give the table or tree, with no -t or -u
+- **RE**: a tree whose upper table has exceptions reads a proto-language daughter
+- **RE**: a chain of zeros that Panini blocks is not reported as endless
+- **gtk_overlaps**: Overlapping Sets shows what a set's reflexes mean, not its MEL
+- **overlaps**: in the web Overlaps tab, a set means what its reflexes mean, not its MEL
+- **REgtk**: a family's other keys shown in the Sets pane and linked
+- **morphology**: a meaning keeps glosses with commas apart
+- **morphology**: a family means what its reflexes mean, not its MEL
+- **RE**: Panini's principle blocks a row only in the slots they share
+- **gtk**: a lexicon's or table's menu in the run setup opens again
+- **RE**: an isolate's reconstructions, and the isolates, come in one order every run
+- **morphology**: a stem family's meanings differ when its words share no gloss
+- **morphology**: a form in a set joins families only by its set's reading
+- **sets**: the sets XML has the reflexes the Rules rebuilt
+- **counts**: a word or clitic boundary aligns with its symbol
+- **morphology**: a run's families are the same each time, with allomorphs
+- **parse**: a listed morph blocks no row by Pāṇini's principle
+- **parse**: a reconstruction divided in two places keeps the later, every run
+- **gtk**: the log pane's lines with letters beyond ASCII, whole
+- **dictionary**: Counts written beside each key, not hidden text that aborted GTK
+- **gtk**: the project open is the one chosen only once it can be read
+- **morphology**: the run's note says where a listed morph is matched
+- **morphology**: a blank cell's reading of a listed morph aligns by its regular reflexes
+- **REgtk**: a set clicked in the dictionary or Overlaps brings the main window forward
+- **Etymological Dictionary**: a … or a link answers every click
+- **morphology**: a family's alternatives are other reconstructions, divided
+- **Word Families**: hide a root that is one stem family, as the Sets pane does
+- **REgtk**: a family's extra reflexes say how they join, not "in no set"
+- **REgtk**: a family's reflexes in no set are shown as attested, with their history
+- **REgtk**: Word Families is hidden when closed, not destroyed
+- **REgtk**: the character picker's keys follow the zoom, and are bigger
+- **RE**: parse a fuzzied form as it is too, as before f78e681
+- **REgtk**: no count tooltips over the table's cells
+- **REgtk**: editing a coloured cell no longer takes in its counts; counts hidden by default
+- **REgtk**: usage colours and the comparison stay readable on a selected row
+- **MEL window**: drag and drop works (on macOS too), scrolls the list, drops on New MEL…
+- **REgtk**: links stay readable on a selected row
+- **REgtk**: the lexicon search bar wraps, so the lexicons pane can be made narrow
+- normalize typed table text and contexts like the files, so they match the forms
+- **rules**: a lost segment (outcome ∅) is put back; no endless recursion; empty outcomes read back
+- **REgtk**: rows stay where they are while they are edited
+- **REgtk**: keep what is typed in a cell when the cell loses focus
+- **csv**: import CSV files saved by spreadsheets or on Windows; a blank rule stage is stage 1
+- skip null-text <seg/> elements when reading correspondences
+- Load Checkpoint failed on every checkpoint
+- **REgtk**: scrollable language tabs with a ▾ list of all tabs
+- Pāṇini's principle at word boundaries ($_ and _#)
+- **REgtk**: save lexicon entries added in the editor; keep entries that share an id
+- **REgtk**: undefined name in the project chooser's error message
+- use projects.toml.example when there is no projects.toml
+- **REwww**: show a headword's xcr after [[ instead of running it together
+- **REwww**: deleting a run removes all of its output files
+- Fuzzy tab counts substitutions in the input, not reflexes in sets
+- **REwww**: keep the annotated MEL when loading a run from history
+- remove homophone rescue in create_sets
+- **REwww**: Overlaps set details showed [object HTMLButtonElement] in the 'also in' cell
+- **REgtk**: keep Lexicon pane edits and save them in place
+- **REgtk**: open CSV/checkpoint dialogs in the project's real directory, not ../projects/NAME (Windows fell back to C:\ and failed with Permission denied)
+- **RE**: fuzzy the input lexicon only; ToC values are the target, not fuzzied
+
+### Refactor
+
+- **RE**: a phrase's readings word by word, in their own module, leaner
+- **REgtk**: what is said of a failed parse, apart from GTK
+- **REgtk**: the Sets pane and the slot grid in modules of their own
+- **RE**: why a form has no parse is told apart from the search
+- **REgtk**: Word Families is the Etymological Dictionary
+- **compare**: one pairing and list diff for REgtk's and the web's comparisons
+- move the web's differs to src/, to share them with REgtk
+- **REgtk**: make the form menus from one list of items
+- **REgtk**: move the project dialogs, tree editor and help out of REgtk.py
+- **REgtk**: one file chooser and one message box; drop dead code
+
+### Perf
+
+- **RE**: the parse search finds the rests from a state once
+- **morphology**: matches only those an analysis may take
+- **morphology**: can_place finds a shape as families does, and all its analyses
+- **RE**: morph boundaries are taken out only of parses that have them
+- **RE**: listed variants are looked for only in parses that may have them
+- **RE**: the parse search takes no step the syllable canon ends
+- **morphology**: families gathers the forms only of keys with more than one language's
+- **morphology**: families finds the allomorphs of an analysis once
+- **morphology**: a word's analyses are searched once for any root, those whose roots fit taken
+- **morphology**: families' keys are text, a character a proto-segment
+- **morphology**: families finds a parse's analyses by number, and passes over parses with no key wanted
+- **morphology**: families makes a correspondence's place in a shape once, and sorts parses by letters
+- **morphology**: keys and structures are slices of a shape's proto-segments, put in a row in C
+- **morphology**: a word's analyses are searched once for all words whose morphs match alike
+- **gtk**: a run is not slowed by App Nap behind another window
+- **gtk**: fill the panes' tree stores at once, the last row first
+- **morphology**: families keeps a key's analyses only for the keys of its sets
+- **morphology**: no reference cycle per analysis; no collection during families
+- **morphology**: find a family's subfamilies once
+- **dictionary**: write each fill in a fresh buffer, shown once written
+- **gtk**: a run keeps only what REgtk shows of it
+- **RE**: a run keeps only the singleton reconstructions of its isolates
+- **gtk**: panes fill a fresh store, then show it filtered and sorted
+- **REgtk**: a run does not fill the Overlapping Sets while they are closed
+- **REgtk**: a run does not fill the Etymological Dictionary while it is closed
+- **RE**: one parse list for the tokenizer's whole search
+- **serialize**: format each isolate reconstruction's correspondences once
+- **RE**: look up each gloss's MELs once in create_sets
+- **mel**: bundle the NLTK data gloss normalization uses; runs no longer load NLTK
+- **overlaps**: count many pairs of overlapping sets with numpy
+- **overlaps**: overlap figures without holding every pair of sets
+- **mel**: load NLTK only when a gloss is normalized; skip WordNet version map
+- **RE**: faster tokenizer and subset filtering; same results
+- **RE**: Pāṇini's principle no longer compares every pair of correspondences
+
+## 2.0.1-rc1 (2026-05-23)
+
+## 2.0.0 (2026-04-18)
