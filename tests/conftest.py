@@ -5,6 +5,7 @@ installation.  The Flask app is constructed once per session; each test
 gets its own isolated run log via a tmp_path-backed RUNLOG_PATH.
 """
 
+import importlib.util
 import os
 import sys
 import pytest
@@ -32,6 +33,26 @@ def pytest_configure(config):
         'markers',
         'slow: marks tests that run a full RE reconstruction (may take minutes)',
     )
+
+
+# ── REgtk's tests where GTK is not installed ───────────────────────────────────
+# REgtk needs PyGObject (the module gi), which CI and a plain pip install do not
+# have. A test module that cannot be imported for that reason alone is skipped,
+# not counted as an error, so a new REgtk test does not need its own
+# pytest.importorskip('gi') to keep CI green. Where gi is installed, nothing
+# changes: an import error there is a real error.
+GTK_MISSING = importlib.util.find_spec('gi') is None
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_make_collect_report(collector):
+    outcome = yield
+    report = outcome.get_result()
+    if (GTK_MISSING and report.failed and isinstance(collector, pytest.Module)
+            and "No module named 'gi'" in str(report.longrepr)):
+        report.outcome = 'skipped'
+        report.longrepr = (str(collector.path), 0,
+                           'Skipped: needs GTK (PyGObject, module gi), which is not installed')
 
 
 # ── Session-scoped app ─────────────────────────────────────────────────────────

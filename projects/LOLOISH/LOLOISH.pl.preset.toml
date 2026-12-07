@@ -1,0 +1,6 @@
+# The tree up to PL only (no PLB, no WB): SYI and NYI, and the TSR languages directly, to PL.
+
+[tree]
+PL = ["SYI", "NYI", "akT", "lhT", "lcT", "woT", "saT", "ahiT", "naT", "liT", "biT", "mpiT", "moT"]
+SYI = ["Akha", "HaniW", "HaniL", "Khatu", "Pijo", "Haoni", "Mpi"]
+NYI = ["sani", "axi", "nesu", "lalo", "li", "nasu", "neisu", "nosu"]
