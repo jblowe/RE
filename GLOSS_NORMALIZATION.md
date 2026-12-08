@@ -57,10 +57,10 @@ Per segment: a POS marker in `( )` or `[ ]` sets the code wherever it stands (`(
 (`sun`, `hon.`, `of a person`) is a *qualifier* that does not take part in matching; `< >` (Lexware tags) is dropped. With no explicit marker, a leading
 `to ` means `v`, and a leading `be ` / `to be ` means `adj` (not when `a`/`an`/`the` follows: `be a man` stays unmarked). A trailing segment `to`
 (`ripen, to`) marks everything before it `v`; `be`, `to be`, `être` (`tired, be`) mark it `adj`; `become`, `get`, `make`, `cause to`, `avoir`, `devenir`,
-`rendre`, `faire` are support words: dropped, no mark. Conflicts: an explicit marker beats a cue (`(v.) be alive` is `alive (v.)`); several codes in a
+`rendre`, `faire` are support verbs: dropped, no mark. Conflicts: an explicit marker beats a cue (`(v.) be alive` is `alive (v.)`); several codes in a
 segment resolve to the most specific (`v` + `v.t.` -> `vt`) or the nearest common ancestor (`v.t.` + `v.i.` -> `v`), and unrelated codes (`n` + `v`) leave
-no mark. Exceptions where the trailing word is a gloss, not a support word: a starred word (`*in, *to`), `to` after only function words (`in, to`),
-and a support word after a light verb (`do, make`).
+no mark. Exceptions where the trailing word is a gloss, not a support verb: a starred word (`*in, *to`), `to` after only function words (`in, to`),
+and a support verb after a light verb (`do, make`).
 
 **Tokens.** Each segment becomes a token: `ripen (v.)`, or `ripen` with no code. `to ripen`, `ripen, to`, `ripen (to_)`, `ripen (v)`, `[v] ripen` all give
 `ripen (v.)`. `normalize_gloss` returns the segment tokens, then phrasal verbs (`give up (v.)`), then the single words of longer phrases, which are

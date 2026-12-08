@@ -27,7 +27,7 @@ for code, spellings in {
     'pron': 'pron pronoun',
 }.items():
     for s in spellings.split(): ALIAS[s] = code
-STATIVE = {'be', 'tobe', 'être', 'etre'}                    # '(be, to_)': support word inside the parenthesis
+STATIVE = {'be', 'tobe', 'être', 'etre'}                    # '(be, to_)': support verb inside the parenthesis
 
 def key(piece): return re.sub(r'[\s._]+', '', piece.lower())
 
