@@ -15,6 +15,7 @@ Every <gl> carries
                  pairs         docs/tgtm-proposals/TGTM.mel-additions.xml          (isolate pairs accepted by pooled evidence)
                  pairs-loose   ... -loose.xml                                       (borderline pairs, broad only)
                  accent        the real, accented spelling of a de-accented French gloss
+                 unmatched     a gloss of the TGTM / TGTM94SETS lexicons that no other MEL reached: a one-gloss MEL of its own (ids u0001 ...)
                  variant       a plural / singular / accent / hyphen variant of a gloss another MEL already has, attached to that MEL
                                (a stray one-gloss MEL such as 'brèdes' joins the MEL that has 'brède'; an unmatched data gloss joins
                                the MEL of its singular).  Only when the target MEL is unique; ambiguous cases are listed, not merged.
@@ -27,6 +28,8 @@ Layers (each keeps everything below it):
   E4    MELs of hand-extended-v4 not already covered by one MEL
   ADD   57 pair-derived MELs;  ADDL  17 loose ones
 Noise removal (extras only, the core is never touched): see junk() and the size cap.
+French verbs: a French infinitive has no cue, so french_verbs() writes '(v.)' on the ones the MEL's English glosses or the French WordNet show to be verbs
+(mel-french-verbs-<token>.tsv lists them with the evidence).
 """
 import unicodedata, collections, re, sys, os
 from lxml import etree
@@ -83,7 +86,7 @@ class G:                          # one gloss
     __slots__ = ('t', 'source', 'layer', 'lang', 'conf')
     def __init__(s, t, source, layer=None): s.t, s.source, s.layer, s.lang, s.conf = t, source, layer, None, None
 
-def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enriched2', base='v4', wordnet=True, subsets=True, wn_min=None, commas=True, canon=True):
+def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enriched2', base='v4', wordnet=True, subsets=True, wn_min=None, commas=True, canon=True, twins=True, unmatched=True, french=True):
     E2 = ENRICHED[enriched]
     mels = []                                             # [id, [G]]
     byid = {}
@@ -212,6 +215,8 @@ def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enric
     if variant:
         vlog = variant_layer(mels)
     build.canon = canonicalize(mels) if canon else []
+    build.fverbs = french_verbs(mels) if french else []        # after canonicalize: the English glosses then carry their codes
+    tlog = []
     clog = []
     if commas:
         clog = comma_cleanup(mels)
@@ -220,7 +225,10 @@ def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enric
         slog = subset_merge(mels)
     if commas:
         clog += comma_cleanup(mels)                       # a merge can bring in the parts that make a comma gloss redundant
-    build.slog = slog; build.clog = clog
+    if twins:                                         # after the merges, not before: a bare 'X' is what lets the MELs of 'X' merge into one
+        tlog = accent_cleanup(mels) + bare_twin_cleanup(mels)
+    build.slog = slog; build.clog = clog; build.tlog = tlog
+    build.ulog = add_unmatched(mels) if unmatched else []
     # size cap: keep the core, then the extras with the most data support
     if cap:
         for m in mels:
@@ -410,6 +418,129 @@ def comma_cleanup(mels):
                 log.append([m[0], g.t, g.source, ' | '.join(parts)])
     return log
 
+# ---------------------------------------------------------------------------------------------- twins: accents, bare / coded
+_ATTESTED = None
+def attested():
+    """lowercased glosses of the TGTM and TGTM94SETS lexicons (the projects that use these MELs; DEMO93 has its own hand MEL)"""
+    global _ATTESTED
+    if _ATTESTED is None: _ATTESTED = {g.lower() for g in data_glosses(('TGTM', 'TGTM94SETS'))}
+    return _ATTESTED
+
+def _inherit_core(gone, keep):
+    if gone.source == 'core' and keep.source != 'core': keep.source, keep.layer, keep.conf = 'core', None, None
+
+def accent_cleanup(mels):
+    """'arreter' / 'arrêter' in one MEL: the form without the accent is removed.  Only a French (xml:lang fr) gloss is removed, never an English or
+    undetermined one ('echo' / 'écho', 'male' / 'mâle' keep both: 'echo' and 'male' are English words); and never a gloss that a lexicon of TGTM or
+    TGTM94SETS has exactly as it is spelled ('moelle', 'ail'), which would be left without a MEL.  A hand (core) gloss that is removed hands its tag to the
+    one that stays.  Returns log rows [mel, removed, kept, source of the removed]."""
+    log = []
+    for m in mels:
+        grp = collections.defaultdict(list)
+        for g in m[1]: grp[fold(_mel.split_pos(g.t.lower())[0])].append(g)          # 'préparer (v.)' is the accented twin of 'preparer'
+        for k, v in grp.items():
+            acc = [x for x in v if _mel.split_pos(x.t.lower())[0] != fold(_mel.split_pos(x.t.lower())[0])]
+            if len(v) < 2 or not acc: continue
+            for x in v:
+                if x in acc or x.lang != 'fr' or x.t.lower() in attested(): continue
+                m[1].remove(x); _inherit_core(x, acc[0])
+                log.append(['accent', m[0], x.t, acc[0].t, x.source])
+    return log
+
+def bare_twin_cleanup(mels):
+    """'abandon' / 'abandon (v.)' in one MEL: the gloss without a code is removed.  A gloss is a bare twin when it is a plain phrase (no qualifier in
+    brackets, no Lexware tag) whose every segment has no code and also occurs with a code in another gloss of the MEL.  (A bare gloss matches every
+    part of speech, so removing it makes the MEL stricter: 'lock' / 'lock (n.)' no longer takes a verb 'to lock'.)  Returns log rows
+    [mel, removed, kept, source of the removed]."""
+    log = []
+    for m in mels:
+        for g in list(m[1]):
+            if '|' in g.t: continue
+            segs = _mel.parse_gloss(g.t)
+            if not segs or any(sg.quals or sg.code for sg in segs): continue
+            coded = {}
+            for h in m[1]:
+                if h is g: continue
+                for t in _mel.normalize_gloss_phrases(h.t):
+                    b, c = _mel.split_pos(t.lower())
+                    if c: coded.setdefault(b, h)
+            twins = [coded.get(sg.base.lower()) for sg in segs]
+            if all(twins):
+                m[1].remove(g); _inherit_core(g, twins[0])
+                log.append(['bare-twin', m[0], g.t, twins[0].t, g.source])
+    return log
+
+# ---------------------------------------------------------------------------------------------- unmatched data glosses
+def add_unmatched(mels):
+    """The last step: every gloss of the TGTM and TGTM94SETS lexicons that no MEL reaches (the engine's own comparison, mel.compile_associated_mels)
+    becomes a one-gloss MEL (ids u0001 ...; source extra, layer unmatched).  Not added: 'placeholder' (a lexicon filler) and glosses with no letter
+    or digit (??, *).  Returns log rows [kind, id, gloss, forms, lang]."""
+    forms = collections.Counter()
+    for proj in ('TGTM', 'TGTM94SETS'):
+        for fn in sorted(os.listdir(R + proj)):
+            if not fn.endswith('.data.xml'): continue
+            for e in etree.parse(R + proj + '/' + fn).getroot().iter('entry'):
+                n = e.find('ngl'); g = n if n is not None and n.text and n.text.strip() else e.find('gl')
+                if g is not None and g.text and g.text.strip(): forms[g.text.strip()] += 1
+    A = _mel.compile_associated_mels([_mel.Mel([g.t for g in m[1]], m[0]) for m in mels], sorted(forms))
+    log, n = [], 0
+    for gl in sorted(forms, key=lambda x: (-forms[x], x)):
+        if A.get(gl): continue
+        if gl.strip().lower() == 'placeholder' or not re.search(r'[^\W_]', gl):
+            log.append(['skipped', '', gl, str(forms[gl]), '']); continue
+        n += 1
+        g = G(gl, 'extra', 'unmatched'); g.lang = GL.lang_of(gl, None)[0]
+        mels.append(['u%04d' % n, [g]])
+        log.append(['added', 'u%04d' % n, gl, str(forms[gl]), g.lang])
+    return log
+
+# ---------------------------------------------------------------------------------------------- French verbs
+# A French infinitive carries no cue ('voler' is a bare word where 'to fly' says it is a verb), so canonicalize leaves every French verb unmarked, and a bare
+# 'voler' MEL then looks the same as the MEL of 'voler' "to steal" and of nothing else.  (The reflexives 'se laver', "s'asseoir" are a cue in themselves: mel.parse_gloss.)
+# Evidence that an infinitive-shaped French gloss is a verb, either of:
+#   context     the MEL's English glosses that carry a code are all verbs ('burst (v.)', 'explode (v.)' beside 'éclater');
+#   dictionary  the French WordNet (OMW) knows the word only as a verb ('éclater', 'cesser'; not 'pêcher', which is also a tree).
+# A word the French WordNet knows only as a noun or adjective ('loisir', 'bière', 'arbre') is never coded, whatever its MEL says.
+_FR_INF = re.compile(r'(er|ir|oir|re)$')
+_FR_NOT_VERBS = frozenset({'être', 'avoir', 'faire', 'devenir', 'rendre'})       # support verbs ('avoir froid'): left as they are (see mel.parse_gloss)
+_FR_COMPLEX = re.compile(r'[,;/:\[\]<>|*?!]')       # (a parenthesis is allowed: it is a qualifier, 'manger (hon.)' -> 'manger (v.) (hon.)')
+_wnpos_cache = {}
+def _fr_wnpos(w):
+    if w not in _wnpos_cache:
+        _wnpos_cache[w] = {sy.pos().replace('s', 'a') for sy in wn.synsets(w.replace(' ', '_'), lang='fra')}
+    return _wnpos_cache[w]
+
+def french_verbs(mels):
+    """Write '(v.)' on the French glosses that are verbs (see above).  Only plain glosses are touched (no comma, bracket or marker), and only
+    when the first word has the shape of an infinitive; a qualifier in brackets is kept after the code ('manger (hon.)' -> 'manger (v.) (hon.)', the
+    canonical form).  Returns log rows [mel, gloss before, gloss after, evidence, source]."""
+    log = []
+    for m in mels:
+        en = set()
+        for g in m[1]:
+            if g.lang == 'en':
+                en |= {s.code for s in _mel.parse_gloss(g.t) if s.code}
+        context = bool(en) and en <= {'v', 'vt', 'vi'}
+        have = {g.t.lower() for g in m[1]}
+        for g in m[1]:
+            if g.lang != 'fr' or _FR_COMPLEX.search(g.t): continue
+            segs = _mel.parse_gloss(g.t)
+            if len(segs) != 1 or segs[0].code: continue
+            words = re.sub(r'\s*\(.*$', '', g.t).split()               # the gloss without its qualifiers
+            if not words: continue
+            head = words[0].lower()
+            if len(head) <= 3 or not _FR_INF.search(head) or head in _FR_NOT_VERBS: continue
+            p = _fr_wnpos(head)
+            if p and 'v' not in p: continue                          # known, but never as a verb
+            if p == {'v'}: why = 'dictionary+context' if context else 'dictionary'
+            elif context and (len(words) == 1 or 'v' in p): why = 'context'
+            else: continue
+            quals = g.t[len(re.sub(r'\s*\(.*$', '', g.t)):].strip()
+            new = ' '.join(words) + ' (v.)' + (' ' + quals if quals else '')
+            if new.lower() in have: continue
+            log.append([m[0], g.t, new, why, g.source]); g.t = new; have.add(new.lower())
+    return log
+
 # ---------------------------------------------------------------------------------------------- subset merge (last step)
 def gloss_candidates(t):
     """the comparison tokens the engine derives from a MEL gloss: mel.normalize_gloss(), lowercased; a token carries the POS code when there is one
@@ -505,10 +636,10 @@ def subset_merge(mels):
     return log
 
 # ---------------------------------------------------------------------------------------------- variant layer
-def data_glosses():
+def data_glosses(projects=('TGTM', 'TGTM94SETS', 'DEMO93')):
     """distinct glosses of every lexicon of TGTM, TGTM94SETS and DEMO93, as the engine reads them (ngl, else gl)"""
     out = set()
-    for proj in ('TGTM', 'TGTM94SETS', 'DEMO93'):
+    for proj in projects:
         for fn in sorted(os.listdir(R + proj)):
             if not fn.endswith('.data.xml'): continue
             for e in etree.parse(R + proj + '/' + fn).getroot().iter('entry'):
@@ -674,6 +805,18 @@ if __name__ == '__main__':
         with open(D + 'mel-canonical-glosses-%s.tsv' % tok, 'w', encoding='utf-8') as f:
             f.write('mel\tgloss_before\tgloss_after\tsource\n')
             for r in build.canon: f.write('\t'.join(r) + '\n')
+        with open(D + 'mel-french-verbs-%s.tsv' % tok, 'w', encoding='utf-8') as f:
+            f.write('mel\tgloss_before\tgloss_after\tevidence\tsource\n')
+            for r in build.fverbs: f.write('\t'.join(r) + '\n')
+        print(tok, 'French glosses coded as verbs', collections.Counter(r[3] for r in build.fverbs))
+        with open(D + 'mel-twin-glosses-removed-%s.tsv' % tok, 'w', encoding='utf-8') as f:
+            f.write('kind\tmel\tgloss_removed\tgloss_kept\tsource_of_removed\n')
+            for r in build.tlog: f.write('\t'.join(r) + '\n')
+        print(tok, 'twin glosses removed', collections.Counter(r[0] for r in build.tlog), 'of which core', sum(r[4] == 'core' for r in build.tlog))
+        with open(D + 'mel-unmatched-added-%s.tsv' % tok, 'w', encoding='utf-8') as f:
+            f.write('kind\tid\tgloss\tforms\tlang\n')
+            for r in build.ulog: f.write('\t'.join(r) + '\n')
+        print(tok, 'unmatched glosses', collections.Counter(r[0] for r in build.ulog))
         print(tok, 'glosses rewritten to canonical POS form', len(build.canon))
         with open(D + 'mel-comma-glosses-removed-%s.tsv' % tok, 'w', encoding='utf-8') as f:
             f.write('mel\tgloss_removed\tsource\tparts_all_in_mel\n')
