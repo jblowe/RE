@@ -56,11 +56,17 @@ edit that file to extend them.
 Per segment: a POS marker in `( )` or `[ ]` sets the code wherever it stands (`(v.) fall`, `comb (hair) (v.)`); other `( )`/`[ ]` content
 (`sun`, `hon.`, `of a person`) is a *qualifier* that does not take part in matching; `< >` (Lexware tags) is dropped. With no explicit marker, a leading
 `to ` means `v`, and a leading `be ` / `to be ` means `adj` (not when `a`/`an`/`the` follows: `be a man` stays unmarked). A trailing segment `to`
-(`ripen, to`) marks everything before it `v`; `be`, `to be`, `être` (`tired, be`) mark it `adj`; `become`, `get`, `make`, `cause to`, `avoir`, `devenir`,
+(`ripen, to`) marks everything before it `v`; a French reflexive, a leading `se ` or `s'` (`se laver`, `s'asseoir`), means `v` and keeps the pronoun in the base (`se laver (v.)`); `be`, `to be`, `être` (`tired, be`) mark it `adj`; `become`, `get`, `make`, `cause to`, `avoir`, `devenir`,
 `rendre`, `faire` are support verbs: dropped, no mark. Conflicts: an explicit marker beats a cue (`(v.) be alive` is `alive (v.)`); several codes in a
 segment resolve to the most specific (`v` + `v.t.` -> `vt`) or the nearest common ancestor (`v.t.` + `v.i.` -> `v`), and unrelated codes (`n` + `v`) leave
 no mark. Exceptions where the trailing word is a gloss, not a support verb: a starred word (`*in, *to`), `to` after only function words (`in, to`),
 and a support verb after a light verb (`do, make`).
+
+A bare French infinitive (`voler`, `manger`) has no cue, so the engine leaves it unmarked. The TGTM MEL builder (`docs/tgtm-proposals/make_merged_mels.py`,
+`french_verbs`) writes `(v.)` on a French MEL gloss when the MEL's coded English glosses are all verbs, or when the French WordNet knows the word only as a verb
+(never when it knows it only as a noun or adjective); the changes are listed in `mel-french-verbs-<token>.tsv`. Reflex glosses in the lexicons stay unmarked,
+and an unmarked reflex gloss matches a marked MEL gloss, so this does not change which MELs a reflex gloss reaches; it makes the MEL's own POS-aware steps
+(subset merges, bare twins) work on French glosses too.
 
 **Tokens.** Each segment becomes a token: `ripen (v.)`, or `ripen` with no code. `to ripen`, `ripen, to`, `ripen (to_)`, `ripen (v)`, `[v] ripen` all give
 `ripen (v.)`. `normalize_gloss` returns the segment tokens, then phrasal verbs (`give up (v.)`), then the single words of longer phrases, which are

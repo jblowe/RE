@@ -161,3 +161,29 @@ def test_vi_matches_v_but_not_vt():
 
 def test_marked_mel_gloss_still_matches_through_a_word_of_a_phrase():
     assert match(['bear (n.)'], ['to bear fruit']) == {'to bear fruit'}   # a word of a phrase is bare: matches any code
+
+
+# ── French reflexive: 'se X' / "s'X" is a verb cue ────────────────────────────
+
+@pytest.mark.parametrize('gloss,token', [
+    ('se laver', 'se laver (v.)'), ("s'asseoir", "s'asseoir (v.)"), ('s’arrêter', 's’arrêter (v.)'),
+    ('Se lever', 'Se lever (v.)'), ('se laver le visage', 'se laver le visage (v.)'),
+])
+def test_french_reflexive_is_a_verb_cue(gloss, token):
+    assert norm(gloss, 'fr')[0] == token
+    assert mel_module.canonical_gloss(gloss) == token
+
+
+def test_se_alone_and_words_that_merely_start_with_se_are_not_reflexives():
+    for g in ('se', 'sea', 'set up', 's', 'seven'):
+        assert not any('(' in t for t in norm(g))
+
+
+def test_an_explicit_marker_beats_the_reflexive_cue():
+    assert norm('se laver (n.)', 'fr')[0] == 'se laver (n.)'
+
+
+def test_reflexive_verb_matches_its_bare_gloss_but_not_a_noun():
+    assert match(['se laver (v.)'], ['se laver']) == {'se laver'}
+    assert match(["s'asseoir (n.)"], ["s'asseoir"]) == {"s'asseoir"}
+    assert match(["s'asseoir (n.)"], ["s'asseoir (v.)"]) == set()          # a one-word base: no bare word to match through

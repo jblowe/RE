@@ -283,6 +283,8 @@ def normalize_gloss_pre_pos(gloss, lang=None):
 #   * a trailing segment 'to' ('ripen, to') marks everything before it v;
 #     'be' / 'to be' / 'être' ('tired, be') marks it adj; 'become', 'get',
 #     'make', 'avoir' ... are support verbs: dropped, no mark.
+#   * a French reflexive, a leading 'se ' or "s'" ('se laver', "s'asseoir"), means v; the pronoun stays in the base.
+#     (A bare French infinitive has no cue; see make_merged_mels.french_verbs for how a MEL gets its French verbs coded.)
 #   * explicit markers win over cues; several codes in one segment resolve to
 #     the most specific, or the nearest common ancestor ('v.t.' + 'v.i.' -> v).
 # Each segment gives a token: 'ripen (v.)' or, with no code, 'ripen'.
@@ -378,6 +380,9 @@ def _parse_segment(text, brackets, delim):
     if len(words) > 1 and words[0] == 'be':
         words, lead_be = words[1:], True
     base = ' '.join(words)
+    # French reflexive: 'se laver', "s'asseoir".  The pronoun is part of the base (it stays in the token); it is a cue for v.
+    lead_se = bool(words) and (
+        (len(words) > 1 and words[0].lower() == 'se') or re.match(r"s['’]\w", words[0], re.IGNORECASE) is not None)
     explicit = True
     if stative:
         code = 'adj'
@@ -388,6 +393,8 @@ def _parse_segment(text, brackets, delim):
         if lead_be and words[0].lower() not in ('a', 'an', 'the'):
             code = 'adj'
         elif lead_to and not lead_be:
+            code = 'v'
+        elif lead_se and not lead_to and not lead_be:
             code = 'v'
         else:
             code = None
