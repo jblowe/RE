@@ -123,3 +123,11 @@ inc/
 /MANIFEST.bak
 /pm_to_blib
 /*.zip
+
+# Intermediate output of docs/tgtm-proposals/make_merged_mels.py; the MELs are committed in RE-Tamangish-files, where they are used
+docs/tgtm-proposals/TGTM.broad.mel.xml
+docs/tgtm-proposals/TGTM.conservative.mel.xml
+
+# Reports written by docs/tgtm-proposals/make_merged_mels.py (regenerate with: python make_merged_mels.py)
+docs/tgtm-proposals/mel-*-broad.tsv
+docs/tgtm-proposals/mel-*-conservative.tsv

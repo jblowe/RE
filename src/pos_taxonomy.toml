@@ -48,11 +48,11 @@ aliases = ["prep", "preposition"]
 canonical = "pron."
 aliases = ["pron", "pronoun"]
 
-# Support words.  They are not glosses: "tired, be", "numb, to be", "fatigué, être" mean "be tired" etc.
+# Support verbs.  They are not glosses: "tired, be", "numb, to be", "fatigué, être" mean "be tired" etc.
 [support]
 # stative: the base is an adjective / state:  "tired, be", "to be tired", "be tired", "(be, to_)"   ->  tired (adj.)
 stative = ["be", "to be", "être"]
-# bare: trailing support word that is dropped without marking:  "tired, become", "tired, make", "faim, avoir"  ->  tired / faim
+# bare: trailing support verb that is dropped without marking:  "tired, become", "tired, make", "faim, avoir"  ->  tired / faim
 bare = ["become", "get", "make", "cause to", "avoir", "devenir", "rendre", "faire"]
 # trailing ", to":  "ripen, to"  ->  ripen (v.)
 verb = ["to"]

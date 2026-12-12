@@ -282,7 +282,9 @@ def normalize_gloss_pre_pos(gloss, lang=None):
 #     unmarked); the particles are stripped from the base as before.
 #   * a trailing segment 'to' ('ripen, to') marks everything before it v;
 #     'be' / 'to be' / 'être' ('tired, be') marks it adj; 'become', 'get',
-#     'make', 'avoir' ... are support words: dropped, no mark.
+#     'make', 'avoir' ... are support verbs: dropped, no mark.
+#   * a French reflexive, a leading 'se ' or "s'" ('se laver', "s'asseoir"), means v; the pronoun stays in the base.
+#     (A bare French infinitive has no cue; see make_merged_mels.french_verbs for how a MEL gets its French verbs coded.)
 #   * explicit markers win over cues; several codes in one segment resolve to
 #     the most specific, or the nearest common ancestor ('v.t.' + 'v.i.' -> v).
 # Each segment gives a token: 'ripen (v.)' or, with no code, 'ripen'.
@@ -295,8 +297,8 @@ class Segment:
         self.quals = quals          # qualifiers ('sun'), in order
         self.delim = delim          # the delimiter that followed the segment ('' for the last)
         self.explicit = explicit    # the code came from a marker in ( ) or [ ], not from a cue
-        self.raw = raw              # the segment's own text, brackets removed, lowercased (for trailing support words)
-        self.starred = starred      # it carried a Lexware keyterm '*': then it is a gloss in its own right ('*in, *to'), not a support word
+        self.raw = raw              # the segment's own text, brackets removed, lowercased (for trailing support verbs)
+        self.starred = starred      # it carried a Lexware keyterm '*': then it is a gloss in its own right ('*in, *to'), not a support verb
 
     def __repr__(self):
         return f'Segment({self.base!r}, {self.code!r}, {self.quals!r})'
@@ -378,6 +380,9 @@ def _parse_segment(text, brackets, delim):
     if len(words) > 1 and words[0] == 'be':
         words, lead_be = words[1:], True
     base = ' '.join(words)
+    # French reflexive: 'se laver', "s'asseoir".  The pronoun is part of the base (it stays in the token); it is a cue for v.
+    lead_se = bool(words) and (
+        (len(words) > 1 and words[0].lower() == 'se') or re.match(r"s['’]\w", words[0], re.IGNORECASE) is not None)
     explicit = True
     if stative:
         code = 'adj'
@@ -389,6 +394,8 @@ def _parse_segment(text, brackets, delim):
             code = 'adj'
         elif lead_to and not lead_be:
             code = 'v'
+        elif lead_se and not lead_to and not lead_be:
+            code = 'v'
         else:
             code = None
     return Segment(base, code, quals, delim, explicit, raw, starred)
@@ -397,7 +404,7 @@ _LIGHT_VERBS = frozenset({'do', 'have', 'put', 'take', 'give', 'go'})
 
 def parse_gloss(gloss):
     """The segments of *gloss*, in order, with their POS codes and qualifiers (see the comment above).
-    Trailing support segments are consumed: 'ripen, to' gives one segment, ripen, code v."""
+    Trailing support-verb segments are consumed: 'ripen, to' gives one segment, ripen, code v."""
     masked, store = _mask_brackets(gloss)
     variants = [masked.replace('|', ''), re.sub(r'\|.*', '', masked)] if '|' in masked else [masked]
     t = _pos.taxonomy()
@@ -485,7 +492,7 @@ _TRAILING_BARE_RE = None
 def canonical_gloss(gloss):
     """The gloss as it is written in a MEL: every segment that carries a POS cue is rewritten to 'base (code)' followed by its
     qualifiers ('to dry (clothes)' -> 'dry (v.) (clothes)'; 'ripen, to' -> 'ripen (v.)'; 'tired, be' -> 'tired (adj.)').
-    A gloss with no cue is returned as it is; a trailing bare support word ('tired, become') is left in place, and a gloss
+    A gloss with no cue is returned as it is; a trailing bare support verb ('tired, become') is left in place, and a gloss
     with a Lexware '|' is left alone.  Idempotent."""
     global _TRAILING_BARE_RE
     if '|' in gloss:

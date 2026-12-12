@@ -430,6 +430,8 @@ Check `git status` first: several of these files are not tracked, and the exact 
 
 ## Files (all in `docs/tgtm-proposals/`)
 
+**Generated, not committed.** The two merged MELs and every `mel-*-broad.tsv` / `mel-*-conservative.tsv` report below (also `mel-canonical-glosses-*`, `mel-comma-glosses-removed-*`, `mel-twin-glosses-removed-*`, `mel-unmatched-added-*`, `mel-accent-restorations-*` and `mel-french-verbs-*`) are written by `make_merged_mels.py` and are gitignored; regenerate them with `python make_merged_mels.py`. The MELs themselves are committed in `RE-Tamangish-files`, where they are used.
+
 - `TGTM.broad.mel.xml`, `TGTM.conservative.mel.xml`: the two merged MELs.
 - `make_merged_mels.py` (builds them on `hand-extended-v4` as the base; `broad-e3` is the enriched3 experiment, `broad-hand` / `conservative-hand` the first design with the hand MELs as base, `broad-wnhigh` / `conservative-wnhigh` with only the high-confidence WordNet glosses, `broad-nown` / `conservative-nown` the build without the WordNet layer and the subset merge, `broad-nosub` / `conservative-nosub` without the subset merge only; run it with the miniconda `main` interpreter), `gloss_lang.py` (language tags and accent spellings) and `variants.py` (plural / spelling variants).
 - `mel-id-changes-broad.tsv`, `mel-id-changes-conservative.tsv`: the ids that were padded to four digits.
