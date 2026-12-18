@@ -30,6 +30,7 @@ Layers (each keeps everything below it):
 Noise removal (extras only, the core is never touched): see junk() and the size cap.
 French verbs: a French infinitive has no cue, so french_verbs() writes '(v.)' on the ones the MEL's English glosses or the French WordNet show to be verbs
 (mel-french-verbs-<token>.tsv lists them with the evidence).
+Redundant glosses: the last step runs src/clean_mel.py over every MEL (mel-cleanup-<token>.tsv).
 """
 import unicodedata, collections, re, sys, os
 from lxml import etree
@@ -86,7 +87,7 @@ class G:                          # one gloss
     __slots__ = ('t', 'source', 'layer', 'lang', 'conf')
     def __init__(s, t, source, layer=None): s.t, s.source, s.layer, s.lang, s.conf = t, source, layer, None, None
 
-def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enriched2', base='v4', wordnet=True, subsets=True, wn_min=None, commas=True, canon=True, twins=True, unmatched=True, french=True):
+def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enriched2', base='v4', wordnet=True, subsets=True, wn_min=None, commas=True, canon=True, twins=True, unmatched=True, french=True, clean=True):
     E2 = ENRICHED[enriched]
     mels = []                                             # [id, [G]]
     byid = {}
@@ -229,6 +230,12 @@ def build(layers, cap=None, dead=False, reject=(), variant=True, enriched='enric
         tlog = accent_cleanup(mels) + bare_twin_cleanup(mels)
     build.slog = slog; build.clog = clog; build.tlog = tlog
     build.ulog = add_unmatched(mels) if unmatched else []
+    build.rlog = []
+    if clean:                                             # no redundant glosses inside a MEL (src/clean_mel.py has the rules)
+        import clean_mel
+        for m in mels:
+            m[1], rows = clean_mel.clean(m[1])
+            build.rlog += [[m[0]] + r for r in rows]
     # size cap: keep the core, then the extras with the most data support
     if cap:
         for m in mels:
@@ -501,45 +508,11 @@ def add_unmatched(mels):
 #   context     the MEL's English glosses that carry a code are all verbs ('burst (v.)', 'explode (v.)' beside 'éclater');
 #   dictionary  the French WordNet (OMW) knows the word only as a verb ('éclater', 'cesser'; not 'pêcher', which is also a tree).
 # A word the French WordNet knows only as a noun or adjective ('loisir', 'bière', 'arbre') is never coded, whatever its MEL says.
-_FR_INF = re.compile(r'(er|ir|oir|re)$')
-_FR_NOT_VERBS = frozenset({'être', 'avoir', 'faire', 'devenir', 'rendre'})       # support verbs ('avoir froid'): left as they are (see mel.parse_gloss)
-_FR_COMPLEX = re.compile(r'[,;/:\[\]<>|*?!]')       # (a parenthesis is allowed: it is a qualifier, 'manger (hon.)' -> 'manger (v.) (hon.)')
-_wnpos_cache = {}
-def _fr_wnpos(w):
-    if w not in _wnpos_cache:
-        _wnpos_cache[w] = {sy.pos().replace('s', 'a') for sy in wn.synsets(w.replace(' ', '_'), lang='fra')}
-    return _wnpos_cache[w]
-
 def french_verbs(mels):
-    """Write '(v.)' on the French glosses that are verbs (see above).  Only plain glosses are touched (no comma, bracket or marker), and only
-    when the first word has the shape of an infinitive; a qualifier in brackets is kept after the code ('manger (hon.)' -> 'manger (v.) (hon.)', the
-    canonical form).  Returns log rows [mel, gloss before, gloss after, evidence, source]."""
-    log = []
-    for m in mels:
-        en = set()
-        for g in m[1]:
-            if g.lang == 'en':
-                en |= {s.code for s in _mel.parse_gloss(g.t) if s.code}
-        context = bool(en) and en <= {'v', 'vt', 'vi'}
-        have = {g.t.lower() for g in m[1]}
-        for g in m[1]:
-            if g.lang != 'fr' or _FR_COMPLEX.search(g.t): continue
-            segs = _mel.parse_gloss(g.t)
-            if len(segs) != 1 or segs[0].code: continue
-            words = re.sub(r'\s*\(.*$', '', g.t).split()               # the gloss without its qualifiers
-            if not words: continue
-            head = words[0].lower()
-            if len(head) <= 3 or not _FR_INF.search(head) or head in _FR_NOT_VERBS: continue
-            p = _fr_wnpos(head)
-            if p and 'v' not in p: continue                          # known, but never as a verb
-            if p == {'v'}: why = 'dictionary+context' if context else 'dictionary'
-            elif context and (len(words) == 1 or 'v' in p): why = 'context'
-            else: continue
-            quals = g.t[len(re.sub(r'\s*\(.*$', '', g.t)):].strip()
-            new = ' '.join(words) + ' (v.)' + (' ' + quals if quals else '')
-            if new.lower() in have: continue
-            log.append([m[0], g.t, new, why, g.source]); g.t = new; have.add(new.lower())
-    return log
+    """'(v.)' on the French glosses that are verbs: clean_mel.french_verbs, the rule the MEL cleanup uses too.
+    Returns log rows [mel, gloss before, gloss after, evidence, source]."""
+    import clean_mel
+    return [[m[0], before, g.t, why, g.source] for m in mels for g, before, why in clean_mel.french_verbs(m[1])]
 
 # ---------------------------------------------------------------------------------------------- subset merge (last step)
 def gloss_candidates(t):
@@ -805,6 +778,10 @@ if __name__ == '__main__':
         with open(D + 'mel-canonical-glosses-%s.tsv' % tok, 'w', encoding='utf-8') as f:
             f.write('mel\tgloss_before\tgloss_after\tsource\n')
             for r in build.canon: f.write('\t'.join(r) + '\n')
+        with open(D + 'mel-cleanup-%s.tsv' % tok, 'w', encoding='utf-8') as f:
+            f.write('mel\tkind\tbefore\tafter\n')
+            for r in build.rlog: f.write('\t'.join(r) + '\n')
+        print(tok, 'redundant glosses', collections.Counter(r[1] for r in build.rlog))
         with open(D + 'mel-french-verbs-%s.tsv' % tok, 'w', encoding='utf-8') as f:
             f.write('mel\tgloss_before\tgloss_after\tevidence\tsource\n')
             for r in build.fverbs: f.write('\t'.join(r) + '\n')
