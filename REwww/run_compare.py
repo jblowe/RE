@@ -154,11 +154,11 @@ def _run_el(label: str, rec: dict, sets_found: bool, reflexes: int) -> ET.Elemen
     el.set('sets_found', 'true' if sets_found else 'false')
 
     params = rec.get('params', {})
-    for key in ('recon', 'mel', 'fuzzy', 'upstream'):
+    for key in ('recon', 'mel', 'fuzzy', 'preset'):
         val = params.get(key, '') or ''
         p = ET.SubElement(el, 'param')
         p.set('key',   key)
-        p.set('value', _bn(val) if key != 'upstream' else val)
+        p.set('value', _bn(val) if key != 'preset' else val)
     for key in ('context_match_type', 'spec'):
         p = ET.SubElement(el, 'param')
         p.set('key',   key)
@@ -294,7 +294,7 @@ def build_compare_xml(run_a: dict, run_b: dict) -> ET.Element:
     params_a = run_a.get('params', {})
     params_b = run_b.get('params', {})
     diffs_el = ET.SubElement(root, 'param_diffs')
-    for key in ('recon', 'mel', 'fuzzy', 'upstream', 'context_match_type', 'spec'):
+    for key in ('recon', 'mel', 'fuzzy', 'preset', 'context_match_type', 'spec'):
         va = _bn(params_a.get(key, '') or '') if key in ('recon', 'mel', 'fuzzy') \
              else (params_a.get(key, '') or '')
         vb = _bn(params_b.get(key, '') or '') if key in ('recon', 'mel', 'fuzzy') \

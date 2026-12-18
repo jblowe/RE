@@ -278,15 +278,15 @@ class TestDeleteRun:
 # Slow integration tests — run real DIS reconstructions
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _start_run(client, project, recon, mel=None, fuzzy=None, upstream=None):
+def _start_run(client, project, recon, mel=None, fuzzy=None, preset=None):
     """POST /api/run and return the JSON response."""
     body = {'project': project, 'recon': recon}
     if mel:
         body['mel'] = mel
     if fuzzy:
         body['fuzzy'] = fuzzy
-    if upstream:
-        body['upstream'] = upstream
+    if preset:
+        body['preset'] = preset
     r = client.post('/api/run',
                     data=json.dumps(body),
                     content_type='application/json')

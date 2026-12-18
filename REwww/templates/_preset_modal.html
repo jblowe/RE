@@ -1,0 +1,21 @@
+<!-- New / Edit Preset dialog (static/asset/js/presets.js fills it in) -->
+<div class="modal fade" id="preset-modal" tabindex="-1" role="dialog" aria-labelledby="preset-modal-title">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="preset-modal-title">New preset</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancel"></button>
+      </div>
+      <div class="modal-body" id="preset-modal-body"></div>
+      <div class="alert alert-danger mx-3 mb-0" id="preset-error" style="display:none"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-danger btn-sm" id="preset-delete"
+                style="display:none;margin-right:auto"><i class="fas fa-trash"></i> Delete preset</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-success btn-sm" id="preset-save">
+          <i class="fas fa-save"></i> Save preset
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

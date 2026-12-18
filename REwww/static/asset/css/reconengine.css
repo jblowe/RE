@@ -815,3 +815,13 @@ tr.ov-flash > td, tr.ov-flash { background: var(--ov-selected) !important; }
 .lw-head { cursor: help; }
 .lw-xcr { color: var(--bs-secondary-color, #6c757d); font-weight: 400; }
 .lw-comment .lw-val { font-style: italic; color: var(--bs-secondary-color, #6c757d); }
+
+/* ── New Preset dialog (static/asset/js/presets.js) ─────────────────────── */
+.preset-checks { display: flex; flex-wrap: wrap; align-items: center; }
+.preset-checks label { display: inline-flex; align-items: center; margin: 0 1rem .25rem 0; font-weight: 400; }
+.preset-checks input[type=checkbox] { margin: 0 .3rem 0 0; }
+.preset-proto .preset-checks { margin-top: .15rem; }
+.preset-row { display: flex; align-items: center; gap: .5rem; }
+.preset-row .preset-grow { flex: 1 1 0; min-width: 0; }
+.preset-row .preset-short { flex: 0 0 9rem; }
+.preset-row .preset-label { flex: 0 0 5rem; text-align: right; }

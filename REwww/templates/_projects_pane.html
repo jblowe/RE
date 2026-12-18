@@ -19,10 +19,10 @@
         <thead class="thead-light">
           <tr>
             <th style="width:16%">Project</th>
-            <th style="width:14%">Recon</th>
-            <th style="width:12%">MEL</th>
-            <th style="width:12%">Fuzzy</th>
-            <th>Upstream</th>
+            <th style="width:17%">Recon</th>
+            <th style="width:15%">MEL</th>
+            <th style="width:15%">Fuzzy</th>
+            <th style="width:15%">Preset</th>
             <th style="width:1%;white-space:nowrap">Action</th>
             <th style="width:1%;white-space:nowrap">Runs</th>
           </tr>
@@ -70,9 +70,19 @@
               </select>
             </td>
             <td>
-              <input type="text" class="form-control form-control-sm"
-                     id="inp-upstream-{{ name }}"
-                     placeholder="{{ info.upstream_suggestion }}">
+              <select class="form-control form-control-sm preset-select"
+                      id="sel-preset-{{ name }}" data-project="{{ name }}" data-last="">
+                <option value="">(none)</option>
+                {% for p in info.presets %}
+                  {% if p.error %}
+                    <option value="{{ p.name }}" disabled title="{{ p.error }}">{{ p.name }} (cannot be read)</option>
+                  {% else %}
+                    <option value="{{ p.name }}" data-fixes-table="{{ 1 if p.fixes_table else 0 }}"
+                            title="{{ p.summary }}">{{ p.name }}</option>
+                  {% endif %}
+                {% endfor %}
+                <option value="__new__">New…</option>
+              </select>
             </td>
             <td class="align-middle">
               <div style="display:flex;gap:.3rem;flex-wrap:nowrap;white-space:nowrap">

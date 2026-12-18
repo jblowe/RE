@@ -24,9 +24,8 @@ import projects as proj_module
 import runlog
 import run_compare
 import serialize
-from utils import (find_candidates, spec_display, spec_for_storage,
-                   read_protolanguage_from_correspondences,
-                   list_attested_languages)
+from utils import find_candidates, resolve_file, spec_display, spec_for_storage
+import presets
 
 from version import get_version
 
@@ -61,39 +60,66 @@ def _new_run_id() -> str:
 PROJECTS_TOML: str = ''
 
 
-# ── Upstream suggestion ────────────────────────────────────────────────────────
+# ── Presets (see src/presets.py) ─────────────────────────────────────────────
+# A preset is a run setup saved in the project (PROJECT.<name>.preset.toml):
+# the table or tree of proto-languages, which languages, which lexicons. The
+# Projects pane chooses one per project; a run only reads it, never writes it.
 
-def _upstream_suggestion(project_path, project_name):
-    """Return a suggested upstream string inferred from the project directory.
+def _preset_summary(setup):
+    """One line saying what a preset reconstructs (the dropdown's tooltip)."""
+    parts = []
+    if setup.tree:
+        parts.append(setup.upstream_text())
+    elif setup.table:
+        parts.append(f'table {setup.table}')
+    if setup.languages is not None:
+        parts.append('languages: ' + ', '.join(setup.languages))
+    if setup.lexicons:
+        parts.append('lexicons: ' + ', '.join(f'{lg}={f}' for lg, f in setup.lexicons.items()))
+    if setup.columns:
+        parts.append('columns: ' + ', '.join(f'{lg}\u2192{src}' for lg, src in setup.columns.items()))
+    return '; '.join(parts)
 
-    Walks the project directory to find the first correspondences file,
-    reads the proto-language name from it (falling back to the first four
-    capitalised characters of the project name), then discovers the attested
-    daughter-language codes from *.data.xml filenames.
 
-    Returns a string of the form  "ProtoLg: Lg1, Lg2, ..., LgN"
-    or an empty string if the project has no usable data.
-    """
+def _project_presets(path, name):
+    """[{name, summary}] for the presets of a project, by name; a preset that
+    cannot be read is listed with its error, so it is not silently missing."""
+    out = []
     try:
-        recon_file = None
-        for root_dir, _dirs, files in os.walk(project_path):
-            for f in sorted(files):
-                if f.endswith('correspondences.xml'):
-                    recon_file = os.path.join(root_dir, f)
-                    break
-            if recon_file:
-                break
-
-        proto = read_protolanguage_from_correspondences(recon_file) if recon_file else None
-        if not proto:
-            proto = project_name.capitalize()[:4]
-
-        langs = list_attested_languages(project_path)
-        if langs:
-            return f'{proto}: {", ".join(langs)}'
+        names = presets.preset_names(path, name)
     except Exception:
-        pass
-    return ''
+        return out
+    for preset in names:
+        try:
+            setup = presets.read_preset(path, name, preset)
+            out.append({'name': preset, 'summary': _preset_summary(setup),
+                        # a run with it ignores the Recon choice
+                        'fixes_table': bool(setup.table or setup.tree)})
+        except Exception as exc:
+            out.append({'name': preset, 'error': str(exc)})
+    return out
+
+
+def _setup_languages(setup_dict):
+    """The languages a saved setup runs, in its tree's order ([] for no tree)."""
+    tree = (setup_dict or {}).get('tree') or {}
+    seen, ordered = set(), []
+    for daughters in tree.values():
+        for lg in daughters:
+            if lg not in tree and lg not in seen:
+                seen.add(lg)
+                ordered.append(lg)
+    return ordered
+
+
+def _run_settings(read, project_path, project, params):
+    """The settings of a run, as its saved parameters say: the table (recon),
+    MEL and fuzzy file, and the setup a preset gave it."""
+    setup = presets.RunSetup.from_dict(params.get('setup') or {})
+    return read.read_settings(project_path, project, params.get('recon') or None,
+                              mel_token=params.get('mel') or None,
+                              fuzzy_token=params.get('fuzzy') or None,
+                              setup=setup)
 
 
 # ── Fuzzy annotation for ToC views ───────────────────────────────────────────
@@ -628,7 +654,7 @@ def index():
             'recons':             find_candidates(path, 'correspondences.xml', name),
             'mels':               find_candidates(path, 'mel.xml', name),
             'fuzzies':            find_candidates(path, 'fuz.xml', name),
-            'upstream_suggestion': _upstream_suggestion(path, name),
+            'presets':            _project_presets(path, name),
         }
     history_counts = {name: runlog.count_runs(name) for name in project_data}
     return render_template('index.html',
@@ -652,9 +678,138 @@ def api_projects():
             'mels':               find_candidates(path, 'mel.xml', name),
             'fuzzies':            find_candidates(path, 'fuz.xml', name),
             'history_count':      runlog.count_runs(name),
-            'upstream_suggestion': _upstream_suggestion(path, name),
+            'presets':            _project_presets(path, name),
         }
     return jsonify(data)
+
+
+# ── Presets: what the New Preset dialog offers, and saving one ─────────────────
+
+def _clean_setup(data):
+    """A RunSetup from the dialog's JSON, empty parts dropped (a preset that
+    leaves a part out means "the default": read_preset says what is missing)."""
+    def strs(values):
+        return [str(v) for v in values or []]
+
+    tree = {str(p): strs(d) for p, d in (data.get('tree') or {}).items() if p}
+    tables = {str(k): str(v) for k, v in (data.get('tables') or {}).items() if k and v}
+    return presets.RunSetup(
+        languages=strs(data['languages']) if data.get('languages') is not None else None,
+        lexicons={str(k): str(v) for k, v in (data.get('lexicons') or {}).items() if k and v},
+        table=(data.get('table') or None),
+        tree=tree or None,
+        tables={k: v for k, v in tables.items() if k in tree},
+        columns={str(k): str(v) for k, v in (data.get('columns') or {}).items() if k and v})
+
+
+@bp.route('/api/preset_options/<project>')
+def api_preset_options(project):
+    """What a preset of the project can be made of: its tables, its languages
+    and each language's lexicons (the one named after it first)."""
+    if project not in proj_module.projects:
+        return jsonify(error=f'Unknown project: {project}'), 404
+    path = proj_module.projects[project]
+    try:
+        lexicons = presets.project_lexicons(path, project)
+        # the lexicon named after a language, which a run reads unless a preset says otherwise
+        own = {}
+        for lg in lexicons:
+            f = resolve_file(path, project, lg, '.data.xml')
+            own[lg] = os.path.basename(f) if f else None
+        return jsonify(languages=list(lexicons), lexicons=lexicons, own=own,
+                       tables=sorted(presets.project_tables(path, project)),
+                       existing=[p['name'] for p in _project_presets(path, project)])
+    except Exception as exc:
+        return jsonify(error=str(exc)), 500
+
+
+def _preset_file(path, project, name):
+    """The file of an existing preset of the project, or None."""
+    if presets.check_name(name) or name not in presets.preset_names(path, project):
+        return None
+    return resolve_file(path, project, name, presets.SUFFIX)
+
+
+def _write_checked(path, project, name, setup, previous=None):
+    """Write setup as the preset name and read it back as a run would; if that
+    fails, the file is as it was (previous: its bytes; None: there was none).
+    Returns the reason, or None if all is well."""
+    filename = presets.write_preset(path, project, name, setup)
+    try:
+        presets.read_preset(path, project, name)
+    except Exception as exc:
+        if previous is None:
+            os.remove(filename)
+        else:
+            with open(filename, 'wb') as f:
+                f.write(previous)
+        return str(exc)
+    return None
+
+
+@bp.route('/api/presets/<project>', methods=['POST'])
+def api_save_preset(project):
+    """Save a new preset, PROJECT.<name>.preset.toml. An existing name is
+    refused (PUT changes a preset), and a setup that read_preset rejects is
+    not kept."""
+    if project not in proj_module.projects:
+        return jsonify(error=f'Unknown project: {project}'), 404
+    path = proj_module.projects[project]
+    body = request.get_json(force=True) or {}
+    name = (body.get('name') or '').strip()
+    problem = presets.check_name(name)
+    if problem:
+        return jsonify(error=problem), 400
+    if os.path.exists(presets.preset_path(path, project, name)) or name in presets.preset_names(path, project):
+        return jsonify(error=f'There is already a preset called {name}.'), 409
+    try:
+        setup = _clean_setup(body.get('setup') or {})
+    except Exception as exc:
+        return jsonify(error=f'Could not read the setup: {exc}'), 400
+    why = _write_checked(path, project, name, setup)
+    if why:
+        return jsonify(error=why), 400
+    return jsonify(ok=True, name=name, presets=_project_presets(path, project))
+
+
+@bp.route('/api/presets/<project>/<name>', methods=['GET', 'PUT', 'DELETE'])
+def api_preset(project, name):
+    """One existing preset: GET its setup (for the dialog), PUT a new setup
+    over it (overwritten in place; kept as it was if the new one is invalid),
+    DELETE it."""
+    if project not in proj_module.projects:
+        return jsonify(error=f'Unknown project: {project}'), 404
+    path = proj_module.projects[project]
+    filename = _preset_file(path, project, name)
+    if filename is None:
+        return jsonify(error=f'There is no preset called {name}.'), 404
+
+    if request.method == 'GET':
+        try:
+            setup = presets.read_preset(path, project, name)
+        except Exception as exc:
+            return jsonify(error=str(exc)), 400
+        return jsonify(name=name, setup=setup.as_dict())
+
+    if request.method == 'DELETE':
+        os.remove(filename)
+        return jsonify(ok=True, presets=_project_presets(path, project))
+
+    # PUT: only a file PROJECT.<name>.preset.toml can be written back in place
+    if os.path.abspath(filename) != os.path.abspath(presets.preset_path(path, project, name)):
+        return jsonify(error=f'{os.path.basename(filename)} is not named '
+                             f'{project}.{name}{presets.SUFFIX}, so it cannot be changed here.'), 409
+    body = request.get_json(force=True) or {}
+    try:
+        setup = _clean_setup(body.get('setup') or {})
+    except Exception as exc:
+        return jsonify(error=f'Could not read the setup: {exc}'), 400
+    with open(filename, 'rb') as f:
+        previous = f.read()
+    why = _write_checked(path, project, name, setup, previous)
+    if why:
+        return jsonify(error=why), 400
+    return jsonify(ok=True, name=name, presets=_project_presets(path, project))
 
 
 # ── Start an upstream run ──────────────────────────────────────────────────────
@@ -669,15 +824,23 @@ def api_run():
     recon              = body.get('recon') or None
     mel                = body.get('mel')   or None
     fuzzy              = body.get('fuzzy') or None
-    upstream           = body.get('upstream') or None
-
-    if project == 'ROMANCE':
-        recon = None
+    preset             = body.get('preset') or None
 
     if project not in proj_module.projects:
         return jsonify(error=f'Unknown project: {project}'), 400
 
     project_path = proj_module.projects[project]
+
+    # A preset says what the run reconstructs: where it names a table or a tree,
+    # the Recon choice is ignored (read_settings would otherwise prefer it).
+    setup = None
+    if preset:
+        try:
+            setup = presets.read_preset(project_path, project, preset)
+        except Exception as exc:
+            return jsonify(error=f'Preset {preset}: {exc}'), 400
+        if setup.table or setup.tree:
+            recon = None
     run_name     = time.strftime('%Y%m%d-%H%M%S')
     run_id       = _new_run_id()
 
@@ -715,10 +878,11 @@ def api_run():
             load_hooks.load_hook(project_path)
             settings = read.read_settings(
                 project_path, project, recon,
-                mel_token=mel, fuzzy_token=fuzzy, upstream=upstream)
+                mel_token=mel, fuzzy_token=fuzzy, setup=setup)
 
             run_info['run_params'] = {
-                'recon': recon, 'mel': mel, 'fuzzy': fuzzy, 'upstream': upstream,
+                'recon': recon, 'mel': mel, 'fuzzy': fuzzy,
+                'preset': preset or '', 'setup': setup.as_dict() if setup else {},
             }
 
             # Attach syllable_canon to settings so it is available for
@@ -863,7 +1027,7 @@ def api_run():
 
             args_ns = SimpleNamespace(
                 run=run_name, project=project, project_path=project_path,
-                recon=recon, mel=mel, fuzzy=fuzzy, upstream=upstream,
+                recon=recon, mel=mel, fuzzy=fuzzy, preset=preset,
                 only_with_mel=True)
             serialize.serialize_stats(
                 B.statistics, settings, args_ns, stats_xml)
@@ -946,7 +1110,8 @@ def api_run():
                         'recon':              recon    or '',
                         'mel':                mel      or '',
                         'fuzzy':              fuzzy    or '',
-                        'upstream':           upstream or '',
+                        'preset':             preset   or '',
+                        'setup':              setup.as_dict() if setup else {},
                         'context_match_type': run_info.get('context_match_type', ''),
                         'spec':               run_info.get('spec', ''),
                     },
@@ -979,7 +1144,7 @@ def api_run():
         recon    = recon,
         mel      = mel,
         fuzzy    = fuzzy,
-        upstream = upstream,
+        preset   = preset,
     )
 
 
@@ -2251,8 +2416,6 @@ def api_save_projects():
 @bp.route('/api/interactive_langs/<run_id>')
 def api_interactive_langs(run_id):
     """Return attested language list for the Interactive pane, in upstream order."""
-    import read as re_read
-
     with _runs_lock:
         r = _runs.get(run_id)
     if r is None or r['status'] != 'done':
@@ -2260,28 +2423,13 @@ def api_interactive_langs(run_id):
 
     attested_set = set(r['files'].get('data', {}).keys())
     run_params   = r.get('run_params', {})
-    upstream_str = (run_params.get('upstream') or '').strip()
 
-    if upstream_str:
-        try:
-            upstream_map = re_read.parse_upstream(upstream_str)
-            proto_keys   = set(upstream_map.keys())
-            ordered = [
-                lg for lgs in upstream_map.values()
-                for lg in lgs
-                if lg not in proto_keys
-            ]
-            # Keep only languages actually attested in this run, in upstream order
-            seen    = set()
-            ordered = [lg for lg in ordered
-                       if lg in attested_set and lg not in seen and not seen.add(lg)]
-            # Append any attested languages not mentioned in the upstream string
-            for lg in sorted(attested_set - set(ordered)):
-                ordered.append(lg)
-        except Exception:
-            ordered = sorted(attested_set)
-    else:
-        ordered = sorted(attested_set)
+    # The languages the run's tree names, in its order; any other attested
+    # language follows, by name.
+    seen    = set()
+    ordered = [lg for lg in _setup_languages(run_params.get('setup'))
+               if lg in attested_set and lg not in seen and not seen.add(lg)]
+    ordered += sorted(attested_set - set(ordered))
 
     return jsonify(languages=ordered)
 
@@ -2346,16 +2494,10 @@ def api_interactive_run():
     project_path = proj_module.projects[project]
 
     run_params   = r.get('run_params', {})
-    recon        = run_params.get('recon')    or None
-    mel          = run_params.get('mel')      or None
-    fuzzy        = run_params.get('fuzzy')    or None
-    upstream     = run_params.get('upstream') or None
 
     try:
         load_hooks.load_hook(project_path)
-        settings = re_read.read_settings(
-            project_path, project, recon,
-            mel_token=mel, fuzzy_token=fuzzy, upstream=upstream)
+        settings = _run_settings(re_read, project_path, project, run_params)
     except Exception as exc:
         return jsonify(error=f'Could not read settings: {exc}'), 500
 
