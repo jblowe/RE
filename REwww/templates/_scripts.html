@@ -864,7 +864,7 @@ document.getElementById('main-tab-content').addEventListener('click', function (
       const browseBtn = document.createElement('button');
       browseBtn.className = 'btn btn-primary btn-sm browse-btn';
       browseBtn.dataset.project = name;
-      browseBtn.title = `Browse the XML files of ${name}`;
+      browseBtn.title = `Browse the files of ${name}`;
       browseBtn.innerHTML = '<i class="fas fa-folder-open"></i> Browse';
       const runBtn = document.createElement('button');
       runBtn.className = 'btn btn-primary btn-sm run-btn';
@@ -1373,7 +1373,7 @@ function _browseFetchList(preferred) {
       });
       sel.disabled = data.files.length === 0;
       document.getElementById('browse-note').textContent =
-        data.files.length ? '' : 'No XML files in this project directory.';
+        data.files.length ? '' : 'No files to browse in this project directory.';
       const want = preferred || _browseRemembered(data.project);
       sel.value = data.files.some(f => f.name === want) ? want : '';
       loadBrowse();

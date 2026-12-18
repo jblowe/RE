@@ -2,7 +2,10 @@
 
 Lists the XML files in a project's directory, grouped by type, and renders a
 chosen one with the standard stylesheet for its type. Only the project
-directory itself is read (not its runs/ folder), and only .xml files.
+directory itself is read (not its runs/ folder), and only these kinds of file:
+.xml; presets (PROJECT.<name>.preset.toml, listed first) and legacy data files
+(.DAT and .DIS), which are shown as plain text; and .csv and .tsv files (listed
+last), which are shown as tables.
 
 A file's type comes from its root element, not from its name, so files named
 in older ways (DIS.classes.xml, fromMM.xml, ...) are recognised too. An XML
@@ -12,12 +15,15 @@ DIS.classes.xml): the one stylesheet named for parameters,
 params2html-view.xsl, matches a different, older root (<params>).
 """
 
+import csv
 import html as _html
+import io
 import os
 
 import lxml.etree as ET
 
 import browse_diff
+import presets
 import xslt
 
 
@@ -37,8 +43,16 @@ TYPES = [
          ('table',     'Table',     'sets2tabular.xsl')]),
     ('slot_analysis', 'Slot analysis reports',     'slot_analysis',  'slot-analysis2html.xsl',     []),
 ]
+PRESET_KEY   = 'preset'
+PRESET_LABEL = 'Presets'
 OTHER_KEY   = 'other'
 OTHER_LABEL = 'Other XML (shown as source)'
+DATA_KEY    = 'data'
+DATA_LABEL  = 'Legacy data files'
+DATA_SUFFIXES = ('.dat', '.dis')            # in either case
+CSV_KEY     = 'csv'
+CSV_LABEL   = '.CSV files'
+CSV_SUFFIXES = ('.csv', '.tsv')             # in either case
 
 # Types the Browse pane can edit: type key -> edit-form stylesheet. The forms
 # are saved by routes.py (_build_toc_xml / _build_mel_xml / _build_fuz_xml).
@@ -49,10 +63,13 @@ EDITORS = {
 }
 
 _BY_ROOT = {t[2]: t for t in TYPES}
-_ORDER   = {t[0]: i for i, t in enumerate(TYPES)}
-_ORDER[OTHER_KEY] = len(TYPES)
+_ORDER   = {t[0]: i + 1 for i, t in enumerate(TYPES)}
+_ORDER[PRESET_KEY] = 0                      # presets come first
+_ORDER[OTHER_KEY] = len(TYPES) + 1
+_ORDER[DATA_KEY]  = len(TYPES) + 2
+_ORDER[CSV_KEY]   = len(TYPES) + 3          # tables of text come last
 
-# Source view of unrecognised XML is cut off here, so a huge file cannot
+# A file shown as source or as text is cut off here, so a huge file cannot
 # stall the browser.
 MAX_SOURCE_CHARS = 1_000_000
 
@@ -91,8 +108,33 @@ def _sets_views(path):
     return views
 
 
+def is_preset(name):
+    return name.lower().endswith(presets.SUFFIX)
+
+
+def is_data(name):
+    return name.lower().endswith(DATA_SUFFIXES)
+
+
+def is_csv(name):
+    return name.lower().endswith(CSV_SUFFIXES)
+
+
+def is_listed(name):
+    """Whether a file of this name is one the pane shows."""
+    return (not name.startswith('.')
+            and (name.lower().endswith('.xml') or is_preset(name)
+                 or is_data(name) or is_csv(name)))
+
+
 def classify(path):
-    """(type key, group label, [view key/label dicts]) for an XML file."""
+    """(type key, group label, [view key/label dicts]) for a listed file."""
+    if is_preset(path):
+        return PRESET_KEY, PRESET_LABEL, []
+    if is_data(path):
+        return DATA_KEY, DATA_LABEL, []
+    if is_csv(path):
+        return CSV_KEY, CSV_LABEL, []
     root = _root_name(path)
     t = _BY_ROOT.get(root)
     if t is None:
@@ -105,7 +147,7 @@ def classify(path):
 
 
 def list_files(project_path):
-    """The project directory's XML files, ordered by type and then name.
+    """The project directory's listed files, ordered by type and then name.
 
     Each entry: {name, type, group, size, views, diff, editable}; diff is
     'ready' if the file can be compared with an earlier commit, 'stub' if that
@@ -119,8 +161,7 @@ def list_files(project_path):
         return []
     for name in names:
         full = os.path.join(project_path, name)
-        if (name.startswith('.') or not name.lower().endswith('.xml')
-                or not os.path.isfile(full)):
+        if not is_listed(name) or not os.path.isfile(full):
             continue
         key, group, views = classify(full)
         entries.append({'name': name, 'type': key, 'group': group,
@@ -136,16 +177,24 @@ def resolve(project_path, name):
 
     Only a bare file name directly inside the project directory is accepted:
     no sub-directories, no '..', nothing that resolves outside the project
-    (symbolic links included), and only .xml files.
+    (symbolic links included), and only the kinds of file that are listed.
     """
-    if (not name or os.path.basename(name) != name or name.startswith('.')
-            or not name.lower().endswith('.xml')):
+    if not name or os.path.basename(name) != name or not is_listed(name):
         return None
     root = os.path.realpath(project_path)
     full = os.path.realpath(os.path.join(project_path, name))
     if os.path.dirname(full) != root or not os.path.isfile(full):
         return None
     return full
+
+
+def _cut(text):
+    """(text cut to MAX_SOURCE_CHARS, the note saying so, or '')."""
+    if len(text) <= MAX_SOURCE_CHARS:
+        return text, ''
+    return (text[:MAX_SOURCE_CHARS],
+            '<p class="text-muted small">Shown up to the first '
+            f'{MAX_SOURCE_CHARS:,} characters.</p>')
 
 
 def _source_html(path):
@@ -156,14 +205,99 @@ def _source_html(path):
         return (f'<p class="text-danger">Could not read '
                 f'<code>{_html.escape(os.path.basename(path))}</code> as XML: '
                 f'{_html.escape(str(exc))}</p>')
-    note = ''
-    if len(text) > MAX_SOURCE_CHARS:
-        text = text[:MAX_SOURCE_CHARS]
-        note = ('<p class="text-muted small">Shown up to the first '
-                f'{MAX_SOURCE_CHARS:,} characters.</p>')
+    text, note = _cut(text)
     return ('<p class="text-muted small">No stylesheet for this kind of XML; '
             'showing the source.</p>'
             f'{note}<pre class="browse-source">{_html.escape(text)}</pre>')
+
+
+def _read_text(path):
+    """(the start of a file that is not XML, the note saying it was cut, or ''),
+    raising OSError."""
+    with open(path, encoding='utf-8-sig', errors='replace', newline=None) as f:
+        return _cut(f.read(MAX_SOURCE_CHARS + 1))
+
+
+def _unreadable(path, exc):
+    return (f'<p class="text-danger">Could not read '
+            f'<code>{_html.escape(os.path.basename(path))}</code>: '
+            f'{_html.escape(str(exc))}</p>')
+
+
+def _text_html(path):
+    """A file that is not XML (a preset, a data file), as it is on disk."""
+    try:
+        text, note = _read_text(path)
+    except OSError as exc:
+        return _unreadable(path, exc)
+    return f'{note}<pre class="browse-source">{_html.escape(text)}</pre>'
+
+
+def _delimiter(path, text):
+    """Tab or comma. A .tsv file has tabs; so do many files named .csv, so
+    those are judged by their first lines (comment lines aside)."""
+    if path.lower().endswith('.tsv'):
+        return '\t'
+    lines = [line for line in text.split('\n', 200)[:200]
+             if line.strip() and not line.startswith('#')]
+    return '\t' if 2 * sum('\t' in line for line in lines) > len(lines) else ','
+
+
+def _is_number(cell):
+    return cell.strip().replace('.', '', 1).isdigit()
+
+
+def _is_heading(row):
+    """Whether a table's first row names its columns: most of its cells are
+    not numbers (a list such as "12<tab>be" has no heading row)."""
+    cells = [c for c in row if c.strip()]
+    return 2 * sum(map(_is_number, cells)) < len(cells)
+
+
+def _table_html(path):
+    """A .csv or .tsv file as a table. Empty rows are left out; a line starting
+    with # that has nothing in its other cells is a comment, across the table."""
+    try:
+        text, note = _read_text(path)
+    except OSError as exc:
+        return _unreadable(path, exc)
+    delimiter = _delimiter(path, text)
+    # In a tab-delimited file a quotation mark is just a character; read as a
+    # quote, a stray one would run many lines into one cell.
+    quoting = csv.QUOTE_NONE if delimiter == '\t' else csv.QUOTE_MINIMAL
+    try:
+        rows = [row for row in csv.reader(io.StringIO(text), delimiter=delimiter,
+                                          quoting=quoting)
+                if any(c.strip() for c in row)]
+    except csv.Error as exc:
+        return _unreadable(path, exc)
+    if not rows:
+        return '<p class="text-muted">The file is empty.</p>'
+
+    def comment(row):
+        return row[0].startswith('#') and not any(c.strip() for c in row[1:])
+
+    width = max((len(r) for r in rows if not comment(r)), default=1)
+
+    def cells(row, tag):
+        row = row + [''] * (width - len(row))
+        return ''.join(f'<{tag}>{_html.escape(c)}</{tag}>' for c in row)
+
+    head, body = '', []
+    seen_data = False
+    for row in rows:
+        if comment(row):
+            body.append(f'<tr><td colspan="{width}" class="text-muted">'
+                        f'{_html.escape(row[0])}</td></tr>')
+            continue
+        if not seen_data and _is_heading(row):
+            head = f'<thead><tr>{cells(row, "th")}</tr></thead>'
+        else:
+            body.append(f'<tr>{cells(row, "td")}</tr>')
+        seen_data = True
+    return (f'{note}<div class="table-responsive">'
+            '<table class="table table-sm table-bordered table-striped browse-table">'
+            f'{head}<tbody>{"".join(body)}</tbody></table></div>')
 
 
 def render(path, view=None):
@@ -173,6 +307,10 @@ def render(path, view=None):
     gives the standard one.
     """
     key, _group, _views = classify(path)
+    if key in (PRESET_KEY, DATA_KEY):
+        return _text_html(path)
+    if key == CSV_KEY:
+        return _table_html(path)
     if key == OTHER_KEY:
         return _source_html(path)
     t = next(t for t in TYPES if t[0] == key)

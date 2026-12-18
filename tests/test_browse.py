@@ -33,8 +33,13 @@ def project(tmp_path, repo_root):
         '</reconstruction>', encoding='utf-8')
     (d / 'odd.xml').write_text('<something><a/></something>', encoding='utf-8')
     (d / 'broken.xml').write_text('<oops', encoding='utf-8')
+    (d / 'P.mine.preset.toml').write_text(
+        'table = "standard"\nlanguages = ["a", "<b>"]\n', encoding='utf-8')
+    (d / 'P.other.toml').write_text('x = 1\n', encoding='utf-8')
+    (d / 'A.DAT').write_text('.hw ¹a <b>\n', encoding='utf-8')
+    (d / 'b.dis').write_bytes(b'caf\xe9\n')       # not UTF-8
     (d / 'notes.md').write_text('# not xml', encoding='utf-8')
-    (d / 'table.csv').write_text('a,b', encoding='utf-8')
+    (d / 'table.csv').write_text('a,b\n1,"x, <y>"\n', encoding='utf-8')
     (d / '.hidden.xml').write_text('<fuzzy/>', encoding='utf-8')
     runs = d / 'runs'
     runs.mkdir()
@@ -64,9 +69,9 @@ class TestClassify:
 
 
 class TestListFiles:
-    def test_only_xml_in_the_project_directory(self, project):
+    def test_only_known_kinds_in_the_project_directory(self, project):
         names = {f['name'] for f in browse.list_files(project)}
-        assert 'notes.md' not in names and 'table.csv' not in names
+        assert 'notes.md' not in names and 'P.other.toml' not in names
         assert '.hidden.xml' not in names
         assert 'runs' not in names
         assert 'P.20260101-000000.sets.xml' not in names      # run outputs are not listed
@@ -74,7 +79,7 @@ class TestListFiles:
     def test_ordered_by_type_then_name(self, project):
         files = browse.list_files(project)
         types = [f['type'] for f in files]
-        order = ['toc', 'fuzzy', 'mel', 'lexicon', 'sets', 'slot_analysis', 'other']
+        order = ['preset', 'toc', 'fuzzy', 'mel', 'lexicon', 'sets', 'slot_analysis', 'other', 'data', 'csv']
         assert types == sorted(types, key=order.index)
         for t in set(types):
             names = [f['name'].lower() for f in files if f['type'] == t]
@@ -99,6 +104,103 @@ class TestListFiles:
 
     def test_missing_directory(self, tmp_path):
         assert browse.list_files(str(tmp_path / 'nope')) == []
+
+
+class TestPresets:
+    def test_listed_first_as_their_own_type(self, project):
+        files = browse.list_files(project)
+        assert files[0]['name'] == 'P.mine.preset.toml'
+        assert (files[0]['type'], files[0]['group']) == ('preset', 'Presets')
+        assert files[0]['views'] == [] and not files[0]['editable']
+        assert files[0]['diff'] is None
+        assert 'P.other.toml' not in [f['name'] for f in files]   # only presets, not any TOML
+
+    def test_shown_as_escaped_text(self, project):
+        html = browse.render(os.path.join(project, 'P.mine.preset.toml'))
+        assert '<pre' in html
+        assert 'table = &quot;standard&quot;' in html
+        assert '&lt;b&gt;' in html and '<b>' not in html
+
+    def test_resolve_accepts_a_preset_and_still_refuses_other_toml(self, project):
+        assert browse.resolve(project, 'P.mine.preset.toml')
+        assert browse.resolve(project, 'P.other.toml') is None
+        assert browse.resolve(project, '../P.mine.preset.toml') is None
+
+    def test_has_no_edit_form(self, project):
+        assert browse.render_edit(os.path.join(project, 'P.mine.preset.toml')) is None
+
+
+class TestDataFiles:
+    def test_listed_last_as_their_own_type(self, project):
+        files = browse.list_files(project)
+        data = [f for f in files if f['type'] == 'data']
+        assert [f['name'] for f in data] == ['A.DAT', 'b.dis']
+        for f in data:
+            assert f['group'] == 'Legacy data files'
+            assert f['views'] == [] and not f['editable'] and f['diff'] is None
+
+    def test_shown_as_escaped_text(self, project):
+        html = browse.render(os.path.join(project, 'A.DAT'))
+        assert '<pre' in html and '.hw ¹a &lt;b&gt;' in html
+
+    def test_bytes_that_are_not_utf8_do_not_stop_it(self, project):
+        html = browse.render(os.path.join(project, 'b.dis'))
+        assert 'caf\ufffd' in html and 'text-danger' not in html
+
+    def test_a_long_file_is_cut_off(self, project, monkeypatch):
+        monkeypatch.setattr(browse, 'MAX_SOURCE_CHARS', 3)
+        html = browse.render(os.path.join(project, 'A.DAT'))
+        assert 'Shown up to the first 3 characters' in html and '&lt;b&gt;' not in html
+
+    def test_resolve_accepts_them(self, project):
+        assert browse.resolve(project, 'A.DAT') and browse.resolve(project, 'b.dis')
+        assert browse.resolve(project, '../A.DAT') is None
+
+
+class TestCsvFiles:
+    def _render(self, tmp_path, name, text):
+        p = tmp_path / name
+        p.write_bytes(text.encode('utf-8'))
+        return browse.render(str(p))
+
+    def test_listed_last_as_their_own_type(self, project):
+        f = browse.list_files(project)[-1]
+        assert (f['name'], f['type'], f['group']) == ('table.csv', 'csv', '.CSV files')
+        assert f['views'] == [] and not f['editable'] and f['diff'] is None
+        assert browse.resolve(project, 'table.csv')
+
+    def test_comma_file_with_quotes(self, project):
+        html = browse.render(os.path.join(project, 'table.csv'))
+        assert '<th>a</th><th>b</th>' in html
+        assert '<td>1</td><td>x, &lt;y&gt;</td>' in html
+
+    def test_tabs_in_a_file_named_csv(self, tmp_path):
+        html = self._render(tmp_path, 'x.csv',
+                            'id\tpitch\r\n1\t\u00b9, \u02e5\r\n2\t"open\r\n3\tz\r\n')
+        assert '<th>id</th><th>pitch</th>' in html
+        assert '<td>\u00b9, \u02e5</td>' in html             # commas do not split
+        assert '<td>&quot;open</td>' in html and '<td>3</td><td>z</td>' in html
+
+    def test_tsv(self, tmp_path):
+        assert '<td>a,b</td>' in self._render(tmp_path, 'x.tsv', 'h\tk\na,b\tc\n')
+
+    def test_a_list_of_numbers_has_no_heading_row(self, tmp_path):
+        html = self._render(tmp_path, 'g.csv', '12\tbe\n11\train\n')
+        assert '<thead>' not in html and '<td>12</td><td>be</td>' in html
+
+    def test_comments_empty_rows_short_rows_and_bom(self, tmp_path):
+        html = self._render(tmp_path, 'c.csv',
+                            '\ufeff# a note, with a comma\t\t\n\t\t\na\tb\tc\nd\te\tf\ng\n')
+        assert '<td colspan="3" class="text-muted"># a note, with a comma</td>' in html
+        assert '<th>a</th>' in html
+        assert '<td>g</td><td></td><td></td>' in html
+        assert html.count('<tr>') == 4                       # the empty row is left out
+
+    def test_a_commented_heading_line_is_the_heading(self, tmp_path):
+        assert '<th>#id</th><th>P</th>' in self._render(tmp_path, 'v.csv', '#id,P\n1,a\n')
+
+    def test_empty_file(self, tmp_path):
+        assert 'empty' in self._render(tmp_path, 'e.csv', '')
 
 
 class TestResolve:
