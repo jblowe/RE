@@ -876,9 +876,9 @@ document.getElementById('main-tab-content').addEventListener('click', function (
       const tdAction = document.createElement('td');
       tdAction.className = 'align-middle';
       const actWrap = document.createElement('div');
-      actWrap.style.cssText = 'display:flex;gap:.3rem;flex-wrap:nowrap';
+      actWrap.style.cssText = 'display:flex;gap:.3rem;flex-wrap:nowrap;white-space:nowrap';
       const browseBtn = document.createElement('button');
-      browseBtn.className = 'btn btn-outline-secondary btn-sm browse-btn';
+      browseBtn.className = 'btn btn-primary btn-sm browse-btn';
       browseBtn.dataset.project = name;
       browseBtn.title = `Browse the XML files of ${name}`;
       browseBtn.innerHTML = '<i class="fas fa-folder-open"></i> Browse';
@@ -898,9 +898,14 @@ document.getElementById('main-tab-content').addEventListener('click', function (
       if (histCount === 0) histBtn.style.display = 'none';
       actWrap.appendChild(browseBtn);
       actWrap.appendChild(runBtn);
-      actWrap.appendChild(histBtn);
       tdAction.appendChild(actWrap);
       tr.appendChild(tdAction);
+
+      const tdRuns = document.createElement('td');
+      tdRuns.className = 'align-middle';
+      tdRuns.style.whiteSpace = 'nowrap';
+      tdRuns.appendChild(histBtn);
+      tr.appendChild(tdRuns);
 
       tbody.appendChild(tr);
 

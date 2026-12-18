@@ -18,12 +18,13 @@
       <table class="table table-sm table-hover projects-table">
         <thead class="thead-light">
           <tr>
-            <th>Project</th>
+            <th style="width:16%">Project</th>
             <th style="width:14%">Recon</th>
             <th style="width:12%">MEL</th>
             <th style="width:12%">Fuzzy</th>
-            <th style="width:21%">Upstream</th>
-            <th style="width:17%">Action</th>
+            <th>Upstream</th>
+            <th style="width:1%;white-space:nowrap">Action</th>
+            <th style="width:1%;white-space:nowrap">Runs</th>
           </tr>
         </thead>
         <tbody>
@@ -74,8 +75,8 @@
                      placeholder="{{ info.upstream_suggestion }}">
             </td>
             <td class="align-middle">
-              <div style="display:flex;gap:.3rem;flex-wrap:nowrap">
-                <button class="btn btn-outline-secondary btn-sm browse-btn"
+              <div style="display:flex;gap:.3rem;flex-wrap:nowrap;white-space:nowrap">
+                <button class="btn btn-primary btn-sm browse-btn"
                         data-project="{{ name }}"
                         title="Browse the XML files of {{ name }}">
                   <i class="fas fa-folder-open"></i> Browse
@@ -84,7 +85,11 @@
                         data-project="{{ name }}">
                   <i class="fas fa-play"></i> Run
                 </button>
-                {% set hcount = history_counts.get(name, 0) %}
+              </div>
+            </td>
+            <td class="align-middle">
+              {% set hcount = history_counts.get(name, 0) %}
+              <div style="white-space:nowrap">
                 <button class="btn btn-outline-secondary btn-sm hist-btn"
                         data-project="{{ name }}"
                         data-count="{{ hcount }}"
