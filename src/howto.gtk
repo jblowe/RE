@@ -1,15 +1,19 @@
-# what was needed to get gtk installed and REgtk running on my mac... ymmv
-brew install gtk
-export BREW_PREFIX="$(brew --prefix)"
-export GI_TYPELIB_PATH="$BREW_PREFIX/lib/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
-export DYLD_FALLBACK_LIBRARY_PATH="$BREW_PREFIX/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
-export BREW_PREFIX="$(brew --prefix)"
-brew install gtk+3 PyGObject pygobject3 gobject-introspection cairo pango gdk-pixbuf adwaita-icon-theme
-$BREW_PREFIX/bin/python3 -m venv ~/venv-gtk3
-source ~/venv-gtk3/bin/activate
-export GI_TYPELIB_PATH="$BREW_PREFIX/lib/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
-export DYLD_FALLBACK_LIBRARY_PATH="$BREW_PREFIX/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
-pip install regex lxml
-pip install -r requirements.txt
-cd RE/src
-python REgtk.py
+# Setting up REgtk on a Mac (or Linux) with conda: one environment for all of RE.
+#
+# REgtk needs GTK 3 and its Python bindings (PyGObject, pycairo). Take them all
+# from conda-forge, in the same environment as RE's other packages; do not mix in
+# Homebrew's GTK, which brings a second copy of GLib into the process.
+
+conda activate main          # or: conda create -n main -c conda-forge python=3.11; conda activate main
+conda install -c conda-forge gtk3 adwaita-icon-theme pygobject pycairo
+pip install -r requirements.txt     # from the repository root
+
+# conda-forge's librsvg installs its image loader as a .dylib, which the loader
+# cache misses, and GTK then cannot draw its SVG icons (a warning about
+# check-symbolic.svg). Rebuild the cache with it included; repeat this after
+# conda updates gdk-pixbuf or librsvg.
+L="$CONDA_PREFIX/lib/gdk-pixbuf-2.0/2.10.0"
+gdk-pixbuf-query-loaders "$L"/loaders/*.so "$L"/loaders/*.dylib > "$L/loaders.cache"
+
+# Then, from src/:
+./startgtk.sh
