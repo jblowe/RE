@@ -26,11 +26,12 @@ import xslt
 # the first view is the default and is the type's standard rendering.
 TYPES = [
     ('toc',           'Tables of correspondences', 'tableOfCorr',    'toc2html-view.xsl',          []),
+    ('fuzzy',         'Fuzzy rules',               'fuzzy',          'fuzzy2html.xsl',             []),
+    ('mel',           'MELs',                      'semantics',      'mel2html.xsl',               []),
     ('lexicon',       'Lexicons',                  'lexicon',        'lexicon2html.xsl',
         [('paragraph', 'Paragraph', 'lexicon2html.xsl'),
-         ('table',     'Table',     'lexicon2table.xsl')]),
-    ('mel',           'MELs',                      'semantics',      'mel2html.xsl',               []),
-    ('fuzzy',         'Fuzzy rules',               'fuzzy',          'fuzzy2html.xsl',             []),
+         ('table',     'Table',     'lexicon2table.xsl'),
+         ('lexware',   'Lexware',   'lexicon2lexware.xsl')]),
     ('sets',          'Sets',                      'reconstruction', 'sets2html.xsl',
         [('paragraph', 'Paragraph', 'sets2html.xsl'),
          ('table',     'Table',     'sets2tabular.xsl')]),
@@ -38,6 +39,14 @@ TYPES = [
 ]
 OTHER_KEY   = 'other'
 OTHER_LABEL = 'Other XML (shown as source)'
+
+# Types the Browse pane can edit: type key -> edit-form stylesheet. The forms
+# are saved by routes.py (_build_toc_xml / _build_mel_xml / _build_fuz_xml).
+EDITORS = {
+    'toc':   'toc2html-edit.xsl',
+    'mel':   'mel2html-edit.xsl',
+    'fuzzy': 'fuzzy2html-edit.xsl',
+}
 
 _BY_ROOT = {t[2]: t for t in TYPES}
 _ORDER   = {t[0]: i for i, t in enumerate(TYPES)}
@@ -98,9 +107,10 @@ def classify(path):
 def list_files(project_path):
     """The project directory's XML files, ordered by type and then name.
 
-    Each entry: {name, type, group, size, views, diff}; diff is 'ready' if the
-    file can be compared with an earlier commit, 'stub' if that is planned, or
-    None (browse_diff.status).
+    Each entry: {name, type, group, size, views, diff, editable}; diff is
+    'ready' if the file can be compared with an earlier commit, 'stub' if that
+    is planned, or None (browse_diff.status); editable is True for the types
+    in EDITORS.
     """
     entries = []
     try:
@@ -115,7 +125,8 @@ def list_files(project_path):
         key, group, views = classify(full)
         entries.append({'name': name, 'type': key, 'group': group,
                         'size': os.path.getsize(full), 'views': views,
-                        'diff': browse_diff.status(key)})
+                        'diff': browse_diff.status(key),
+                        'editable': key in EDITORS})
     entries.sort(key=lambda e: (_ORDER[e['type']], e['name'].lower()))
     return entries
 
@@ -177,3 +188,16 @@ def render(path, view=None):
     else:
         stylesheet = {k: s for k, _l, s in t[4]}.get(view, stylesheet)
     return xslt.xml_to_html(path, stylesheet)
+
+
+def render_edit(path):
+    """The edit form for a file of an editable type (EDITORS), as HTML wrapped
+    in a div carrying the file's name; None if the type has no editor."""
+    key = classify(path)[0]
+    stylesheet = EDITORS.get(key)
+    if stylesheet is None:
+        return None
+    name = os.path.basename(path)
+    params = {'mel_filename': name} if key == 'mel' else None
+    form = xslt.xml_to_html(path, stylesheet, params)
+    return f'<div data-browse-file="{_html.escape(name, quote=True)}">{form}</div>'

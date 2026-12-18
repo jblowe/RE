@@ -22,8 +22,8 @@
             <th style="width:14%">Recon</th>
             <th style="width:12%">MEL</th>
             <th style="width:12%">Fuzzy</th>
-            <th style="width:26%">Upstream</th>
-            <th style="width:10%">Action</th>
+            <th style="width:21%">Upstream</th>
+            <th style="width:17%">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -75,6 +75,11 @@
             </td>
             <td class="align-middle">
               <div style="display:flex;gap:.3rem;flex-wrap:nowrap">
+                <button class="btn btn-outline-secondary btn-sm browse-btn"
+                        data-project="{{ name }}"
+                        title="Browse the XML files of {{ name }}">
+                  <i class="fas fa-folder-open"></i> Browse
+                </button>
                 <button class="btn btn-primary btn-sm run-btn"
                         data-project="{{ name }}">
                   <i class="fas fa-play"></i> Run

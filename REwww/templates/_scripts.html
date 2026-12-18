@@ -300,10 +300,68 @@ function setRunTabsVisible(visible) {
     if (li) li.closest('li').style.display = visible ? '' : 'none';
   });
   const ctrl = document.getElementById('nav-batch-upstream');
-  if (ctrl) ctrl.style.display = visible ? '' : 'none';
+  if (ctrl) ctrl.style.display = (visible && currentRunId) ? '' : 'none';   // re-runs the loaded run
 }
 /* Initial state: Projects tab active, no run loaded → hide result tabs */
 setRunTabsVisible(false);
+
+/* ── Browse a project's files without a run (Browse button on the Projects page) ──
+   If a run of a different project is loaded, it is cleared first: every pane
+   goes back to empty, as at page load, and only Browse is enabled. */
+function runInProgress() {
+  return document.getElementById('run-status-badge').textContent === 'running';
+}
+
+function clearLoadedRun(project) {
+  currentRunId = currentRunName = currentProject = null;
+  logLinesShown = 0;
+  interactiveLoadedForRunId = _interactivePaneReadyPromise = interactivePaneProject = null;
+
+  ['tab-parameters-nav','tab-research-nav','tab-interactive-nav','tab-sets-nav','tab-stats-nav',
+   'tab-lexicons-nav','tab-mel-nav','tab-fuzzy-nav','tab-coverage-nav','tab-families-nav',
+   'tab-slots-nav','tab-compare-nav'].forEach(id => setTabEnabled(id, false));
+  ['nav-mel','nav-fuzzy','nav-coverage','nav-families','nav-slots','nav-compare','nav-log']
+    .forEach(id => { document.getElementById(id).style.display = 'none'; });
+  OverlapsPane.clear();
+  FamiliesPane.reset();
+  document.getElementById('btn-run-again').disabled = true;
+
+  ['research-parameters-view-content','research-stats-content','research-sets-content',
+   'interactive-input-content','parameters-view-content','sets-content','families-content',
+   'stats-content','lexicons-content','lexicons-lang-tabs','mel-view-content',
+   'fuzzy-view-content','coverage-content','slots-content','compare-content','run-log']
+    .forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '';
+    });
+  document.getElementById('interactive-process-content').innerHTML =
+    '<p class="text-muted">Enter forms and click Run.</p>';
+  document.getElementById('interactive-results-content').innerHTML =
+    '<p class="text-muted">Results will appear here.</p>';
+
+  ['btn-freq-parameters','btn-edit-parameters','btn-save-parameters','btn-cancel-parameters',
+   'btn-edit-mel','btn-save-mel','btn-cancel-mel','btn-edit-fuzzy','btn-save-fuzzy','btn-cancel-fuzzy',
+   'btn-freq-research-parameters','btn-edit-research-parameters','btn-save-research-parameters',
+   'btn-cancel-research-parameters']
+    .forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+  document.getElementById('run-badge').textContent = project ? `project ${project}` : '';
+}
+
+function browseProject(project) {
+  if (runInProgress()) {
+    alert('A run is in progress. Browse once it has finished.');
+    return;
+  }
+  /* A loaded run of this same project stays: Browse then shows its project. */
+  if (!(currentRunId && currentProject === project)) clearLoadedRun(project);
+  setRunTabsVisible(true);
+  setTabEnabled('tab-browse-nav', true);
+  activateTab('tab-browse');
+  initBrowse(currentRunId || `project:${project}`);
+}
 
 /* Custom tab switcher — avoids Bootstrap tab plugin quirks with
    dynamically-enabled tabs.  All nav links carry data-re-tab (not
@@ -653,6 +711,9 @@ document.getElementById('main-tab-content').addEventListener('click', function (
   const delBtn = e.target.closest('.hist-delete-btn');
   if (delBtn) { deleteRun(delBtn.dataset.runId, delBtn.dataset.project); return; }
 
+  const browseBtn = e.target.closest('.browse-btn');
+  if (browseBtn) { browseProject(browseBtn.dataset.project); return; }
+
   const btn = e.target.closest('.run-btn');
   if (!btn) return;
 
@@ -816,6 +877,11 @@ document.getElementById('main-tab-content').addEventListener('click', function (
       tdAction.className = 'align-middle';
       const actWrap = document.createElement('div');
       actWrap.style.cssText = 'display:flex;gap:.3rem;flex-wrap:nowrap';
+      const browseBtn = document.createElement('button');
+      browseBtn.className = 'btn btn-outline-secondary btn-sm browse-btn';
+      browseBtn.dataset.project = name;
+      browseBtn.title = `Browse the XML files of ${name}`;
+      browseBtn.innerHTML = '<i class="fas fa-folder-open"></i> Browse';
       const runBtn = document.createElement('button');
       runBtn.className = 'btn btn-primary btn-sm run-btn';
       runBtn.dataset.project = name;
@@ -830,6 +896,7 @@ document.getElementById('main-tab-content').addEventListener('click', function (
         ? `<i class="fas fa-history"></i> <span class="hist-count">${histCount}</span>`
         : '<i class="fas fa-history"></i>';
       if (histCount === 0) histBtn.style.display = 'none';
+      actWrap.appendChild(browseBtn);
       actWrap.appendChild(runBtn);
       actWrap.appendChild(histBtn);
       tdAction.appendChild(actWrap);
@@ -1243,15 +1310,23 @@ document.addEventListener('hide.bs.collapse', function (e) {
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
-   Browse pane — the XML files of the loaded run's project, by type.
+   Browse pane — the XML files of a project, by type.
 
-   initBrowse() (called when a run is loaded) fetches the file list into a
-   dropdown grouped by type; choosing a file renders it with the standard
-   stylesheet for its type. Types with alternative views (lexicon: paragraph /
-   table; sets: also isolates / failures when the file has any) get small
-   toggle buttons. The last file chosen per project is remembered.
+   The pane is keyed by browseState.key: a loaded run's id, or "project:<name>"
+   when the project was opened with the Browse button on the Projects page and
+   no run is loaded. initBrowse() fetches the file list into a dropdown grouped
+   by type; choosing a file renders it with the standard stylesheet for its
+   type. Types with alternative views (lexicon: paragraph / table / Lexware;
+   sets: also isolates / failures when the file has any) get small toggle
+   buttons. Files of an editable type (correspondences, MEL, fuzzy) get Edit /
+   Save / Cancel. The last file chosen per project is remembered.
    ══════════════════════════════════════════════════════════════════════════ */
-const browseState = { project: null, files: [], view: null, runId: null, commits: {} };
+const browseState = { project: null, files: [], view: null, key: null, commits: {} };
+let browseEditing = false;
+
+function _browseUrl(what) {
+  return `/api/browse/${encodeURIComponent(browseState.key)}/${what}`;
+}
 
 function _browseRemembered(project) {
   try { return localStorage.getItem('re.browse.' + project) || ''; } catch (e) { return ''; }
@@ -1266,17 +1341,27 @@ function _browseSizeLabel(bytes) {
   return bytes + ' B';
 }
 
-function initBrowse() {
-  if (!currentRunId) return;
-  const runId = currentRunId;
+/* Open the Browse pane's contents for a run (default: the loaded run) or for
+   'project:<name>'. */
+function initBrowse(key) {
+  key = key || currentRunId;
+  if (!key) return;
+  browseState.key = key;
+  _browseEditUi(false, null);
+  _browseFetchList('');
+}
+
+/* Fetch the file list into the dropdown and show `preferred` (else the file
+   remembered for the project, else nothing). */
+function _browseFetchList(preferred) {
+  const key   = browseState.key;
   const sel   = document.getElementById('browse-file');
   const body  = document.getElementById('browse-content');
-  browseState.runId = runId;
   sel.disabled = true;
-  fetch(`/api/browse/${runId}/files`)
+  fetch(_browseUrl('files'))
     .then(r => r.json())
     .then(data => {
-      if (runId !== currentRunId) return;           // a newer run was loaded meanwhile
+      if (key !== browseState.key) return;          // another run or project was opened meanwhile
       if (data.error) { body.innerHTML = `<p class="text-danger">${data.error}</p>`; return; }
       browseState.project = data.project;
       browseState.files   = data.files;
@@ -1299,8 +1384,8 @@ function initBrowse() {
       sel.disabled = data.files.length === 0;
       document.getElementById('browse-note').textContent =
         data.files.length ? '' : 'No XML files in this project directory.';
-      const remembered = _browseRemembered(data.project);
-      sel.value = data.files.some(f => f.name === remembered) ? remembered : '';
+      const want = preferred || _browseRemembered(data.project);
+      sel.value = data.files.some(f => f.name === want) ? want : '';
       loadBrowse();
     })
     .catch(e => { body.innerHTML = `<p class="text-danger">Error: ${e}</p>`; });
@@ -1330,6 +1415,7 @@ function loadBrowse() {
   _browseDiffSetup(entry);
   if (!entry) {
     _browseButtons(null);
+    _browseEditUi(false, null);
     note.textContent = '';
     body.innerHTML = '<p class="text-muted">Choose a file to view.</p>';
     return;
@@ -1339,12 +1425,12 @@ function loadBrowse() {
     browseState.view = entry.views.length ? entry.views[0].key : null;
   }
   _browseButtons(entry);
+  _browseEditUi(false, entry);
   note.textContent = entry.type === 'other' ? 'no stylesheet: source shown' : '';
-  const runId = browseState.runId;
   body.innerHTML = `<p class="text-muted">${spinnerHtml()}Loading…</p>`;
   const q = `file=${encodeURIComponent(name)}` +
             (browseState.view ? `&view=${encodeURIComponent(browseState.view)}` : '');
-  fetch(`/api/browse/${runId}/render?${q}`)
+  fetch(`${_browseUrl('render')}?${q}`)
     .then(r => r.text())
     .then(html => {
       if (document.getElementById('browse-file').value !== name) return;   // user moved on
@@ -1371,7 +1457,7 @@ function _browseDiffSetup(entry) {
     sel.title = btn.title = 'Diff is not implemented yet for this kind of file';
     return;
   }
-  const name = entry.name, runId = browseState.runId;
+  const name = entry.name;
   const others = browseState.files.filter(f => f.type === entry.type && f.name !== name);
 
   const build = commits => {
@@ -1405,7 +1491,7 @@ function _browseDiffSetup(entry) {
   build(null);                                       // files are known at once
   const cached = browseState.commits[name];
   if (cached) { setTimeout(() => build(cached), 0); return; }
-  fetch(`/api/browse/${runId}/commits?file=${encodeURIComponent(name)}`)
+  fetch(`${_browseUrl('commits')}?file=${encodeURIComponent(name)}`)
     .then(r => r.json())
     .then(data => {
       if (document.getElementById('browse-file').value !== name) return;
@@ -1424,10 +1510,11 @@ document.getElementById('browse-diff-btn').addEventListener('click', () => {
   const body = document.getElementById('browse-content');
   if (!name || !what) return;
   document.getElementById('browse-views').style.display = 'none';   // views do not apply to a diff
+  _browseEditUi(false, null);                                       // nor does editing
   body.innerHTML = `<p class="text-muted">${spinnerHtml()}Comparing…</p>`;
   const against = what.startsWith('file:')
     ? `other=${encodeURIComponent(what.slice(5))}` : `commit=${encodeURIComponent(what)}`;
-  fetch(`/api/browse/${browseState.runId}/diff?file=${encodeURIComponent(name)}&${against}`)
+  fetch(`${_browseUrl('diff')}?file=${encodeURIComponent(name)}&${against}`)
     .then(r => r.text())
     .then(html => {
       if (document.getElementById('browse-file').value !== name) return;
@@ -1448,6 +1535,80 @@ document.getElementById('browse-views').addEventListener('click', e => {
   if (!b) return;
   browseState.view = b.dataset.view;
   loadBrowse();
+});
+
+/* Edit / Save / Cancel for the chosen file when its type has an editor. The
+   edit form comes from the server (the same XSLT forms the Parameters, MEL and
+   Fuzzy panes use) and is saved by /api/browse/<key>/save. While editing, the
+   file and view controls are locked; Cancel and Save both go back to the
+   rendered file. */
+function _browseEditUi(editing, entry) {
+  browseEditing = editing;
+  const canEdit = !!(entry && entry.editable);
+  document.getElementById('btn-edit-browse').style.display   = (!editing && canEdit) ? '' : 'none';
+  document.getElementById('btn-save-browse').style.display   = editing ? '' : 'none';
+  document.getElementById('btn-cancel-browse').style.display = editing ? '' : 'none';
+  document.getElementById('browse-file').disabled = editing || browseState.files.length === 0;
+  if (editing) {
+    document.getElementById('browse-views').style.display   = 'none';
+    document.getElementById('browse-diffbox').style.display = 'none';
+  }
+}
+
+document.getElementById('btn-edit-browse').addEventListener('click', () => {
+  const btn  = document.getElementById('btn-edit-browse');
+  const body = document.getElementById('browse-content');
+  const name = document.getElementById('browse-file').value;
+  const entry = browseState.files.find(f => f.name === name);
+  if (!entry || !entry.editable) return;
+  btn.disabled  = true;
+  btn.innerHTML = `${spinnerHtml()}Loading…`;
+  fetch(`${_browseUrl('edit')}?file=${encodeURIComponent(name)}`)
+    .then(r => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.text();
+    })
+    .then(html => {
+      body.innerHTML = html;
+      reExecuteScripts(body);
+      _browseEditUi(true, entry);
+    })
+    .catch(err => alert(`Could not load edit form: ${err}`))
+    .finally(() => {
+      btn.disabled  = false;
+      btn.innerHTML = '<i class="fas fa-edit"></i> Edit';
+    });
+});
+
+document.getElementById('btn-cancel-browse').addEventListener('click', () => {
+  _browseEditUi(false, null);
+  loadBrowse();
+});
+
+document.getElementById('btn-save-browse').addEventListener('click', () => {
+  const btn  = document.getElementById('btn-save-browse');
+  const body = document.getElementById('browse-content');
+  const name = document.getElementById('browse-file').value;
+  if (!name || !browseEditing) return;
+  const { fields, dialects } = collectEditFields(body);
+  btn.disabled  = true;
+  btn.innerHTML = `${spinnerHtml()}Saving…`;
+  fetch(`${_browseUrl('save')}?file=${encodeURIComponent(name)}`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ fields, dialects }),
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { alert(`Save failed:\n${data.error}`); return; }
+      _browseEditUi(false, null);
+      _browseFetchList(name);        // new size in the list, and the saved file rendered
+    })
+    .catch(err => alert(`Save error: ${err}`))
+    .finally(() => {
+      btn.disabled  = false;
+      btn.innerHTML = '<i class="fas fa-save"></i> Save';
+    });
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1522,6 +1683,21 @@ setupParamsFreq('research-parameters'); // Research sub-pane
    Parameters Edit / Save / Cancel  (XSLT form approach)
    idPrefix: 'parameters' (original tab) or 'research-parameters' (Research)
    ══════════════════════════════════════════════════════════════════════════ */
+/* The values of an edit form: every named <input> in the container (radios:
+   the checked one), and, for a table of correspondences, its dialect columns. */
+function collectEditFields(container) {
+  const fields = {};
+  container.querySelectorAll('input[name]').forEach(inp => {
+    if (inp.type === 'radio' && !inp.checked) return;
+    fields[inp.name] = inp.value;
+  });
+  const dialects = [];
+  container.querySelectorAll('#corr-table thead th[data-dialect]').forEach(th => {
+    dialects.push(th.getAttribute('data-dialect'));
+  });
+  return { fields, dialects };
+}
+
 function setupParamsEdit(idPrefix) {
   const p         = idPrefix || 'parameters';
   const viewEl    = document.getElementById(`${p}-view-content`);
@@ -1577,16 +1753,7 @@ function setupParamsEdit(idPrefix) {
     const openCollapseIds = [...viewEl.querySelectorAll('.collapse.show')]
       .map(el => el.id).filter(Boolean);
 
-    const fields = {};
-    viewEl.querySelectorAll('input[name]').forEach(inp => {
-      if (inp.type === 'radio' && !inp.checked) return;
-      fields[inp.name] = inp.value;
-    });
-
-    const dialects = [];
-    viewEl.querySelectorAll('#corr-table thead th[data-dialect]').forEach(th => {
-      dialects.push(th.getAttribute('data-dialect'));
-    });
+    const { fields, dialects } = collectEditFields(viewEl);
 
     btnSave.disabled  = true;
     btnSave.innerHTML = `${spinnerHtml()}Saving…`;
@@ -1686,11 +1853,7 @@ function setupXsltEdit(tab, dataAttr, saveEndpoint, idPrefix) {
     if (!currentRunId || !currentFile) return;
     const openCollapseIds = [...viewEl.querySelectorAll('.collapse.show')]
       .map(el => el.id).filter(Boolean);
-    const fields = {};
-    viewEl.querySelectorAll('input[name]').forEach(inp => {
-      if (inp.type === 'radio' && !inp.checked) return;
-      fields[inp.name] = inp.value;
-    });
+    const { fields } = collectEditFields(viewEl);
     btnSave.disabled  = true;
     btnSave.innerHTML = `${spinnerHtml()}Saving…`;
     fetch(`${saveEndpoint}/${currentRunId}`, {

@@ -1536,32 +1536,42 @@ def api_tab(run_id, tab):
 # browse.py). Files are always named by bare file name and checked against the
 # project directory, never taken as paths.
 
-def _browse_project(run_id):
-    """(project name, project directory) for a loaded run, or (None, None)."""
-    with _runs_lock:
-        r = _runs.get(run_id)
-    if r is None:
-        return None, None
-    path = proj_module.projects.get(r['project'])
+BROWSE_PROJECT_PREFIX = 'project:'
+
+
+def _browse_project(bkey):
+    """(project name, project directory) for a Browse key, or (None, None).
+
+    The key is a loaded run's id, or 'project:<name>' to browse a project that
+    has no run loaded (the Browse button on the Projects page)."""
+    if bkey.startswith(BROWSE_PROJECT_PREFIX):
+        project = bkey[len(BROWSE_PROJECT_PREFIX):]
+    else:
+        with _runs_lock:
+            r = _runs.get(bkey)
+        if r is None:
+            return None, None
+        project = r['project']
+    path = proj_module.projects.get(project)
     if not path or not os.path.isdir(path):
-        return r['project'], None
-    return r['project'], path
+        return (project, None) if project in proj_module.projects else (None, None)
+    return project, path
 
 
-@bp.route('/api/browse/<run_id>/files')
-def api_browse_files(run_id):
+@bp.route('/api/browse/<bkey>/files')
+def api_browse_files(bkey):
     """The project's XML files, grouped and ordered by type."""
-    project, path = _browse_project(run_id)
+    project, path = _browse_project(bkey)
     if path is None:
         return jsonify(error='Run or project not found.'), 404
     return jsonify(project=project, files=browse.list_files(path))
 
 
-@bp.route('/api/browse/<run_id>/render')
-def api_browse_render(run_id):
+@bp.route('/api/browse/<bkey>/render')
+def api_browse_render(bkey):
     """One project file rendered with the standard stylesheet for its type
     (?file=<name>&view=<view key>)."""
-    project, path = _browse_project(run_id)
+    project, path = _browse_project(bkey)
     if path is None:
         return '<p class="text-danger">Run or project not found.</p>', 404
     full = browse.resolve(path, request.args.get('file', ''))
@@ -1570,9 +1580,9 @@ def api_browse_render(run_id):
     return browse.render(full, request.args.get('view'))
 
 
-def _browse_diff_target(run_id):
+def _browse_diff_target(bkey):
     """(full path, type key) of the ?file= of a loaded run, or raises DiffError."""
-    project, path = _browse_project(run_id)
+    project, path = _browse_project(bkey)
     if path is None:
         raise browse_diff.DiffError('Run or project not found.')
     full = browse.resolve(path, request.args.get('file', ''))
@@ -1581,11 +1591,11 @@ def _browse_diff_target(run_id):
     return full, browse.classify(full)[0]
 
 
-@bp.route('/api/browse/<run_id>/commits')
-def api_browse_commits(run_id):
+@bp.route('/api/browse/<bkey>/commits')
+def api_browse_commits(bkey):
     """Commits that touched a project file, newest first (?file=<name>)."""
     try:
-        full, key = _browse_diff_target(run_id)
+        full, key = _browse_diff_target(bkey)
         if browse_diff.status(key) != 'ready':
             raise browse_diff.DiffError('Diff is not available for this kind of file.')
         return jsonify(commits=browse_diff.commits(full))
@@ -1593,17 +1603,17 @@ def api_browse_commits(run_id):
         return jsonify(error=str(exc)), 200
 
 
-@bp.route('/api/browse/<run_id>/diff')
-def api_browse_diff(run_id):
+@bp.route('/api/browse/<bkey>/diff')
+def api_browse_diff(bkey):
     """The file compared with an earlier commit of it (?file=<name>&commit=<sha>)
     or with another file of the same type in the project
     (?file=<name>&other=<name>), as annotated HTML."""
     try:
-        full, key = _browse_diff_target(run_id)
+        full, key = _browse_diff_target(bkey)
         other = request.args.get('other')
         if not other:
             return browse_diff.render_diff(full, key, request.args.get('commit', ''))
-        _project, path = _browse_project(run_id)
+        _project, path = _browse_project(bkey)
         other_full = browse.resolve(path, other)
         if other_full is None:
             raise browse_diff.DiffError('No such file in this project.')
@@ -1612,6 +1622,61 @@ def api_browse_diff(run_id):
         return browse_diff.render_diff_files(full, other_full, key)
     except browse_diff.DiffError as exc:
         return f'<p class="text-danger">{_html.escape(str(exc))}</p>'
+
+
+@bp.route('/api/browse/<bkey>/edit')
+def api_browse_edit(bkey):
+    """The edit form for one project file of an editable type (?file=<name>)."""
+    _project, path = _browse_project(bkey)
+    if path is None:
+        return '<p class="text-danger">Run or project not found.</p>', 404
+    full = browse.resolve(path, request.args.get('file', ''))
+    if full is None:
+        return '<p class="text-danger">No such file in this project.</p>', 404
+    form = browse.render_edit(full)
+    if form is None:
+        return '<p class="text-danger">This kind of file cannot be edited here.</p>', 400
+    return form
+
+
+@bp.route('/api/browse/<bkey>/save', methods=['POST'])
+def api_browse_save(bkey):
+    """Save one project file of an editable type from its edit-form fields
+    (?file=<name>; JSON body {fields, dialects}). Which builder runs depends on
+    the type of the file on disk, not on anything the client says."""
+    _project, path = _browse_project(bkey)
+    if path is None:
+        return jsonify(error='Run or project not found.'), 404
+    full = browse.resolve(path, request.args.get('file', ''))
+    if full is None:
+        return jsonify(error='No such file in this project.'), 404
+    key = browse.classify(full)[0]
+    if key not in browse.EDITORS:
+        return jsonify(error='This kind of file cannot be edited here.'), 400
+
+    body   = request.get_json(force=True)
+    fields = body.get('fields', {})
+    try:
+        if key == 'toc':
+            xml_bytes = _build_toc_xml(full, fields, body.get('dialects', []))
+        elif key == 'mel':
+            xml_bytes = _build_mel_xml(fields)
+        else:
+            xml_bytes = _build_fuz_xml(fields)
+    except Exception as exc:
+        return jsonify(error=f'Could not read original: {exc}'), 500
+    err = _write_xml_file(full, xml_bytes)
+    if err:
+        return err
+
+    # A loaded run whose own fuzzy file was just saved has a stale coverage copy.
+    with _runs_lock:
+        r = _runs.get(bkey)
+    run_fuzzy = r['files'].get('fuzzy') if r is not None else None
+    if (key == 'fuzzy' and run_fuzzy and os.path.isfile(run_fuzzy)
+            and os.path.samefile(run_fuzzy, full)):
+        _drop_stale_fuzzy_cov(r)
+    return jsonify(ok=True, saved_to=os.path.basename(full))
 
 
 @bp.route('/api/raw/<run_id>/<tab>')
@@ -1667,27 +1732,21 @@ def api_save(run_id, tab):
 
 # ── Save correspondences from XSLT edit form ──────────────────────────────────
 
-@bp.route('/api/save_toc/<run_id>', methods=['POST'])
-def api_save_toc(run_id):
-    """Reconstruct a correspondences XML file from the XSLT edit form fields."""
-    with _runs_lock:
-        r = _runs.get(run_id)
-    if r is None:
-        return jsonify(error='Unknown run'), 404
-
-    body      = request.get_json(force=True)
-    fields    = body.get('fields',   {})
-    dialects  = body.get('dialects', [])
-    file_path = body.get('file_path', '')
-
-    recon_files = r['files'].get('recon', [])
-    if file_path not in recon_files:
-        return jsonify(error='Unknown or unauthorised file path'), 400
-
+def _write_xml_file(path, xml_bytes):
+    """Write bytes to path. None on success, else an error response."""
     try:
-        orig_root = ET.parse(file_path).getroot()
-    except Exception as exc:
-        return jsonify(error=f'Could not read original: {exc}'), 500
+        with open(path, 'wb') as fh:
+            fh.write(xml_bytes)
+    except OSError as exc:
+        return jsonify(error=f'Could not write file: {exc}'), 500
+    return None
+
+
+def _build_toc_xml(file_path, fields, dialects):
+    """Bytes of a correspondences file rebuilt from the edit-form fields. What
+    the form does not edit (createdat, protolanguage, morphology) is kept from
+    the file at file_path. Raises if that file cannot be read."""
+    orig_root = ET.parse(file_path).getroot()
 
     new_root = ET.Element('tableOfCorr')
 
@@ -1795,17 +1854,50 @@ def api_save_toc(run_id):
         for el in orig_root.findall(tag):
             new_root.append(copy.deepcopy(el))
 
-    xml_bytes = ET.tostring(new_root, encoding='utf-8', xml_declaration=True)
-    try:
-        with open(file_path, 'wb') as fh:
-            fh.write(xml_bytes)
-    except OSError as exc:
-        return jsonify(error=f'Could not write file: {exc}'), 500
+    return ET.tostring(new_root, encoding='utf-8', xml_declaration=True)
 
+
+@bp.route('/api/save_toc/<run_id>', methods=['POST'])
+def api_save_toc(run_id):
+    """Reconstruct a correspondences XML file from the XSLT edit form fields."""
+    with _runs_lock:
+        r = _runs.get(run_id)
+    if r is None:
+        return jsonify(error='Unknown run'), 404
+
+    body      = request.get_json(force=True)
+    fields    = body.get('fields',   {})
+    dialects  = body.get('dialects', [])
+    file_path = body.get('file_path', '')
+
+    recon_files = r['files'].get('recon', [])
+    if file_path not in recon_files:
+        return jsonify(error='Unknown or unauthorised file path'), 400
+
+    try:
+        xml_bytes = _build_toc_xml(file_path, fields, dialects)
+    except Exception as exc:
+        return jsonify(error=f'Could not read original: {exc}'), 500
+    err = _write_xml_file(file_path, xml_bytes)
+    if err:
+        return err
     return jsonify(ok=True, saved_to=os.path.basename(file_path))
 
 
 # ── Save MEL from XSLT edit form ──────────────────────────────────────────────
+
+def _build_mel_xml(fields):
+    """Bytes of a MEL file built from the edit-form fields."""
+    new_root = ET.Element('semantics')
+    n = 1
+    while f'mel-{n}-id' in fields:
+        mel_el = ET.SubElement(new_root, 'mel')
+        mel_el.set('id', fields.get(f'mel-{n}-id', ''))
+        for g in [g.strip() for g in fields.get(f'mel-{n}-glosses', '').split(',') if g.strip()]:
+            ET.SubElement(mel_el, 'gl').text = g
+        n += 1
+    return ET.tostring(new_root, encoding='utf-8', xml_declaration=True)
+
 
 @bp.route('/api/save_mel/<run_id>', methods=['POST'])
 def api_save_mel(run_id):
@@ -1822,26 +1914,41 @@ def api_save_mel(run_id):
     if file_path != r['files'].get('mel'):
         return jsonify(error='Unknown or unauthorised file path'), 400
 
-    new_root = ET.Element('semantics')
-    n = 1
-    while f'mel-{n}-id' in fields:
-        mel_el = ET.SubElement(new_root, 'mel')
-        mel_el.set('id', fields.get(f'mel-{n}-id', ''))
-        for g in [g.strip() for g in fields.get(f'mel-{n}-glosses', '').split(',') if g.strip()]:
-            ET.SubElement(mel_el, 'gl').text = g
-        n += 1
-
-    xml_bytes = ET.tostring(new_root, encoding='utf-8', xml_declaration=True)
-    try:
-        with open(file_path, 'wb') as fh:
-            fh.write(xml_bytes)
-    except OSError as exc:
-        return jsonify(error=f'Could not write file: {exc}'), 500
-
+    err = _write_xml_file(file_path, _build_mel_xml(fields))
+    if err:
+        return err
     return jsonify(ok=True, saved_to=os.path.basename(file_path))
 
 
 # ── Save Fuzzy from XSLT edit form ────────────────────────────────────────────
+
+def _build_fuz_xml(fields):
+    """Bytes of a fuzzy file built from the edit-form fields."""
+    new_root = ET.Element('fuzzy')
+    n = 1
+    while f'item-{n}-dial' in fields:
+        item_el = ET.SubElement(new_root, 'item')
+        item_el.set('dial', fields.get(f'item-{n}-dial', ''))
+        item_el.set('to',   fields.get(f'item-{n}-to',   ''))
+        for f_val in [v.strip() for v in fields.get(f'item-{n}-from', '').split(',') if v.strip()]:
+            ET.SubElement(item_el, 'from').text = f_val
+        n += 1
+    return ET.tostring(new_root, pretty_print=True,
+                       encoding='utf-8', xml_declaration=True)
+
+
+def _drop_stale_fuzzy_cov(r):
+    """The coverage-annotated copy (fuzzy_cov) of a run reflects usage counts
+    from the last run against the OLD fuzzy rules. Remove it from the run's
+    file map so the view re-renders from the freshly-saved fuzzy file instead."""
+    with _runs_lock:
+        stale_cov = r['files'].pop('fuzzy_cov', None)
+    if stale_cov and os.path.isfile(stale_cov):
+        try:
+            os.remove(stale_cov)
+        except OSError:
+            pass   # best effort
+
 
 @bp.route('/api/save_fuz/<run_id>', methods=['POST'])
 def api_save_fuz(run_id):
@@ -1858,36 +1965,10 @@ def api_save_fuz(run_id):
     if file_path != r['files'].get('fuzzy'):
         return jsonify(error='Unknown or unauthorised file path'), 400
 
-    new_root = ET.Element('fuzzy')
-    n = 1
-    while f'item-{n}-dial' in fields:
-        item_el = ET.SubElement(new_root, 'item')
-        item_el.set('dial', fields.get(f'item-{n}-dial', ''))
-        item_el.set('to',   fields.get(f'item-{n}-to',   ''))
-        for f_val in [v.strip() for v in fields.get(f'item-{n}-from', '').split(',') if v.strip()]:
-            ET.SubElement(item_el, 'from').text = f_val
-        n += 1
-
-    xml_bytes = ET.tostring(new_root, pretty_print=True,
-                            encoding='utf-8', xml_declaration=True)
-    try:
-        with open(file_path, 'wb') as fh:
-            fh.write(xml_bytes)
-    except OSError as exc:
-        return jsonify(error=f'Could not write file: {exc}'), 500
-
-    # The coverage-annotated copy (fuzzy_cov) is now stale — it reflects usage
-    # counts from the last run against the OLD fuzzy rules.  Remove it from the
-    # run's file map so the view immediately re-renders from the freshly-saved
-    # fuz_path instead of the stale coverage file.
-    with _runs_lock:
-        stale_cov = r['files'].pop('fuzzy_cov', None)
-    if stale_cov and os.path.isfile(stale_cov):
-        try:
-            os.remove(stale_cov)
-        except OSError:
-            pass   # best effort
-
+    err = _write_xml_file(file_path, _build_fuz_xml(fields))
+    if err:
+        return err
+    _drop_stale_fuzzy_cov(r)
     return jsonify(ok=True, saved_to=os.path.basename(file_path))
 
 

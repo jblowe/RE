@@ -74,7 +74,7 @@ class TestListFiles:
     def test_ordered_by_type_then_name(self, project):
         files = browse.list_files(project)
         types = [f['type'] for f in files]
-        order = ['toc', 'lexicon', 'mel', 'fuzzy', 'sets', 'other']
+        order = ['toc', 'fuzzy', 'mel', 'lexicon', 'sets', 'slot_analysis', 'other']
         assert types == sorted(types, key=order.index)
         for t in set(types):
             names = [f['name'].lower() for f in files if f['type'] == t]
@@ -83,7 +83,12 @@ class TestListFiles:
     def test_entry_fields(self, project):
         f = next(f for f in browse.list_files(project) if f['name'] == 'DIS.tag.data.xml')
         assert f['group'] == 'Lexicons' and f['size'] > 0
-        assert [v['key'] for v in f['views']] == ['paragraph', 'table']
+        assert [v['key'] for v in f['views']] == ['paragraph', 'table', 'lexware']
+
+    def test_editable_flag_follows_the_type(self, project):
+        editable = {f['type']: f['editable'] for f in browse.list_files(project)}
+        assert editable['toc'] and editable['mel'] and editable['fuzzy']
+        assert not editable['lexicon'] and not editable['sets'] and not editable['other']
 
     def test_sets_views_include_isolates_only_when_present(self, project, tmp_path):
         f = next(f for f in browse.list_files(project) if f['name'] == 'x.sets.xml')
@@ -129,6 +134,26 @@ class TestRender:
         para, table = browse.render(path, 'paragraph'), browse.render(path, 'table')
         assert para == browse.render(path)                 # first view is the standard one
         assert '<table' in table and para != table
+
+    def test_lexware_view(self, project, tmp_path):
+        """The inverse of Lex2XML.pl: bands by name (no backslash), the first
+        element of an entry is the headword band (single period, id as hover
+        text), a sub's first band takes '..', mode bands take their level and
+        <xcr> reads ' [[ ' inline."""
+        f = tmp_path / 'L.data.xml'
+        f.write_text(
+            '<lexicon><entry id="e.1"><hw>aa<xcr n="1">bb</xcr></hw><gl>one</gl>'
+            '<mode level="1"><gl>m1</gl></mode>'
+            '<sub><hw>cc</hw><gl>sub</gl></sub></entry>'
+            '<entry id="e.2"><gl>no hw first</gl></entry></lexicon>', encoding='utf-8')
+        html = browse.render(str(f), 'lexware')
+        assert 'text-danger' not in html
+        assert html.count('lw-entry') == 2
+        assert '>.hw<' in html and 'title="e.1"' in html
+        assert '>.gl<' in html and 'title="e.2"' in html   # first element is the head, whatever it is
+        assert '>1gl<' in html and '>..hw<' in html
+        assert ' [[ ' in html and 'bb' in html
+        assert '\\' not in html                             # no SIL-style backslash
 
     def test_sets_isolates_view(self, project):
         html = browse.render(os.path.join(project, 'x.sets.xml'), 'isolates')
@@ -185,6 +210,49 @@ class TestRoutes:
         assert 'not the same kind' in diff('DIS.hand.mel.xml')
         for bad in ('../x.xml', 'nope.xml', '/etc/passwd', 'notes.md'):
             assert 'No such file' in diff(bad), bad
+
+    def test_project_key_browses_without_a_run(self, client, project, monkeypatch):
+        monkeypatch.setitem(routes.proj_module.projects, 'P', project)
+        data = client.get('/api/browse/project:P/files').get_json()
+        assert data['project'] == 'P' and data['files']
+        r = client.get('/api/browse/project:P/render?file=DIS.tag.data.xml&view=lexware')
+        assert r.status_code == 200 and b'lw-entry' in r.data
+        assert client.get('/api/browse/project:nope/files').status_code == 404
+
+    def test_edit_form_only_for_editable_types(self, client, run_id):
+        for name in ('DIS.fuzzy.fuz.xml', 'DIS.hand.mel.xml', 'DIS.standard.correspondences.xml'):
+            r = client.get(f'/api/browse/{run_id}/edit', query_string={'file': name})
+            assert r.status_code == 200 and b'data-browse-file' in r.data, name
+        for name in ('DIS.tag.data.xml', 'DIS.classes.xml', 'x.sets.xml', '../x.xml'):
+            r = client.get(f'/api/browse/{run_id}/edit', query_string={'file': name})
+            assert r.status_code in (400, 404), name
+
+    def test_save_a_mel_and_a_fuzzy_file(self, client, run_id, project):
+        """An unchanged form saves back an equivalent file; saving refuses
+        non-editable and non-project files."""
+        import xml.etree.ElementTree as ET
+
+        def fields_of(name):
+            import re
+            html = client.get(f'/api/browse/{run_id}/edit',
+                              query_string={'file': name}).get_data(as_text=True)
+            return {m.group(1): m.group(2) for m in
+                    re.finditer(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"', html)}
+
+        mel = os.path.join(project, 'DIS.hand.mel.xml')
+        before = [(m.get('id'), [g.text for g in m.findall('gl')])
+                  for m in ET.parse(mel).getroot().iter('mel')]
+        r = client.post(f'/api/browse/{run_id}/save?file=DIS.hand.mel.xml',
+                        json={'fields': fields_of('DIS.hand.mel.xml'), 'dialects': []})
+        assert r.status_code == 200 and not r.get_json().get('error')
+        after = [(m.get('id'), [g.text for g in m.findall('gl')])
+                 for m in ET.parse(mel).getroot().iter('mel')]
+        assert before == after
+
+        for bad in ('DIS.tag.data.xml', 'DIS.classes.xml', '../x.xml', 'nope.xml'):
+            r = client.post(f'/api/browse/{run_id}/save?file={bad}',
+                            json={'fields': {}, 'dialects': []})
+            assert r.status_code in (400, 404), bad
 
     def test_unknown_run(self, client):
         assert client.get('/api/browse/nope/files').status_code == 404

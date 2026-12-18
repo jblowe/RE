@@ -801,3 +801,17 @@ tr.ov-flash > td, tr.ov-flash { background: var(--ov-selected) !important; }
 .fam-more-list { display: none; margin: .1rem 0 .2rem 1.6rem; }
 .fam-more-list.open { display: block; }
 .fam-flash, tr.fam-flash > td { background: var(--ov-selected) !important; transition: background .3s; }
+
+/* ── Lexware view of a lexicon (styles/lexicon2lexware.xsl) ───────────────
+   One band per line: its name, then its content; a headword band is set off
+   by a blank line. A long band wraps under its content, as a Lexware
+   continuation line is indented. */
+.lw-lexicon { font-family: var(--bs-font-monospace, monospace); font-size: .875rem; line-height: 1.45; }
+.lw-entry { margin-top: 1.1em; }
+.lw-band { display: flex; }
+.lw-tag { flex: 0 0 8ch; padding-right: 1ch; white-space: pre; color: var(--bs-secondary-color, #6c757d); }
+.lw-val { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lw-head .lw-tag, .lw-head .lw-val { font-weight: 600; color: inherit; }
+.lw-head { cursor: help; }
+.lw-xcr { color: var(--bs-secondary-color, #6c757d); font-weight: 400; }
+.lw-comment .lw-val { font-style: italic; color: var(--bs-secondary-color, #6c757d); }

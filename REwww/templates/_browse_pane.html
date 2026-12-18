@@ -1,7 +1,8 @@
 <!-- ══ BROWSE TAB ═══════════════════════════════════════════════════════════
-     The XML files in the loaded run's project directory, by type; the chosen
-     file is rendered with the standard stylesheet for its type (browse.py).
-     Shown only while a run is loaded. -->
+     The XML files in a project's directory, by type; the chosen file is
+     rendered with the standard stylesheet for its type (browse.py). Reached
+     from a loaded run, or from the Browse button of a project on the Projects
+     page (no run needed). Files of an editable type get Edit / Save / Cancel. -->
 <div class="tab-pane fade" id="tab-browse" role="tabpanel">
   <div class="tab-toolbar">
     <label for="browse-file" class="mb-0 small text-muted">File</label>
@@ -22,6 +23,12 @@
     </span>
     <div class="btn-group btn-group-sm" id="browse-views" role="group"
          aria-label="View" style="display:none"></div>
+    <button type="button" id="btn-edit-browse" class="btn btn-sm btn-outline-secondary"
+            style="display:none"><i class="fas fa-edit"></i> Edit</button>
+    <button type="button" id="btn-save-browse" class="btn btn-sm btn-success"
+            style="display:none"><i class="fas fa-save"></i> Save</button>
+    <button type="button" id="btn-cancel-browse" class="btn btn-sm btn-secondary"
+            style="display:none">Cancel</button>
     <span id="browse-note" class="small text-muted"></span>
   </div>
   <div class="content-area" id="browse-content">
